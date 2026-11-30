@@ -561,3 +561,16 @@ describe("the org list's first second", () => {
     expect(await page.evaluate(() => document.querySelectorAll("[data-forspring-org-list]").length)).toBeGreaterThan(0);
   });
 });
+
+// D-83 (lead-sitespring): a hint that is a block of its own in a stack keeps the stack's gap; a field's own hint keeps
+// the field's step.
+describe("a hint in a stack", () => {
+  test("a stack's own hint has the stack's gap; a field's hint has the field's", async () => {
+    const page = await open({ live: false });
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="${base}/dist/tokens.css"><link rel="stylesheet" href="${base}/dist/components.css"></head><body><div class="stack"><p>A block</p><p class="hint" id="h">A hint of its own</p><div class="field"><label for="i">Label</label><input id="i"><p class="hint" id="fh">A field's hint</p></div></div><div id="rs" style="margin-top: var(--rhythm-stack)"></div><div id="rh" style="margin-top: var(--rhythm-help)"></div></body></html>`, { waitUntil: "load" });
+    const m = await page.evaluate(() => Object.fromEntries(["h", "fh", "rs", "rh"].map((id) => [id, getComputedStyle(document.getElementById(id)!).marginTop])));
+    expect(m.h).toBe(m.rs);
+    expect(m.fh).toBe(m.rh);
+    expect(m.h).not.toBe("0px");
+  });
+});

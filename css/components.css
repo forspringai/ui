@@ -1728,6 +1728,13 @@
     color: var(--danger);
   }
 
+  /* A hint that is a block of its own in a stack keeps the stack's gap (D-83, lead-sitespring): .hint's margin: 0 came
+     after .stack > * + * at the same specificity and won, so a form's lead hint sat 0px under the block before it. A
+     field's own hint (inside .field) keeps the field's step, below. */
+  .stack > * + .hint {
+    margin-top: var(--rhythm-stack);
+  }
+
   .field > * + * {
     margin-top: var(--rhythm-field);
   }
