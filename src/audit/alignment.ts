@@ -241,6 +241,8 @@ ${pages.length ? `<h2 id="pages">The pages as audited</h2><p>Each page at each w
  * switcher's bordered summary; a control centres its label in its own box, and that is not a fault.
  * This re-measures the row (found by its box) with text inside a control or a surface left out, and
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
+ * The bar's own wordmark (header.bar a.brand) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
+ * whether controls or an app's plain page links (D-46) sit beside it.
  */
 export function plainBaselineSpread(box: RawAlignment["rect"]): number | null {
   const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
@@ -256,6 +258,7 @@ export function plainBaselineSpread(box: RawAlignment["rect"]): number | null {
   const canvas = document.createElement("canvas").getContext("2d")!;
   const texts: { baseline: number; size: number }[] = [];
   for (const kid of row.children) {
+    if (kid.matches("header.bar a.brand")) continue;
     const r = kid.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     const walker = document.createTreeWalker(kid, NodeFilter.SHOW_TEXT);

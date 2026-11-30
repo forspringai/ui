@@ -108,6 +108,8 @@ export declare function redlineReport(shots: readonly Redline[], when: string, p
  * switcher's bordered summary; a control centres its label in its own box, and that is not a fault.
  * This re-measures the row (found by its box) with text inside a control or a surface left out, and
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
+ * The bar's own wordmark (header.bar a.brand) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
+ * whether controls or an app's plain page links (D-46) sit beside it.
  */
 export declare function plainBaselineSpread(box: RawAlignment["rect"]): number | null;
 /** A symbol beside text whose centre misses the text's first line (D-69). */
