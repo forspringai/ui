@@ -2565,3 +2565,16 @@ is a block of its own in a stack (a form's lead hint, the console's device page)
 - **Fix:** `.stack > * + .hint` gets the stack's gap (`--rhythm-stack`).
 - **Unchanged:** a field's own hint, inside `.field`, keeps the field's step (`--rhythm-help`).
 - **Test:** a browser test checks both against the tokens.
+
+## D-84: the menu's org switcher is the package's org list (0.57.4, 2026-11-30)
+
+lead-forspring, bumping the account to 0.57.3: ui-audit's own-org-list rule (D-59) reported 120 errors on the account's
+org menu. The lists were ui's own: `menuBody`'s context switcher (`details.menu-context > ul`, in the sidebar and in
+the phone fold) had no `data-forspring-org-list`, so the audit counted it as drawn by the page.
+- **Fix:** the switcher's `<ul>` carries `data-forspring-org-list`.
+- **Unchanged:** the rule, and the one-org context (plain text, no list).
+- **Test:** the html test checks the marker on the switcher.
+- **Also:** micro-browser's changed-value tint test flaked under load (1 red in 3 pre-push runs): `clock.install()` lets
+  fake time run with real time, so the 1.6 s clear fired before `runFor(1000)`. The test now pauses the clock; red
+  proven with a real 800 ms wait before the pause, green with it.
+

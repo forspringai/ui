@@ -138,6 +138,9 @@ describe("2. the changed-value tint", () => {
   test("a node marked changed is tinted, and the mark goes after the same time with or without motion", async () => {
     for (const reduce of [false, true]) {
       const page = await open({ reduce, clock: "2026-11-22T08:00:00Z" });
+      // install() lets the fake time run with the real time, so on a loaded machine the 1.6 s passed between the
+      // refresh and the check below. Paused, only runFor moves it.
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
       const v = page.locator("#micro-visits .changed-value");
       // The server drew it changed; the script clears it after 1.6 s.
       expect(await v.getAttribute("data-changed")).toBe("true");
