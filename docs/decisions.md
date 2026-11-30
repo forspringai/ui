@@ -2557,3 +2557,11 @@ allowlist it (tick ad5).
 - **Tests:** the account's case and React's `<OrgPicker>` pass; the phrase alone and a fake orgPicker are still found; a
   hand-drawn list beside ui's picker is still found by control.
 - **For the account:** with the bump, the ad5 allowlist entry becomes unused, which the check reports, so it can go.
+
+## D-83: a hint in a stack keeps the stack's gap (0.57.3, 2026-11-30)
+
+lead-sitespring, fixing tick wpx: `.hint { margin: 0 }` came after `.stack > * + *` at the same specificity, so a hint that
+is a block of its own in a stack (a form's lead hint, the console's device page) sat 0px under the block before it.
+- **Fix:** `.stack > * + .hint` gets the stack's gap (`--rhythm-stack`).
+- **Unchanged:** a field's own hint, inside `.field`, keeps the field's step (`--rhythm-help`).
+- **Test:** a browser test checks both against the tokens.
