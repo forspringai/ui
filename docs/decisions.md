@@ -2228,6 +2228,13 @@ menus, left-aligned table headers, Google's own button, a frame clipped by its c
 - **0.46.1:** `publish:demo` stopped the demo server, and its exit trap's second `kill` then failed under
   `set -e`, so a successful publish exited 1. Both kills now ignore a server that is already gone.
 
+- **2026-11-30, Peter: the bar's wordmark stays centred (0.57.2).** In every bar the wordmark (21px, centred in the bar)
+  sits about 1.5 to 2 px below the baseline of the switchers' labels (13px, each centred in its bordered box). Measured on the
+  demo at 1280: 38.5 against 37.0 px; it is below, not above as lead-brand first said. Peter kept it: moving the wordmark up
+  onto the labels' line would take it off the bar's centre and off its line with the doll. So a shared-baseline finding
+  whose re-measure leaves fewer than two plain texts (a wordmark beside controls' labels) is dropped, not listed for review.
+  Plain texts of two sizes are held as before: an error from 2 px.
+
 ## D-67: a contrast fix keeps the colour's hue (0.47.0, 2026-11-27)
 
 Peter's review of the theme preview (#19): a bright yellow accent (#ffff00) was told "#636361 is the nearest
