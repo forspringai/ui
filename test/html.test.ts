@@ -186,6 +186,8 @@ describe("menu, crumbs and signals (D-13)", () => {
   test("the context is a switcher with more than one org, and plain text with one", () => {
     expect(page).toContain('<details class="menu-context"><summary><span class="menu-label">Organization</span><span class="menu-context-name">Ops</span></summary>');
     expect(page).toContain('<a href="/o/ops" aria-current="true">Ops</a>');
+    // The switcher is the package's org list, so ui-audit's own-org-list rule passes it (D-84).
+    expect(page).toContain('</summary><ul data-forspring-org-list><li><a href="/o/ops" aria-current="true">Ops</a></li>');
     const one = String(shell({ lang: "en", title: "t", productLabel: "P", menu: { ...menu, context: { label: "Organization", name: "Ops" } }, body: "" }));
     expect(one).toContain('<div class="menu-context"><span class="menu-label">Organization</span><span class="menu-context-name">Ops</span></div>');
   });
