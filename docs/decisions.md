@@ -2234,6 +2234,11 @@ menus, left-aligned table headers, Google's own button, a frame clipped by its c
   onto the labels' line would take it off the bar's centre and off its line with the doll. So a shared-baseline finding
   whose re-measure leaves fewer than two plain texts (a wordmark beside controls' labels) is dropped, not listed for review.
   Plain texts of two sizes are held as before: an error from 2 px.
+- **0.57.5, the KEEP with an app's pages in the bar.** AppSpring's bar (ui 0.56, its pages in the bar, D-46) still
+  had 18 shared-baseline errors on the live pass: the wordmark (21px) 2.5 px off the plain 12px page links. Those links
+  are plain text, so the re-measure above held them. Peter's decision is about the wordmark, whatever sits beside it, so
+  the re-measure now leaves out the bar's own wordmark (`header.bar a.brand`); any other plain texts of two sizes are
+  held as before. The fixture has the row; it failed before the change.
 
 ## D-67: a contrast fix keeps the colour's hue (0.47.0, 2026-11-27)
 

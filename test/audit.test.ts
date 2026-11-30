@@ -486,6 +486,8 @@ describe("alignment red-lines (D-66)", () => {
     expect(of("review")).toEqual(expect.arrayContaining(['alignment-shared-edge div#edge-small > p "Off by one"']));
     // Peter, 2026-11-30: the bar's wordmark stays centred in the bar, beside its switchers' labels centred in their boxes.
     expect(all(r).some((f) => f.rule === "alignment-shared-baseline" && f.selector.startsWith("div#baseline-control"))).toBe(false);
+    // The same KEEP with an app's plain page links in the bar (D-46, AppSpring): the bar's wordmark is not held to them.
+    expect(all(r).some((f) => f.rule === "alignment-shared-baseline" && f.selector.includes("baseline-bar"))).toBe(false);
     expect(all(r).some((f) => f.rule === "alignment-shared-baseline" && f.selector.startsWith("div#baseline-ok"))).toBe(false);
   });
 
