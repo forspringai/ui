@@ -64,7 +64,13 @@ async function open(o: Opts = {}): Promise<Page> {
   });
   contexts.push(context);
   const page = await context.newPage();
-  if (o.clock) await page.clock.install({ time: new Date(o.clock) });
+  // The fake clock is paused from the start, so only a test's runFor (or pauseAt) moves it. install() alone lets
+  // fake time run with real time: under load the page's timers fired between two checks, past the bound a test
+  // asserts (the changed tint, D-84; the undo toast and hold flakes before it).
+  if (o.clock) {
+    await page.clock.install({ time: new Date(o.clock) });
+    await page.clock.pauseAt(new Date(o.clock));
+  }
   await page.goto(`${base}/dist/demo/?product=forspring${o.live === false ? "" : "&live"}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   return page;
@@ -138,9 +144,6 @@ describe("2. the changed-value tint", () => {
   test("a node marked changed is tinted, and the mark goes after the same time with or without motion", async () => {
     for (const reduce of [false, true]) {
       const page = await open({ reduce, clock: "2026-11-22T08:00:00Z" });
-      // install() lets the fake time run with the real time, so on a loaded machine the 1.6 s passed between the
-      // refresh and the check below. Paused, only runFor moves it.
-      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
       const v = page.locator("#micro-visits .changed-value");
       // The server drew it changed; the script clears it after 1.6 s.
       expect(await v.getAttribute("data-changed")).toBe("true");
