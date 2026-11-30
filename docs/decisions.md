@@ -2577,4 +2577,8 @@ the phone fold) had no `data-forspring-org-list`, so the audit counted it as dra
 - **Also:** micro-browser's changed-value tint test flaked under load (1 red in 3 pre-push runs): `clock.install()` lets
   fake time run with real time, so the 1.6 s clear fired before `runFor(1000)`. The test now pauses the clock; red
   proven with a real 800 ms wait before the pause, green with it.
+- **Sweep (lead-brand, after the tag):** the same flaw sat in every `open({ clock })` test, so `open()` now pauses the
+  clock as soon as it installs it, and only `runFor`/`pauseAt` move it. Red proven with a real 1.2 s wait after load:
+  both undo-toast countdown tests failed ("10 s"/"7 s" drift, the flakes seen on 27 Nov); green with the pause. Test
+  only, no release.
 
