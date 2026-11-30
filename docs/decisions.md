@@ -2574,4 +2574,7 @@ the phone fold) had no `data-forspring-org-list`, so the audit counted it as dra
 - **Fix:** the switcher's `<ul>` carries `data-forspring-org-list`.
 - **Unchanged:** the rule, and the one-org context (plain text, no list).
 - **Test:** the html test checks the marker on the switcher.
+- **Also:** micro-browser's changed-value tint test flaked under load (1 red in 3 pre-push runs): `clock.install()` lets
+  fake time run with real time, so the 1.6 s clear fired before `runFor(1000)`. The test now pauses the clock; red
+  proven with a real 800 ms wait before the pause, green with it.
 
