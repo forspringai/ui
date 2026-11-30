@@ -482,8 +482,10 @@ describe("alignment red-lines (D-66)", () => {
     expect(r.ok).toBe(false);
   });
 
-  test("a 1 px edge and a control's label beside a wordmark are for a person to look at; a row on one baseline is not reported", () => {
-    expect(of("review")).toEqual(expect.arrayContaining(['alignment-shared-baseline div#baseline-control "WordmarkSwitch"', 'alignment-shared-edge div#edge-small > p "Off by one"']));
+  test("a 1 px edge is for a person to look at; a wordmark beside a control's label, and a row on one baseline, are not reported (D-66)", () => {
+    expect(of("review")).toEqual(expect.arrayContaining(['alignment-shared-edge div#edge-small > p "Off by one"']));
+    // Peter, 2026-11-30: the bar's wordmark stays centred in the bar, beside its switchers' labels centred in their boxes.
+    expect(all(r).some((f) => f.rule === "alignment-shared-baseline" && f.selector.startsWith("div#baseline-control"))).toBe(false);
     expect(all(r).some((f) => f.rule === "alignment-shared-baseline" && f.selector.startsWith("div#baseline-ok"))).toBe(false);
   });
 

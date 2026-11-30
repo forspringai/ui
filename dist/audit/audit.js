@@ -727,12 +727,19 @@ async function measureAlignment(page, measure, crop) {
         aligned = aligned.filter((f) => f.rule !== "alignment-ink-centre" || keep[ink.indexOf(f)]);
         const where = await page.evaluate(boxesInDetails, { boxes: aligned.map((f) => f.box), only });
         aligned = aligned.filter((_, k) => (only === undefined ? where[k] === -1 : where[k] === only));
+        // A shared baseline is held between plain texts only (D-66). When none of two sizes is left outside controls, the
+        // row was a wordmark beside controls' labels, each centred in its own box: Peter kept the bar's wordmark centred
+        // (2026-11-30), so that is not a finding at all, not even for review.
+        const dropped = new Set();
         for (const f of aligned)
             if (f.rule === "alignment-shared-baseline" && f.severity === "error") {
                 const spread = await page.evaluate(plainBaselineSpread, f.box);
-                if (spread === null || spread < 2)
+                if (spread === null)
+                    dropped.add(f);
+                else if (spread < 2)
                     Object.assign(f, { severity: "review", note: `${f.note}; text in a control or on a surface, which centres in its own box (D-66)` });
             }
+        aligned = aligned.filter((f) => !dropped.has(f));
         if (crop && aligned.length)
             await crop(aligned);
         return aligned;
