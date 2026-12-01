@@ -102,6 +102,16 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   and `no-store`. A sample whose rows post to `#` gives nothing and is not held. A product's own test can
   hold a response to the same answer: `consentHeaderGaps((name) => res.headers.get(name))` is `[]` when it
   is safe, else what is missing in words; `NO_FRAMES` is the directive itself.
+- **Tell an agent how to connect over MCP (D-86):** a product's `llms.txt` has a `## Connect over MCP` section with the MCP
+  URL, the line `claude mcp add --transport http --scope user <name> <url>` and the sentence "Sign in with your Forspring
+  account; your access follows your role in the org.", and its OAuth protected-resource metadata
+  (`/.well-known/oauth-protected-resource`, RFC 9728) names that `llms.txt` in `resource_documentation`. The check is live,
+  run after a deploy or against a local server, with no browser:
+  `forspring-ui-check mcp-discovery --url https://acme.example --name acme [--mcp-path /mcp] [--json]` (exit 0 ok, 1 a
+  finding or a network error, 64 usage). It reads the metadata, follows `resource_documentation` to the file, and reports
+  every failing rule (`metadata`, `resource-documentation`, `llms-fetch`, `section`, `url`, `add-line`, `sign-in`). The URL
+  in the section is the metadata's `resource`, or the same with its org written `<org>`, with or without one trailing slash;
+  nothing looser. `--llms <file> --resource <url> --name <name>` is the offline form of the file rules. There is no allowlist.
 - **One org list, suite wide (D-59):** every list of organisations to choose from is `orgList()` (the
   rows, with `orgMark()` for an org's logo or first letter): `orgPicker()`, `chooseOrgPage()`,
   `refusedPage()`'s "your organisations" and the bar's org switcher all draw it, so they look the same

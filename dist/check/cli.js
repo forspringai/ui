@@ -5,6 +5,7 @@
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
+import { mcpDiscoveryMain, USAGE as MCP_USAGE } from "./mcp-discovery.js";
 import { checkOrgLists } from "./org-lists.js";
 export const USAGE = `forspring-ui-check org-lists [--allow <file>] [--json] <path>...
 
@@ -21,12 +22,14 @@ chooseOrgPage, the bar's org switcher). Paths are files or directories, relative
 Rules: words (a picker's heading or label written by hand), control (a map over orgs that makes a
 choice control, in markup or built in client script, a control carrying an org field, a select of
 orgs), class (the package's org-list classes or data-forspring-org-list written by hand).`;
-function main(argv) {
+async function main(argv) {
     const [check, ...rest] = argv;
     if (check === "--help" || check === "-h") {
-        console.log(USAGE);
+        console.log(`${USAGE}\n\n${MCP_USAGE}`);
         return 0;
     }
+    if (check === "mcp-discovery")
+        return mcpDiscoveryMain(rest);
     if (check !== "org-lists") {
         console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
         return 64;
@@ -74,4 +77,4 @@ function main(argv) {
     }
     return r.ok ? 0 : 1;
 }
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));
