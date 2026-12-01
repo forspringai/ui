@@ -274,13 +274,19 @@ describe("single-page apps (D-16)", () => {
   }, 60_000);
 
   test("a static page settles quickly", async () => {
+    const start = Date.now();
     const r = await audit(options([`${base}/dist/demo/`], one), browser);
+    const run = Date.now() - start;
     // The page's own settle time (settleMs), not the run's: the old test timed the whole audit(), which is mostly the
     // alignment measurer (D-66) and grows with load, so it said nothing about settling and went red at a load of 6
     // (1 Dec). A static page settles in about SETTLE_QUIET plus polling.
     expect(all(r).filter((f) => f.rule === "page-load")).toEqual([]);
     expect(r.pages.length).toBeGreaterThan(0);
     for (const p of r.pages) expect(p.settleMs, `${p.width} ${p.theme}`).toBeLessThan(SETTLE_MAX / 4);
+    // The whole run, looser: 15 s is about 2.4x today's ~6.2 s on an idle ralph, safe at a load of 6 to 8, and still red on
+    // a regression like 27 Nov's (one demo page took 20.6 s from layout thrash and whole-page menu passes). The settle
+    // itself is held by settleMs above.
+    expect(run).toBeLessThan(15_000);
   }, 60_000);
 });
 
