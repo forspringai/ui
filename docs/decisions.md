@@ -2696,4 +2696,7 @@ dataspring.app).
   its name was "Sprog: Dansk", so a voice user who says "DA" could not reach it (WCAG 2.5.3, Label in Name). The name is
   now "Sprog: Dansk (DA)" / "Language: English (EN)". The fixture's switcher has it, and the lang-switch rule reads it
   the same.
+- **0.61.2:** "Sprog: Dansk (DA)" still failed axe's label-content-name-mismatch on the preview: axe wants the visible
+  words at the start of the name. Tried on one page: "Sprog: Dansk (DA)" fails, "DA, Sprog: Dansk" passes. The name is
+  now "DA, Sprog: Dansk" / "EN, Language: English", and the lang-switch fixture's test holds axe to it.
 

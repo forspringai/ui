@@ -162,7 +162,7 @@ can find the rest (lead-brand, 2026-11-25).
   stays.
 - **A language switcher that shows the language the page is in** (D-88, Peter 2026-12-01), on every site with two
   or more languages, ours and customers'. Its face is the current language as state ("DA" with a globe), named
-  "Sprog: Dansk (DA)" / "Language: English (EN)" (the name holds the code it shows, WCAG 2.5.3); it opens to every language by its own name, the current one marked, each
+  "DA, Sprog: Dansk" / "EN, Language: English" (the name starts with the code it shows, WCAG 2.5.3); it opens to every language by its own name, the current one marked, each
   linked with `hreflang`. Never the other language as a command: "EN" on a Danish page reads as the page's
   language. The recommended way is `langSwitch()` from `@forspring/ui/suite` with `lang-switch.css`, styled from
   the site's own theme through its `--lang-switch-*` properties. A site may draw its own; ui-audit's `lang-switch`
