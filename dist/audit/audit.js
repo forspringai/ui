@@ -360,7 +360,11 @@ export function primitives(slots, t, width) {
 export function layoutScale(rhythm, space = {}) {
     const steps = [...new Set(Object.values(rhythm))].sort((a, b) => a - b);
     const scale = [...new Set(Object.values(space))].sort((a, b) => a - b);
-    return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale, stack: rhythm.stack ?? 16, field: rhythm.field ?? 8 };
+    // form-rhythm's thresholds are the tokens, never a copy of their values: a token change must not test old numbers (D-87).
+    for (const name of ["stack", "field"])
+        if (typeof rhythm[name] !== "number")
+            throw new Error(`tokens/geometry.json has no rhythm.${name}: form-rhythm reads it (D-87)`);
+    return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale, stack: rhythm.stack, field: rhythm.field };
 }
 /** OKLab lightness of an sRGB colour (0 to 255 per channel), 0 to 1. */
 export function oklabL([r, g, b]) {

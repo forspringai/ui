@@ -19,6 +19,11 @@ const form = (items: FormItem[], actions: FormObservation["actions"] = null): Fo
 const rules = (f: FormObservation) => formFindings([f], t).map((x) => x.expected);
 
 describe("form-rhythm", () => {
+  test("a rhythm without stack or field fails loudly, naming the token", () => {
+    expect(() => layoutScale({ field: 8, flow: 24 }, tokens.space)).toThrow("rhythm.stack");
+    expect(() => layoutScale({ stack: 16, flow: 24 }, tokens.space)).toThrow("rhythm.field");
+  });
+
   test("the tokens it reads are the rhythm's stack (16) and field (8)", () => {
     expect([t.stack, t.field]).toEqual([16, 8]);
   });
