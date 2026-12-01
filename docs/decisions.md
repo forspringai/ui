@@ -2670,3 +2670,41 @@ other and the Save button against the last field: ui spaces only a class-less fo
   are never opened.
 - **Test:** unit tests on boxes for all four measurements; a browser fixture shaped like the Booking form (red) beside
   green forms; ui's demo pages green at 380 and 1280, light and dark; a test pins the `ACTION_SEGMENT` source.
+
+## D-88: the language switcher shows the current language (0.61.0, 2026-12-01)
+
+Peter (Inbox, via cos): forspring.ai's switcher showed the OTHER language as a command ("EN" on a Danish page), which
+reads as the page's own language. The product sites had the same (sitespring.app, appspring.app, www.flowspring.app,
+dataspring.app).
+- **The rule** (brand/marketing.md section 10): a switcher shows the language the page is in, as state, named
+  "Sprog: Dansk" / "Language: English", and lists every language by its own name, the current one marked, each linked
+  with hreflang.
+- **The default:** `langSwitch({ lang, href })` in `@forspring/ui/suite` (self-contained, a string): a details element
+  with a globe and the current code, opening to the languages with the current one marked (aria-current and a check).
+- **Any site's look** (Peter: customers' sites too): `lang-switch.css` holds only the structure; every colour, font,
+  radius, border, spacing and the open list come from `--lang-switch-*` properties, and with none set it takes the
+  page's own colour, font and canvas. No Forspring colour or font is in it. `components.css` carries it in its layer
+  and sets the properties from the tokens. Proved on a Forspring product look and a customer theme (a serif, a pill,
+  its own palette), light and dark: lead-brand's areas/brand/lang-switch-0.61.0/.
+- **Not a requirement** (Peter): a site may draw its own switcher. ui-audit's `lang-switch` rule (review) tests the rule
+  on the rendered page: a visible link to another language whose words are that language's code or name, with nothing
+  near it (its list, nav, details or group) showing the page's own language: its code or name as words (marked or
+  not; "Dansk · English" shows both, as ui's demo does), or a control named for it ("Sprog: Dansk"). The fixture has a command (reported), ui's switcher, a site's own
+  switcher, a sentence naming a language, a hidden link and a footer's plain link to the other language (none
+  reported: a footer link is a link, not a switcher's face; ui's own shell() footer has one).
+
+## D-89: ui-audit `field-shape` (warning) (0.62.0, 2026-12-01)
+
+Item D of the outtrue comparison (coordinator/areas/ui/outtrue-2026-12-01.md), cos GO: `button-shape` (D-78) holds every button to the inventory's sizes; nothing held a field.
+- **Rule:** every visible input, select and textarea that draws a box (a fill or a border) is one of ui's field sizes: height
+  (--control-height, or --control-height-small; on a phone --control-touch), corner (--radius-input), border (1px), type
+  (--text-content-body, or -small) and inline padding (--space-3). A textarea is held to its min-height (twice --space-16), a
+  list box and a date or time field to at least the default height (Chromium draws a time field 47.8px). One finding per
+  property: the element, the property, measured against expected. Severity warning, like `button-shape`.
+- **Tokens, never literals:** the sizes come from `tokens/geometry.json` through `fieldScale()`; a missing token throws, naming it.
+  The 1px border is the hairline `components.css` writes as a literal, as `button-shape`'s does.
+- **Left out:** checkbox, radio, hidden, range, colour, file and button-type inputs, the switch, Google's button, a slot's field
+  (`--rich-app` holds those), and a borderless transparent field (it draws no box).
+- **Proof:** a fixture with a hand-built 36px input, a 6px-radius select and a 14px textarea is red; ui's demo pages and the
+  theme preview are green at 380 and 1280, light and dark. SiteSpring's console (owner, review, platform, new) first found 96
+  on its weekday time inputs (47.8px), which made the time-field rule; it has none now.

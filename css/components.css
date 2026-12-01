@@ -514,6 +514,30 @@
     font-weight: 600;
   }
 
+  /* The language switcher (D-88) in the Forspring look: lang-switch.css's custom properties from the tokens. Its
+     structure is lang-switch.css, which the build appends to this file inside this layer. */
+  .lang-switch {
+    --lang-switch-height: var(--control-height-small);
+    --lang-switch-padding: var(--space-1) var(--space-3);
+    --lang-switch-gap: var(--space-1);
+    --lang-switch-border: 1px solid var(--input);
+    --lang-switch-radius: var(--radius-button);
+    --lang-switch-color: var(--foreground);
+    --lang-switch-font: 600 var(--text-content-small) / var(--_control-line-small) var(--font-sans);
+    --lang-switch-offset: var(--space-1);
+    --lang-switch-list-bg: var(--popover);
+    --lang-switch-list-color: var(--popover-foreground);
+    --lang-switch-list-border: 1px solid var(--border);
+    --lang-switch-list-radius: var(--radius-card);
+    --lang-switch-list-shadow: var(--shadow-overlay);
+    --lang-switch-list-padding: var(--space-1);
+    --lang-switch-item-height: var(--space-10);
+    --lang-switch-item-padding: 0 var(--space-3);
+    --lang-switch-item-radius: var(--radius-button);
+    --lang-switch-item-hover: var(--muted);
+    --lang-switch-current-bg: var(--muted);
+  }
+
   /* --- The bar's menus: org, products, the person (D-17) ------------------------------------ */
 
   /* Each is a details element like the switcher, so it opens with no script and a keyboard reaches

@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.60.0
+pnpm add github:forspringai/ui#v0.62.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -33,6 +33,7 @@ Load three stylesheets, in this order, and set the product on `<html>`:
 <link rel="stylesheet" href="…/fonts.css">
 <link rel="stylesheet" href="…/components.css">
 <link rel="stylesheet" href="…/google-button.css">  <!-- only on a page with Google's button -->
+<link rel="stylesheet" href="…/lang-switch.css">    <!-- only on a site that does not load components.css -->
 ```
 
 - With a bundler (Vite, Astro): `@import "@forspring/ui/tokens.css"; @import "@forspring/ui/fonts.css";
@@ -502,6 +503,20 @@ each with its address per language and its one line. `suiteRow()` is the footer'
 own product plain text with `aria-current`); `suiteLlms()` is llms.txt's closing section. The module imports
 nothing, so a SiteSpring site vendors `dist/suite.js` beside the tokens. A new product's site is one edit here.
 
+### The language switcher (D-88)
+
+```ts
+import { langSwitch } from "@forspring/ui/suite";
+header += langSwitch({ lang: "da", href: { da: "/", en: "/en/" } }); // "DA" with a globe, opening to Dansk ✓ / English
+```
+
+It shows the language the page is in, as state, never the other one as a command; its name is "Sprog: Dansk" /
+"Language: English", and it opens (a details element, no script) to every language by its own name, the current one
+marked. Its structure is `lang-switch.css` (`@forspring/ui/lang-switch.css`, also inside `components.css`); every look
+comes from the site's own `--lang-switch-*` properties (the list is at the file's top), so a customer's site styles
+it from its theme with no Forspring colour or font. It is the default, not a requirement: a site may draw its own,
+and ui-audit's `lang-switch` rule checks the rule on the rendered page, whatever drew it.
+
 ### A share image from a page's h1 (D-70)
 
 ```ts
@@ -858,6 +873,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.62 (D-89):** `ui-audit`'s `field-shape` (warning): every input, select and textarea that draws a box is one of ui's field sizes: height (a textarea's min-height), corner, border, type and inline padding, against the tokens. Use `field()`, `.field` or the shadcn slot, not a hand-built field.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.

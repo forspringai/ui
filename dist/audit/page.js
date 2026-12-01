@@ -254,6 +254,44 @@ export function collect() {
                 orgLists.push({ selector: selector(sel), orgs: n, kind: "select" });
         }
     }
+    // A language link shown as a command (D-88): a visible link to another language whose words are that language's
+    // code or name ("EN", "English" on a Danish page), with nothing near it that shows the page's own language. The
+    // rule, whatever drew it: ui's langSwitch() passes, and so does a site's own switcher that shows the current
+    // language, or a pair that shows both.
+    const langLinks = [];
+    const pageLang = (document.documentElement.lang || "").slice(0, 2).toLowerCase();
+    const LANG_WORDS = { da: ["da", "dansk"], en: ["en", "english", "engelsk"], de: ["de", "deutsch"], sv: ["sv", "svenska"], nb: ["nb", "no", "norsk"], fi: ["fi", "suomi"], fr: ["fr", "français"], es: ["es", "español"] };
+    const shows = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width >= 1 && r.height >= 1 && el.checkVisibility({ visibilityProperty: true });
+    };
+    const own = LANG_WORDS[pageLang] ?? [pageLang];
+    // The page's own language shown inside `group`: its code or name as words (marked, plain or a link: "Dansk ·
+    // English" shows both), or a control named for it ("Sprog: Dansk"). Only a group with the other language alone is
+    // the fault Peter found.
+    const stateIn = (group) => [...group.querySelectorAll("*")].some((e) => {
+        if (!shows(e))
+            return false;
+        const name = (e.getAttribute("aria-label") ?? "").toLowerCase();
+        if (name && own.some((w) => w.length > 2 && name.includes(w)))
+            return true;
+        if (e.children.length > 0 && !e.matches("a, summary, button"))
+            return false;
+        return own.includes((e.textContent ?? "").trim().toLowerCase());
+    });
+    if (pageLang)
+        for (const a of document.body.querySelectorAll("a[hreflang]")) {
+            // A footer's link to the other language is a plain link, not a switcher's face (ui's shell() footer has one).
+            if (!shows(a) || a.closest("footer, [role=contentinfo]"))
+                continue;
+            const to = (a.getAttribute("hreflang") ?? "").slice(0, 2).toLowerCase();
+            const text = (a.textContent ?? "").trim();
+            if (!to || to === pageLang || !(LANG_WORDS[to] ?? [to]).includes(text.toLowerCase()))
+                continue;
+            const group = a.closest("ul, ol, nav, details, [role=group], [role=menu], [role=radiogroup]") ?? a.parentElement ?? a;
+            if (!stateIn(group))
+                langLinks.push({ selector: selector(a), text, page: pageLang, to });
+        }
     const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
     // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
     // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
@@ -330,7 +368,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

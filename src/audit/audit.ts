@@ -358,6 +358,15 @@ export function findings(obs: Observations, sc: Scale, width: number): Finding[]
       expected: "@forspring/ui's org list: orgList(), orgPicker(), chooseOrgPage() or the bar's org switcher (data-forspring-org-list)",
       note: "the suite has one org list (D-59); forspring-ui-check org-lists finds the source",
     });
+  for (const l of obs.langLinks ?? [])
+    out.push({
+      rule: "lang-switch",
+      severity: "review",
+      selector: l.selector,
+      value: `"${l.text}" on a page in ${l.page}: the other language, shown as a command`,
+      expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
+      note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
+    });
   return out;
 }
 

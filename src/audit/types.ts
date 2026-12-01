@@ -28,6 +28,7 @@ export type Rule =
   | "off-scale"
   | "clip"
   | "own-org-list"
+  | "lang-switch"
   | "consent-headers"
   | "button-shape"
   | "field-shape"

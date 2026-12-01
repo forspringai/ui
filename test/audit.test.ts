@@ -290,6 +290,16 @@ describe("single-page apps (D-16)", () => {
   }, 60_000);
 });
 
+// D-88 (Peter, 1 Dec): a language link that shows the other language as a command is for review; ui's
+// langSwitch(), which shows the current one, and a sentence that names a language, are not.
+describe("lang-switch (D-88)", () => {
+  test("the other language's code as a link is reported; the shared switcher, a sentence and a hidden link are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/lang-switch.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "lang-switch");
+    expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([["review", "a#cmd", '"EN" on a page in da: the other language, shown as a command']]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];

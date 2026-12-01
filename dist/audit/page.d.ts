@@ -90,6 +90,13 @@ export type OrgListObservation = {
     orgs: number;
     kind: "links" | "choices" | "select";
 };
+/** A link to the page in another language that shows that language as a command ("EN" on a Danish page, D-88). */
+export type LangLinkObservation = {
+    selector: string;
+    text: string;
+    page: string;
+    to: string;
+};
 export type Observations = {
     texts: TextObservation[];
     boxes: BoxObservation[];
@@ -103,6 +110,8 @@ export type Observations = {
     slots: SlotObservation[];
     /** Org lists drawn by hand, outside the package's data-forspring-org-list (D-59). */
     orgLists?: OrgListObservation[];
+    /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
+    langLinks?: LangLinkObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
     buttons?: ButtonObservation[];
     buttonTokens?: ButtonTokens;

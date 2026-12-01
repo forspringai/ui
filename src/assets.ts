@@ -17,7 +17,10 @@ export function assets(root: string): Record<string, string> {
     // Relative to dist/: the package's fonts/ folder. A bundler (Vite, Astro) resolves these from
     // node_modules and emits the files; a product that inlines its CSS uses fontFaces("/its/path/").
     "fonts.css": generated("src/html.ts fontFaces()") + fontFaces("../fonts/"),
-    "components.css": css("components.css"),
+    // The language switcher's structure (D-88) rides in components.css's layer for the Forspring products, and ships
+    // alone, unlayered, for any other site (a customer's SiteSpring site), which styles it with its own properties.
+    "components.css": css("components.css") + "\n@layer forspring.components {\n" + readFileSync(join(root, "css", "lang-switch.css"), "utf8") + "}\n",
+    "lang-switch.css": css("lang-switch.css"),
     // A rich React app's shadcn components on the family's geometry (D-33), after theme.css.
     "shadcn.css": css("shadcn.css"),
     "google-button.css": css("google-button.css") + "\n" + googleFontFace("../fonts/"),
