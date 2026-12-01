@@ -928,6 +928,9 @@ let lastGoto = 0;
  * The list is the owner-audit guard's (coordinator/bin/test-owner-audit), copied; test/audit-crawl.test.ts pins it.
  */
 export const ACTION_SEGMENT = /sign-?out|logout|log-?ud|delete|slet|remove|fjern|approve|godkend|promote|reset|rewind|revoke|invite|accept|decline|export|download/i;
+/** --crawl visits this many pages at once by default (a crawl is a heavy job), and at most CRAWL_PARALLEL_MAX. */
+export const CRAWL_PARALLEL = 2;
+export const CRAWL_PARALLEL_MAX = 4;
 /** --crawl stops at this many pages in all (the given ones included). */
 export const CRAWL_CAP = 50;
 
@@ -1177,31 +1180,58 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     }
   };
   let bounced = 0;
+  let stopped = false;
   // --crawl: the given pages, then the pages linked from them (breadth first, at most CRAWL_CAP in all), each audited at
-  // every width and theme; the links are read once per page, at its first width and theme.
+  // every width and theme; the links are read once per page, at its first width and theme. Pages of one level are visited
+  // CRAWL_PARALLEL at a time (--crawl-parallel, at most CRAWL_PARALLEL_MAX), one at a time with a session cookie, whose
+  // pages are paced and whose two bounces in a row stop the run. Results are kept in queue order.
   const queue = opts.urls.map((url) => ({ url, depth: 0 }));
   const queued = new Set(queue.map((q) => q.url));
-  run: for (let qi = 0; qi < queue.length; qi++) {
-    const { url, depth } = queue[qi]!;
+  const parallel = opts.crawl && !opts.cookie ? Math.max(1, Math.min(opts.crawlParallel ?? CRAWL_PARALLEL, CRAWL_PARALLEL_MAX)) : 1;
+  const visit = async (url: string, depth: number): Promise<{ pages: PageResult[]; found?: Set<string> }> => {
     const found = depth < (opts.crawl ?? 0) ? new Set<string>() : undefined;
+    const mine: PageResult[] = [];
     let first = true;
     for (const width of opts.widths)
       for (const theme of opts.themes) {
+        if (stopped) return { pages: mine, ...(found ? { found } : {}) };
         const r = await auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots, first ? found : undefined);
         first = false;
-        pages.push(r);
+        mine.push(r);
         bounced = opts.cookie && r.findings.some((f) => f.rule === "page-load" && /^(redirected to|left for) /.test(f.value) && signIn(f.value.replace(/^(redirected to|left for) /, "").replace(/ after load$/, ""), url)) ? bounced + 1 : 0;
         if (bounced >= 2) {
           r.findings.push({ rule: "page-load", severity: "error", selector: "document", value: "stopped: two pages in a row bounced to a sign-in", expected: "a session that reaches the pages", note: "the --cookie-env session no longer reaches the audited pages, so the run stopped rather than start a sign-in for each page left; check the session, then run again (D-79)" });
-          break run;
+          stopped = true;
+          return { pages: mine, ...(found ? { found } : {}) };
         }
       }
-    if (found)
-      for (const next of crawlTargets([...found], url))
-        if (!queued.has(next) && queue.length < CRAWL_CAP) {
-          queued.add(next);
-          queue.push({ url: next, depth: depth + 1 });
-        }
+    return { pages: mine, ...(found ? { found } : {}) };
+  };
+  let from = 0;
+  while (from < queue.length && !stopped) {
+    const level = queue.slice(from);
+    from = queue.length;
+    const done: ({ pages: PageResult[]; found?: Set<string> } | undefined)[] = new Array(level.length);
+    let nextIndex = 0;
+    const worker = async () => {
+      for (;;) {
+        const i = nextIndex++;
+        if (i >= level.length || stopped) return;
+        done[i] = await visit(level[i]!.url, level[i]!.depth);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(parallel, level.length) }, worker));
+    level.forEach((entry, i) => {
+      const d = done[i];
+      if (!d) return;
+      pages.push(...d.pages);
+      if (d.found)
+        for (const next of crawlTargets([...d.found], entry.url))
+          if (!queued.has(next) && queue.length < CRAWL_CAP) {
+            queued.add(next);
+            queue.push({ url: next, depth: entry.depth + 1 });
+          }
+    });
   }
   if (opts.redlines) {
     const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", pageShots);

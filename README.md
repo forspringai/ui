@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.61.0
+pnpm add github:forspringai/ui#v0.63.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -856,6 +856,8 @@ A state's soft fill has no check: at the notice shares the ink keeps 4.5:1 on it
 
 ## Run the audit in CI
 
+**Run every `ui-audit`, and every `--crawl`, through your host's heavy-job wrapper (a slot that keeps the machine from being overloaded).** Each page opens Chromium pages at two widths and two themes, and a crawl opens many. `--crawl` visits two pages at a time (`--crawl-parallel <n>`, 1 to 4); with `--cookie-env` it visits one.
+
 `ui-audit` opens each page in Chromium at 1280 and 380 px wide, in light and dark, and checks it
 against the tokens: contrast, type sizes and families, radii, spacing on the 4 px grid, colours,
 touch targets, axe-core, third-party requests and the script budget (rules and severities: D-8).
@@ -873,6 +875,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.63 (D-90):** `ui-audit --crawl` visits two pages at a time (`--crawl-parallel <n>`, 1 to 4; one with `--cookie-env`). Run every ui-audit, and every `--crawl`, through your host's heavy-job wrapper.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.
