@@ -228,7 +228,7 @@ describe("mcp-discovery: the command line", () => {
     for (const args of [["--url", "not-a-url", "--name", "acme"], ["--url", "ftp://acme.example", "--name", "acme"], ["--llms", "x", "--resource", "nope", "--name", "acme"]]) {
       const r = await run(...args);
       expect(r.code, args.join(" ")).toBe(64);
-      expect(r.out).toContain("is not an http(s) URL");
+      expect(r.out).toContain(`${args.includes("--resource") ? "--resource" : "--url"} must be an absolute http(s) URL`);
       expect(r.out).not.toContain("TypeError");
     }
   });

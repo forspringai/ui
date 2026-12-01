@@ -2239,6 +2239,9 @@ menus, left-aligned table headers, Google's own button, a frame clipped by its c
   are plain text, so the re-measure above held them. Peter's decision is about the wordmark, whatever sits beside it, so
   the re-measure now leaves out the bar's own wordmark (`header.bar a.brand`); any other plain texts of two sizes are
   held as before. The fixture has the row; it failed before the change.
+- **0.57.6:** the live re-run on 0.57.5 still had the 18: AppSpring wraps ui's app zone (wordmark and pages) in its own
+  `div.bar-app`, so the wordmark is not a child of the bar's row. The re-measure now leaves out a child whose first text
+  is inside `header.bar a.brand` at any depth. A second fixture row has the wrapper; it failed before the change.
 
 ## D-67: a contrast fix keeps the colour's hue (0.47.0, 2026-11-27)
 

@@ -216,7 +216,7 @@ ${pages.length ? `<h2 id="pages">The pages as audited</h2><p>Each page at each w
  * switcher's bordered summary; a control centres its label in its own box, and that is not a fault.
  * This re-measures the row (found by its box) with text inside a control or a surface left out, and
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
- * The bar's own wordmark (header.bar a.brand) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
+ * The bar's own wordmark (text inside header.bar a.brand, at any depth) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
  * whether controls or an app's plain page links (D-46) sit beside it.
  */
 export function plainBaselineSpread(box) {
@@ -234,8 +234,6 @@ export function plainBaselineSpread(box) {
     const canvas = document.createElement("canvas").getContext("2d");
     const texts = [];
     for (const kid of row.children) {
-        if (kid.matches("header.bar a.brand"))
-            continue;
         const r = kid.getBoundingClientRect();
         if (!r.width || !r.height)
             continue;
@@ -247,6 +245,9 @@ export function plainBaselineSpread(box) {
                 break;
             }
         if (!node)
+            continue;
+        // The bar's own wordmark, at any depth (AppSpring wraps it in its div.bar-app): Peter kept it centred (D-66).
+        if (node.parentElement.closest("header.bar a.brand"))
             continue;
         let plain = true;
         for (let el = node.parentElement; el && el !== row; el = el.parentElement)

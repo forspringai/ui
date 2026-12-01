@@ -167,8 +167,8 @@ export async function mcpDiscoveryMain(rest: string[]): Promise<number> {
     } else return usage(`unknown option ${a}`);
   }
   if (!o.name || (o.llms ? !o.resource || o.url : !o.url)) return usage("mcp-discovery needs --name and either --url or --llms with --resource");
-  if (o.url !== undefined && !isHttpUrl(o.url)) return usage(`--url ${JSON.stringify(o.url)} is not an http(s) URL (e.g. https://acme.example)`);
-  if (o.resource !== undefined && !isHttpUrl(o.resource)) return usage(`--resource ${JSON.stringify(o.resource)} is not an http(s) URL`);
+  if (o.url !== undefined && !isHttpUrl(o.url)) return usage("--url must be an absolute http(s) URL");
+  if (o.resource !== undefined && !isHttpUrl(o.resource)) return usage("--resource must be an absolute http(s) URL");
   const r = await checkMcpDiscovery({ name: o.name, ...(o.url ? { url: o.url } : {}), ...(o.mcpPath ? { mcpPath: o.mcpPath } : {}), ...(o.llms ? { llms: o.llms } : {}), ...(o.resource ? { resource: o.resource } : {}) });
   if (json) console.log(JSON.stringify(r, null, 2));
   else {
