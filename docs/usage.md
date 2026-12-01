@@ -389,6 +389,7 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
 A form is server-rendered, posts, and the server decides. The browser's checks are a courtesy.
 
 A form with a class gets ui's form rhythm only as `.form` or `.stack` (D-87): `ui-audit`'s `form-rhythm` (error) measures the gaps between fields, to the actions, and from a label to its control.
+`ui-audit --crawl <depth>` also audits the same-host pages a page links to; it never opens a path whose last segment matches `ACTION_SEGMENT` (sign-out, delete, approve, export, ...), exported from `@forspring/ui/audit`, or a link with an `action` parameter.
 
 - **Every field has a visible label,** from `field()`. A placeholder is an example of the format at
   most ("fx 12345678"), never the label: it disappears when a person types and is too faint to read.
