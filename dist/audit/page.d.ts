@@ -180,6 +180,32 @@ export type RegionObservation = {
     /** The border colour composited on the surface behind, when all four sides show; else null. */
     border: [number, number, number] | null;
 };
+/** One field of a form: its box (a .field, or a label with its control and hint), and the label and control when they are separate boxes. */
+export type FormItem = {
+    selector: string;
+    box: Box;
+    label: {
+        selector: string;
+        box: Box;
+    } | null;
+    control: {
+        selector: string;
+        box: Box;
+    } | null;
+    /** Something that takes room (a note, a heading, a row that is not a field) stands between this item and the next. */
+    breakAfter?: boolean;
+};
+/** A visible form (D-87): its fields in DOM order, and the box that holds its submit button (a .actions row, or the button). */
+export type FormObservation = {
+    selector: string;
+    items: FormItem[];
+    actions: {
+        selector: string;
+        box: Box;
+    } | null;
+    /** Something visible (a note, a heading) stands between the last field and the actions. */
+    breakBeforeActions?: boolean;
+};
 export type LayoutObservations = {
     controls: ControlBox[];
     /** Index pairs into controls that are one composite control and never measured against each other. */
@@ -188,6 +214,7 @@ export type LayoutObservations = {
     stacks: StackObservation[];
     regions: RegionObservation[];
     clips: ClipObservation[];
+    forms: FormObservation[];
 };
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

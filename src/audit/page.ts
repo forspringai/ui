@@ -438,6 +438,25 @@ export type RegionObservation = {
   border: [number, number, number] | null;
 };
 
+/** One field of a form: its box (a .field, or a label with its control and hint), and the label and control when they are separate boxes. */
+export type FormItem = {
+  selector: string;
+  box: Box;
+  label: { selector: string; box: Box } | null;
+  control: { selector: string; box: Box } | null;
+  /** Something that takes room (a note, a heading, a row that is not a field) stands between this item and the next. */
+  breakAfter?: boolean;
+};
+
+/** A visible form (D-87): its fields in DOM order, and the box that holds its submit button (a .actions row, or the button). */
+export type FormObservation = {
+  selector: string;
+  items: FormItem[];
+  actions: { selector: string; box: Box } | null;
+  /** Something visible (a note, a heading) stands between the last field and the actions. */
+  breakBeforeActions?: boolean;
+};
+
 export type LayoutObservations = {
   controls: ControlBox[];
   /** Index pairs into controls that are one composite control and never measured against each other. */
@@ -446,6 +465,7 @@ export type LayoutObservations = {
   stacks: StackObservation[];
   regions: RegionObservation[];
   clips: ClipObservation[];
+  forms: FormObservation[];
 };
 
 /**
@@ -801,7 +821,90 @@ export function collectLayout(): LayoutObservations {
       add({ selector: selector(el), kind: "viewport", ...cross([er], [0, 0, W, 0], true, false), text: "" });
     }
 
-  return { controls, composite, texts, stacks, regions, clips };
+
+  // Forms (D-87): each visible form's fields (a .field, or a label with its control; hints and errors count with their
+  // field) in DOM order, and the box of its submit button's row. Measured as drawn: a form spaced by gap, margin or
+  // padding is fine when the boxes are the right distance apart.
+  const FIELD_CONTROL = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"]';
+  const forms: FormObservation[] = [];
+  // A label is named with what it is for, so two rows of one markup tell apart: label[for="mon-from"].
+  const named = (l: Element): string => selector(l) + (l.getAttribute("for") ? `[for="${l.getAttribute("for")}"]` : "");
+  for (const form of document.querySelectorAll("form")) {
+    if (!visible(form)) continue;
+    const union = (...list: (Element | null)[]): Box => {
+      const rs = list.filter((e): e is Element => e !== null).map((e) => e.getBoundingClientRect());
+      const [l, t] = [Math.min(...rs.map((r) => r.left)), Math.min(...rs.map((r) => r.top))];
+      const [rt, b] = [Math.max(...rs.map((r) => r.right)), Math.max(...rs.map((r) => r.bottom))];
+      return page(new DOMRect(l, t, rt - l, b - t));
+    };
+    const claimed: Element[] = [];
+    const found: { el: Element; item: FormItem }[] = [];
+    for (const f of form.querySelectorAll(".field")) {
+      if (!visible(f) || claimed.some((c) => c.contains(f))) continue;
+      claimed.push(f);
+      const label = [...f.querySelectorAll("label")].find((l) => visible(l)) ?? null;
+      const control = [...f.querySelectorAll(FIELD_CONTROL)].find((c) => visible(c)) ?? null;
+      // A label in a head beside a tooltip button (ui's .field-head) is as tall as the head.
+      const head = label?.closest(".field-head") && f.contains(label.closest(".field-head")) ? label.closest(".field-head")! : label;
+      found.push({ el: f, item: { selector: selector(f), box: page(f.getBoundingClientRect()), label: label && head && !label.contains(control) ? { selector: named(label), box: page(head.getBoundingClientRect()) } : null, control: control ? { selector: selector(control), box: page(control.getBoundingClientRect()) } : null } });
+    }
+    for (const lab of form.querySelectorAll("label")) {
+      if (!visible(lab) || claimed.some((c) => c.contains(lab))) continue;
+      const forId = lab.getAttribute("for");
+      const wraps = lab.querySelector(FIELD_CONTROL);
+      const control = wraps ?? (forId ? form.querySelector(`#${CSS.escape(forId)}`) : null);
+      if (!control || !control.matches(FIELD_CONTROL) || !visible(control)) continue;
+      const next = control.nextElementSibling;
+      const hint = next && next.matches(".hint, .field-error") && visible(next) ? next : null;
+      claimed.push(lab);
+      found.push({ el: lab, item: { selector: named(lab), box: wraps ? union(lab, hint) : union(lab, control, hint), label: wraps ? null : { selector: named(lab), box: page(lab.getBoundingClientRect()) }, control: { selector: selector(control), box: page(control.getBoundingClientRect()) } } });
+    }
+    for (const fs of form.querySelectorAll("fieldset")) {
+      if (!visible(fs) || claimed.some((c) => c.contains(fs) || fs.contains(c))) continue;
+      claimed.push(fs);
+      found.push({ el: fs, item: { selector: selector(fs), box: page(fs.getBoundingClientRect()), label: null, control: null } });
+    }
+    found.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    if (!found.length) continue;
+    // The first field of a fieldset stands where its legend does: the legend is the fieldset's own heading.
+    for (const fs of form.querySelectorAll("fieldset")) {
+      const first = found.find((x) => fs.contains(x.el) && x.el !== fs);
+      const legend = fs.querySelector(":scope > legend");
+      if (first && legend && visible(legend)) {
+        const top = Math.min(first.item.box.y, legend.getBoundingClientRect().top + scrollY);
+        first.item.box = { ...first.item.box, y: top, h: first.item.box.y + first.item.box.h - top };
+      }
+    }
+    // Something between two items breaks a run of table rows: a note, a heading, a row that is not a field (D-87).
+    const everything = [...form.querySelectorAll("*")].filter((e) => visible(e) && e.getBoundingClientRect().height > 0);
+    for (let i = 0; i + 1 < found.length; i++) {
+      const [x, y] = [found[i]!, found[i + 1]!];
+      const [from, to] = [x.item.box.y + x.item.box.h, y.item.box.y];
+      if (to - from < 1) continue;
+      x.item.breakAfter = everything.some((e) => {
+        if (x.el.contains(e) || y.el.contains(e)) return false;
+        const r = page(e.getBoundingClientRect());
+        return r.y >= from - 1 && r.y + r.h <= to + 1;
+      });
+    }
+    const submits = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')].filter((b) => visible(b) && !claimed.some((c) => c.contains(b)));
+    const last = submits[submits.length - 1];
+    // A dialog's footer is the dialog's own region (its padding, not the form's rhythm).
+    // A form laid out as a row that wraps (an inline search form: a label, a field, a button) has no actions row below its fields.
+    const fs = getComputedStyle(form);
+    const inline = /flex/.test(fs.display) && fs.flexDirection.startsWith("row");
+    const row = last && !inline && !last.closest(".dialog-actions") ? (last.closest(".actions, .form-actions") ?? last) : null;
+    const actions = row && form.contains(row) ? { selector: selector(row), box: page(row.getBoundingClientRect()) } : null;
+    const tail = found[found.length - 1];
+    const breakBeforeActions = !!(actions && tail && everything.some((e) => {
+      if (tail.el.contains(e) || row!.contains(e) || e.contains(row!)) return false;
+      const r = page(e.getBoundingClientRect());
+      return r.y >= tail.item.box.y + tail.item.box.h - 1 && r.y + r.h <= actions.box.y + 1;
+    }));
+    forms.push({ selector: selector(form), items: found.map((x) => x.item), actions, ...(breakBeforeActions ? { breakBeforeActions } : {}) });
+  }
+
+  return { controls, composite, texts, stacks, regions, clips, forms };
 }
 
 /**
