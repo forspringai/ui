@@ -52,6 +52,9 @@ export type ButtonObservation = { selector: string; height: number; width: numbe
 /** The page's own values of the tokens the button inventory's sizes are made of (ui's defaults where it has none). */
 export type ButtonTokens = { control: number; controlSmall: number; touch: number; space1: number; space3: number; space5: number; space6: number; radius: number; body: number; small: number };
 
+/** A text field as drawn (field-shape): an input, select or textarea, its box, corner, border, type and inline padding. */
+export type FieldObservation = { selector: string; kind: "input" | "select" | "textarea"; list: boolean; height: number; radius: number; border: number; font: number; padX: number };
+
 /** A list of organisations the page draws outside @forspring/ui's orgList() (D-59): its box and how many orgs it offers. */
 export type OrgListObservation = { selector: string; orgs: number; kind: "links" | "choices" | "select" };
 
@@ -71,6 +74,8 @@ export type Observations = {
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
   buttons?: ButtonObservation[];
   buttonTokens?: ButtonTokens;
+  /** Every text field that draws a box, for field-shape. */
+  fields?: FieldObservation[];
 };
 
 export function collect(): Observations {
@@ -354,7 +359,31 @@ export function collect(): Observations {
     buttons.push({ selector: selector(el), height: r1(r.height), width: r1(r.width), padY: r1(parseFloat(cs.paddingTop)), padX: r1(parseFloat(cs.paddingLeft)), radius: r1(Math.min(parseFloat(cs.borderTopLeftRadius), 999)), weight: cs.fontWeight, font: r1(parseFloat(cs.fontSize)), border: r1(border), lines });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, buttons, buttonTokens };
+  // field-shape: every text field that draws a box (a fill or a border). Not the choice controls, a range, a colour, a
+  // file or a hidden input (their own shapes), a slot's field (--rich-app holds those), or Google's button.
+  const fields: FieldObservation[] = [];
+  for (const el of document.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea')) {
+    if (el.matches('[role="switch"], .switch') || el.closest(".gsi, [data-slot]") || !rendered(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (!onScreen(r) || r.width < 1) continue;
+    const cs = getComputedStyle(el);
+    const border = parseFloat(cs.borderTopWidth);
+    if (border === 0 && parse(cs.backgroundColor)[3] === 0) continue;
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    fields.push({
+      selector: selector(el),
+      kind: el.localName as "input" | "select" | "textarea",
+      // A list box, and a date or time field (Chromium's inner editor is taller than the 44px box: 47.8px), are at least the default height.
+      list: (el instanceof HTMLSelectElement && (el.multiple || el.size > 1)) || (el instanceof HTMLInputElement && ["date", "time", "datetime-local", "month", "week"].includes(el.type)),
+      height: r1(r.height),
+      radius: r1(Math.min(parseFloat(cs.borderTopLeftRadius), 999)),
+      border: r1(border),
+      font: r1(parseFloat(cs.fontSize)),
+      padX: r1(parseFloat(cs.paddingInlineStart)),
+    });
+  }
+
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, buttons, buttonTokens, fields };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------

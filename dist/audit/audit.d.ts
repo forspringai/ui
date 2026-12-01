@@ -1,5 +1,5 @@
 import type { Browser, Page } from "playwright";
-import { type ButtonObservation, type ButtonTokens, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
+import { type ButtonObservation, type FieldObservation, type ButtonTokens, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
 import type { AuditOptions, AuditResult, Finding, Theme } from "./types.js";
 export type { AuditOptions, AuditResult, Finding, PageResult } from "./types.js";
 export declare const DEFAULT_WIDTHS: number[];
@@ -78,6 +78,8 @@ type Scale = {
     rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
     /** The layout rules' thresholds (D-41); scale() always sets them. */
     layout?: LayoutScale;
+    /** The field sizes field-shape holds a text field to; scale() always sets them. */
+    field?: FieldScale;
 };
 /** The colours a page may use: every token value, and the shades components.css mixes from roles. */
 export declare function palette(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<[number, number, number][]>;
@@ -166,6 +168,26 @@ export declare const BUTTON_SHAPES: {
 };
 /** What keeps a button from a shape, in words ([] when it is that shape). */
 export declare function shapeMisses(b: ButtonObservation, s: ButtonShape, t: ButtonTokens): string[];
+/**
+ * field-shape: every text field that draws a box (an input, select or textarea) is one of ui's field sizes, in the
+ * tokens of tokens/geometry.json, never literals: height (a textarea's min-height; a list box's, and a date or time field's, at least the default: Chromium draws the time field 47.8px),
+ * corner, border, type and inline padding. The size is the default (--control-height), the small (--control-height-small,
+ * a toolbar's, the bar's), or on a phone the touch floor. A rich app is held by its slots instead.
+ */
+export type FieldScale = {
+    control: number;
+    small: number;
+    touch: number;
+    radius: number;
+    border: number;
+    padX: number;
+    body: number;
+    smallText: number;
+    textarea: number;
+};
+/** The field sizes from the tokens; a token that is missing throws, naming it, so a token change cannot test old numbers. */
+export declare function fieldScale(t: Pick<Tokens, "radius" | "control" | "space" | "text">): FieldScale;
+export declare function fieldShapes(list: readonly FieldObservation[], t: FieldScale, phone: boolean): Finding[];
 export declare function buttonShapes(list: readonly ButtonObservation[], t: ButtonTokens, phone: boolean): Finding[];
 /**
  * menu-row-inset (D-76): in an open menu, every row and control that spans it (half its inner width or

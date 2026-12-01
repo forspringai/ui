@@ -73,6 +73,17 @@ export type ButtonTokens = {
     body: number;
     small: number;
 };
+/** A text field as drawn (field-shape): an input, select or textarea, its box, corner, border, type and inline padding. */
+export type FieldObservation = {
+    selector: string;
+    kind: "input" | "select" | "textarea";
+    list: boolean;
+    height: number;
+    radius: number;
+    border: number;
+    font: number;
+    padX: number;
+};
 /** A list of organisations the page draws outside @forspring/ui's orgList() (D-59): its box and how many orgs it offers. */
 export type OrgListObservation = {
     selector: string;
@@ -95,6 +106,8 @@ export type Observations = {
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
     buttons?: ButtonObservation[];
     buttonTokens?: ButtonTokens;
+    /** Every text field that draws a box, for field-shape. */
+    fields?: FieldObservation[];
 };
 export declare function collect(): Observations;
 /** A border box in page coordinates (viewport ones for popovers), px. */

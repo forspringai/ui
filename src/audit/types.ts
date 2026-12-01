@@ -30,6 +30,7 @@ export type Rule =
   | "own-org-list"
   | "consent-headers"
   | "button-shape"
+  | "field-shape"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
