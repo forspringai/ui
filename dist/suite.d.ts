@@ -33,3 +33,17 @@ export declare function suiteRow(o: {
 export declare function suiteLlms(o: {
     current?: SuiteProduct["key"];
 }): string;
+/** Each language's name in itself: a reader looks for their own language's word. */
+export declare const LANG_NAMES: Readonly<Record<SuiteLang, string>>;
+/**
+ * The language switcher (D-88): it shows the language the page IS in, as state ("DA" with a globe), and opens
+ * to list every language by its own name, the current one marked (aria-current and a check). Never the other
+ * language as a command: a Danish reader who sees "EN" reads it as the page's language. A details element, so it
+ * opens with no script; its accessible name is "Sprog: Dansk" / "Language: English". `href` is this page in
+ * each language. Styled by lang-switch.css (any site: every look from its own --lang-switch-* properties), which
+ * components.css carries in the Forspring look. A site may draw its own switcher instead: the rule is what counts.
+ */
+export declare function langSwitch(o: {
+    lang: SuiteLang;
+    href: Readonly<Record<SuiteLang, string>>;
+}): string;

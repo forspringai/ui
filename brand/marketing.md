@@ -160,4 +160,11 @@ can find the rest (lead-brand, 2026-11-25).
 - **`/llms.txt`** with the page list, plus a closing section, "## The Forspring suite", that gives each
   product its one line from vision.md's suite table and its address. The line about the site's own product
   stays.
+- **A language switcher that shows the language the page is in** (D-88, Peter 2026-12-01), on every site with two
+  or more languages, ours and customers'. Its face is the current language as state ("DA" with a globe), named
+  "Sprog: Dansk" / "Language: English"; it opens to every language by its own name, the current one marked, each
+  linked with `hreflang`. Never the other language as a command: "EN" on a Danish page reads as the page's
+  language. The recommended way is `langSwitch()` from `@forspring/ui/suite` with `lang-switch.css`, styled from
+  the site's own theme through its `--lang-switch-*` properties. A site may draw its own; ui-audit's `lang-switch`
+  rule checks the rendered page against this rule, not the markup.
 - **The product's own sign-in** linked from the header and the footer, at the address its app answers.

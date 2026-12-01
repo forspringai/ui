@@ -1,7 +1,7 @@
 // The suite (D-73, hub tick q2v): the list once, the footer row and llms.txt's section from it, the same as
 // the five sites served by hand before.
 import { expect, test } from "vitest";
-import { FORSPRING, SUITE, suiteLlms, suiteRow } from "../src/suite.ts";
+import { FORSPRING, LANG_NAMES, SUITE, langSwitch, suiteLlms, suiteRow } from "../src/suite.ts";
 
 test("the products with a site, in vision.md's order, each with both languages' address and its one line", () => {
   expect(SUITE.map((p) => p.name)).toEqual(["DataSpring", "SiteSpring", "AppSpring", "PulseSpring", "FlowSpring"]);
@@ -41,4 +41,21 @@ AppSpring is part of Forspring (https://forspring.ai), a Danish company that del
 test("self-contained: the module imports nothing, so a site can vendor the one file", async () => {
   const { readFileSync } = await import("node:fs");
   expect(readFileSync(new URL("../src/suite.ts", import.meta.url), "utf8")).not.toMatch(/^import /m);
+});
+
+// D-88 (Peter, 1 Dec): the switcher shows the page's own language as state, never the other one as a command.
+test("the language switcher shows the current language and lists both, the current one marked", () => {
+  const href = { da: "/", en: "/en/" } as const;
+  const da = langSwitch({ lang: "da", href });
+  expect(da).toMatch(/^<details class="lang-switch"><summary aria-label="Sprog: Dansk"><svg [^>]*aria-hidden="true"[^>]*>.*?<\/svg><span aria-hidden="true">DA<\/span><\/summary>/);
+  expect(da).toContain('<li><a href="/" hreflang="da" lang="da" aria-current="true">Dansk<svg');
+  expect(da).toContain('<li><a href="/en/" hreflang="en" lang="en">English</a></li>');
+  // The other language is never the switcher's face.
+  expect(da.slice(0, da.indexOf("</summary>"))).not.toMatch(/>EN</);
+  const en = langSwitch({ lang: "en", href });
+  expect(en).toContain('<summary aria-label="Language: English">');
+  expect(en).toContain('<span aria-hidden="true">EN</span>');
+  expect(en).toContain('hreflang="en" lang="en" aria-current="true">English<svg');
+  expect(Object.values(LANG_NAMES)).toEqual(["Dansk", "English"]);
+  expect(langSwitch({ lang: "da", href: { da: '/"x', en: "/en" } })).toContain('href="/&quot;x"');
 });

@@ -55,6 +55,9 @@ export type ButtonTokens = { control: number; controlSmall: number; touch: numbe
 /** A list of organisations the page draws outside @forspring/ui's orgList() (D-59): its box and how many orgs it offers. */
 export type OrgListObservation = { selector: string; orgs: number; kind: "links" | "choices" | "select" };
 
+/** A link to the page in another language that shows that language as a command ("EN" on a Danish page, D-88). */
+export type LangLinkObservation = { selector: string; text: string; page: string; to: string };
+
 export type Observations = {
   texts: TextObservation[];
   boxes: BoxObservation[];
@@ -68,6 +71,8 @@ export type Observations = {
   slots: SlotObservation[];
   /** Org lists drawn by hand, outside the package's data-forspring-org-list (D-59). */
   orgLists?: OrgListObservation[];
+  /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
+  langLinks?: LangLinkObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
   buttons?: ButtonObservation[];
   buttonTokens?: ButtonTokens;
@@ -309,6 +314,40 @@ export function collect(): Observations {
     }
   }
 
+  // A language link shown as a command (D-88): a visible link to another language whose words are that language's
+  // code or name ("EN", "English" on a Danish page), with nothing near it that shows the page's own language. The
+  // rule, whatever drew it: ui's langSwitch() passes, and so does a site's own switcher that shows the current
+  // language, or a pair that shows both.
+  const langLinks: LangLinkObservation[] = [];
+  const pageLang = (document.documentElement.lang || "").slice(0, 2).toLowerCase();
+  const LANG_WORDS: Record<string, string[]> = { da: ["da", "dansk"], en: ["en", "english", "engelsk"], de: ["de", "deutsch"], sv: ["sv", "svenska"], nb: ["nb", "no", "norsk"], fi: ["fi", "suomi"], fr: ["fr", "français"], es: ["es", "español"] };
+  const shows = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.width >= 1 && r.height >= 1 && el.checkVisibility({ visibilityProperty: true });
+  };
+  const own = LANG_WORDS[pageLang] ?? [pageLang];
+  // The page's own language shown inside `group`: its code or name as words (marked, plain or a link: "Dansk ·
+  // English" shows both), or a control named for it ("Sprog: Dansk"). Only a group with the other language alone is
+  // the fault Peter found.
+  const stateIn = (group: Element) =>
+    [...group.querySelectorAll("*")].some((e) => {
+      if (!shows(e)) return false;
+      const name = (e.getAttribute("aria-label") ?? "").toLowerCase();
+      if (name && own.some((w) => w.length > 2 && name.includes(w))) return true;
+      if (e.children.length > 0 && !e.matches("a, summary, button")) return false;
+      return own.includes((e.textContent ?? "").trim().toLowerCase());
+    });
+  if (pageLang)
+    for (const a of document.body.querySelectorAll("a[hreflang]")) {
+      // A footer's link to the other language is a plain link, not a switcher's face (ui's shell() footer has one).
+      if (!shows(a) || a.closest("footer, [role=contentinfo]")) continue;
+      const to = (a.getAttribute("hreflang") ?? "").slice(0, 2).toLowerCase();
+      const text = (a.textContent ?? "").trim();
+      if (!to || to === pageLang || !(LANG_WORDS[to] ?? [to]).includes(text.toLowerCase())) continue;
+      const group = a.closest("ul, ol, nav, details, [role=group], [role=menu], [role=radiogroup]") ?? a.parentElement ?? a;
+      if (!stateIn(group)) langLinks.push({ selector: selector(a), text, page: pageLang, to });
+    }
+
   const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
   // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
   // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
@@ -354,7 +393,7 @@ export function collect(): Observations {
     buttons.push({ selector: selector(el), height: r1(r.height), width: r1(r.width), padY: r1(parseFloat(cs.paddingTop)), padX: r1(parseFloat(cs.paddingLeft)), radius: r1(Math.min(parseFloat(cs.borderTopLeftRadius), 999)), weight: cs.fontWeight, font: r1(parseFloat(cs.fontSize)), border: r1(border), lines });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, buttons, buttonTokens };
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, buttons, buttonTokens };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------
