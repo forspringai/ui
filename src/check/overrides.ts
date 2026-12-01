@@ -22,7 +22,7 @@
 // not (a ui class inside :has() of a product's own subject is no finding). CSS nesting is resolved (& is the parent, a
 // nested selector without & is a descendant); a conditional at-rule nested in a rule styles that rule's selectors.
 //
-// Exceptions live in the same .forspring-ui-allow.json org-lists reads: [{ file, rule, reason, tick }]; each check
+// Exceptions live in the same .forspring-ui-allow.json org-lists reads: [{ file, rule, reason, tick, selector? }]; each check
 // ignores the other's rule names. An entry without a tick fails the run.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -33,8 +33,13 @@ import { BODY_CLASSES } from "../body-classes.js";
 export type OverrideRule = "reach-in" | "restyle" | "important";
 export const OVERRIDE_RULES: readonly OverrideRule[] = ["reach-in", "restyle", "important"];
 export type OverrideFinding = { file: string; line: number; rule: OverrideRule; selector: string; property?: string };
-export type OverrideAllow = { file: string; rule: OverrideRule; reason: string; tick: string };
-export type OverrideCounts = { rules: Record<OverrideRule, number>; files: Record<string, Record<OverrideRule, number>> };
+export type OverrideAllow = { file: string; rule: OverrideRule; reason: string; tick: string; selector?: string };
+export type OverrideCounts = {
+  rules: Record<OverrideRule, number>;
+  files: Record<string, Record<OverrideRule, number>>;
+  /** How many of each file's findings the allowlist covers (the raw counts above stay). */
+  allowed: Record<string, number>;
+};
 export type OverrideResult = {
   ok: boolean;
   findings: OverrideFinding[];
@@ -387,10 +392,14 @@ export function readOverridesAllow(path: string): { entries: OverrideAllow[]; pr
     if (!e || typeof e !== "object" || !OVERRIDE_RULES.includes(e.rule)) return; // another check's entry (org-lists)
     if (typeof e.file !== "string" || typeof e.reason !== "string" || !e.reason.trim()) problems.push(`${path}[${i}]: needs file, rule (reach-in|restyle|important) and reason`);
     else if (typeof e.tick !== "string" || !e.tick.trim()) problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
+    else if ("selector" in e && (typeof e.selector !== "string" || !e.selector.trim())) problems.push(`${path}[${i}] ${e.file} (${e.rule}): selector must be the selector text as the finding prints it`);
     else entries.push(e as OverrideAllow);
   });
   return { entries, problems };
 }
+
+/** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 const zero = (): Record<OverrideRule, number> => ({ "reach-in": 0, restyle: 0, important: 0 });
 
@@ -407,7 +416,7 @@ export function checkOverrides(roots: string[], o: { cwd: string; allow?: string
     if (f.endsWith(".css")) all.push(...scanCss(rel, text, ui));
     else if (text.includes("<style")) for (const css of styleBlocks(text)) all.push(...scanCss(rel, css, ui));
   }
-  const counts: OverrideCounts = { rules: zero(), files: {} };
+  const counts: OverrideCounts = { rules: zero(), files: {}, allowed: {} };
   for (const f of all) {
     counts.rules[f.rule]++;
     (counts.files[f.file] ??= zero())[f.rule]++;
@@ -416,10 +425,12 @@ export function checkOverrides(roots: string[], o: { cwd: string; allow?: string
   const findings: OverrideFinding[] = [];
   const allowed: OverrideFinding[] = [];
   for (const f of all) {
-    const e = entries.find((x) => x.file === f.file && x.rule === f.rule);
-    if (e) {
-      used.add(e);
+    // An entry with a selector covers that selector only; one without covers the whole file and rule.
+    const hit = entries.filter((x) => x.file === f.file && x.rule === f.rule && (x.selector === undefined || squash(x.selector) === squash(f.selector)));
+    if (hit.length > 0) {
+      for (const e of hit) used.add(e);
       allowed.push(f);
+      counts.allowed[f.file] = (counts.allowed[f.file] ?? 0) + 1;
     } else findings.push(f);
   }
   return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), counts, scanned: files.length, missing };

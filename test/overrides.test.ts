@@ -147,6 +147,86 @@ describe("overrides: the allowlist", () => {
   });
 });
 
+describe("overrides: allow entries with a selector (A step 2)", () => {
+  const allowFile = (e: object[]) => {
+    const p = join(mkdtempSync(join(tmpdir(), "ov-sel-")), "allow.json");
+    writeFileSync(p, JSON.stringify(e));
+    return p;
+  };
+  const entry = (extra: object) => ({ file: "red/reach-in.css", rule: "reach-in", reason: "legacy menu", tick: "abc", ...extra });
+  const run = (e: object[]) => checkOverrides(["red/reach-in.css"], { cwd: here, uiClasses: UI, allow: allowFile(e) });
+
+  test("an entry with a selector covers that selector in that file and rule, not its neighbours", () => {
+    const r = run([entry({ selector: ".bar-panel ul a" })]);
+    expect(r.allowed.map((f) => f.selector)).toEqual([".bar-panel ul a"]);
+    expect(r.findings.map((f) => f.selector)).toEqual([".acme-card .toast-dismiss > span", ".strip .acme-note"]);
+    expect(r.ok).toBe(false);
+    expect(r.unused).toEqual([]);
+  });
+
+  test("an entry without one covers the whole file and rule, as before", () => {
+    const r = run([entry({})]);
+    expect(r.allowed).toHaveLength(3);
+    expect(r.findings).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  test("one entry per selector clears the file; a selector entry that matches nothing is unused", () => {
+    const r = run([
+      entry({ selector: ".bar-panel ul a" }),
+      entry({ selector: ".acme-card .toast-dismiss > span" }),
+      entry({ selector: ".strip .acme-note" }),
+      entry({ selector: ".gone .selector" }),
+    ]);
+    expect(r.findings).toEqual([]);
+    expect(r.unused.map((e) => e.selector)).toEqual([".gone .selector"]);
+  });
+
+  test("the rule must match too: a selector entry for another rule covers nothing", () => {
+    const r = run([entry({ selector: ".bar-panel ul a", rule: "restyle" })]);
+    expect(r.allowed).toEqual([]);
+    expect(r.unused).toHaveLength(1);
+  });
+
+  test("whitespace is collapsed on both sides: a variant matches, a different combinator does not", () => {
+    expect(run([entry({ selector: "  .bar-panel   ul\n a " })]).allowed).toHaveLength(1);
+    expect(run([entry({ selector: ".acme-card .toast-dismiss>span" })]).allowed).toEqual([]);
+  });
+
+  test("a selector must be a non-empty string", () => {
+    for (const bad of [5, "", "   "]) {
+      const r = run([entry({ selector: bad })]);
+      expect(r.problems.join("\n")).toContain("selector");
+      expect(r.allowed).toEqual([]);
+    }
+  });
+
+  test("an important finding's selector is the rule's whole selector list", () => {
+    const r = checkOverrides(["red/important.css"], { cwd: here, uiClasses: UI, allow: allowFile([{ file: "red/important.css", rule: "important", selector: ".acme-note", reason: "r", tick: "t" }]) });
+    expect(r.allowed.map((f) => f.property)).toEqual(["color"]);
+    expect(r.findings).toHaveLength(2);
+  });
+
+  test("org-lists rejects a selector on its own entries, and skips the overrides entries that have one", () => {
+    const p = allowFile([
+      { file: "a.tsx", rule: "control", reason: "r", tick: "t", selector: ".x" },
+      { file: "a.css", rule: "restyle", reason: "r", tick: "t", selector: ".x" },
+    ]);
+    const r = readAllow(p);
+    expect(r.entries).toEqual([]);
+    expect(r.problems.join("\n")).toContain("selector");
+    expect(readOverridesAllow(p).entries).toHaveLength(1);
+  });
+
+  test("--report counts what is allowed per file, and the raw counts stay", () => {
+    const p = allowFile([entry({ selector: ".bar-panel ul a" })]);
+    const r = checkOverrides(["red/reach-in.css"], { cwd: here, uiClasses: UI, allow: p });
+    expect(r.counts.rules["reach-in"]).toBe(3);
+    expect(r.counts.allowed["red/reach-in.css"]).toBe(1);
+    expect(r.counts.files["red/reach-in.css"]?.["reach-in"]).toBe(3);
+  });
+});
+
 describe("overrides: the command", () => {
   const run = (...args: string[]) => {
     try {
@@ -167,6 +247,15 @@ describe("overrides: the command", () => {
     expect(report.out).toContain("red/reach-in.css");
     expect(run("overrides", "green").code).toBe(0);
     expect(run("overrides").code).toBe(64);
+  });
+
+  test("--report shows an allowed column per file", () => {
+    const p = join(mkdtempSync(join(tmpdir(), "ov-rep-")), "allow.json");
+    writeFileSync(p, JSON.stringify([{ file: "red/reach-in.css", rule: "reach-in", selector: ".bar-panel ul a", reason: "r", tick: "t" }]));
+    const r = run("overrides", "--report", "--allow", p, "red/reach-in.css");
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/reach-in\s+restyle\s+important\s+allowed\s+file/);
+    expect(r.out).toMatch(/3\s+0\s+0\s+1\s+red\/reach-in\.css/);
   });
 
   test("--json is the result as JSON", () => {
