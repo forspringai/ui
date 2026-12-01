@@ -35,17 +35,6 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
 done
 [ "$pushing" = "1" ] || exit 0
 
-if [ ! -d node_modules ]; then
-  echo "pre-push: no node_modules in this checkout, installing first"
-  pnpm install --frozen-lockfile --prefer-offline || exit 1
-fi
-
-fail() {
-  echo ""
-  echo "pre-push: $1 is red, push refused. Fix it, or consciously SKIP_GATE=1 git push."
-  exit 1
-}
-
 # A host that shares its CPUs between agents keeps a heavy-job wrapper that queues heavy commands for a free slot
 # (cos, 1 Dec 2026: two pushes ran this browser suite at once and the host's load hit 24). When the wrapper exists the
 # typecheck and the browser suite wait for a slot through it; elsewhere they run as before. FORSPRING_HEAVY names
@@ -53,6 +42,17 @@ fail() {
 HEAVY="${FORSPRING_HEAVY-$HOME/workspace/coordinator/bin/heavy}"
 heavy() {
   if [ -n "$HEAVY" ] && [ -x "$HEAVY" ]; then "$HEAVY" "$@"; else "$@"; fi
+}
+
+if [ ! -d node_modules ]; then
+  echo "pre-push: no node_modules in this checkout, installing first"
+  heavy pnpm install --frozen-lockfile --prefer-offline || exit 1
+fi
+
+fail() {
+  echo ""
+  echo "pre-push: $1 is red, push refused. Fix it, or consciously SKIP_GATE=1 git push."
+  exit 1
 }
 
 echo "pre-push: typecheck"
