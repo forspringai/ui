@@ -104,6 +104,12 @@ From hub D-101 and README sections 2 and 3.
   clients won't show it.
 - **Archivo first, then the system fonts:** most clients won't load a web font, so the fallback is what
   most people see.
+- **Outlook desktop needs its own lines:** the `[if mso]` head block (Segoe UI, 96 DPI) and `mso-hide: all` on
+  the preheader; padding, borders and widths on a `td`, never on a `div` or `p`; a `bgcolor` attribute
+  beside a CSS background; an image's `width` attribute. Its dark mode ignores `color-scheme`.
+- **Data in a mail** (Spring's answers): tables with numbers right-aligned, a figure with its unit joined by a
+  no-break space, and a chart as a PNG drawn at the size it is shown (at most 360 px wide, so its labels stay
+  11 px on a phone) with its summary and source as text ([charts.md](charts.md)).
 - **One heading, a short body, one button** in the product's light accent with `primary-foreground` text.
 - **The footer** says "En del af Forspring.", the company's name and address, and how to unsubscribe from
   anything that is not a receipt.
