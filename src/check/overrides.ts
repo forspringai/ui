@@ -1,0 +1,397 @@
+// forspring-ui-check overrides (D-85): a product's own CSS styles the insides of @forspring/ui's components, so a change
+// in the package moves the product without a line of the product's changing (the AppSpring shell had 97 of 431 rules naming a
+// ui class; on 30 Nov removing one of them broke a dry run). This reads a product's .css files and finds the rules that
+// reach into, or restyle, a ui component. No browser, no dependency: a small tokenizer, and the list of ui's classes is
+// read from the package's own components.css at run time, never kept by hand.
+//
+// Three rules (the names the allowlist uses):
+//   reach-in  a ui class in a NON-last compound of a selector: the rule styles something inside a ui component
+//             (`.bar-panel ul a`, `.toast-dismiss > span`, `.strip .x`), whatever it sets.
+//   restyle   the selector's subject (its last compound) carries a ui class and the rule sets more than placement. A
+//             product's own class composed onto a ui component counts (`.corner-menu .bar-panel { padding }`).
+//             Placement is margin*, inset*, top/right/bottom/left, position, z-index, order, grid-area and grid-row/column,
+//             align-self/justify-self/place-self, flex and its longhands, width/height/inline-size/block-size with their
+//             min- and max-, and `display: none`. Anything else (a custom property, padding, colour, border, font, gap,
+//             any other display) is a restyle.
+//   important any `!important` in product CSS, one finding per declaration.
+// Each selector of a list is judged alone. :is() and :where() count as the compound they are in; :not() and :has() do
+// not (a ui class inside :has() of a product's own subject is no finding). CSS nesting is resolved (& is the parent, a
+// nested selector without & is a descendant); a conditional at-rule nested in a rule styles that rule's selectors.
+//
+// Exceptions live in the same .forspring-ui-allow.json org-lists reads: [{ file, rule, reason, tick }]; each check
+// ignores the other's rule names. An entry without a tick fails the run.
+
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+export type OverrideRule = "reach-in" | "restyle" | "important";
+export const OVERRIDE_RULES: readonly OverrideRule[] = ["reach-in", "restyle", "important"];
+export type OverrideFinding = { file: string; line: number; rule: OverrideRule; selector: string; property?: string };
+export type OverrideAllow = { file: string; rule: OverrideRule; reason: string; tick: string };
+export type OverrideCounts = { rules: Record<OverrideRule, number>; files: Record<string, Record<OverrideRule, number>> };
+export type OverrideResult = {
+  ok: boolean;
+  findings: OverrideFinding[];
+  allowed: OverrideFinding[];
+  problems: string[];
+  unused: OverrideAllow[];
+  /** The counts of every finding, allowed or not (`--report`). */
+  counts: OverrideCounts;
+};
+
+const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler", ".turbo", "coverage", "worktrees"]);
+
+// --- The tokenizer --------------------------------------------------------------------------------------------
+
+/** `src` with every comment turned into spaces (newlines kept, so offsets and lines stay). */
+function stripComments(src: string): string {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i]!;
+    if (c === '"' || c === "'") {
+      const e = endOfString(src, i);
+      out += src.slice(i, e);
+      i = e;
+    } else if (c === "/" && src[i + 1] === "*") {
+      const e = src.indexOf("*/", i + 2);
+      const end = e === -1 ? src.length : e + 2;
+      out += src.slice(i, end).replace(/[^\n]/g, " ");
+      i = end;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** The index after the string that starts at `i` (an unterminated one ends at the line's end). */
+function endOfString(src: string, i: number): number {
+  const q = src[i]!;
+  let j = i + 1;
+  while (j < src.length) {
+    if (src[j] === "\\") j += 2;
+    else if (src[j] === q) return j + 1;
+    else if (src[j] === "\n") return j;
+    else j++;
+  }
+  return src.length;
+}
+
+/** The index of the `}` that closes the `{` at `open` (strings skipped). */
+function matchBrace(src: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i]!;
+    if (c === '"' || c === "'") i = endOfString(src, i) - 1;
+    else if (c === "\\") i++;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return i;
+  }
+  return src.length;
+}
+
+/** Splits `s` at `sep` outside strings, parentheses and brackets. */
+function splitTop(s: string, sepChar: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c === '"' || c === "'") i = endOfString(s, i) - 1;
+    else if (c === "\\") i++;
+    else if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === sepChar && depth === 0) {
+      out.push(s.slice(from, i));
+      from = i + 1;
+    }
+  }
+  out.push(s.slice(from));
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+
+// --- The rules ---------------------------------------------------------------------------------------------
+
+const BLOCK_AT = new Set(["media", "supports", "layer", "container", "scope", "document", "starting-style"]);
+const lineAt = (src: string, at: number) => src.slice(0, at).split("\n").length;
+
+/** Joins a nested selector list onto its parents: & is the parent, no & is a descendant. */
+function nest(parents: string[] | null, children: string[]): string[] {
+  if (parents === null) return children;
+  return parents.flatMap((p) => children.map((c) => (c.includes("&") ? c.replaceAll("&", p) : `${p} ${c}`)));
+}
+
+// --- The selectors -------------------------------------------------------------------------------------
+
+const IDENT = /(?:[\w-]|\\.|[^\x00-\x7f])+/y;
+
+/** The compounds of one complex selector, split at descendant, child and sibling combinators. */
+function compounds(sel: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  const flush = () => {
+    if (cur.trim()) out.push(cur.trim());
+    cur = "";
+  };
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i]!;
+    if (c === '"' || c === "'") {
+      const e = endOfString(sel, i);
+      cur += sel.slice(i, e);
+      i = e - 1;
+    } else if (c === "\\") {
+      cur += sel.slice(i, i + 2);
+      i++;
+    } else if (c === "(" || c === "[") {
+      depth++;
+      cur += c;
+    } else if (c === ")" || c === "]") {
+      depth--;
+      cur += c;
+    } else if (depth === 0 && (c === " " || c === "\t" || c === "\n" || c === ">" || c === "+" || c === "~")) flush();
+    else cur += c;
+  }
+  flush();
+  return out;
+}
+
+/** The classes a compound carries: its own, and those inside :is()/:where() (not :not(), :has() or the rest). */
+function classesOf(compound: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < compound.length; i++) {
+    const c = compound[i]!;
+    if (c === '"' || c === "'") i = endOfString(compound, i) - 1;
+    else if (c === "\\") i++;
+    else if (c === "[") {
+      let depth = 0;
+      for (; i < compound.length; i++) {
+        if (compound[i] === "[") depth++;
+        else if (compound[i] === "]" && --depth === 0) break;
+      }
+    } else if (c === ".") {
+      IDENT.lastIndex = i + 1;
+      const m = IDENT.exec(compound);
+      if (m) {
+        out.push(m[0].replace(/\\(.)/g, "$1"));
+        i += m[0].length;
+      }
+    } else if (c === ":") {
+      const m = /^::?([\w-]+)\(/.exec(compound.slice(i));
+      if (!m) continue;
+      const open = i + m[0].length - 1;
+      let depth = 0;
+      let close = open;
+      for (; close < compound.length; close++) {
+        const d = compound[close]!;
+        if (d === '"' || d === "'") close = endOfString(compound, close) - 1;
+        else if (d === "(") depth++;
+        else if (d === ")" && --depth === 0) break;
+      }
+      if (["is", "where", "matches", "-webkit-any", "-moz-any"].includes(m[1]!.toLowerCase()))
+        for (const s of splitTop(compound.slice(open + 1, close), ",")) for (const k of compounds(s)) out.push(...classesOf(k));
+      i = close;
+    }
+  }
+  return out;
+}
+
+// --- ui's classes ---------------------------------------------------------------------------------------
+
+/** Every class components.css names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
+export function loadUiClasses(file?: string): Set<string> {
+  const here = import.meta.dirname ?? dirname(new URL(import.meta.url).pathname);
+  const path = file ?? [join(here, "..", "components.css"), join(here, "..", "..", "css", "components.css")].find((p) => existsSync(p));
+  if (!path) throw new Error("forspring-ui-check: components.css not found next to the check");
+  const classes = new Set<string>();
+  const src = stripComments(readFileSync(path, "utf8"));
+  const all = (sel: string) => {
+    for (const m of sel.replace(/\[[^\]]*\]/g, "").matchAll(/\.((?:[\w-]|\\.)+)/g)) classes.add(m[1]!.replace(/\\(.)/g, "$1"));
+  };
+  for (const r of parseRulesV(src)) for (const s of r.selectors) all(s);
+  return classes;
+}
+
+// --- The rules on a file ------------------------------------------------------------------------------------
+
+const PLACEMENT = [
+  /^margin(-|$)/,
+  /^inset(-|$)/,
+  /^(top|right|bottom|left)$/,
+  /^position$/,
+  /^z-index$/,
+  /^order$/,
+  /^grid-area$/,
+  /^grid-(row|column)(-|$)/,
+  /^(align|justify|place)-self$/,
+  /^flex(-grow|-shrink|-basis)?$/,
+  /^(min-|max-)?(width|height|inline-size|block-size)$/,
+];
+
+/** Whether a declaration only places the element (see the header). `display` is placement only as `none`. */
+function placement(prop: string, value: string): boolean {
+  if (prop === "display") return /^none$/i.test(value.trim());
+  return PLACEMENT.some((p) => p.test(prop));
+}
+
+/** Every finding in one file's text (`file` is how it is reported). */
+export function scanCss(file: string, css: string, ui: ReadonlySet<string>): OverrideFinding[] {
+  const src = stripComments(css);
+  const out: OverrideFinding[] = [];
+  const rules = parseRulesV(src);
+  for (const r of rules) {
+    for (const d of r.decls) if (d.important) out.push({ file, line: d.line, rule: "important", selector: r.selectors.join(", "), property: d.prop });
+    for (const sel of r.selectors) {
+      const cs = compounds(sel);
+      if (cs.length === 0) continue;
+      const isUi = (c: string) => classesOf(c).some((k) => ui.has(k));
+      if (cs.slice(0, -1).some(isUi)) out.push({ file, line: r.line, rule: "reach-in", selector: sel });
+      if (isUi(cs[cs.length - 1]!) && r.decls.some((d) => !placement(d.prop, d.value))) out.push({ file, line: r.line, rule: "restyle", selector: sel });
+    }
+  }
+  return out.sort((a, b) => a.line - b.line || OVERRIDE_RULES.indexOf(a.rule) - OVERRIDE_RULES.indexOf(b.rule));
+}
+
+type ValuedDecl = { prop: string; value: string; important: boolean; line: number };
+type ValuedRule = { selectors: string[]; decls: ValuedDecl[]; line: number };
+
+/** Every style rule with declarations in `src` (comments stripped): selectors, declarations with values, the prelude's line. */
+function parseRulesV(src: string): ValuedRule[] {
+  const out: ValuedRule[] = [];
+  const firstLine = (at: number) => lineAt(src, at + (src.slice(at).length - src.slice(at).trimStart().length));
+  const walk = (from: number, to: number, sels: string[] | null, ruleLine: number): void => {
+    const own: ValuedRule | null = sels === null ? null : { selectors: sels, decls: [], line: ruleLine };
+    if (own) out.push(own);
+    let start = from;
+    let i = from;
+    const statement = (end: number) => {
+      const text = src.slice(start, end);
+      if (!own || text.trim() === "" || text.trim().startsWith("@")) return;
+      const colon = text.indexOf(":");
+      if (colon === -1) return;
+      const prop = text.slice(0, colon).trim();
+      const raw = text.slice(colon + 1).trim();
+      if (prop === "") return;
+      own.decls.push({
+        prop: prop.startsWith("--") ? prop : prop.toLowerCase(),
+        value: raw.replace(/!\s*important\s*$/i, "").trim(),
+        important: /!\s*important\s*$/i.test(raw),
+        line: firstLine(start),
+      });
+    };
+    while (i < to) {
+      const c = src[i]!;
+      if (c === '"' || c === "'") i = endOfString(src, i);
+      else if (c === "\\") i += 2;
+      else if (c === "(" || c === "[") {
+        let depth = 0;
+        for (; i < to; i++) {
+          const d = src[i]!;
+          if (d === '"' || d === "'") i = endOfString(src, i) - 1;
+          else if (d === "(" || d === "[") depth++;
+          else if (d === ")" || d === "]") {
+            if (--depth === 0) {
+              i++;
+              break;
+            }
+          }
+        }
+      } else if (c === ";") {
+        statement(i);
+        i++;
+        start = i;
+      } else if (c === "{") {
+        const close = Math.min(matchBrace(src, i), to);
+        const prelude = src.slice(start, i).trim();
+        const line = firstLine(start);
+        if (prelude.startsWith("@")) {
+          const name = /^@([\w-]+)/.exec(prelude)?.[1]?.toLowerCase() ?? "";
+          if (BLOCK_AT.has(name)) walk(i + 1, close, sels, line);
+        } else if (prelude !== "") walk(i + 1, close, nest(sels, splitTop(prelude, ",")), line);
+        i = close + 1;
+        start = i;
+      } else i++;
+    }
+    statement(Math.min(i, to));
+  };
+  walk(0, src.length, null, 0);
+  return out.filter((r) => r.decls.length > 0);
+}
+
+// --- Files, allowlist, result ----------------------------------------------------------------------------
+
+function* cssFiles(dir: string): Generator<string> {
+  let names: string[];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const n of names.sort()) {
+    if (n.startsWith(".")) continue;
+    const p = join(dir, n);
+    let s;
+    try {
+      s = statSync(p);
+    } catch {
+      continue;
+    }
+    if (s.isDirectory()) {
+      if (!SKIP_DIRS.has(n)) yield* cssFiles(p);
+    } else if (/\.css$/.test(n) && !/\.min\.css$/.test(n)) yield p;
+  }
+}
+
+/** Reads the allowlist: this check's entries only; problems for each of them that is malformed or lacks a tick. */
+export function readOverridesAllow(path: string): { entries: OverrideAllow[]; problems: string[] } {
+  if (!existsSync(path)) return { entries: [], problems: [] };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return { entries: [], problems: [`${path}: not JSON (${(e as Error).message})`] };
+  }
+  if (!Array.isArray(raw)) return { entries: [], problems: [`${path}: must be an array of { file, rule, reason, tick }`] };
+  const entries: OverrideAllow[] = [];
+  const problems: string[] = [];
+  raw.forEach((e, i) => {
+    if (!e || typeof e !== "object" || !OVERRIDE_RULES.includes(e.rule)) return; // another check's entry (org-lists)
+    if (typeof e.file !== "string" || typeof e.reason !== "string" || !e.reason.trim()) problems.push(`${path}[${i}]: needs file, rule (reach-in|restyle|important) and reason`);
+    else if (typeof e.tick !== "string" || !e.tick.trim()) problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
+    else entries.push(e as OverrideAllow);
+  });
+  return { entries, problems };
+}
+
+const zero = (): Record<OverrideRule, number> => ({ "reach-in": 0, restyle: 0, important: 0 });
+
+/** Scans `roots` (paths relative to `cwd`; a directory is walked for .css) and applies the allowlist. */
+export function checkOverrides(roots: string[], o: { cwd: string; allow?: string; uiClasses?: ReadonlySet<string> }): OverrideResult {
+  const ui = o.uiClasses ?? loadUiClasses();
+  const allowPath = resolve(o.cwd, o.allow ?? ".forspring-ui-allow.json");
+  const { entries, problems } = readOverridesAllow(allowPath);
+  const all: OverrideFinding[] = [];
+  for (const r of roots) {
+    const abs = join(o.cwd, r);
+    const list = existsSync(abs) && statSync(abs).isFile() ? [abs] : [...cssFiles(abs)];
+    for (const f of list) all.push(...scanCss(relative(o.cwd, f).split(sep).join("/"), readFileSync(f, "utf8"), ui));
+  }
+  const counts: OverrideCounts = { rules: zero(), files: {} };
+  for (const f of all) {
+    counts.rules[f.rule]++;
+    (counts.files[f.file] ??= zero())[f.rule]++;
+  }
+  const used = new Set<OverrideAllow>();
+  const findings: OverrideFinding[] = [];
+  const allowed: OverrideFinding[] = [];
+  for (const f of all) {
+    const e = entries.find((x) => x.file === f.file && x.rule === f.rule);
+    if (e) {
+      used.add(e);
+      allowed.push(f);
+    } else findings.push(f);
+  }
+  return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), counts };
+}

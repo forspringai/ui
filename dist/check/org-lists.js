@@ -16,7 +16,8 @@
 // It cannot see a list it has no pattern for; ui-audit's own-org-list rule looks at the rendered page.
 //
 // Exceptions live in .forspring-ui-allow.json beside the run: [{ file, rule, reason, tick }]. An entry without a
-// tick fails the run, so every exception has an owner and a way out.
+// tick fails the run, so every exception has an owner and a way out. The overrides check reads the same file; each
+// check ignores the other's rule names.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 const EXTENSIONS = /\.(ts|tsx|js|jsx|mjs|cjs|astro|svelte|vue|py|html)$/;
@@ -125,6 +126,8 @@ export function readAllow(path) {
     const entries = [];
     const problems = [];
     raw.forEach((e, i) => {
+        if (e && typeof e === "object" && ["reach-in", "restyle", "important"].includes(e.rule))
+            return; // the overrides check's entry
         const ok = e && typeof e === "object" && typeof e.file === "string" && ["words", "control", "class"].includes(e.rule) && typeof e.reason === "string" && e.reason.trim();
         if (!ok)
             problems.push(`${path}[${i}]: needs file, rule (words|control|class) and reason`);

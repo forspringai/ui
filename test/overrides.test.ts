@@ -1,0 +1,154 @@
+// forspring-ui-check overrides: a product's CSS styles ui's components from outside. Three rules: reach-in (a ui class
+// in a non-last compound: the rule styles something inside a component), restyle (the subject carries a ui class and
+// the rule sets more than placement) and important. Fixtures are invented (Acme).
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { checkOverrides, loadUiClasses, readOverridesAllow, scanCss } from "../src/check/overrides.ts";
+import { readAllow } from "../src/check/org-lists.ts";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const here = join(import.meta.dirname, "fixtures/overrides");
+const UI = new Set(["bar-panel", "toast-dismiss", "strip"]);
+const scan = (file: string) => scanCss(file, readFileSync(join(here, file), "utf8"), UI);
+const brief = (file: string) => scan(file).map((f) => `${f.line} ${f.rule} ${f.selector}`);
+
+describe("overrides: reach-in", () => {
+  test("a ui class in a non-last compound is found, whatever the rule sets", () => {
+    expect(brief("red/reach-in.css")).toEqual(["2 reach-in .bar-panel ul a", "6 reach-in .acme-card .toast-dismiss > span", "10 reach-in .strip .acme-note"]);
+  });
+});
+
+describe("overrides: restyle", () => {
+  test("the subject carries a ui class and the rule sets more than placement; a product's own class composed on it counts", () => {
+    expect(brief("red/restyle.css")).toEqual(["1 restyle .acme-menu .bar-panel", "5 restyle .bar-panel", "9 restyle .strip", "14 restyle .bar-panel"]);
+  });
+
+  test("placement only passes (margin, inset, position, z-index, order, grid, flex, self-alignment, sizes, display: none)", () => {
+    expect(brief("green/placement.css")).toEqual([]);
+  });
+});
+
+describe("overrides: important", () => {
+  test("any !important, one finding per declaration, ui class or not", () => {
+    expect(scan("red/important.css").map((f) => [f.line, f.rule, f.property])).toEqual([
+      [2, "important", "color"],
+      [6, "important", "margin"],
+      [7, "important", "padding"],
+    ]);
+  });
+
+  test("display: none !important on a ui component is important, and placement: no restyle", () => {
+    expect(scanCss("x.css", ".bar-panel { display: none !important; }", UI).map((f) => f.rule)).toEqual(["important"]);
+  });
+});
+
+describe("overrides: pseudo-classes and selector lists", () => {
+  test(":is() and :where() count as that compound, :has() and :not() do not", () => {
+    expect(brief("red/pseudo.css")).toEqual(["1 restyle .acme-row:is(.bar-panel)", "5 reach-in :where(.strip) .acme-x", "9 restyle .bar-panel:has(.acme-x)"]);
+    expect(brief("green/placement.css")).toEqual([]);
+  });
+
+  test("each selector of a list is judged alone", () => {
+    expect(brief("mixed/list.css")).toEqual(["1 restyle .bar-panel", "6 reach-in .acme-b .strip a"]);
+  });
+});
+
+describe("overrides: the CSS around the selectors", () => {
+  test("comments and strings are not CSS; at-rule blocks are read, keyframes and font-face are not rules", () => {
+    expect(brief("red/at-rules.css")).toEqual(["7 restyle .bar-panel", "13 reach-in .strip .acme-x", "20 reach-in .bar-panel a"]);
+  });
+
+  test("CSS nesting: & is the parent, a nested selector without & is a descendant, a nested @media styles the parent", () => {
+    expect(brief("red/nesting.css")).toEqual([
+      "2 restyle .acme-x .bar-panel",
+      "6 reach-in .acme-x:hover .strip a",
+      "12 reach-in .bar-panel ul",
+      "16 restyle .bar-panel",
+      "20 reach-in .bar-panel .acme-y",
+    ]);
+  });
+
+  test("a nested own class under a ui rule that also sets a property: both are read", () => {
+    const f = scanCss("x.css", ".bar-panel {\n  padding: 0;\n  .acme-y {\n    color: tomato;\n  }\n}", UI);
+    expect(f.map((x) => `${x.rule} ${x.selector}`)).toEqual(["restyle .bar-panel", "reach-in .bar-panel .acme-y"]);
+  });
+
+  test("an empty rule sets nothing", () => {
+    expect(scanCss("x.css", ".bar-panel ul a {} .bar-panel {}", UI)).toEqual([]);
+  });
+});
+
+describe("overrides: ui's class list is read from components.css", () => {
+  test("it holds the package's classes and none of a product's", () => {
+    const ui = loadUiClasses();
+    for (const c of ["bar-panel", "toast", "org-picker-list", "button", "strip"]) expect(ui.has(c), c).toBe(true);
+    expect(ui.has("acme-card")).toBe(false);
+    expect(ui.size).toBeGreaterThan(100);
+  });
+});
+
+describe("overrides: the allowlist", () => {
+  test("an entry with a tick allows its file and rule, an unused one is reported, one without a tick is a problem", () => {
+    const base = checkOverrides(["red"], { cwd: here, uiClasses: UI });
+    expect(base.ok).toBe(false);
+    const entries = (e: object[]) => {
+      const p = join(mkdtempSync(join(tmpdir(), "ov-")), "allow.json");
+      writeFileSync(p, JSON.stringify(e));
+      return p;
+    };
+    const allow = entries([
+      { file: "red/reach-in.css", rule: "reach-in", reason: "legacy menu", tick: "abc" },
+      { file: "red/nowhere.css", rule: "restyle", reason: "gone", tick: "def" },
+      { file: "red/restyle.css", rule: "restyle", reason: "no tick yet" },
+    ]);
+    const r = checkOverrides(["red"], { cwd: here, uiClasses: UI, allow });
+    expect(r.allowed.map((f) => f.file)).toEqual(["red/reach-in.css", "red/reach-in.css", "red/reach-in.css"]);
+    expect(r.unused.map((e) => e.file)).toEqual(["red/nowhere.css"]);
+    expect(r.problems.join("\n")).toContain("no tick");
+    expect(r.ok).toBe(false);
+  });
+
+  test("org-lists and overrides share .forspring-ui-allow.json: each ignores the other's rule names", () => {
+    const p = join(mkdtempSync(join(tmpdir(), "ov-")), "allow.json");
+    writeFileSync(
+      p,
+      JSON.stringify([
+        { file: "a.css", rule: "restyle", reason: "r", tick: "t1" },
+        { file: "a.tsx", rule: "control", reason: "r", tick: "t2" },
+      ]),
+    );
+    expect(readAllow(p)).toMatchObject({ entries: [{ rule: "control" }], problems: [] });
+    expect(readOverridesAllow(p)).toMatchObject({ entries: [{ rule: "restyle" }], problems: [] });
+  });
+});
+
+describe("overrides: the command", () => {
+  const run = (...args: string[]) => {
+    try {
+      return { code: 0, out: execFileSync(process.execPath, [join(import.meta.dirname, "../dist/check/cli.js"), ...args], { cwd: here, encoding: "utf8" }) };
+    } catch (e) {
+      const x = e as { status: number; stdout: string; stderr: string };
+      return { code: x.status, out: x.stdout + x.stderr };
+    }
+  };
+
+  test("exit 1 with file:line on a finding, 0 with --report and the counts, 0 on green, 64 with no path", () => {
+    const red = run("overrides", "red/reach-in.css");
+    expect(red.code).toBe(1);
+    expect(red.out).toContain("red/reach-in.css:2: reach-in: .bar-panel ul a");
+    const report = run("overrides", "--report", "red");
+    expect(report.code).toBe(0);
+    expect(report.out).toMatch(/reach-in\s+\d+/);
+    expect(report.out).toContain("red/reach-in.css");
+    expect(run("overrides", "green").code).toBe(0);
+    expect(run("overrides").code).toBe(64);
+  });
+
+  test("--json is the result as JSON", () => {
+    const j = JSON.parse(run("overrides", "--report", "--json", "red").out);
+    expect(j.counts.rules["reach-in"]).toBeGreaterThan(0);
+    expect(j.counts.files["red/reach-in.css"]["reach-in"]).toBe(3);
+  });
+});

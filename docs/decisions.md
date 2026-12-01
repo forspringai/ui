@@ -2587,3 +2587,22 @@ the phone fold) had no `data-forspring-org-list`, so the audit counted it as dra
   both undo-toast countdown tests failed ("10 s"/"7 s" drift, the flakes seen on 27 Nov); green with the pause. Test
   only, no release.
 
+## D-85: forspring-ui-check overrides: a product does not style ui's components from outside (0.58.0, 2026-12-01)
+
+lead-ui, cos GO (lead-brand agreed; fix A of the outtrue comparison, coordinator/areas/ui/outtrue-2026-12-01.md). Products
+style the insides of ui's components from their own CSS: the AppSpring shell had 97 of 431 rules naming a ui class, and on
+30 Nov deleting one such override broke a dry run (#1891).
+- **The check.** `forspring-ui-check overrides [--allow] [--json] [--report] <path>...` over a product's `.css`. Three rules:
+  `reach-in` (a ui class in a selector's non-last compound), `restyle` (the subject carries a ui class and the rule sets
+  more than placement; a product's own class composed onto a ui component counts) and `important`. Placement is margin,
+  inset, position, z-index, order, grid and flex placement, sizes and `display: none`.
+- **No hand list.** ui's classes are read at run time from the package's own `components.css` (the copy in `dist/`).
+- **Roll-out, as org-lists.** Step 1 (this release): `--report` only, counts per product (exit 0 always). Step 2: each
+  product's allow file with a tick per exception. Step 3: the gate (exit 1 on a finding not allowed).
+- **One allowlist.** The same `.forspring-ui-allow.json` as org-lists; each check ignores the other's rule names (org-lists
+  skips `reach-in`, `restyle`, `important` entries; overrides skips `words`, `control`, `class`).
+- **Parser.** A small tokenizer in `src/check/overrides.ts` (comments, strings, at-rule blocks, selector lists, `:is()`/
+  `:where()`/`:not()`/`:has()`, CSS nesting); no new dependency.
+- **Not covered.** A rule built in script (`style.setProperty`), inline `style=`, and a product that reaches a ui class
+  through a custom property or an attribute selector; CSS-in-JS. `tokens` (fix B) is separate.
+
