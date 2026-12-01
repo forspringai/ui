@@ -516,6 +516,30 @@
     font-weight: 600;
   }
 
+  /* The language switcher (D-88) in the Forspring look: lang-switch.css's custom properties from the tokens. Its
+     structure is lang-switch.css, which the build appends to this file inside this layer. */
+  .lang-switch {
+    --lang-switch-height: var(--control-height-small);
+    --lang-switch-padding: var(--space-1) var(--space-3);
+    --lang-switch-gap: var(--space-1);
+    --lang-switch-border: 1px solid var(--input);
+    --lang-switch-radius: var(--radius-button);
+    --lang-switch-color: var(--foreground);
+    --lang-switch-font: 600 var(--text-content-small) / var(--_control-line-small) var(--font-sans);
+    --lang-switch-offset: var(--space-1);
+    --lang-switch-list-bg: var(--popover);
+    --lang-switch-list-color: var(--popover-foreground);
+    --lang-switch-list-border: 1px solid var(--border);
+    --lang-switch-list-radius: var(--radius-card);
+    --lang-switch-list-shadow: var(--shadow-overlay);
+    --lang-switch-list-padding: var(--space-1);
+    --lang-switch-item-height: var(--space-10);
+    --lang-switch-item-padding: 0 var(--space-3);
+    --lang-switch-item-radius: var(--radius-button);
+    --lang-switch-item-hover: var(--muted);
+    --lang-switch-current-bg: var(--muted);
+  }
+
   /* --- The bar's menus: org, products, the person (D-17) ------------------------------------ */
 
   /* Each is a details element like the switcher, so it opens with no script and a keyboard reaches
@@ -3715,4 +3739,98 @@
       line-height: calc(var(--control-touch) - 2 * var(--space-3) - 2px);
     }
   }
+}
+
+@layer forspring.components {
+/* @forspring/ui lang-switch (D-88): the language switcher that langSwitch() from @forspring/ui/suite draws, for any
+   site, Forspring's or a customer's. This file holds its structure; every look comes from the site's own custom
+   properties below, and with none set it takes the page's own colour, font and canvas, light and dark alike. No
+   Forspring colour or font is in it. A site that draws its own switcher needs none of this: the rule is what counts
+   (show the language the page is in, as state), not this markup (brand/marketing.md section 10).
+
+   --lang-switch-color, -bg, -font, -border, -radius, -height, -padding, -gap       the closed switcher
+   --lang-switch-list-bg, -list-color, -list-border, -list-radius, -list-shadow,
+   --lang-switch-list-width, -list-padding, -offset                                  the open list
+   --lang-switch-item-height, -item-padding, -item-radius, -item-hover,
+   --lang-switch-current-bg, -current-weight                                         its rows */
+
+.lang-switch {
+  position: relative;
+  display: inline-block;
+}
+
+.lang-switch > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lang-switch-gap, 0.375em);
+  min-height: var(--lang-switch-height, 2.75rem);
+  padding: var(--lang-switch-padding, 0 0.75em);
+  border: var(--lang-switch-border, 1px solid currentColor);
+  border-radius: var(--lang-switch-radius, 0.375em);
+  background: var(--lang-switch-bg, transparent);
+  color: var(--lang-switch-color, inherit);
+  font: var(--lang-switch-font, inherit);
+  cursor: pointer;
+}
+
+.lang-switch > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The chevron: drawn in the text's colour, so it follows the theme. */
+.lang-switch > summary::after {
+  content: "";
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: 0.15em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+.lang-switch .icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.lang-switch > ul {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + var(--lang-switch-offset, 0.25rem));
+  inset-inline-end: 0;
+  min-width: var(--lang-switch-list-width, 10rem);
+  margin: 0;
+  padding: var(--lang-switch-list-padding, 0.25rem);
+  list-style: none;
+  background: var(--lang-switch-list-bg, Canvas);
+  color: var(--lang-switch-list-color, CanvasText);
+  border: var(--lang-switch-list-border, 1px solid color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: var(--lang-switch-list-radius, var(--lang-switch-radius, 0.375em));
+  box-shadow: var(--lang-switch-list-shadow, 0 8px 24px rgb(0 0 0 / 0.16));
+}
+
+.lang-switch > ul a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  min-height: var(--lang-switch-item-height, 2.75rem);
+  padding: var(--lang-switch-item-padding, 0 0.75em);
+  border-radius: var(--lang-switch-item-radius, 0.25em);
+  color: inherit;
+  text-decoration: none;
+}
+
+.lang-switch > ul a:hover,
+.lang-switch > ul a:focus-visible {
+  background: var(--lang-switch-item-hover, color-mix(in srgb, currentColor 8%, transparent));
+}
+
+/* The page's own language: marked by weight, a surface and the check, never by colour alone. */
+.lang-switch > ul a[aria-current] {
+  font-weight: var(--lang-switch-current-weight, 600);
+  background: var(--lang-switch-current-bg, color-mix(in srgb, currentColor 8%, transparent));
+}
 }

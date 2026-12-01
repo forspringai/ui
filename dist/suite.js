@@ -1,5 +1,6 @@
 // The Forspring suite on every product site (ui brand/marketing.md section 10, D-73; hub tick q2v): the
 // list once, and the two places every site shows it, so a new product's site is one edit here, not five.
+// Also the language switcher every product site uses (D-88).
 // Self-contained (no import) and strings out, so a SiteSpring site can vendor this one file beside the
 // tokens and a server-rendered product can import it from @forspring/ui/suite.
 /** Forspring, which every row and llms.txt names first. */
@@ -33,4 +34,26 @@ export function suiteLlms(o) {
     const own = SUITE.find((p) => p.key === o.current)?.name ?? "This site";
     const lines = SUITE.map((p) => (p.key === o.current ? `- ${p.name}: ${p.line}` : `- [${p.name}](${p.url.en.replace(/\/en\/?$/, "")}): ${p.line}`));
     return `## The Forspring suite\n\n${own} is part of ${FORSPRING.name} (${FORSPRING.url}), a Danish company that delivers results, not licences.\n\n${lines.join("\n")}\n`;
+}
+/** Each language's name in itself: a reader looks for their own language's word. */
+export const LANG_NAMES = { da: "Dansk", en: "English" };
+const LANG_WORD = { da: "Sprog", en: "Language" };
+// Lucide's globe and check (ISC; the notice is in @forspring/ui/icons' LICENSE), inline so this file stays
+// self-contained; the same markup as the package's iconSvg().
+const svg = (paths) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+const GLOBE = '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>';
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+/**
+ * The language switcher (D-88): it shows the language the page IS in, as state ("DA" with a globe), and opens
+ * to list every language by its own name, the current one marked (aria-current and a check). Never the other
+ * language as a command: a Danish reader who sees "EN" reads it as the page's language. A details element, so it
+ * opens with no script; its accessible name is "Sprog: Dansk" / "Language: English". `href` is this page in
+ * each language. Styled by lang-switch.css (any site: every look from its own --lang-switch-* properties), which
+ * components.css carries in the Forspring look. A site may draw its own switcher instead: the rule is what counts.
+ */
+export function langSwitch(o) {
+    const items = Object.keys(LANG_NAMES).map((l) => l === o.lang
+        ? `<li><a href="${esc(o.href[l])}" hreflang="${l}" lang="${l}" aria-current="true">${LANG_NAMES[l]}${svg(CHECK)}</a></li>`
+        : `<li><a href="${esc(o.href[l])}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a></li>`);
+    return `<details class="lang-switch"><summary aria-label="${LANG_WORD[o.lang]}: ${LANG_NAMES[o.lang]}">${svg(GLOBE)}<span aria-hidden="true">${o.lang.toUpperCase()}</span></summary><ul>${items.join("")}</ul></details>`;
 }

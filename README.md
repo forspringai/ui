@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.59.0
+pnpm add github:forspringai/ui#v0.61.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -33,6 +33,7 @@ Load three stylesheets, in this order, and set the product on `<html>`:
 <link rel="stylesheet" href="…/fonts.css">
 <link rel="stylesheet" href="…/components.css">
 <link rel="stylesheet" href="…/google-button.css">  <!-- only on a page with Google's button -->
+<link rel="stylesheet" href="…/lang-switch.css">    <!-- only on a site that does not load components.css -->
 ```
 
 - With a bundler (Vite, Astro): `@import "@forspring/ui/tokens.css"; @import "@forspring/ui/fonts.css";
@@ -501,6 +502,20 @@ llmsTxt += "\n" + suiteLlms({ current: "dataspring" });    // "## The Forspring 
 each with its address per language and its one line. `suiteRow()` is the footer's row (`.suite-row`, the page's
 own product plain text with `aria-current`); `suiteLlms()` is llms.txt's closing section. The module imports
 nothing, so a SiteSpring site vendors `dist/suite.js` beside the tokens. A new product's site is one edit here.
+
+### The language switcher (D-88)
+
+```ts
+import { langSwitch } from "@forspring/ui/suite";
+header += langSwitch({ lang: "da", href: { da: "/", en: "/en/" } }); // "DA" with a globe, opening to Dansk ✓ / English
+```
+
+It shows the language the page is in, as state, never the other one as a command; its name is "Sprog: Dansk" /
+"Language: English", and it opens (a details element, no script) to every language by its own name, the current one
+marked. Its structure is `lang-switch.css` (`@forspring/ui/lang-switch.css`, also inside `components.css`); every look
+comes from the site's own `--lang-switch-*` properties (the list is at the file's top), so a customer's site styles
+it from its theme with no Forspring colour or font. It is the default, not a requirement: a site may draw its own,
+and ui-audit's `lang-switch` rule checks the rule on the rendered page, whatever drew it.
 
 ### A share image from a page's h1 (D-70)
 

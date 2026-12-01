@@ -2644,3 +2644,26 @@ which fetched the served file.
 - **No allowlist** (two text fixes per product); **no CLI-help rule** (not one of the two). `--name` is required.
 - **Test:** a local `node:http` server per test (Acme, Globex), each rule red then green, the `<org>` and trailing-slash cases,
   both well-known forms, `--llms`, the timeout, the exit codes.
+
+## D-88: the language switcher shows the current language (0.61.0, 2026-12-01)
+
+Peter (Inbox, via cos): forspring.ai's switcher showed the OTHER language as a command ("EN" on a Danish page), which
+reads as the page's own language. The product sites had the same (sitespring.app, appspring.app, www.flowspring.app,
+dataspring.app).
+- **The rule** (brand/marketing.md section 10): a switcher shows the language the page is in, as state, named
+  "Sprog: Dansk" / "Language: English", and lists every language by its own name, the current one marked, each linked
+  with hreflang.
+- **The default:** `langSwitch({ lang, href })` in `@forspring/ui/suite` (self-contained, a string): a details element
+  with a globe and the current code, opening to the languages with the current one marked (aria-current and a check).
+- **Any site's look** (Peter: customers' sites too): `lang-switch.css` holds only the structure; every colour, font,
+  radius, border, spacing and the open list come from `--lang-switch-*` properties, and with none set it takes the
+  page's own colour, font and canvas. No Forspring colour or font is in it. `components.css` carries it in its layer
+  and sets the properties from the tokens. Proved on a Forspring product look and a customer theme (a serif, a pill,
+  its own palette), light and dark: lead-brand's areas/brand/lang-switch-0.61.0/.
+- **Not a requirement** (Peter): a site may draw its own switcher. ui-audit's `lang-switch` rule (review) tests the rule
+  on the rendered page: a visible link to another language whose words are that language's code or name, with nothing
+  near it (its list, nav, details or group) showing the page's own language: its code or name as words (marked or
+  not; "Dansk · English" shows both, as ui's demo does), or a control named for it ("Sprog: Dansk"). The fixture has a command (reported), ui's switcher, a site's own
+  switcher, a sentence naming a language, a hidden link and a footer's plain link to the other language (none
+  reported: a footer link is a link, not a switcher's face; ui's own shell() footer has one).
+
