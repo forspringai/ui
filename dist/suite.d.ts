@@ -39,7 +39,8 @@ export declare const LANG_NAMES: Readonly<Record<SuiteLang, string>>;
  * The language switcher (D-88): it shows the language the page IS in, as state ("DA" with a globe), and opens
  * to list every language by its own name, the current one marked (aria-current and a check). Never the other
  * language as a command: a Danish reader who sees "EN" reads it as the page's language. A details element, so it
- * opens with no script; its accessible name is "Sprog: Dansk" / "Language: English". `href` is this page in
+ * opens with no script; its accessible name is "Sprog: Dansk (DA)" / "Language: English (EN)": it holds the code it
+ * shows, so a voice user who says "DA" reaches it (WCAG 2.5.3, D-88). `href` is this page in
  * each language. Styled by lang-switch.css (any site: every look from its own --lang-switch-* properties), which
  * components.css carries in the Forspring look. A site may draw its own switcher instead: the rule is what counts.
  */

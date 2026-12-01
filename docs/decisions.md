@@ -2692,6 +2692,10 @@ dataspring.app).
   not; "Dansk · English" shows both, as ui's demo does), or a control named for it ("Sprog: Dansk"). The fixture has a command (reported), ui's switcher, a site's own
   switcher, a sentence naming a language, a hidden link and a footer's plain link to the other language (none
   reported: a footer link is a link, not a switcher's face; ui's own shell() footer has one).
+- **0.61.1:** axe's label-content-name-mismatch on the switcher (found on appspring.app's preview): its face shows "DA" but
+  its name was "Sprog: Dansk", so a voice user who says "DA" could not reach it (WCAG 2.5.3, Label in Name). The name is
+  now "Sprog: Dansk (DA)" / "Language: English (EN)". The fixture's switcher has it, and the lang-switch rule reads it
+  the same.
 
 ## D-89: an overrides allow entry may name one selector (0.62.0, 2026-12-01)
 
