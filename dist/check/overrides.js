@@ -14,6 +14,10 @@
 //             min- and max-, and `display: none`. Anything else (a custom property, padding, colour, border, font, gap,
 //             any other display) is a restyle.
 //   important any `!important` in product CSS, one finding per declaration.
+// One finding per selector for the first two: a selector that is both reaches in, so it is a reach-in only (an allow file
+// would otherwise need two entries). A page-state class ui puts on <body> (has-menu, nav-in-bar) is not a component:
+// `.has-menu .wrap { max-width }` is no reach-in, and `.has-menu .wrap { padding }` is a restyle of .wrap.
+// Besides .css files, a `<style>` block inside a .ts/.tsx/.js/.jsx/.mjs/.cjs/.html file is read (line numbers from the host).
 // Each selector of a list is judged alone. :is() and :where() count as the compound they are in; :not() and :has() do
 // not (a ui class inside :has() of a product's own subject is no finding). CSS nesting is resolved (& is the parent, a
 // nested selector without & is a descendant); a conditional at-rule nested in a rule styles that rule's selectors.
@@ -22,6 +26,7 @@
 // ignores the other's rule names. An entry without a tick fails the run.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { BODY_CLASSES } from "../body-classes.js";
 export const OVERRIDE_RULES = ["reach-in", "restyle", "important"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler", ".turbo", "coverage", "worktrees"]);
 // --- The tokenizer --------------------------------------------------------------------------------------------
@@ -222,6 +227,7 @@ export function loadUiClasses(file) {
     return classes;
 }
 // --- The rules on a file ------------------------------------------------------------------------------------
+const BODY = new Set(BODY_CLASSES);
 const PLACEMENT = [
     /^margin(-|$)/,
     /^inset(-|$)/,
@@ -254,10 +260,10 @@ export function scanCss(file, css, ui) {
             const cs = compounds(sel);
             if (cs.length === 0)
                 continue;
-            const isUi = (c) => classesOf(c).some((k) => ui.has(k));
+            const isUi = (c) => classesOf(c).some((k) => ui.has(k) && !BODY.has(k));
             if (cs.slice(0, -1).some(isUi))
                 out.push({ file, line: r.line, rule: "reach-in", selector: sel });
-            if (isUi(cs[cs.length - 1]) && r.decls.some((d) => !placement(d.prop, d.value)))
+            else if (isUi(cs[cs.length - 1]) && r.decls.some((d) => !placement(d.prop, d.value)))
                 out.push({ file, line: r.line, rule: "restyle", selector: sel });
         }
     }
@@ -341,6 +347,20 @@ function parseRulesV(src) {
     return out.filter((r) => r.decls.length > 0);
 }
 // --- Files, allowlist, result ----------------------------------------------------------------------------
+const HOST = /\.(ts|tsx|js|jsx|mjs|cjs|html)$/;
+const SKIP_HOST = /\.(test|spec|browser|stories)\.[a-z]+$|\.d\.ts$|\.gen\.[a-z]+$|\.min\.js$/;
+/** The CSS of each `<style>` block in a host file (a template literal in TypeScript, or HTML), padded so line numbers are the host's. */
+export function styleBlocks(src) {
+    const out = [];
+    for (const m of src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+        const inner = m[1];
+        const at = m.index + m[0].indexOf(">") + 1;
+        // a ${…} interpolation is no CSS: same-length filler (newlines kept), so braces in it do not open a block
+        const flat = inner.replace(/\$\{[^}]*\}/g, (x) => x.replace(/[^\n]/g, "_"));
+        out.push("\n".repeat(src.slice(0, at).split("\n").length - 1) + flat);
+    }
+    return out;
+}
 function* cssFiles(dir) {
     let names;
     try {
@@ -364,7 +384,7 @@ function* cssFiles(dir) {
             if (!SKIP_DIRS.has(n))
                 yield* cssFiles(p);
         }
-        else if (/\.css$/.test(n) && !/\.min\.css$/.test(n))
+        else if ((/\.css$/.test(n) && !/\.min\.css$/.test(n)) || (HOST.test(n) && !SKIP_HOST.test(n)))
             yield p;
     }
 }
@@ -405,8 +425,15 @@ export function checkOverrides(roots, o) {
     for (const r of roots) {
         const abs = join(o.cwd, r);
         const list = existsSync(abs) && statSync(abs).isFile() ? [abs] : [...cssFiles(abs)];
-        for (const f of list)
-            all.push(...scanCss(relative(o.cwd, f).split(sep).join("/"), readFileSync(f, "utf8"), ui));
+        for (const f of list) {
+            const rel = relative(o.cwd, f).split(sep).join("/");
+            const text = readFileSync(f, "utf8");
+            if (f.endsWith(".css"))
+                all.push(...scanCss(rel, text, ui));
+            else if (text.includes("<style"))
+                for (const css of styleBlocks(text))
+                    all.push(...scanCss(rel, css, ui));
+        }
     }
     const counts = { rules: zero(), files: {} };
     for (const f of all) {

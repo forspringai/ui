@@ -2239,6 +2239,9 @@ menus, left-aligned table headers, Google's own button, a frame clipped by its c
   are plain text, so the re-measure above held them. Peter's decision is about the wordmark, whatever sits beside it, so
   the re-measure now leaves out the bar's own wordmark (`header.bar a.brand`); any other plain texts of two sizes are
   held as before. The fixture has the row; it failed before the change.
+- **0.57.6:** the live re-run on 0.57.5 still had the 18: AppSpring wraps ui's app zone (wordmark and pages) in its own
+  `div.bar-app`, so the wordmark is not a child of the bar's row. The re-measure now leaves out a child whose first text
+  is inside `header.bar a.brand` at any depth. A second fixture row has the wrapper; it failed before the change.
 
 ## D-67: a contrast fix keeps the colour's hue (0.47.0, 2026-11-27)
 
@@ -2603,6 +2606,16 @@ style the insides of ui's components from their own CSS: the AppSpring shell had
   skips `reach-in`, `restyle`, `important` entries; overrides skips `words`, `control`, `class`).
 - **Parser.** A small tokenizer in `src/check/overrides.ts` (comments, strings, at-rule blocks, selector lists, `:is()`/
   `:where()`/`:not()`/`:has()`, CSS nesting); no new dependency.
-- **Not covered.** A rule built in script (`style.setProperty`), inline `style=`, and a product that reaches a ui class
-  through a custom property or an attribute selector; CSS-in-JS. `tokens` (fix B) is separate.
+- **Review (lead-ui) folded in.** (1) A page-state class ui puts on `<body>` is not a component: `BODY_CLASS`/`BODY_CLASSES`
+  (`has-menu`, `nav-in-bar`; `src/body-classes.ts`, exported from `html.ts` and used by `shell()` and by the check), so
+  `.has-menu .wrap { max-width }` is nothing and `.has-menu .wrap { padding }` is a restyle of `.wrap`. (2) One finding per
+  selector: a selector that both reaches in and restyles is a reach-in only. (3) A `<style>` block inside a `.ts`, `.tsx`,
+  `.js`, `.jsx`, `.mjs`, `.cjs` or `.html` file is read, with the host file's line numbers (`${}` interpolations are
+  blanked; `.test`/`.spec`/`.d.ts` files are skipped).
+- **Run it only on code that loads `@forspring/ui`'s CSS.** A product that does not (the DataSpring site) but names a class
+  like ui's (`.card`, `.wrap`, `.kicker`) is read as overriding it: 5 false positives on 1 Dec.
+- **Next step (2).** An allow entry matches by (file, rule), which is coarse for CSS; step 2 adds an optional `selector`
+  field before the allow files are written. Step 3 is the gate.
+- **Not covered.** Inline `style=""` and CSS-in-JS objects (`style.setProperty`, emotion, styled-components), a ui class
+  reached through a custom property or an attribute selector. `tokens` (fix B) is separate.
 

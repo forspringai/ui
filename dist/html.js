@@ -8,10 +8,12 @@
 // `${h}` gives the HTML.
 import { iconSvg } from "./icons.js";
 import { safeLogo } from "./logo.js";
+import { BODY_CLASS } from "./body-classes.js";
 import { ICON_NAMES, ICON_PATHS } from "./icons/lucide.js";
 export { ICON_NAMES };
 // A consent page's headers (D-77): never framed, never stored.
 export { consentHeaders, consentHeaderGaps, NO_FRAMES } from "./headers.js";
+export { BODY_CLASS, BODY_CLASSES } from "./body-classes.js";
 // A registered symbol rather than instanceof, so Html from a second copy of this module (src/ and
 // dist/, or two installed versions) still passes through instead of being escaped twice.
 const BRAND = Symbol.for("@forspring/ui/html");
@@ -344,7 +346,7 @@ export function shell(o) {
     const menu = o.menu ?? (navPages && o.nav ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] } : undefined);
     return html `<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · ${own ? "Forspring" : o.productLabel}</title>${icons}${o.head}</head>
-<body${raw(attrs({ class: cls(menu && "has-menu", navPages && "nav-in-bar", o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
+<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
 ${bar(barOpts)}
 ${menu ? menuFrame(menu, o.body, o.narrow) : html `<main id="main" class="${cls("wrap", o.narrow && "narrow")}">${o.body}</main>`}
 ${footer}</body></html>`;

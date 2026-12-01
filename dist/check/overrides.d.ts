@@ -30,6 +30,8 @@ export type OverrideResult = {
 export declare function loadUiClasses(file?: string): Set<string>;
 /** Every finding in one file's text (`file` is how it is reported). */
 export declare function scanCss(file: string, css: string, ui: ReadonlySet<string>): OverrideFinding[];
+/** The CSS of each `<style>` block in a host file (a template literal in TypeScript, or HTML), padded so line numbers are the host's. */
+export declare function styleBlocks(src: string): string[];
 /** Reads the allowlist: this check's entries only; problems for each of them that is malformed or lacks a tick. */
 export declare function readOverridesAllow(path: string): {
     entries: OverrideAllow[];

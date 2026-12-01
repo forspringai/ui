@@ -715,7 +715,9 @@ pnpm exec forspring-ui-check overrides [--allow <file>] [--json] src/    # exit 
 - `important`: any `!important`, one finding per declaration.
 
 Each selector in a list is judged alone; `:is()` and `:where()` count as the compound they sit in, `:not()` and
-`:has()` do not; CSS nesting is resolved. Fix a finding by asking for a ui option, or moving the rule into ui. An
+`:has()` do not; the body's state classes (`has-menu`, `nav-in-bar`) are not components; one finding per selector (a reach-in
+that also restyles is a reach-in); CSS nesting is resolved; a `<style>` block in a `.ts`/`.tsx`/`.js`/`.html` file is read. Run it only on
+code that loads ui's CSS. Fix a finding by asking for a ui option, or moving the rule into ui. An
 exception goes in the same `.forspring-ui-allow.json` as org-lists (`{ file, rule, reason, tick }`; the rule is
 `reach-in`, `restyle` or `important`; each check ignores the other's entries); an entry without a tick fails the run.
 

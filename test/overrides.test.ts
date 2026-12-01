@@ -10,7 +10,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const here = join(import.meta.dirname, "fixtures/overrides");
-const UI = new Set(["bar-panel", "toast-dismiss", "strip"]);
+const UI = new Set(["bar-panel", "toast-dismiss", "strip", "wrap", "has-menu"]);
 const scan = (file: string) => scanCss(file, readFileSync(join(here, file), "utf8"), UI);
 const brief = (file: string) => scan(file).map((f) => `${f.line} ${f.rule} ${f.selector}`);
 
@@ -41,6 +41,29 @@ describe("overrides: important", () => {
 
   test("display: none !important on a ui component is important, and placement: no restyle", () => {
     expect(scanCss("x.css", ".bar-panel { display: none !important; }", UI).map((f) => f.rule)).toEqual(["important"]);
+  });
+});
+
+describe("overrides: one finding per selector, and the body's state classes", () => {
+  test("a selector that both reaches in and restyles is a reach-in only", () => {
+    expect(scanCss("x.css", ".bar-panel .strip { padding: 0 }", UI).map((f) => f.rule)).toEqual(["reach-in"]);
+  });
+
+  test("a class ui puts on <body> is not a component: .has-menu .wrap { max-width } is nothing, { padding } restyles .wrap", () => {
+    expect(scanCss("x.css", ".has-menu .wrap { max-width: 1200px }", UI)).toEqual([]);
+    expect(scanCss("x.css", ".has-menu .wrap { padding: 0 }", UI).map((f) => `${f.rule} ${f.selector}`)).toEqual(["restyle .has-menu .wrap"]);
+    expect(scanCss("x.css", "body.nav-in-bar .acme-x { color: tomato }", UI)).toEqual([]);
+  });
+});
+
+describe("overrides: CSS in a .ts or .html file", () => {
+  test("each <style> block of a host file is read, with the host's line numbers, ${} no CSS", () => {
+    const r = checkOverrides(["red/inline-style.ts"], { cwd: here, uiClasses: UI });
+    expect(r.findings.map((f) => `${f.line} ${f.rule} ${f.selector}`)).toEqual(["5 reach-in .bar-panel ul a", "9 restyle .strip", "13 restyle .bar-panel", "13 important .bar-panel"]);
+  });
+
+  test("a .ts file with no <style>, and a test file, give nothing", () => {
+    expect(checkOverrides(["green"], { cwd: here, uiClasses: UI }).findings).toEqual([]);
   });
 });
 
