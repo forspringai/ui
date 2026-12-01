@@ -74,7 +74,8 @@ failing run names each shot and writes the actual image and a diff to `test/visu
 through the host's heavy-job wrapper, one at a time. The pre-push hook does this itself: when
 `$HOME/workspace/coordinator/bin/heavy` exists (or `FORSPRING_HEAVY` names another wrapper), its typecheck and
 browser suite wait for a slot there; elsewhere they run as before. A repo whose own hooks start Chromium should
-do the same.
+do the same. Push with a plain `git push`, never `heavy git push`: the wrapper has no nesting
+check, so a push that holds a slot while its hook waits for another can deadlock the host's slots.
 
 ### Controls: one height, one line (0.5.0, D-14)
 

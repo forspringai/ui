@@ -39,6 +39,8 @@ done
 # (cos, 1 Dec 2026: two pushes ran this browser suite at once and the host's load hit 24). When the wrapper exists the
 # typecheck and the browser suite wait for a slot through it; elsewhere they run as before. FORSPRING_HEAVY names
 # another wrapper (or set it to an empty string to run plain).
+# Push with a plain `git push`, never `heavy git push`: the wrapper has no nesting check, so a push holding a slot
+# while this hook waits for another can deadlock every slot.
 HEAVY="${FORSPRING_HEAVY-$HOME/workspace/coordinator/bin/heavy}"
 heavy() {
   if [ -n "$HEAVY" ] && [ -x "$HEAVY" ]; then "$HEAVY" "$@"; else "$@"; fi
