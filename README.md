@@ -693,6 +693,35 @@ themeFor("dataspring", "dark").primary; // "#2ba7ad"
 themeFor("forspring", "light").mark;    // "#14151a", the doll's colour (marks has every product's)
 ```
 
+## Do not style ui's components from outside (0.58, D-85)
+
+A product's own CSS that styles the inside of a ui component (`.bar-panel ul a { padding }`) or restyles one
+(`.corner-menu .bar-panel { padding: 0 }`) moves with the package, not with the product: the next release changes the
+component and the product breaks without a line of it changing. `forspring-ui-check overrides` reads the product's
+`.css` files and finds them. No browser; ui's class list is read from the package's own `components.css`.
+
+```
+pnpm exec forspring-ui-check overrides --report src/            # counts per rule and per file; exit 0
+pnpm exec forspring-ui-check overrides [--allow <file>] [--json] src/    # exit 1 on a finding not allowed
+```
+
+- `reach-in`: a ui class in a selector's non-last compound (`.bar-panel ul a`, `.toast-dismiss > span`): the rule styles
+  something inside a component, whatever it sets.
+- `restyle`: the selector's subject carries a ui class and the rule sets more than placement. A product's own class
+  composed onto a ui component counts. Placement is margin, inset, `top/right/bottom/left`, `position`, `z-index`,
+  `order`, `grid-area`/`grid-row`/`grid-column`, `align-self`/`justify-self`/`place-self`, `flex` and its longhands,
+  sizes (with `min-`/`max-`) and `display: none`; a custom property, padding, colour, border, font, `gap` or any other
+  `display` is a restyle.
+- `important`: any `!important`, one finding per declaration.
+
+Each selector in a list is judged alone; `:is()` and `:where()` count as the compound they sit in, `:not()` and
+`:has()` do not; the body's state classes (`has-menu`, `nav-in-bar`) are not components; one finding per selector (a reach-in
+that also restyles is a reach-in); CSS nesting is resolved; a `<style>` block in a `.ts`/`.tsx`/`.js`/`.html` file is read. Run it only on
+code that loads ui's CSS. For both checks a path that does not exist, or a run that scans no file, exits 64 (it never passes); absolute paths work;
+the output ends with `scanned N files`. Fix a finding by asking for a ui option, or moving the rule into ui. An
+exception goes in the same `.forspring-ui-allow.json` as org-lists (`{ file, rule, reason, tick }`; the rule is
+`reach-in`, `restyle` or `important`; each check ignores the other's entries); an entry without a tick fails the run.
+
 ## A customer's theme
 
 AppSpring's customers wear their own brand on their own surfaces: hosted apps, forms, the e-sign
@@ -826,6 +855,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).

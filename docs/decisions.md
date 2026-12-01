@@ -2590,6 +2590,40 @@ the phone fold) had no `data-forspring-org-list`, so the audit counted it as dra
   both undo-toast countdown tests failed ("10 s"/"7 s" drift, the flakes seen on 27 Nov); green with the pause. Test
   only, no release.
 
+## D-85: forspring-ui-check overrides: a product does not style ui's components from outside (0.58.0, 2026-12-01)
+
+lead-ui, cos GO (lead-brand agreed; fix A of the outtrue comparison, coordinator/areas/ui/outtrue-2026-12-01.md). Products
+style the insides of ui's components from their own CSS: the AppSpring shell had 97 of 431 rules naming a ui class, and on
+30 Nov deleting one such override broke a dry run (#1891).
+- **The check.** `forspring-ui-check overrides [--allow] [--json] [--report] <path>...` over a product's `.css`. Three rules:
+  `reach-in` (a ui class in a selector's non-last compound), `restyle` (the subject carries a ui class and the rule sets
+  more than placement; a product's own class composed onto a ui component counts) and `important`. Placement is margin,
+  inset, position, z-index, order, grid and flex placement, sizes and `display: none`.
+- **No hand list.** ui's classes are read at run time from the package's own `components.css` (the copy in `dist/`).
+- **Roll-out, as org-lists.** Step 1 (this release): `--report` only, counts per product (exit 0 always). Step 2: each
+  product's allow file with a tick per exception. Step 3: the gate (exit 1 on a finding not allowed).
+- **One allowlist.** The same `.forspring-ui-allow.json` as org-lists; each check ignores the other's rule names (org-lists
+  skips `reach-in`, `restyle`, `important` entries; overrides skips `words`, `control`, `class`).
+- **Parser.** A small tokenizer in `src/check/overrides.ts` (comments, strings, at-rule blocks, selector lists, `:is()`/
+  `:where()`/`:not()`/`:has()`, CSS nesting); no new dependency.
+- **Review (lead-ui) folded in.** (1) A page-state class ui puts on `<body>` is not a component: `BODY_CLASS`/`BODY_CLASSES`
+  (`has-menu`, `nav-in-bar`; `src/body-classes.ts`, exported from `html.ts` and used by `shell()` and by the check), so
+  `.has-menu .wrap { max-width }` is nothing and `.has-menu .wrap { padding }` is a restyle of `.wrap`. (2) One finding per
+  selector: a selector that both reaches in and restyles is a reach-in only. (3) A `<style>` block inside a `.ts`, `.tsx`,
+  `.js`, `.jsx`, `.mjs`, `.cjs` or `.html` file is read, with the host file's line numbers (`${}` interpolations are
+  blanked; `.test`/`.spec`/`.d.ts` files are skipped).
+- **Run it only on code that loads `@forspring/ui`'s CSS.** A product that does not (the DataSpring site) but names a class
+  like ui's (`.card`, `.wrap`, `.kicker`) is read as overriding it: 5 false positives on 1 Dec.
+- **A wrong path is never a pass (both checks, org-lists included).** A named path that does not exist, a run that scanned no
+  file (also with `--report`), exit 64 naming the path; before, `forspring-ui-check org-lists nope-dir` and `overrides nope.css`
+  scanned nothing and passed, so a product CI with a mistyped path was green for ever. An absolute path also scanned nothing
+  (the cwd was joined in front of it); it now works, and a finding names the file relative to the cwd when inside it, else
+  absolute. The text output ends with `scanned N files`, and `--json` has `scanned`. One shared helper, `src/check/paths.ts`.
+- **Next step (2).** An allow entry matches by (file, rule), which is coarse for CSS; step 2 adds an optional `selector`
+  field before the allow files are written. Step 3 is the gate.
+- **Not covered.** Inline `style=""` and CSS-in-JS objects (`style.setProperty`, emotion, styled-components), a ui class
+  reached through a custom property or an attribute selector. `tokens` (fix B) is separate.
+
 ## D-87: ui-audit `form-rhythm` (error) and `--crawl <depth>` (0.60.0, 2026-12-01)
 
 SiteSpring's console booking form (`form.step`, drawn by a client script) stood with its fields flush against each

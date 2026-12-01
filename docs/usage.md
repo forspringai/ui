@@ -36,6 +36,9 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   may put them in the bar instead with `nav` (D-46): the pages follow the wordmark, the switchers move
   to the end with the person, and a phone folds the same pages under "Menu". One page needs no nav.
   `narrow: true` is for one card alone: sign-in, a refusal, a confirm page.
+- **`BODY_CLASS`** / **`BODY_CLASSES`** are the state classes `shell()` puts on `<body>` (`has-menu` with a
+  `menu`, `nav-in-bar` with `nav`). Use them when a product's own selector depends on the page's state, instead
+  of writing the class names; `forspring-ui-check overrides` does not count them as reaching into a component (D-85).
 - **Forspring is the default, not a tenant** (hub D-98): with no `product`, `shell()` draws the suite's
   own chrome: Forspring's favicon and " · Forspring" after the title. That is right for the account and
   the suite's own pages, and wrong for anything a customer's people see as theirs. A product's page

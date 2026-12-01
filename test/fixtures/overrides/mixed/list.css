@@ -1,0 +1,9 @@
+.bar-panel,
+.acme-x {
+  padding: 0;
+}
+
+.acme-a,
+.acme-b .strip a {
+  color: tomato;
+}

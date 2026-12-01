@@ -874,7 +874,10 @@ export function collectLayout(): LayoutObservations {
     const submits = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')].filter((b) => visible(b) && !claimed.some((c) => c.contains(b)));
     const last = submits[submits.length - 1];
     // A dialog's footer is the dialog's own region (its padding, not the form's rhythm).
-    const row = last && !last.closest(".dialog-actions") ? (last.closest(".actions, .form-actions") ?? last) : null;
+    // A form laid out as a row that wraps (an inline search form: a label, a field, a button) has no actions row below its fields.
+    const fs = getComputedStyle(form);
+    const inline = /flex/.test(fs.display) && fs.flexDirection.startsWith("row");
+    const row = last && !inline && !last.closest(".dialog-actions") ? (last.closest(".actions, .form-actions") ?? last) : null;
     forms.push({ selector: selector(form), items: found.map((x) => x.item), actions: row && form.contains(row) ? { selector: selector(row), box: page(row.getBoundingClientRect()) } : null });
   }
 

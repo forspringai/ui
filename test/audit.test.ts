@@ -188,7 +188,7 @@ describe("the demo page", () => {
 
   // Connect an agent (D-19), in SiteSpring's bar, with the copy buttons' script run.
   test("the connect panel passes, in Danish and English", async () => {
-    const r = await audit(options([`${base}/dist/demo/pages/connect.da.html`, `${base}/dist/demo/index.html`], { product: "sitespring" }), browser);
+    const r = await audit(options([`${base}/dist/demo/pages/connect.da.html`, `${base}/dist/demo/pages/connect.en.html`], { product: "sitespring" }), browser);
     expect(r.pages).toHaveLength(8);
     expect(all(r)).toEqual([]);
     expect(r.ok).toBe(true);

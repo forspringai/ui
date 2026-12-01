@@ -1,0 +1,23 @@
+.acme-x {
+  .bar-panel {
+    padding: 0;
+  }
+
+  &:hover .strip a {
+    color: tomato;
+  }
+}
+
+.bar-panel {
+  & ul {
+    color: tomato;
+  }
+
+  @media (min-width: 800px) {
+    padding: 0;
+  }
+
+  .acme-y {
+    color: tomato;
+  }
+}
