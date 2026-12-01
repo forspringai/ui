@@ -59,7 +59,7 @@ function printOverrides(r, report) {
         console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
     console.log(r.ok
         ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
-        : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"}: ask for a ui option or move the rule into ui, or allowlist with a tick`);
+        : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): ask for a ui option or move the rule into ui, or allowlist with a tick`);
 }
 function main(argv) {
     const [check, ...rest] = argv;
@@ -131,7 +131,7 @@ function main(argv) {
             console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
         console.log(r.ok
             ? `org-lists: no own org list (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
-            : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"}: draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`);
+            : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`);
     }
     return r.ok ? 0 : 1;
 }
