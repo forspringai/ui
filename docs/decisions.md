@@ -2590,3 +2590,22 @@ the phone fold) had no `data-forspring-org-list`, so the audit counted it as dra
   both undo-toast countdown tests failed ("10 s"/"7 s" drift, the flakes seen on 27 Nov); green with the pause. Test
   only, no release.
 
+## D-87: ui-audit `form-rhythm` (error) and `--crawl <depth>` (0.60.0, 2026-12-01)
+
+SiteSpring's console booking form (`form.step`, drawn by a client script) stood with its fields flush against each
+other and the Save button against the last field: ui spaces only a class-less form and `.form`, and nothing measured it.
+- **Rule:** in each visible form (and fieldset): (a) stacked consecutive fields one `--rhythm-stack` apart, +-1px;
+  (b) the last field to the actions one `--rhythm-stack`, +-1px; (c) a stacked label one `--rhythm-field` above its own
+  control, +-1px, and nearer it than the field above; (d) the controls of one column across rows of label+control
+  pairs on one left edge, +-1px. Thresholds come from `tokens/geometry.json` (field 8, stack 16), never literals.
+  A finding names the form, both elements and the measured px. Severity error.
+- **Measure, not guess:** the audit reads boxes, so a form spaced by its own gap passes. No blanket CSS change in ui:
+  a form with a class gets ui's form rhythm only as `.form` or `.stack`.
+- **Left out:** inline forms (the actions beside the fields), a dialog footer (`.dialog-actions`), checkbox and radio
+  controls as fields (a fieldset of them is one item).
+- **`--crawl <depth>` (1 to 5):** also audit same-host `<a href>` pages up to that depth, GET only, 50 pages at most
+  including the given ones. A path whose last segment matches `ACTION_SEGMENT` (sign-out, delete, approve, export, ...
+  copied from `coordinator/bin/test-owner-audit`, exported once from ui) and a link with an `action` query parameter
+  are never opened.
+- **Test:** unit tests on boxes for all four measurements; a browser fixture shaped like the Booking form (red) beside
+  green forms; ui's demo pages green at 380 and 1280, light and dark; a test pins the `ACTION_SEGMENT` source.

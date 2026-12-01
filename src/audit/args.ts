@@ -31,6 +31,10 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
   --settle <ms>           wait this much longer once the page is quiet (default 0). Every page is
                           measured once its network is idle and its DOM has not changed for 300 ms
                           (at most 10 s after load)
+  --crawl <depth>         also audit the same-host pages linked from the given ones (<a href>, GET only), up to
+                          depth links deep and 50 pages in all, so a new page linked from the product is audited
+                          without editing a list. A link whose last path segment names an action (sign-out,
+                          delete, approve, export, ...) or that has an action= parameter is never opened (D-87)
   --redlines <dir>        write the alignment red-line report to dir: index.html and a 2x crop of
                           each alignment finding, outlined in red, and each page as audited (light,
                           per width). Only a shared edge or a single-line shared baseline 2 px or
@@ -72,7 +76,7 @@ export function parseArgs(argv: string[], products: readonly string[], env: Reco
       const eq = a.indexOf("=");
       const name = a.slice(2, eq === -1 ? undefined : eq);
       if (name === "marketing" || name === "rich-app") return usage(`--${name} takes no value`);
-      if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "format", "redlines"].includes(name)) return usage(`unknown option --${name}`);
+      if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "format", "redlines"].includes(name)) return usage(`unknown option --${name}`);
       const value = eq === -1 ? argv[++i] : a.slice(eq + 1);
       if (value === undefined || value.startsWith("--")) return usage(`--${name} needs a value`);
       if (name === "allow-origin") allowOriginArgs.push(value);
@@ -156,13 +160,15 @@ export function parseArgs(argv: string[], products: readonly string[], env: Reco
   if (typeof waitTimeout === "object") return waitTimeout;
   const settle = ms("settle", 0);
   if (typeof settle === "object") return settle;
+  const crawlArg = flags.get("crawl");
+  if (crawlArg !== undefined && (!/^\d+$/.test(crawlArg) || Number(crawlArg) < 1 || Number(crawlArg) > 5)) return invalid("invalid_crawl", `--crawl takes a depth from 1 to 5, such as 2, not ${crawlArg}`);
   const waitFor = flags.get("wait-for");
   if (waitFor !== undefined && !waitFor.trim()) return invalid("invalid_wait_for", "--wait-for takes a CSS selector, such as main h1");
 
   const redlines = flags.get("redlines");
   if (redlines !== undefined && !redlines.trim()) return invalid("invalid_redlines", "--redlines takes a directory, such as alignment-report");
 
-  return { opts: { urls, budgetJs, product, marketing, richApp, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
+  return { opts: { urls, budgetJs, product, marketing, richApp, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
 }
 
 /**

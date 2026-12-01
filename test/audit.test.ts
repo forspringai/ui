@@ -188,7 +188,7 @@ describe("the demo page", () => {
 
   // Connect an agent (D-19), in SiteSpring's bar, with the copy buttons' script run.
   test("the connect panel passes, in Danish and English", async () => {
-    const r = await audit(options([`${base}/dist/demo/pages/connect.da.html`, `${base}/dist/demo/pages/connect.en.html`], { product: "sitespring" }), browser);
+    const r = await audit(options([`${base}/dist/demo/pages/connect.da.html`, `${base}/dist/demo/index.html`], { product: "sitespring" }), browser);
     expect(r.pages).toHaveLength(8);
     expect(all(r)).toEqual([]);
     expect(r.ok).toBe(true);
@@ -339,6 +339,46 @@ describe("the broken fixture", () => {
   });
 });
 
+// form-rhythm (D-87): a form with a class of its own gets none of ui's form spacing. The red form copies the shape of a
+// product's booking form (Acme names): fields flush under each other, the button flush under the last field, a label that
+// reads as the field above's, and weekday rows whose time inputs sit on two left edges. The same fields spaced by ui
+// (class-less, .form), by a gap of the product's own, and a one-row search form are green.
+describe("crawl", () => {
+  test("--crawl 1 audits the page and the same-host pages it links to, never an action path or another host; depth 2 reaches the next", async () => {
+    const one = { widths: [1280], themes: ["light" as const] };
+    const start = `${base}/test/fixtures/crawl/index.html`;
+    const urls = (r: AuditResult) => [...new Set(r.pages.map((p) => p.url.replace(base, "")))];
+    expect(urls(await audit(options([start], one), browser))).toEqual(["/test/fixtures/crawl/index.html"]);
+    expect(urls(await audit(options([start], { ...one, crawl: 1 }), browser))).toEqual(["/test/fixtures/crawl/index.html", "/test/fixtures/crawl/a.html"]);
+    expect(urls(await audit(options([start], { ...one, crawl: 2 }), browser))).toEqual(["/test/fixtures/crawl/index.html", "/test/fixtures/crawl/a.html", "/test/fixtures/crawl/c.html"]);
+  }, 120_000);
+});
+
+describe("form-rhythm", () => {
+  const rhythm = (r: AuditResult) => all(r).filter((f) => f.rule === "form-rhythm");
+
+  test("the booking-shaped form is red by all four measurements, naming the form, both elements and the px; the others are green", async () => {
+    const r = await audit(options([`${base}/test/fixtures/form-rhythm.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = rhythm(r);
+    expect(new Set(f.map((x) => x.selector))).toEqual(new Set(["form#booking"]));
+    expect(f.every((x) => x.severity === "error")).toBe(true);
+    const kinds = f.map((x) => x.expected);
+    expect(kinds.filter((k) => k.startsWith("--rhythm-stack (16px) between fields")).length).toBeGreaterThanOrEqual(3);
+    expect(kinds).toContain("--rhythm-stack (16px) above the actions");
+    expect(kinds).toContain("a label nearer its own control than the field above");
+    expect(kinds).toContain("one left edge for a column of controls across rows");
+    expect(f.find((x) => x.expected.includes("above the actions"))!.value).toMatch(/^0px from the last field to the actions: form#booking > div\.field \| form#booking > p\.row > button\.small$/);
+    expect(f[0]!.note).toContain("a form with a class gets ui's form rhythm only as .form or .stack (D-87)");
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("ui's own demo pages have no form-rhythm finding, at 380 and 1280, light and dark", async () => {
+    const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
+    const r = await audit(options([`${base}/dist/demo/index.html`, ...pages], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(rhythm(r).map((f) => `${f.selector} @${f.width} ${f.theme}: ${f.value} [${f.expected}]`)).toEqual([]);
+  }, 180_000);
+});
+
 // The label's ink (D-42). Peter found day chips with the words 2 px high that the old line-box measure
 // passed. The measure (cap top to baseline, from the DOM) must be what a screenshot shows, and ui's
 // fonts must centre it.
@@ -416,7 +456,7 @@ describe("the label's ink (D-42)", () => {
         expect(Math.abs(rows[i]!.top - t.inkTop), `${t.selector} top`).toBeLessThanOrEqual(1);
         expect(Math.abs(rows[i]!.bottom - t.inkBottom), `${t.selector} baseline`).toBeLessThanOrEqual(1);
       });
-      expect(layoutFindings({ controls: [], composite: [], texts, stacks: [], regions: [], clips: [] }, layoutScale(tokens.rhythm, tokens.space))).toEqual([]);
+      expect(layoutFindings({ controls: [], composite: [], texts, stacks: [], regions: [], clips: [], forms: [] }, layoutScale(tokens.rhythm, tokens.space))).toEqual([]);
     } finally {
       await page.close();
     }
@@ -782,7 +822,7 @@ describe("rules on measurements", () => {
 
 describe("layout rules on measurements (D-41, D-42)", () => {
   const t = layoutScale(tokens.rhythm, tokens.space);
-  const none: LayoutObservations = { controls: [], composite: [], texts: [], stacks: [], regions: [], clips: [] };
+  const none: LayoutObservations = { controls: [], composite: [], texts: [], stacks: [], regions: [], clips: [], forms: [] };
   const run = (o: Partial<LayoutObservations>) => layoutFindings({ ...none, ...o }, t);
   const b = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 

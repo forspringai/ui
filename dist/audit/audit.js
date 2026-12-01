@@ -360,7 +360,7 @@ export function primitives(slots, t, width) {
 export function layoutScale(rhythm, space = {}) {
     const steps = [...new Set(Object.values(rhythm))].sort((a, b) => a - b);
     const scale = [...new Set(Object.values(space))].sort((a, b) => a - b);
-    return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale };
+    return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale, stack: rhythm.stack ?? 16, field: rhythm.field ?? 8 };
 }
 /** OKLab lightness of an sRGB colour (0 to 255 per channel), 0 to 1. */
 export function oklabL([r, g, b]) {
@@ -372,6 +372,88 @@ export function oklabL([r, g, b]) {
 }
 const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
 const r1 = (n) => Math.round(n * 10) / 10;
+/**
+ * form-rhythm (D-87): a form's fields are one --rhythm-stack apart, the last field is one --rhythm-stack above the
+ * submit row, a field's label is --rhythm-field from its own control (and nearer than the field above), and the
+ * controls of several label+control rows share a left edge. ui spaces a class-less form and a .form or .stack; a form
+ * with any other class (a product's own) takes none of it, and a button flush under a select, a label that reads as the
+ * field above's, or inputs on two left edges is what comes out. Measured on the boxes, so a form spaced by gap,
+ * margin or padding passes when the distances are right. Errors: it is the basic a form must meet.
+ */
+export function formFindings(forms, t) {
+    const out = [];
+    const seen = new Set();
+    const note = "space fields with ui's form rhythm (D-41); a form with a class gets ui's form rhythm only as .form or .stack (D-87)";
+    const add = (form, a, b, value, expected) => {
+        const key = `${form.selector}|${a}|${b}|${expected}`;
+        if (seen.has(key))
+            return;
+        seen.add(key);
+        out.push({ rule: "form-rhythm", severity: "error", selector: form.selector, value: `${value}: ${a} | ${b}`, expected, note });
+    };
+    for (const form of forms) {
+        const rows = [];
+        for (const it of form.items) {
+            const [top, bottom, left, right] = [it.box.y, it.box.y + it.box.h, it.box.x, it.box.x + it.box.w];
+            const row = rows[rows.length - 1];
+            if (row && overlap(row.top, row.bottom, top, bottom) >= 1) {
+                row.items.push(it);
+                [row.top, row.bottom, row.left, row.right] = [Math.min(row.top, top), Math.max(row.bottom, bottom), Math.min(row.left, left), Math.max(row.right, right)];
+            }
+            else
+                rows.push({ items: [it], top, bottom, left, right });
+        }
+        const first = (r) => r.items[0].selector;
+        const last = (r) => r.items[r.items.length - 1].selector;
+        // a) one field (or row of fields) to the next.
+        for (let i = 1; i < rows.length; i++) {
+            const [p, c] = [rows[i - 1], rows[i]];
+            if (overlap(p.left, p.right, c.left, c.right) < 1)
+                continue;
+            const gap = c.top - p.bottom;
+            if (Math.abs(gap - t.stack) > 1)
+                add(form, last(p), first(c), `${r1(gap)}px between fields`, `--rhythm-stack (${t.stack}px) between fields`);
+        }
+        // b) the last field to the submit row, unless the button sits beside it.
+        const tail = rows[rows.length - 1];
+        const act = form.actions;
+        if (tail && act && act.box.y >= tail.bottom - 1 && overlap(tail.left, tail.right, act.box.x, act.box.x + act.box.w) >= 1) {
+            const gap = act.box.y - tail.bottom;
+            if (Math.abs(gap - t.stack) > 1)
+                add(form, last(tail), act.selector, `${r1(gap)}px from the last field to the actions`, `--rhythm-stack (${t.stack}px) above the actions`);
+        }
+        // c) a stacked label: --rhythm-field to its own control, and nearer than the field above.
+        rows.forEach((row, ri) => {
+            for (const it of row.items) {
+                const { label, control } = it;
+                if (!label || !control)
+                    continue;
+                const [lb, cb] = [label.box, control.box];
+                if (lb.y + lb.h > cb.y + 1 || overlap(lb.x, lb.x + lb.w, cb.x, cb.x + cb.w) < 1)
+                    continue;
+                const own = cb.y - (lb.y + lb.h);
+                const prev = ri > 0 ? lb.y - rows[ri - 1].bottom : Infinity;
+                if (Math.abs(own - t.field) > 1)
+                    add(form, label.selector, control.selector, `${r1(own)}px from its label to its control`, `--rhythm-field (${t.field}px)`);
+                else if (own >= prev)
+                    add(form, label.selector, control.selector, `${r1(own)}px to its own control, ${r1(prev)}px from the field above (the label reads as that field's)`, `a label nearer its own control than the field above`);
+            }
+        });
+        // d) rows of several label+control pairs: the controls of one column share a left edge.
+        for (let ri = 1; ri < rows.length; ri++) {
+            const [p, c] = [rows[ri - 1], rows[ri]];
+            if (p.items.length < 2 || p.items.length !== c.items.length)
+                continue;
+            p.items.forEach((pi, k) => {
+                const ci = c.items[k];
+                const [px, cx] = [pi.control?.box.x ?? pi.box.x, ci.control?.box.x ?? ci.box.x];
+                if (Math.abs(px - cx) > 1)
+                    add(form, pi.control?.selector ?? pi.selector, ci.control?.selector ?? ci.selector, `${r1(Math.abs(px - cx))}px apart at the left edge (column ${k + 1})`, "one left edge for a column of controls across rows");
+            });
+        }
+    }
+    return out;
+}
 /**
  * The layout rules (D-41, D-42), written once here so the screens bench runs the same ones
  * (lead-bench's definitions, D-41). control-gap, stack-rhythm and surface-distinct are taste-class
@@ -442,6 +524,7 @@ export function layoutFindings(obs, t) {
         for (const g of gaps.filter((x) => !onRhythm(x.gap)))
             warn("stack-rhythm", st.selector, `${r1(g.gap)}px between ${g.a} and ${g.b}`, `equal gaps, or each a rhythm token (${t.rhythm.join(", ")} px)`, "space a stack's children with --rhythm-* (D-41)");
     }
+    out.push(...formFindings(obs.forms ?? [], t));
     // off-scale (D-42): the room between two siblings, edge to edge along the stack, is a step of the
     // space scale (within 1 px) or none. Not where a grid's tracks or shared-out free space set it,
     // nor across an auto margin or a wrap.
@@ -766,7 +849,47 @@ async function measureAlignment(page, measure, crop) {
 /** With a session, the least time between two page loads (D-79). */
 const SESSION_PACE_MS = 500;
 let lastGoto = 0;
-async function auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots = []) {
+/**
+ * The last path segment of a link that names an action: never opened by --crawl, whatever it is called on the page (D-87).
+ * The list is the owner-audit guard's (coordinator/bin/test-owner-audit), copied; test/audit-crawl.test.ts pins it.
+ */
+export const ACTION_SEGMENT = /sign-?out|logout|log-?ud|delete|slet|remove|fjern|approve|godkend|promote|reset|rewind|revoke|invite|accept|decline|export|download/i;
+/** --crawl stops at this many pages in all (the given ones included). */
+export const CRAWL_CAP = 50;
+/**
+ * The pages --crawl opens from the links found on `from`: same host, http(s), no fragment, not the page itself, never a
+ * link whose last path segment names an action or that carries an `action` parameter. GET only: they are only ever
+ * navigated to. In the order the links stand, each once.
+ */
+export function crawlTargets(links, from) {
+    const self = new URL(from);
+    const out = [];
+    const seen = new Set([`${self.origin}${self.pathname}${self.search}`]);
+    for (const href of links) {
+        let u;
+        try {
+            u = new URL(href, self);
+        }
+        catch {
+            continue;
+        }
+        if (!/^https?:$/.test(u.protocol) || u.host !== self.host)
+            continue;
+        const segments = u.pathname.split("/").filter(Boolean);
+        if (ACTION_SEGMENT.test(segments[segments.length - 1] ?? ""))
+            continue;
+        if ([...u.searchParams.keys()].some((k) => k.toLowerCase() === "action"))
+            continue;
+        u.hash = "";
+        const key = `${u.origin}${u.pathname}${u.search}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        out.push(u.href);
+    }
+    return out;
+}
+async function auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots = [], links) {
     const origin = new URL(url).origin;
     // The page's own origin and the ones the run allows (its API on another port): requests to these
     // go through, and are not third-party (D-16).
@@ -896,6 +1019,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             found.push({ rule: "page-load", severity: "review", selector: "document", value: `still changing ${SETTLE_MAX / 1000} s after load`, expected: `no requests or DOM changes for ${SETTLE_QUIET} ms`, note: "measured anyway; give --wait-for the element that shows the page is drawn" });
         if (opts.settle)
             await page.waitForTimeout(opts.settle);
+        // --crawl: the links this page, as drawn, leads to (D-87).
+        if (links)
+            for (const h of await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href)))
+                links.add(h);
         // A page that a script took elsewhere is not the page asked for: say so rather than measure another page under its
         // address (D-78). A change of fragment, or of the query alone by history.replaceState, is the same page.
         const here = new URL(page.url());
@@ -987,10 +1114,18 @@ export async function audit(opts, browser) {
         }
     };
     let bounced = 0;
-    run: for (const url of opts.urls)
+    // --crawl: the given pages, then the pages linked from them (breadth first, at most CRAWL_CAP in all), each audited at
+    // every width and theme; the links are read once per page, at its first width and theme.
+    const queue = opts.urls.map((url) => ({ url, depth: 0 }));
+    const queued = new Set(queue.map((q) => q.url));
+    run: for (let qi = 0; qi < queue.length; qi++) {
+        const { url, depth } = queue[qi];
+        const found = depth < (opts.crawl ?? 0) ? new Set() : undefined;
+        let first = true;
         for (const width of opts.widths)
             for (const theme of opts.themes) {
-                const r = await auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots);
+                const r = await auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots, first ? found : undefined);
+                first = false;
                 pages.push(r);
                 bounced = opts.cookie && r.findings.some((f) => f.rule === "page-load" && /^(redirected to|left for) /.test(f.value) && signIn(f.value.replace(/^(redirected to|left for) /, "").replace(/ after load$/, ""), url)) ? bounced + 1 : 0;
                 if (bounced >= 2) {
@@ -998,6 +1133,13 @@ export async function audit(opts, browser) {
                     break run;
                 }
             }
+        if (found)
+            for (const next of crawlTargets([...found], url))
+                if (!queued.has(next) && queue.length < CRAWL_CAP) {
+                    queued.add(next);
+                    queue.push({ url: next, depth: depth + 1 });
+                }
+    }
     if (opts.redlines) {
         const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", pageShots);
         mkdirSync(opts.redlines, { recursive: true });

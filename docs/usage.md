@@ -379,11 +379,13 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
 - **A menu's rows share one inset**: its rows, toggles and buttons take the panel's padding and add none
   of their own, so their hover surfaces and edges line up (D-76).
 - `ui-audit` checks all of it: `control-text-centre`, `off-scale`, `clip` and `menu-row-inset` are errors
-  (D-42, D-76); `control-gap`, `stack-rhythm`, `popover-anchor` and `surface-distinct` warn (D-41).
+  (D-42, D-76); `control-gap`, `stack-rhythm`, `popover-anchor` and `surface-distinct` warn (D-41); `form-rhythm` is an error (D-87).
 
 ## 4. Forms
 
 A form is server-rendered, posts, and the server decides. The browser's checks are a courtesy.
+
+A form with a class gets ui's form rhythm only as `.form` or `.stack` (D-87): `ui-audit`'s `form-rhythm` (error) measures the gaps between fields, to the actions, and from a label to its control.
 
 - **Every field has a visible label,** from `field()`. A placeholder is an example of the format at
   most ("fx 12345678"), never the label: it disappears when a person types and is too faint to read.

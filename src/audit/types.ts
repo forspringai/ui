@@ -21,6 +21,7 @@ export type Rule =
   | "control-gap"
   | "control-text-centre"
   | "stack-rhythm"
+  | "form-rhythm"
   | "popover-anchor"
   | "menu-row-inset"
   | "surface-distinct"
@@ -100,6 +101,8 @@ export type AuditOptions = {
   waitTimeout?: number;
   /** A fixed wait in ms after the page has settled, for a page that draws on a timer (D-16). 0 by default. */
   settle?: number;
+  /** --crawl: also audit same-host pages linked from the given ones, this many links deep (D-87). Off by default. */
+  crawl?: number;
   widths: number[];
   themes: Theme[];
   /**
