@@ -17,6 +17,9 @@ export type OrgListResult = {
     allowed: OrgListFinding[];
     problems: string[];
     unused: AllowEntry[];
+    /** The files read, and the named paths that do not exist. */
+    scanned: number;
+    missing: string[];
 };
 /** Every finding in one file's text (`file` is how it is reported). */
 export declare function scanText(file: string, src: string): OrgListFinding[];

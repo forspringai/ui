@@ -1,14 +1,21 @@
 #!/usr/bin/env node
-// forspring-ui-check: static checks a product runs in its CI, with no browser (D-59). One check so far:
+// forspring-ui-check: static checks a product runs in its CI, with no browser. Two checks:
 //
-//   forspring-ui-check org-lists [--allow <file>] [--json] <path>...
+//   forspring-ui-check org-lists [--allow <file>] [--json] <path>...                (D-59)
+//   forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...     (D-85)
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
 
 import { checkOrgLists } from "./org-lists.js";
+import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from "./overrides.js";
+import { pathProblem } from "./paths.js";
 
-export const USAGE = `forspring-ui-check org-lists [--allow <file>] [--json] <path>...
+export const USAGE = `forspring-ui-check <check> [options] <path>...
+
+Checks: org-lists, overrides.
+
+forspring-ui-check org-lists [--allow <file>] [--json] <path>...
 
 Finds a list of organisations a product draws by hand instead of @forspring/ui's orgList() (orgPicker,
 chooseOrgPage, the bar's org switcher). Paths are files or directories, relative to the current directory.
@@ -22,7 +29,38 @@ chooseOrgPage, the bar's org switcher). Paths are files or directories, relative
 
 Rules: words (a picker's heading or label written by hand), control (a map over orgs that makes a
 choice control, in markup or built in client script, a control carrying an org field, a select of
-orgs), class (the package's org-list classes or data-forspring-org-list written by hand).`;
+orgs), class (the package's org-list classes or data-forspring-org-list written by hand).
+
+forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...
+
+Finds a product's CSS that reaches into or restyles a @forspring/ui component. Paths are .css files or directories
+(walked; node_modules and dist are skipped). The package's classes are read from its own components.css.
+--allow   as for org-lists (the same file; each check ignores the other's rule names)
+--json    the result as JSON on stdout
+--report  the counts per rule and per file; exit 0 whatever is found (the roll-out's first step)
+
+Rules: reach-in (a ui class in a selector's non-last compound: the rule styles something inside a component),
+restyle (the selector's subject carries a ui class and the rule sets more than placement: margin, inset, position,
+z-index, order, grid and flex placement, sizes, display: none), important (any !important).`;
+
+function printOverrides(r: OverrideResult, report: boolean): void {
+  if (report) {
+    console.log(`overrides: ${OVERRIDE_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(", ")} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`);
+    console.log(`  ${OVERRIDE_RULES.map((k) => k.padStart(9)).join(" ")}  file`);
+    const rows = Object.entries(r.counts.files).sort((a, b) => OVERRIDE_RULES.reduce((n, k) => n + b[1][k] - a[1][k], 0));
+    for (const [file, c] of rows) console.log(`  ${OVERRIDE_RULES.map((k) => String(c[k]).padStart(9)).join(" ")}  ${file}`);
+    return;
+  }
+  for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} !important }` : ""}`);
+  for (const p of r.problems) console.log(`allowlist: ${p}`);
+  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})`))].join(", ")}`);
+  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
+  console.log(
+    r.ok
+      ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
+      : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): ask for a ui option or move the rule into ui, or allowlist with a tick`,
+  );
+}
 
 function main(argv: string[]): number {
   const [check, ...rest] = argv;
@@ -30,12 +68,13 @@ function main(argv: string[]): number {
     console.log(USAGE);
     return 0;
   }
-  if (check !== "org-lists") {
+  if (check !== "org-lists" && check !== "overrides") {
     console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
     return 64;
   }
   let allow: string | undefined;
   let json = false;
+  let report = false;
   const roots: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -46,6 +85,7 @@ function main(argv: string[]): number {
         return 64;
       }
     } else if (a === "--json") json = true;
+    else if (a === "--report" && check === "overrides") report = true;
     else if (a.startsWith("-")) {
       console.error(`forspring-ui-check: unknown option ${a}\n\n${USAGE}`);
       return 64;
@@ -55,7 +95,23 @@ function main(argv: string[]): number {
     console.error(`forspring-ui-check: name the paths to read\n\n${USAGE}`);
     return 64;
   }
+  if (check === "overrides") {
+    const r = checkOverrides(roots, { cwd: process.cwd(), allow });
+    const bad = pathProblem(roots, r);
+    if (bad) {
+      console.error(`forspring-ui-check: ${bad}`);
+      return 64;
+    }
+    if (json) console.log(JSON.stringify(r, null, 2));
+    else printOverrides(r, report);
+    return report || r.ok ? 0 : 1;
+  }
   const r = checkOrgLists(roots, { cwd: process.cwd(), allow });
+  const bad = pathProblem(roots, r);
+  if (bad) {
+    console.error(`forspring-ui-check: ${bad}`);
+    return 64;
+  }
   if (json) console.log(JSON.stringify(r, null, 2));
   else {
     for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.text}`);
@@ -64,8 +120,8 @@ function main(argv: string[]): number {
     for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
     console.log(
       r.ok
-        ? "org-lists: no own org list"
-        : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"}: draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`,
+        ? `org-lists: no own org list (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
+        : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`,
     );
   }
   return r.ok ? 0 : 1;

@@ -16,10 +16,12 @@
 // It cannot see a list it has no pattern for; ui-audit's own-org-list rule looks at the rendered page.
 //
 // Exceptions live in .forspring-ui-allow.json beside the run: [{ file, rule, reason, tick }]. An entry without a
-// tick fails the run, so every exception has an owner and a way out.
+// tick fails the run, so every exception has an owner and a way out. The overrides check reads the same file; each
+// check ignores the other's rule names.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, resolve } from "node:path";
+import { collect, display } from "./paths.js";
 
 export type OrgListRule = "words" | "control" | "class";
 export type OrgListFinding = { file: string; line: number; rule: OrgListRule; text: string };
@@ -30,6 +32,9 @@ export type OrgListResult = {
   allowed: OrgListFinding[];
   problems: string[];
   unused: AllowEntry[];
+  /** The files read, and the named paths that do not exist. */
+  scanned: number;
+  missing: string[];
 };
 
 const EXTENSIONS = /\.(ts|tsx|js|jsx|mjs|cjs|astro|svelte|vue|py|html)$/;
@@ -125,6 +130,7 @@ export function readAllow(path: string): { entries: AllowEntry[]; problems: stri
   const entries: AllowEntry[] = [];
   const problems: string[] = [];
   raw.forEach((e, i) => {
+    if (e && typeof e === "object" && ["reach-in", "restyle", "important"].includes(e.rule)) return; // the overrides check's entry
     const ok = e && typeof e === "object" && typeof e.file === "string" && ["words", "control", "class"].includes(e.rule) && typeof e.reason === "string" && e.reason.trim();
     if (!ok) problems.push(`${path}[${i}]: needs file, rule (words|control|class) and reason`);
     else if (typeof e.tick !== "string" || !e.tick.trim()) problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
@@ -135,13 +141,10 @@ export function readAllow(path: string): { entries: AllowEntry[]; problems: stri
 
 /** Scans `roots` (paths relative to `cwd`) and applies the allowlist. */
 export function checkOrgLists(roots: string[], o: { cwd: string; allow?: string }): OrgListResult {
-  const { entries, problems } = readAllow(join(o.cwd, o.allow ?? ".forspring-ui-allow.json"));
+  const { entries, problems } = readAllow(resolve(o.cwd, o.allow ?? ".forspring-ui-allow.json"));
   const all: OrgListFinding[] = [];
-  for (const r of roots) {
-    const abs = join(o.cwd, r);
-    const list = existsSync(abs) && statSync(abs).isFile() ? [abs] : [...files(abs)];
-    for (const f of list) all.push(...scanText(relative(o.cwd, f).split(sep).join("/"), readFileSync(f, "utf8")));
-  }
+  const { files: read, missing } = collect(roots, o.cwd, files);
+  for (const f of read) all.push(...scanText(display(o.cwd, f), readFileSync(f, "utf8")));
   const used = new Set<AllowEntry>();
   const findings: OrgListFinding[] = [];
   const allowed: OrgListFinding[] = [];
@@ -152,5 +155,5 @@ export function checkOrgLists(roots: string[], o: { cwd: string; allow?: string 
       allowed.push(f);
     } else findings.push(f);
   }
-  return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)) };
+  return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), scanned: read.length, missing };
 }

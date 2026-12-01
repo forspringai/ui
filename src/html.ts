@@ -9,11 +9,13 @@
 
 import { iconSvg } from "./icons.ts";
 import { safeLogo } from "./logo.ts";
+import { BODY_CLASS } from "./body-classes.ts";
 import { ICON_NAMES, ICON_PATHS, type IconName } from "./icons/lucide.ts";
 
 export { ICON_NAMES, type IconName };
 // A consent page's headers (D-77): never framed, never stored.
 export { consentHeaders, consentHeaderGaps, NO_FRAMES } from "./headers.ts";
+export { BODY_CLASS, BODY_CLASSES } from "./body-classes.ts";
 
 // A registered symbol rather than instanceof, so Html from a second copy of this module (src/ and
 // dist/, or two installed versions) still passes through instead of being escaped twice.
@@ -92,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.57.6";
+export const VERSION = "0.58.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -613,7 +615,7 @@ export function shell(o: ShellOptions): Html {
   const menu: Menu | undefined = o.menu ?? (navPages && o.nav ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] } : undefined);
   return html`<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · ${own ? "Forspring" : o.productLabel}</title>${icons}${o.head}</head>
-<body${raw(attrs({ class: cls(menu && "has-menu", navPages && "nav-in-bar", o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
+<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
 ${bar(barOpts)}
 ${menu ? menuFrame(menu, o.body, o.narrow) : html`<main id="main" class="${cls("wrap", o.narrow && "narrow")!}">${o.body}</main>`}
 ${footer}</body></html>`;

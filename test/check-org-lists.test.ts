@@ -124,3 +124,43 @@ describe("the bin", () => {
     expect(run("nope", "x").code).toBe(64);
   });
 });
+
+// A path that is wrong must not pass: a check that scanned nothing is a usage error (64), never a green run.
+const bin = join(import.meta.dirname, "../dist/check/cli.js");
+const runIn = (cwd: string, ...args: string[]) => {
+  try {
+    return { code: 0, out: execFileSync(process.execPath, [bin, ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
+  } catch (e) {
+    const x = e as { status: number; stdout: string; stderr: string };
+    return { code: x.status, out: x.stdout + x.stderr };
+  }
+};
+
+describe("org-lists: a wrong path is never a pass", () => {
+  test("a named path that does not exist is a usage error naming it", () => {
+    const r = runIn(here, "org-lists", "nope-dir");
+    expect(r.code).toBe(64);
+    expect(r.out).toContain("nope-dir");
+  });
+
+  test("an absolute path scans its files; findings print relative to the cwd when inside it, else absolute", () => {
+    const abs = join(here, "red", "where-menu.ts");
+    expect(runIn(tmpdir(), "org-lists", abs).out).toContain(`${abs}:6: control:`);
+    expect(runIn(here, "org-lists", abs).out).toContain("red/where-menu.ts:6: control:");
+    expect(checkOrgLists([join(here, "red")], { cwd: tmpdir() }).findings.length).toBeGreaterThan(0);
+  });
+
+  test("a run that scanned no file is a usage error", () => {
+    const empty = mkdtempSync(join(tmpdir(), "ol-empty-"));
+    writeFileSync(join(empty, "style.css"), ".x { color: red }");
+    const r = runIn(here, "org-lists", empty);
+    expect(r.code).toBe(64);
+    expect(r.out).toContain("no files scanned under");
+  });
+
+  test("the text output says how many files were scanned, and --json has `scanned`", () => {
+    expect(runIn(here, "org-lists", "green").out).toMatch(/scanned \d+ files/);
+    expect(JSON.parse(runIn(here, "org-lists", "--json", "red/where-menu.ts").out).scanned).toBe(1);
+    expect(checkOrgLists(["red"], { cwd: here }).scanned).toBeGreaterThan(3);
+  });
+});
