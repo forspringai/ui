@@ -114,6 +114,16 @@ describe("form-rhythm", () => {
     expect(formFindings([grid([0, 52, 150, 202], 2, [1])], t)).toEqual([]);
   });
 
+  test("a heading or note between two fields, or before the actions, is not measured across", () => {
+    const a = { ...field("a", 0), breakAfter: true };
+    const b = field("b", bottom(a) + 64);
+    expect(formFindings([form([a, b])], t)).toEqual([]);
+    const last = field("c", 0);
+    const actions = { selector: "div.actions", box: box(0, bottom(last) + 52, 80, 44) };
+    expect(formFindings([{ ...form([last], actions), breakBeforeActions: true }], t)).toEqual([]);
+    expect(formFindings([form([last], actions)], t)).toHaveLength(1);
+  });
+
   test("a form with no fields, or one field and no actions, has nothing to measure", () => {
     expect(formFindings([], t)).toEqual([]);
     expect(formFindings([form([])], t)).toEqual([]);

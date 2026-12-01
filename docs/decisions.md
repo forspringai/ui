@@ -2659,6 +2659,9 @@ other and the Save button against the last field: ui spaces only a class-less fo
 - **Table rows:** a label beside its control (they overlap vertically) makes a table row, not a stacked field: (a) does not
   apply between such rows. Consecutive rows with nothing between them need equal gaps, +-1px; a note, a heading or
   any other box between two rows breaks the run. (d) holds as before.
+- **Not measured across:** (a) and (b) apply only when nothing visible stands between the two fields, or between the last
+  field and the actions. A heading or a note between them is not measured (ui's own heading margins would make false
+  errors); the field-to-heading step is not measured either.
 - **Left out:** inline forms (the actions beside the fields), a dialog footer (`.dialog-actions`), checkbox and radio
   controls as fields (a fieldset of them is one item).
 - **`--crawl <depth>` (1 to 5):** also audit same-host `<a href>` pages up to that depth, GET only, 50 pages at most

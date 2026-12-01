@@ -794,7 +794,15 @@ export function collectLayout() {
         const fs = getComputedStyle(form);
         const inline = /flex/.test(fs.display) && fs.flexDirection.startsWith("row");
         const row = last && !inline && !last.closest(".dialog-actions") ? (last.closest(".actions, .form-actions") ?? last) : null;
-        forms.push({ selector: selector(form), items: found.map((x) => x.item), actions: row && form.contains(row) ? { selector: selector(row), box: page(row.getBoundingClientRect()) } : null });
+        const actions = row && form.contains(row) ? { selector: selector(row), box: page(row.getBoundingClientRect()) } : null;
+        const tail = found[found.length - 1];
+        const breakBeforeActions = !!(actions && tail && everything.some((e) => {
+            if (tail.el.contains(e) || row.contains(e) || e.contains(row))
+                return false;
+            const r = page(e.getBoundingClientRect());
+            return r.y >= tail.item.box.y + tail.item.box.h - 1 && r.y + r.h <= actions.box.y + 1;
+        }));
+        forms.push({ selector: selector(form), items: found.map((x) => x.item), actions, ...(breakBeforeActions ? { breakBeforeActions } : {}) });
     }
     return { controls, composite, texts, stacks, regions, clips, forms };
 }

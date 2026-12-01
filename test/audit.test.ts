@@ -373,6 +373,11 @@ describe("form-rhythm", () => {
     expect(r.ok).toBe(false);
   }, 60_000);
 
+  test("a heading or a note between fields, or before the actions, is not measured across (D-87)", async () => {
+    const r = await audit(options([`${base}/test/fixtures/form-heading-note.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(rhythm(r).map((f) => `${f.selector} @${f.width}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
   test("ui's own demo pages have no form-rhythm finding, at 380 and 1280, light and dark", async () => {
     const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
     const r = await audit(options([`${base}/dist/demo/index.html`, ...pages], { widths: [380, 1280], themes: ["light", "dark"] }), browser);

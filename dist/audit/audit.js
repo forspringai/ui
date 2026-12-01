@@ -415,7 +415,8 @@ export function formFindings(forms, t) {
         // a) one stacked field (or row of fields) to the next.
         for (let i = 1; i < rows.length; i++) {
             const [p, c] = [rows[i - 1], rows[i]];
-            if (table(p) || table(c) || overlap(p.left, p.right, c.left, c.right) < 1)
+            // Only two fields with nothing visible between them: a heading or a note is not measured across (D-87).
+            if (table(p) || table(c) || p.items.some((x) => x.breakAfter) || overlap(p.left, p.right, c.left, c.right) < 1)
                 continue;
             const gap = c.top - p.bottom;
             if (Math.abs(gap - t.stack) > 1)
@@ -438,7 +439,7 @@ export function formFindings(forms, t) {
         // b) the last field to the submit row, unless the button sits beside it.
         const tail = rows[rows.length - 1];
         const act = form.actions;
-        if (tail && act && act.box.y >= tail.bottom - 1 && overlap(tail.left, tail.right, act.box.x, act.box.x + act.box.w) >= 1) {
+        if (tail && act && !form.breakBeforeActions && act.box.y >= tail.bottom - 1 && overlap(tail.left, tail.right, act.box.x, act.box.x + act.box.w) >= 1) {
             const gap = act.box.y - tail.bottom;
             if (Math.abs(gap - t.stack) > 1)
                 add(form, last(tail), act.selector, `${r1(gap)}px from the last field to the actions`, `--rhythm-stack (${t.stack}px) above the actions`);

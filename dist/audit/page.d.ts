@@ -203,6 +203,8 @@ export type FormObservation = {
         selector: string;
         box: Box;
     } | null;
+    /** Something visible (a note, a heading) stands between the last field and the actions. */
+    breakBeforeActions?: boolean;
 };
 export type LayoutObservations = {
     controls: ControlBox[];
