@@ -6,6 +6,7 @@
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
+import { mcpDiscoveryMain, USAGE as MCP_USAGE } from "./mcp-discovery.js";
 import { checkOrgLists } from "./org-lists.js";
 import { checkOverrides, OVERRIDE_RULES } from "./overrides.js";
 import { pathProblem } from "./paths.js";
@@ -61,12 +62,14 @@ function printOverrides(r, report) {
         ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
         : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): ask for a ui option or move the rule into ui, or allowlist with a tick`);
 }
-function main(argv) {
+async function main(argv) {
     const [check, ...rest] = argv;
     if (check === "--help" || check === "-h") {
-        console.log(USAGE);
+        console.log(`${USAGE}\n\n${MCP_USAGE}`);
         return 0;
     }
+    if (check === "mcp-discovery")
+        return mcpDiscoveryMain(rest);
     if (check !== "org-lists" && check !== "overrides") {
         console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
         return 64;
@@ -135,4 +138,4 @@ function main(argv) {
     }
     return r.ok ? 0 : 1;
 }
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

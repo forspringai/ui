@@ -2624,6 +2624,27 @@ style the insides of ui's components from their own CSS: the AppSpring shell had
 - **Not covered.** Inline `style=""` and CSS-in-JS objects (`style.setProperty`, emotion, styled-components), a ui class
   reached through a custom property or an attribute selector. `tokens` (fix B) is separate.
 
+## D-86: forspring-ui-check mcp-discovery (0.59.0, 2026-12-01)
+
+Peter, via lead-forspring (30 Nov): every product tells an agent how to connect over MCP, and the metadata points there.
+Six products wrote the same test six ways (PulseSpring, FlowSpring, Spring, the account CLI, DataSpring, SiteSpring), none of
+which fetched the served file.
+- **Rule 1:** `llms.txt` has a `## Connect over MCP` section with the MCP URL, `claude mcp add --transport http --scope user
+  <name> <url>` and "Sign in with your Forspring account; your access follows your role in the org."
+- **Rule 2:** the OAuth protected-resource metadata has `resource_documentation`, an absolute URL ending `/llms.txt`.
+- **Why live, not static:** in all six the metadata is built in code (a function of the origin, a Python dict, a constant),
+  never a static file; the `llms.txt` is a TS string, a generated and ignored file, or lives in another repo's site. The check
+  fetches the metadata (path-suffixed well-known, else the bare one), follows `resource_documentation`, and reads rule 1 off
+  that body: the file it checks is the one the metadata names. Node `fetch`, no browser, 10 s per request, redirects followed
+  (a finding names the final URL). Not in ui-audit: that loads pages in Chromium per viewport and theme; these are a JSON and a
+  text file.
+- **The URL:** the metadata's `resource`, or the same with its org path segment written `<org>` (FlowSpring), with or without
+  one trailing slash (DataSpring's `/api/mcp/`). Nothing looser: `/mcp` is not found inside `/mcp/o/<org>`. Only the section
+  counts, not the same lines elsewhere in the file.
+- **No allowlist** (two text fixes per product); **no CLI-help rule** (not one of the two). `--name` is required.
+- **Test:** a local `node:http` server per test (Acme, Globex), each rule red then green, the `<org>` and trailing-slash cases,
+  both well-known forms, `--llms`, the timeout, the exit codes.
+
 ## D-87: ui-audit `form-rhythm` (error) and `--crawl <depth>` (0.60.0, 2026-12-01)
 
 SiteSpring's console booking form (`form.step`, drawn by a client script) stood with its fields flush against each

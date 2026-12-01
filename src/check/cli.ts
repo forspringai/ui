@@ -7,6 +7,7 @@
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
 
+import { mcpDiscoveryMain, USAGE as MCP_USAGE } from "./mcp-discovery.js";
 import { checkOrgLists } from "./org-lists.js";
 import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from "./overrides.js";
 import { pathProblem } from "./paths.js";
@@ -62,12 +63,13 @@ function printOverrides(r: OverrideResult, report: boolean): void {
   );
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   const [check, ...rest] = argv;
   if (check === "--help" || check === "-h") {
-    console.log(USAGE);
+    console.log(`${USAGE}\n\n${MCP_USAGE}`);
     return 0;
   }
+  if (check === "mcp-discovery") return mcpDiscoveryMain(rest);
   if (check !== "org-lists" && check !== "overrides") {
     console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
     return 64;
@@ -127,4 +129,4 @@ function main(argv: string[]): number {
   return r.ok ? 0 : 1;
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));
