@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { parseArgs, parseSize, redactor } from "../src/audit/args.ts";
-import { audit, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
+import { audit, SETTLE_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
 import { collectLayout, type LayoutObservations } from "../src/audit/page.ts";
 import { consentHeaders, fontFaces, orgList } from "../src/html.ts";
 import type { AuditOptions, AuditResult, Finding } from "../src/audit/types.ts";
@@ -274,12 +274,13 @@ describe("single-page apps (D-16)", () => {
   }, 60_000);
 
   test("a static page settles quickly", async () => {
-    const start = Date.now();
-    await audit(options([`${base}/dist/demo/`], one), browser);
-    // Well under the 10 s settle cap. The alignment measurer (D-66) takes about 2.5 s of it on the demo's
-    // index as it is now; each closed menu's own pass (D-74) adds about 15 ms. 8 s, not 7: the whole run is about
-    // 6.2 s on an idle ralph and went past 7 at a load of 7 (27 Nov), which says nothing about settling.
-    expect(Date.now() - start).toBeLessThan(8_000);
+    const r = await audit(options([`${base}/dist/demo/`], one), browser);
+    // The page's own settle time (settleMs), not the run's: the old test timed the whole audit(), which is mostly the
+    // alignment measurer (D-66) and grows with load, so it said nothing about settling and went red at a load of 6
+    // (1 Dec). A static page settles in about SETTLE_QUIET plus polling.
+    expect(all(r).filter((f) => f.rule === "page-load")).toEqual([]);
+    expect(r.pages.length).toBeGreaterThan(0);
+    for (const p of r.pages) expect(p.settleMs, `${p.width} ${p.theme}`).toBeLessThan(SETTLE_MAX / 4);
   }, 60_000);
 });
 

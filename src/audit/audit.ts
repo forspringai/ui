@@ -841,9 +841,9 @@ export const WAIT_TIMEOUT = 30_000;
 /**
  * Waits for the page to go quiet: a single-page app draws after load, from lazy chunks and API
  * calls, so the load event alone measures an empty shell. A static page is quiet at once and costs
- * SETTLE_QUIET. Returns false when the page was still busy at SETTLE_MAX (a poll, an animation).
+ * SETTLE_QUIET. Returns whether the page went quiet (false when it was still busy at SETTLE_MAX: a poll, an animation) and how long it waited.
  */
-async function settled(page: Page, open: Set<Request>, lastNet: () => number): Promise<boolean> {
+async function settled(page: Page, open: Set<Request>, lastNet: () => number): Promise<{ quiet: boolean; ms: number }> {
   // The observer only notes the time of the last change; it is the audit's, set after load.
   await page.evaluate(() => {
     const w = window as unknown as { __forspringAuditQuiet: number };
@@ -853,8 +853,8 @@ async function settled(page: Page, open: Set<Request>, lastNet: () => number): P
   const start = Date.now();
   for (;;) {
     const domQuiet = await page.evaluate(() => performance.now() - (window as unknown as { __forspringAuditQuiet: number }).__forspringAuditQuiet);
-    if (open.size === 0 && Date.now() - lastNet() >= SETTLE_QUIET && domQuiet >= SETTLE_QUIET) return true;
-    if (Date.now() - start >= SETTLE_MAX) return false;
+    if (open.size === 0 && Date.now() - lastNet() >= SETTLE_QUIET && domQuiet >= SETTLE_QUIET) return { quiet: true, ms: Date.now() - start };
+    if (Date.now() - start >= SETTLE_MAX) return { quiet: false, ms: Date.now() - start };
     await page.waitForTimeout(50);
   }
 }
@@ -959,6 +959,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
   // bypassCSP lets the audit inject axe into a page whose strict CSP (as it should be) forbids it.
   const context: BrowserContext = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, bypassCSP: true, serviceWorkers: "block", deviceScaleFactor: opts.redlines ? 2 : 1 });
   const found: Finding[] = [];
+  let settleMs: number | undefined;
   // url -> resource type, and whether Chromium fetched it (a redirect hop) or the audit answered it.
   const offOrigin = new Map<string, { type: string; fetched: boolean }>();
   const scripts: Promise<number>[] = [];
@@ -1069,7 +1070,9 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
         return { url, width, theme, findings: found };
       }
     }
-    if (!(await settled(page, open, () => lastNet)))
+    const settle = await settled(page, open, () => lastNet);
+    settleMs = settle.ms;
+    if (!settle.quiet)
       found.push({ rule: "page-load", severity: "review", selector: "document", value: `still changing ${SETTLE_MAX / 1000} s after load`, expected: `no requests or DOM changes for ${SETTLE_QUIET} ms`, note: "measured anyway; give --wait-for the element that shows the page is drawn" });
     if (opts.settle) await page.waitForTimeout(opts.settle);
     // --crawl: the links this page, as drawn, leads to (D-87).
@@ -1142,7 +1145,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
   } finally {
     await context.close();
   }
-  return { url, width, theme, findings: dedupe(found) };
+  return { url, width, theme, findings: dedupe(found), ...(settleMs === undefined ? {} : { settleMs }) };
 }
 
 export async function audit(opts: AuditOptions, browser: Browser): Promise<AuditResult> {

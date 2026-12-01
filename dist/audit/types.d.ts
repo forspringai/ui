@@ -16,6 +16,8 @@ export type PageResult = {
     width: number;
     theme: Theme;
     findings: Finding[];
+    /** How long the page took to go quiet after load (ms), at most SETTLE_MAX. Absent when the page did not load. */
+    settleMs?: number;
 };
 export type AuditResult = {
     ok: boolean;
