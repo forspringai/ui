@@ -2693,3 +2693,19 @@ dataspring.app).
   switcher, a sentence naming a language, a hidden link and a footer's plain link to the other language (none
   reported: a footer link is a link, not a switcher's face; ui's own shell() footer has one).
 
+## D-89: an overrides allow entry may name one selector (0.62.0, 2026-12-01)
+
+lead-ui, cos GO (A step 2 of the overrides check, D-85). An allow entry matched by (file, rule), which for CSS is coarse: allowing
+one old rule in a file also allowed every new one in it, until the entry was removed.
+- **Entry:** `{ file, rule, reason, tick }` plus an optional `"selector"`: the selector text as the finding prints it, compared with
+  whitespace collapsed on both sides (`.a   .b` = `.a .b`; `.a>.b` is not `.a > .b`). With it the entry covers that selector in
+  that file and rule only; without it, the whole file and rule, as before. For an `important` finding the selector is the rule's
+  whole selector list. A selector must be a non-empty string, or the entry is a problem.
+- **Unused** is still per entry: a selector entry that matches nothing is reported (a rule removed or renamed), and no longer
+  hides behind another entry for the same file.
+- **org-lists** rejects a `selector` on its own entries (words, control, class have no selector) with a problem, and keeps
+  skipping the overrides entries, selector or not.
+- **`--report`** adds an `allowed` column per file (and `counts.allowed` in `--json`): how many of the file's findings the
+  allowlist covers. The raw counts stay, so the report still shows what the product has, and what is excused.
+- **Next (part 2):** each product's allow file with a tick per entry, and a CI stage that runs the check, one PR per product.
+
