@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { parseArgs, parseSize, redactor } from "../src/audit/args.ts";
-import { audit, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
+import { audit, SETTLE_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
 import { collectLayout, type LayoutObservations } from "../src/audit/page.ts";
 import { consentHeaders, fontFaces, orgList } from "../src/html.ts";
 import type { AuditOptions, AuditResult, Finding } from "../src/audit/types.ts";
@@ -275,11 +275,18 @@ describe("single-page apps (D-16)", () => {
 
   test("a static page settles quickly", async () => {
     const start = Date.now();
-    await audit(options([`${base}/dist/demo/`], one), browser);
-    // Well under the 10 s settle cap. The alignment measurer (D-66) takes about 2.5 s of it on the demo's
-    // index as it is now; each closed menu's own pass (D-74) adds about 15 ms. 8 s, not 7: the whole run is about
-    // 6.2 s on an idle ralph and went past 7 at a load of 7 (27 Nov), which says nothing about settling.
-    expect(Date.now() - start).toBeLessThan(8_000);
+    const r = await audit(options([`${base}/dist/demo/`], one), browser);
+    const run = Date.now() - start;
+    // The page's own settle time (settleMs), not the run's: the old test timed the whole audit(), which is mostly the
+    // alignment measurer (D-66) and grows with load, so it said nothing about settling and went red at a load of 6
+    // (1 Dec). A static page settles in about SETTLE_QUIET plus polling.
+    expect(all(r).filter((f) => f.rule === "page-load")).toEqual([]);
+    expect(r.pages.length).toBeGreaterThan(0);
+    for (const p of r.pages) expect(p.settleMs, `${p.width} ${p.theme}`).toBeLessThan(SETTLE_MAX / 4);
+    // The whole run, looser: 15 s is about 2.4x today's ~6.2 s on an idle ralph, safe at a load of 6 to 8, and still red on
+    // a regression like 27 Nov's (one demo page took 20.6 s from layout thrash and whole-page menu passes). The settle
+    // itself is held by settleMs above.
+    expect(run).toBeLessThan(15_000);
   }, 60_000);
 });
 
@@ -347,6 +354,52 @@ describe("the broken fixture", () => {
   test("axe: an image with no text alternative", () => {
     has("axe", { value: "image-alt", severity: "error" });
   });
+});
+
+// form-rhythm (D-87): a form with a class of its own gets none of ui's form spacing. The red form copies the shape of a
+// product's booking form (Acme names): fields flush under each other, the button flush under the last field, a label that
+// reads as the field above's, and weekday rows whose time inputs sit on two left edges. The same fields spaced by ui
+// (class-less, .form), by a gap of the product's own, and a one-row search form are green.
+describe("crawl", () => {
+  test("--crawl 1 audits the page and the same-host pages it links to, never an action path or another host; depth 2 reaches the next", async () => {
+    const one = { widths: [1280], themes: ["light" as const] };
+    const start = `${base}/test/fixtures/crawl/index.html`;
+    const urls = (r: AuditResult) => [...new Set(r.pages.map((p) => p.url.replace(base, "")))];
+    expect(urls(await audit(options([start], one), browser))).toEqual(["/test/fixtures/crawl/index.html"]);
+    expect(urls(await audit(options([start], { ...one, crawl: 1 }), browser))).toEqual(["/test/fixtures/crawl/index.html", "/test/fixtures/crawl/a.html"]);
+    expect(urls(await audit(options([start], { ...one, crawl: 2 }), browser))).toEqual(["/test/fixtures/crawl/index.html", "/test/fixtures/crawl/a.html", "/test/fixtures/crawl/c.html"]);
+  }, 120_000);
+});
+
+describe("form-rhythm", () => {
+  const rhythm = (r: AuditResult) => all(r).filter((f) => f.rule === "form-rhythm");
+
+  test("the booking-shaped form is red by all four measurements, naming the form, both elements and the px; the others are green", async () => {
+    const r = await audit(options([`${base}/test/fixtures/form-rhythm.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = rhythm(r);
+    expect(new Set(f.map((x) => x.selector))).toEqual(new Set(["form#booking", "form#gridoff"]));
+    expect(f.filter((x) => x.selector === "form#gridoff").map((x) => x.expected)).toEqual(["equal gaps between the rows of one grid"]);
+    expect(f.every((x) => x.severity === "error")).toBe(true);
+    const kinds = f.map((x) => x.expected);
+    expect(kinds.filter((k) => k.startsWith("--rhythm-stack (16px) between fields")).length).toBeGreaterThanOrEqual(1);
+    expect(kinds).toContain("--rhythm-stack (16px) above the actions");
+    expect(kinds).toContain("a label nearer its own control than the field above");
+    expect(kinds).toContain("one left edge for a column of controls across rows");
+    expect(f.find((x) => x.expected.includes("above the actions"))!.value).toMatch(/^0px from the last field to the actions: form#booking > div\.field \| form#booking > p\.row > button\.small$/);
+    expect(f[0]!.note).toContain("a form with a class gets ui's form rhythm only as .form or .stack (D-87)");
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("a heading or a note between fields, or before the actions, is not measured across (D-87)", async () => {
+    const r = await audit(options([`${base}/test/fixtures/form-heading-note.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(rhythm(r).map((f) => `${f.selector} @${f.width}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("ui's own demo pages have no form-rhythm finding, at 380 and 1280, light and dark", async () => {
+    const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
+    const r = await audit(options([`${base}/dist/demo/index.html`, ...pages], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(rhythm(r).map((f) => `${f.selector} @${f.width} ${f.theme}: ${f.value} [${f.expected}]`)).toEqual([]);
+  }, 180_000);
 });
 
 // The label's ink (D-42). Peter found day chips with the words 2 px high that the old line-box measure
@@ -426,7 +479,7 @@ describe("the label's ink (D-42)", () => {
         expect(Math.abs(rows[i]!.top - t.inkTop), `${t.selector} top`).toBeLessThanOrEqual(1);
         expect(Math.abs(rows[i]!.bottom - t.inkBottom), `${t.selector} baseline`).toBeLessThanOrEqual(1);
       });
-      expect(layoutFindings({ controls: [], composite: [], texts, stacks: [], regions: [], clips: [] }, layoutScale(tokens.rhythm, tokens.space))).toEqual([]);
+      expect(layoutFindings({ controls: [], composite: [], texts, stacks: [], regions: [], clips: [], forms: [] }, layoutScale(tokens.rhythm, tokens.space))).toEqual([]);
     } finally {
       await page.close();
     }
@@ -792,7 +845,7 @@ describe("rules on measurements", () => {
 
 describe("layout rules on measurements (D-41, D-42)", () => {
   const t = layoutScale(tokens.rhythm, tokens.space);
-  const none: LayoutObservations = { controls: [], composite: [], texts: [], stacks: [], regions: [], clips: [] };
+  const none: LayoutObservations = { controls: [], composite: [], texts: [], stacks: [], regions: [], clips: [], forms: [] };
   const run = (o: Partial<LayoutObservations>) => layoutFindings({ ...none, ...o }, t);
   const b = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 

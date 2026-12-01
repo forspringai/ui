@@ -1,5 +1,5 @@
 import type { Browser, Page } from "playwright";
-import { type ButtonObservation, type ButtonTokens, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
+import { type ButtonObservation, type ButtonTokens, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
 import type { AuditOptions, AuditResult, Finding, Theme } from "./types.js";
 export type { AuditOptions, AuditResult, Finding, PageResult } from "./types.js";
 export declare const DEFAULT_WIDTHS: number[];
@@ -112,10 +112,23 @@ export type LayoutScale = {
     borderStep: number;
     /** The space scale in px (tokens.space): a gap between two siblings is one of them, or none (D-42). */
     space: number[];
+    /** --rhythm-stack: between fields, and from the last field to a form's actions (D-87). */
+    stack: number;
+    /** --rhythm-field: a field's label to its control (D-87). */
+    field: number;
 };
 export declare function layoutScale(rhythm: Record<string, number>, space?: Record<string, number>): LayoutScale;
 /** OKLab lightness of an sRGB colour (0 to 255 per channel), 0 to 1. */
 export declare function oklabL([r, g, b]: readonly number[]): number;
+/**
+ * form-rhythm (D-87): a form's fields are one --rhythm-stack apart, the last field is one --rhythm-stack above the
+ * submit row, a field's label is --rhythm-field from its own control (and nearer than the field above), and the
+ * controls of several label+control rows share a left edge. ui spaces a class-less form and a .form or .stack; a form
+ * with any other class (a product's own) takes none of it, and a button flush under a select, a label that reads as the
+ * field above's, or inputs on two left edges is what comes out. Measured on the boxes, so a form spaced by gap,
+ * margin or padding passes when the distances are right. Errors: it is the basic a form must meet.
+ */
+export declare function formFindings(forms: FormObservation[], t: LayoutScale): Finding[];
 /**
  * The layout rules (D-41, D-42), written once here so the screens bench runs the same ones
  * (lead-bench's definitions, D-41). control-gap, stack-rhythm and surface-distinct are taste-class
@@ -178,4 +191,17 @@ export declare const SETTLE_QUIET = 300;
 export declare const SETTLE_MAX = 10000;
 /** How long --wait-for waits by default. */
 export declare const WAIT_TIMEOUT = 30000;
+/**
+ * The last path segment of a link that names an action: never opened by --crawl, whatever it is called on the page (D-87).
+ * The list is the owner-audit guard's (coordinator/bin/test-owner-audit), copied; test/audit-crawl.test.ts pins it.
+ */
+export declare const ACTION_SEGMENT: RegExp;
+/** --crawl stops at this many pages in all (the given ones included). */
+export declare const CRAWL_CAP = 50;
+/**
+ * The pages --crawl opens from the links found on `from`: same host, http(s), no fragment, not the page itself, never a
+ * link whose last path segment names an action or that carries an `action` parameter. GET only: they are only ever
+ * navigated to. In the order the links stand, each once.
+ */
+export declare function crawlTargets(links: readonly string[], from: string): string[];
 export declare function audit(opts: AuditOptions, browser: Browser): Promise<AuditResult>;

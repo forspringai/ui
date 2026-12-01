@@ -118,7 +118,7 @@ The page is a step under the card, so the bar, the sidebar, cards and dialogs re
 **Upgrading from 0.26.x.** Remove margins of your own between blocks: the defaults now give them, and
 a class on the container takes it out of the defaults. Expect the bar and sidebar on the card
 surface, h2 8px over its content (was 12), sections 48px apart (were 40) and button text at 14px
-(was 15). `ui-audit` adds `control-gap`, `control-text-centre`, `stack-rhythm`, `popover-anchor` and
+(was 15). `ui-audit` adds `control-gap`, `control-text-centre`, `stack-rhythm`, `form-rhythm`, `popover-anchor` and
 `surface-distinct`, warnings for now: fix what they find before they block.
 
 ### Labels in the middle, nothing cut (D-42)
@@ -873,6 +873,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.
 **New in 0.53 (D-76):** `ui-audit`'s `menu-row-inset` fails a run on a menu row or control off the menu's one inset.

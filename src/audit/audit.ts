@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
-import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type ButtonTokens, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, type AlignmentFinding, type PageShot, type RawAlignment, type Redline } from "./alignment.js";
@@ -432,12 +432,18 @@ export type LayoutScale = {
   borderStep: number;
   /** The space scale in px (tokens.space): a gap between two siblings is one of them, or none (D-42). */
   space: number[];
+  /** --rhythm-stack: between fields, and from the last field to a form's actions (D-87). */
+  stack: number;
+  /** --rhythm-field: a field's label to its control (D-87). */
+  field: number;
 };
 
 export function layoutScale(rhythm: Record<string, number>, space: Record<string, number> = {}): LayoutScale {
   const steps = [...new Set(Object.values(rhythm))].sort((a, b) => a - b);
   const scale = [...new Set(Object.values(space))].sort((a, b) => a - b);
-  return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale };
+  // form-rhythm's thresholds are the tokens, never a copy of their values: a token change must not test old numbers (D-87).
+  for (const name of ["stack", "field"] as const) if (typeof rhythm[name] !== "number") throw new Error(`tokens/geometry.json has no rhythm.${name}: form-rhythm reads it (D-87)`);
+  return { rhythm: steps, minGap: Math.max(8, steps[0] ?? 0), anchorGap: 8, fillStep: 0.02, borderStep: 0.04, space: scale, stack: rhythm.stack!, field: rhythm.field! };
 }
 
 /** OKLab lightness of an sRGB colour (0 to 255 per channel), 0 to 1. */
@@ -451,6 +457,94 @@ export function oklabL([r, g, b]: readonly number[]): number {
 
 const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * form-rhythm (D-87): a form's fields are one --rhythm-stack apart, the last field is one --rhythm-stack above the
+ * submit row, a field's label is --rhythm-field from its own control (and nearer than the field above), and the
+ * controls of several label+control rows share a left edge. ui spaces a class-less form and a .form or .stack; a form
+ * with any other class (a product's own) takes none of it, and a button flush under a select, a label that reads as the
+ * field above's, or inputs on two left edges is what comes out. Measured on the boxes, so a form spaced by gap,
+ * margin or padding passes when the distances are right. Errors: it is the basic a form must meet.
+ */
+export function formFindings(forms: FormObservation[], t: LayoutScale): Finding[] {
+  const out: Finding[] = [];
+  const seen = new Set<string>();
+  const note = "space fields with ui's form rhythm (D-41); a form with a class gets ui's form rhythm only as .form or .stack (D-87)";
+  const add = (form: FormObservation, a: string, b: string, value: string, expected: string) => {
+    const key = `${form.selector}|${a}|${b}|${expected}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ rule: "form-rhythm", severity: "error", selector: form.selector, value: `${value}: ${a} | ${b}`, expected, note });
+  };
+  type Row = { items: FormItem[]; top: number; bottom: number; left: number; right: number };
+  for (const form of forms) {
+    const rows: Row[] = [];
+    for (const it of form.items) {
+      const [top, bottom, left, right] = [it.box.y, it.box.y + it.box.h, it.box.x, it.box.x + it.box.w];
+      const row = rows[rows.length - 1];
+      if (row && overlap(row.top, row.bottom, top, bottom) >= 1) {
+        row.items.push(it);
+        [row.top, row.bottom, row.left, row.right] = [Math.min(row.top, top), Math.max(row.bottom, bottom), Math.min(row.left, left), Math.max(row.right, right)];
+      } else rows.push({ items: [it], top, bottom, left, right });
+    }
+    const first = (r: Row) => r.items[0]!.selector;
+    const last = (r: Row) => r.items[r.items.length - 1]!.selector;
+    // A label beside its control makes a table row, not a stacked field (D-87): (a) is for stacked fields.
+    const beside = (it: FormItem) => !!it.label && !!it.control && overlap(it.label.box.y, it.label.box.y + it.label.box.h, it.control.box.y, it.control.box.y + it.control.box.h) >= 1;
+    const table = (r: Row) => r.items.every(beside);
+    // a) one stacked field (or row of fields) to the next.
+    for (let i = 1; i < rows.length; i++) {
+      const [p, c] = [rows[i - 1]!, rows[i]!];
+      // Only two fields with nothing visible between them: a heading or a note is not measured across (D-87).
+      if (table(p) || table(c) || p.items.some((x) => x.breakAfter) || overlap(p.left, p.right, c.left, c.right) < 1) continue;
+      const gap = c.top - p.bottom;
+      if (Math.abs(gap - t.stack) > 1) add(form, last(p), first(c), `${r1(gap)}px between fields`, `--rhythm-stack (${t.stack}px) between fields`);
+    }
+    // a2) rows of label-beside pairs with nothing between them: equal gaps, to the pixel.
+    let runGap: number | null = null;
+    for (let i = 1; i < rows.length; i++) {
+      const [p, c] = [rows[i - 1]!, rows[i]!];
+      if (!table(p) || !table(c) || p.items.some((x) => x.breakAfter) || overlap(p.left, p.right, c.left, c.right) < 1) {
+        runGap = null;
+        continue;
+      }
+      const gap = c.top - p.bottom;
+      if (runGap === null) runGap = gap;
+      else if (Math.abs(gap - runGap) > 1) add(form, last(p), first(c), `${r1(gap)}px between rows, ${r1(runGap)}px before`, "equal gaps between the rows of one grid");
+    }
+    // b) the last field to the submit row, unless the button sits beside it.
+    const tail = rows[rows.length - 1];
+    const act = form.actions;
+    if (tail && act && !form.breakBeforeActions && act.box.y >= tail.bottom - 1 && overlap(tail.left, tail.right, act.box.x, act.box.x + act.box.w) >= 1) {
+      const gap = act.box.y - tail.bottom;
+      if (Math.abs(gap - t.stack) > 1) add(form, last(tail), act.selector, `${r1(gap)}px from the last field to the actions`, `--rhythm-stack (${t.stack}px) above the actions`);
+    }
+    // c) a stacked label: --rhythm-field to its own control, and nearer than the field above.
+    rows.forEach((row, ri) => {
+      for (const it of row.items) {
+        const { label, control } = it;
+        if (!label || !control) continue;
+        const [lb, cb] = [label.box, control.box];
+        if (lb.y + lb.h > cb.y + 1 || overlap(lb.x, lb.x + lb.w, cb.x, cb.x + cb.w) < 1) continue;
+        const own = cb.y - (lb.y + lb.h);
+        const prev = ri > 0 ? lb.y - rows[ri - 1]!.bottom : Infinity;
+        if (Math.abs(own - t.field) > 1) add(form, label.selector, control.selector, `${r1(own)}px from its label to its control`, `--rhythm-field (${t.field}px)`);
+        else if (own >= prev) add(form, label.selector, control.selector, `${r1(own)}px to its own control, ${r1(prev)}px from the field above (the label reads as that field's)`, `a label nearer its own control than the field above`);
+      }
+    });
+    // d) rows of several label+control pairs: the controls of one column share a left edge.
+    for (let ri = 1; ri < rows.length; ri++) {
+      const [p, c] = [rows[ri - 1]!, rows[ri]!];
+      if (p.items.length < 2 || p.items.length !== c.items.length) continue;
+      p.items.forEach((pi, k) => {
+        const ci = c.items[k]!;
+        const [px, cx] = [pi.control?.box.x ?? pi.box.x, ci.control?.box.x ?? ci.box.x];
+        if (Math.abs(px - cx) > 1) add(form, pi.control?.selector ?? pi.selector, ci.control?.selector ?? ci.selector, `${r1(Math.abs(px - cx))}px apart at the left edge (column ${k + 1})`, "one left edge for a column of controls across rows");
+      });
+    }
+  }
+  return out;
+}
 
 /**
  * The layout rules (D-41, D-42), written once here so the screens bench runs the same ones
@@ -514,6 +608,8 @@ export function layoutFindings(obs: LayoutObservations, t: LayoutScale): Finding
     for (const g of gaps.filter((x) => !onRhythm(x.gap)))
       warn("stack-rhythm", st.selector, `${r1(g.gap)}px between ${g.a} and ${g.b}`, `equal gaps, or each a rhythm token (${t.rhythm.join(", ")} px)`, "space a stack's children with --rhythm-* (D-41)");
   }
+
+  out.push(...formFindings(obs.forms ?? [], t));
 
   // off-scale (D-42): the room between two siblings, edge to edge along the stack, is a step of the
   // space scale (within 1 px) or none. Not where a grid's tracks or shared-out free space set it,
@@ -754,9 +850,9 @@ export const WAIT_TIMEOUT = 30_000;
 /**
  * Waits for the page to go quiet: a single-page app draws after load, from lazy chunks and API
  * calls, so the load event alone measures an empty shell. A static page is quiet at once and costs
- * SETTLE_QUIET. Returns false when the page was still busy at SETTLE_MAX (a poll, an animation).
+ * SETTLE_QUIET. Returns whether the page went quiet (false when it was still busy at SETTLE_MAX: a poll, an animation) and how long it waited.
  */
-async function settled(page: Page, open: Set<Request>, lastNet: () => number): Promise<boolean> {
+async function settled(page: Page, open: Set<Request>, lastNet: () => number): Promise<{ quiet: boolean; ms: number }> {
   // The observer only notes the time of the last change; it is the audit's, set after load.
   await page.evaluate(() => {
     const w = window as unknown as { __forspringAuditQuiet: number };
@@ -766,8 +862,8 @@ async function settled(page: Page, open: Set<Request>, lastNet: () => number): P
   const start = Date.now();
   for (;;) {
     const domQuiet = await page.evaluate(() => performance.now() - (window as unknown as { __forspringAuditQuiet: number }).__forspringAuditQuiet);
-    if (open.size === 0 && Date.now() - lastNet() >= SETTLE_QUIET && domQuiet >= SETTLE_QUIET) return true;
-    if (Date.now() - start >= SETTLE_MAX) return false;
+    if (open.size === 0 && Date.now() - lastNet() >= SETTLE_QUIET && domQuiet >= SETTLE_QUIET) return { quiet: true, ms: Date.now() - start };
+    if (Date.now() - start >= SETTLE_MAX) return { quiet: false, ms: Date.now() - start };
     await page.waitForTimeout(50);
   }
 }
@@ -827,7 +923,44 @@ async function measureAlignment(page: Page, measure: string, crop: ((f: Alignmen
 const SESSION_PACE_MS = 500;
 let lastGoto = 0;
 
-async function auditPage(browser: Browser, url: string, width: number, theme: Theme, sc: Scale, opts: AuditOptions, axe: string, measure: string, redlines: Redline[], pageShots: PageShot[] = []): Promise<PageResult> {
+/**
+ * The last path segment of a link that names an action: never opened by --crawl, whatever it is called on the page (D-87).
+ * The list is the owner-audit guard's (coordinator/bin/test-owner-audit), copied; test/audit-crawl.test.ts pins it.
+ */
+export const ACTION_SEGMENT = /sign-?out|logout|log-?ud|delete|slet|remove|fjern|approve|godkend|promote|reset|rewind|revoke|invite|accept|decline|export|download/i;
+/** --crawl stops at this many pages in all (the given ones included). */
+export const CRAWL_CAP = 50;
+
+/**
+ * The pages --crawl opens from the links found on `from`: same host, http(s), no fragment, not the page itself, never a
+ * link whose last path segment names an action or that carries an `action` parameter. GET only: they are only ever
+ * navigated to. In the order the links stand, each once.
+ */
+export function crawlTargets(links: readonly string[], from: string): string[] {
+  const self = new URL(from);
+  const out: string[] = [];
+  const seen = new Set<string>([`${self.origin}${self.pathname}${self.search}`]);
+  for (const href of links) {
+    let u: URL;
+    try {
+      u = new URL(href, self);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || u.host !== self.host) continue;
+    const segments = u.pathname.split("/").filter(Boolean);
+    if (ACTION_SEGMENT.test(segments[segments.length - 1] ?? "")) continue;
+    if ([...u.searchParams.keys()].some((k) => k.toLowerCase() === "action")) continue;
+    u.hash = "";
+    const key = `${u.origin}${u.pathname}${u.search}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(u.href);
+  }
+  return out;
+}
+
+async function auditPage(browser: Browser, url: string, width: number, theme: Theme, sc: Scale, opts: AuditOptions, axe: string, measure: string, redlines: Redline[], pageShots: PageShot[] = [], links?: Set<string>): Promise<PageResult> {
   const origin = new URL(url).origin;
   // The page's own origin and the ones the run allows (its API on another port): requests to these
   // go through, and are not third-party (D-16).
@@ -835,6 +968,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
   // bypassCSP lets the audit inject axe into a page whose strict CSP (as it should be) forbids it.
   const context: BrowserContext = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, bypassCSP: true, serviceWorkers: "block", deviceScaleFactor: opts.redlines ? 2 : 1 });
   const found: Finding[] = [];
+  let settleMs: number | undefined;
   // url -> resource type, and whether Chromium fetched it (a redirect hop) or the audit answered it.
   const offOrigin = new Map<string, { type: string; fetched: boolean }>();
   const scripts: Promise<number>[] = [];
@@ -945,9 +1079,13 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
         return { url, width, theme, findings: found };
       }
     }
-    if (!(await settled(page, open, () => lastNet)))
+    const settle = await settled(page, open, () => lastNet);
+    settleMs = settle.ms;
+    if (!settle.quiet)
       found.push({ rule: "page-load", severity: "review", selector: "document", value: `still changing ${SETTLE_MAX / 1000} s after load`, expected: `no requests or DOM changes for ${SETTLE_QUIET} ms`, note: "measured anyway; give --wait-for the element that shows the page is drawn" });
     if (opts.settle) await page.waitForTimeout(opts.settle);
+    // --crawl: the links this page, as drawn, leads to (D-87).
+    if (links) for (const h of await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => (a as HTMLAnchorElement).href))) links.add(h);
     // A page that a script took elsewhere is not the page asked for: say so rather than measure another page under its
     // address (D-78). A change of fragment, or of the query alone by history.replaceState, is the same page.
     const here = new URL(page.url());
@@ -1016,7 +1154,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
   } finally {
     await context.close();
   }
-  return { url, width, theme, findings: dedupe(found) };
+  return { url, width, theme, findings: dedupe(found), ...(settleMs === undefined ? {} : { settleMs }) };
 }
 
 export async function audit(opts: AuditOptions, browser: Browser): Promise<AuditResult> {
@@ -1039,10 +1177,18 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     }
   };
   let bounced = 0;
-  run: for (const url of opts.urls)
+  // --crawl: the given pages, then the pages linked from them (breadth first, at most CRAWL_CAP in all), each audited at
+  // every width and theme; the links are read once per page, at its first width and theme.
+  const queue = opts.urls.map((url) => ({ url, depth: 0 }));
+  const queued = new Set(queue.map((q) => q.url));
+  run: for (let qi = 0; qi < queue.length; qi++) {
+    const { url, depth } = queue[qi]!;
+    const found = depth < (opts.crawl ?? 0) ? new Set<string>() : undefined;
+    let first = true;
     for (const width of opts.widths)
       for (const theme of opts.themes) {
-        const r = await auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots);
+        const r = await auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots, first ? found : undefined);
+        first = false;
         pages.push(r);
         bounced = opts.cookie && r.findings.some((f) => f.rule === "page-load" && /^(redirected to|left for) /.test(f.value) && signIn(f.value.replace(/^(redirected to|left for) /, "").replace(/ after load$/, ""), url)) ? bounced + 1 : 0;
         if (bounced >= 2) {
@@ -1050,6 +1196,13 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           break run;
         }
       }
+    if (found)
+      for (const next of crawlTargets([...found], url))
+        if (!queued.has(next) && queue.length < CRAWL_CAP) {
+          queued.add(next);
+          queue.push({ url: next, depth: depth + 1 });
+        }
+  }
   if (opts.redlines) {
     const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", pageShots);
     mkdirSync(opts.redlines, { recursive: true });

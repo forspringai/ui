@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>form-rhythm (D-87)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- The red form copies the shape of a product's booking form (invented: Acme): a form with a class of its own, so ui's
+     form spacing does not reach it; .field blocks (ui's label-to-control step does), a fieldset of weekday rows (a label and a
+     time input twice per line, the labels as wide as their words) and a Save button in a row of its own. The green forms are
+     the same fields spaced by ui (class-less, .form) and by a gap of the product's own (measured, so fine). -->
+<style>
+  .own .row { display: flex; align-items: center; gap: 8px; }
+  .own p.row { margin: 0; }
+  .grid4 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+  .grid4 label { width: 8rem; }
+  .grid4 + .grid4 { margin-top: 8px; }
+  .note { margin: 0; }
+  .own fieldset { display: block; border: 0; padding: 0; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme booking</h1>
+
+  <form id="booking" class="own step">
+    <h3>Booking hours</h3>
+    <div class="field"><label for="b-zone">Time zone</label><input id="b-zone" type="text" value="Europe/Copenhagen"></div>
+    <fieldset>
+      <legend>Opening hours</legend>
+      <div class="row"><label for="b-mon-from">Monday from</label><input id="b-mon-from" type="time" value="08:00"><label for="b-mon-to">Monday to</label><input id="b-mon-to" type="time" value="16:00"></div>
+      <div class="row"><label for="b-wed-from">Wednesday from</label><input id="b-wed-from" type="time" value="08:00"><label for="b-wed-to">Wednesday to</label><input id="b-wed-to" type="time" value="16:00"></div>
+    </fieldset>
+    <div class="field"><label for="b-buffer">Buffer before (minutes)</label><input id="b-buffer" type="number" value="10"></div>
+    <div class="field"><label for="b-video">Video</label><select id="b-video"><option>Meet</option><option>None</option></select></div>
+    <p class="row"><button type="submit" class="small">Save</button></p>
+  </form>
+
+  <form id="classless">
+    <h3>Booking hours</h3>
+    <div class="field"><label for="c-zone">Time zone</label><input id="c-zone" type="text" value="Europe/Copenhagen"></div>
+    <div class="field"><label for="c-buffer">Buffer before (minutes)</label><input id="c-buffer" type="number" value="10"></div>
+    <div class="field"><label for="c-video">Video</label><select id="c-video"><option>Meet</option><option>None</option></select></div>
+    <button type="submit" class="small">Save</button>
+  </form>
+
+  <form id="uiform" class="form">
+    <div class="field"><label for="u-zone">Time zone</label><input id="u-zone" type="text" value="Europe/Copenhagen"></div>
+    <div class="field"><label for="u-buffer">Buffer before (minutes)</label><input id="u-buffer" type="number" value="10"></div>
+    <div class="actions"><button type="submit" class="small">Save</button></div>
+  </form>
+
+  <form id="bygap" class="own" style="display: grid; gap: var(--rhythm-stack)">
+    <div class="field"><label for="g-zone">Time zone</label><input id="g-zone" type="text" value="Europe/Copenhagen"></div>
+    <div class="field"><label for="g-buffer">Buffer before (minutes)</label><input id="g-buffer" type="number" value="10"></div>
+    <div><button type="submit" class="small">Save</button></div>
+  </form>
+
+  <form id="search" role="search" class="own">
+    <label for="s-q" class="visually-hidden">Search</label><input id="s-q" type="search"> <button type="submit" class="small">Search</button>
+  </form>
+
+  <form id="wrapped" class="own" style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 12rem">
+    <label for="w-q">Find</label><input id="w-q" type="search" style="flex: 1 1 100%"><button type="submit" class="small">Find</button>
+  </form>
+
+  <!-- Label-beside grids (table rows): equal 8px gaps are green; a note between rows breaks the run. -->
+  <form id="grid" class="own">
+    <fieldset>
+      <legend>Hours</legend>
+      <div class="grid4"><label for="g1">Mon from</label><input id="g1" type="time"><label for="g2">to</label><input id="g2" type="time"></div>
+      <div class="grid4"><label for="g3">Tue from</label><input id="g3" type="time"><label for="g4">to</label><input id="g4" type="time"></div>
+      <p class="note">Wednesday closed.</p>
+      <div class="grid4" style="margin-top: 32px"><label for="g5">Thu from</label><input id="g5" type="time"><label for="g6">to</label><input id="g6" type="time"></div>
+    </fieldset>
+    <div style="margin-top: 16px"><button type="submit" class="small">Save</button></div>
+  </form>
+  <form id="gridoff" class="own">
+    <div class="grid4"><label for="o1">Mon from</label><input id="o1" type="time"><label for="o2">to</label><input id="o2" type="time"></div>
+    <div class="grid4"><label for="o3">Tue from</label><input id="o3" type="time"><label for="o4">to</label><input id="o4" type="time"></div>
+    <div class="grid4" style="margin-top: 12px"><label for="o5">Wed from</label><input id="o5" type="time"><label for="o6">to</label><input id="o6" type="time"></div>
+  </form>
+</main>
+</body>
+</html>
