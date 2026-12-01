@@ -32,6 +32,11 @@ export declare const CHART_FONT_FAMILY = "Archivo, Arial, sans-serif";
 export declare function formatNumber(v: number, decimals: number, lang: "da" | "en"): string;
 /** A date as "17. nov 2026" (da) or "17 Nov 2026" (en); text that is not an ISO date comes back as it is. */
 export declare function formatDate(s: string, lang: "da" | "en"): string;
+/**
+ * How a date axis names its points (D-90): weekly data (every step exactly 7 days) by week, "uge 36"; dates all in
+ * one year without the year, "31. aug"; otherwise in full. The <desc> keeps the full dates.
+ */
+export declare function dateAxisLabels(values: string[], lang: "da" | "en"): string[];
 /** Ticks on 1, 2 or 5 times a power of ten, covering [lo, hi], about `target` of them. */
 export declare function niceTicks(lo: number, hi: number, target: number): number[];
 /**

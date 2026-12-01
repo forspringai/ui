@@ -2714,3 +2714,19 @@ labels stay at 11 px or more on a 360 px phone, and at that width chartSvg showe
   `[if mso]` head block (Segoe UI for Outlook desktop, which can fall back to Times New Roman when the stack's first
   font is missing; `PixelsPerInch` 96 for scaled Windows screens) and `mso-hide: all` on the preheader, which Outlook
   desktop otherwise shows. Nothing changes for other clients.
+
+
+## D-90: short date labels on a chart's axis, spaced by the points (0.61.4, 2026-12-01)
+
+lead-brand, from a review of Spring's rich answer mail: a 13-week line chart at 360 px showed two x labels, "31. aug
+2026" and "19. okt 2026".
+- **Date axis labels** (`dateAxisLabels`, exported): weekly data (three or more points, each exactly 7 days after
+  the last) is named by ISO week, "uge 36" / "wk 36"; dates that all share one year leave the year out, "31. aug";
+  otherwise the full date as before. The `<desc>` keeps the full dates.
+- **Line label spacing:** a line labels every k-th point, k the fewest steps between neighbouring points that hold a
+  label plus 16 px (it divided the whole width into label slots, which gave four labels where five fit). A label
+  that would come within 8 px of the one before it is skipped (a left-anchored first label reaches further right).
+  The 13-week chart at 360 px now shows five labels.
+- **brand/charts.md section 3:** the rule in words.
+- **Tests:** ISO weeks across a year end (2026 has 53 weeks), the same-year and multi-year forms, five labels on
+  the 13-week chart.
