@@ -58,6 +58,17 @@ describe("structure", () => {
     expect(count(s, /<rect /g)).toBe(1 + 6 + 2); // surface, six bars, two legend swatches
   });
 
+  test("a narrow bar chart names every short category (D-89)", () => {
+    const week: Chart = { type: "bar", x: { key: "d", label: "Dag", type: "text" }, y: [{ key: "v", label: "Omsætning", type: "number" }], rows: ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"].map((d, i) => ({ d, v: 150000 + i * 9000 })) };
+    const svg = chartSvg(week, { theme: "light", width: 360, height: 216, lang: "da" });
+    for (const d of ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"]) expect(svg).toContain(`>${d}</text>`);
+    // long labels still thin at 40 px a slot
+    const long: Chart = { ...week, rows: Array.from({ length: 14 }, (_, i) => ({ d: `Varegruppe ${i}`, v: 100 + i })) };
+    const named = (chartSvg(long, { theme: "light", width: 360, height: 216, lang: "da" }).match(/>V[^<]*<\/text>/g) ?? []).length;
+    expect(named).toBeLessThan(14);
+    expect(named).toBeGreaterThan(0);
+  });
+
   test("a null or NaN value is a gap: the line breaks and the bar is missing", () => {
     const gap: Chart = { ...line, y: [line.y[0]!], rows: line.rows.map((r, i) => ({ ...r, shop: i === 2 ? null : (r.shop as number) })) };
     const d = /<path d="([^"]+)"/.exec(chartSvg(gap, opts))![1]!;

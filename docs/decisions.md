@@ -2700,3 +2700,17 @@ dataspring.app).
   words at the start of the name. Tried on one page: "Sprog: Dansk (DA)" fails, "DA, Sprog: Dansk" passes. The name is
   now "DA, Sprog: Dansk" / "EN, Language: English", and the lang-switch fixture's test holds axe to it.
 
+
+
+## D-89: a narrow bar chart names every short category (0.61.3, 2026-12-01)
+
+lead-brand, for Spring's rich answer mail: a mail chart is drawn at 360 px wide so its 12 px
+labels stay at 11 px or more on a 360 px phone, and at that width chartSvg showed only every other weekday.
+- **Bar labels:** a category label needs its own width plus 8 px, at least 24 and at most 40 (it was always 40). Seven
+  weekdays show at 360 px; long labels still thin at 40 px a slot and are cut to their band as before. Lines are
+  unchanged.
+- **Test:** `test/chart-svg.test.ts` "a narrow bar chart names every short category".
+- **Email template for Outlook** (the mail's readers are on Microsoft 365): `brand/templates/email.html` gains an
+  `[if mso]` head block (Segoe UI for Outlook desktop, which can fall back to Times New Roman when the stack's first
+  font is missing; `PixelsPerInch` 96 for scaled Windows screens) and `mso-hide: all` on the preheader, which Outlook
+  desktop otherwise shows. Nothing changes for other clients.

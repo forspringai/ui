@@ -378,8 +378,11 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
   const widest = Math.max(1, ...labels.map((l) => textWidth(l, 12)));
   const room = plotR - plotL;
   const slots = Math.max(1, Math.floor(room / (widest + 16)));
-  // bars name every category (cut to its band); a line thins its labels so none overlap
-  const every = kind === "bar" ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / 40)))) : Math.max(1, Math.ceil(count / slots));
+  // bars name every category (cut to its band); a line thins its labels so none overlap. A bar label needs its own
+  // width plus 8 px (at least 24, at most 40: longer ones are cut to the band), so seven weekdays all show on a
+  // 360 px chart (D-89).
+  const barSlot = Math.min(40, Math.max(24, widest + 8));
+  const every = kind === "bar" ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / barSlot)))) : Math.max(1, Math.ceil(count / slots));
   const maxLabelW = kind === "bar" ? Math.max(24, (room / count) * every - 6) : widest;
   for (let i = 0; i < count; i += every) {
     const l = labels[i] as string;
