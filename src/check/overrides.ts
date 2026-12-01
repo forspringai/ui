@@ -32,7 +32,15 @@ import { BODY_CLASSES } from "../body-classes.js";
 
 export type OverrideRule = "reach-in" | "restyle" | "important";
 export const OVERRIDE_RULES: readonly OverrideRule[] = ["reach-in", "restyle", "important"];
-export type OverrideFinding = { file: string; line: number; rule: OverrideRule; selector: string; property?: string };
+export type OverrideFinding = {
+  file: string;
+  line: number;
+  rule: OverrideRule;
+  selector: string;
+  property?: string;
+  /** On an allowed finding: every entry covering it names its selector, so a line about it can name it too. */
+  bySelector?: true;
+};
 export type OverrideAllow = { file: string; rule: OverrideRule; reason: string; tick: string; selector?: string };
 export type OverrideCounts = {
   rules: Record<OverrideRule, number>;
@@ -429,7 +437,7 @@ export function checkOverrides(roots: string[], o: { cwd: string; allow?: string
     const hit = entries.filter((x) => x.file === f.file && x.rule === f.rule && (x.selector === undefined || squash(x.selector) === squash(f.selector)));
     if (hit.length > 0) {
       for (const e of hit) used.add(e);
-      allowed.push(f);
+      allowed.push(hit.every((e) => e.selector !== undefined) ? { ...f, bySelector: true } : f);
       counts.allowed[f.file] = (counts.allowed[f.file] ?? 0) + 1;
     } else findings.push(f);
   }

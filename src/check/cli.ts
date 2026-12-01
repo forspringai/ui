@@ -56,8 +56,8 @@ function printOverrides(r: OverrideResult, report: boolean): void {
   }
   for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} !important }` : ""}`);
   for (const p of r.problems) console.log(`allowlist: ${p}`);
-  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})`))].join(", ")}`);
-  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
+  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})${f.bySelector ? ` ${f.selector}` : ""}`))].join(", ")}`);
+  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ""}, tick ${e.tick}: remove it`);
   console.log(
     r.ok
       ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`

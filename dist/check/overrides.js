@@ -451,7 +451,7 @@ export function checkOverrides(roots, o) {
         if (hit.length > 0) {
             for (const e of hit)
                 used.add(e);
-            allowed.push(f);
+            allowed.push(hit.every((e) => e.selector !== undefined) ? { ...f, bySelector: true } : f);
             counts.allowed[f.file] = (counts.allowed[f.file] ?? 0) + 1;
         }
         else

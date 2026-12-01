@@ -6,6 +6,8 @@ export type OverrideFinding = {
     rule: OverrideRule;
     selector: string;
     property?: string;
+    /** On an allowed finding: every entry covering it names its selector, so a line about it can name it too. */
+    bySelector?: true;
 };
 export type OverrideAllow = {
     file: string;

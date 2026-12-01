@@ -249,6 +249,21 @@ describe("overrides: the command", () => {
     expect(run("overrides").code).toBe(64);
   });
 
+  test("the text lines name the selector of an allowed or unused entry that has one, and are unchanged without", () => {
+    const allowIn = (e: object[]) => {
+      const p = join(mkdtempSync(join(tmpdir(), "ov-txt-")), "allow.json");
+      writeFileSync(p, JSON.stringify(e));
+      return p;
+    };
+    const base = { file: "red/reach-in.css", rule: "reach-in", reason: "r", tick: "t" };
+    const withSel = run("overrides", "--allow", allowIn([{ ...base, selector: ".bar-panel ul a" }, { ...base, selector: ".nope" }]), "red/reach-in.css");
+    expect(withSel.out).toContain("allowed (1): red/reach-in.css (reach-in) .bar-panel ul a\n");
+    expect(withSel.out).toContain("allowlist: unused entry red/reach-in.css (reach-in) .nope, tick t: remove it");
+    const whole = run("overrides", "--allow", allowIn([base, { ...base, file: "red/gone.css" }]), "red/reach-in.css");
+    expect(whole.out).toContain("allowed (3): red/reach-in.css (reach-in)\n");
+    expect(whole.out).toContain("allowlist: unused entry red/gone.css (reach-in), tick t: remove it");
+  });
+
   test("--report shows an allowed column per file", () => {
     const p = join(mkdtempSync(join(tmpdir(), "ov-rep-")), "allow.json");
     writeFileSync(p, JSON.stringify([{ file: "red/reach-in.css", rule: "reach-in", selector: ".bar-panel ul a", reason: "r", tick: "t" }]));
