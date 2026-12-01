@@ -71,7 +71,9 @@ export function acceptedUrls(resource: string): string[] {
 // A URL ends where a URL character does not continue it: `https://acme.example/mcp` is not found inside `.../mcp/o/<org>`.
 const BOUNDARY = "(?![A-Za-z0-9_.~%<>/-])";
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const has = (text: string, needle: string) => new RegExp(`${escape(needle)}${BOUNDARY}`).test(text);
+// Markdown wraps prose, so every run of whitespace (newlines too) is one space, in the text and in the needle.
+const flat = (s: string) => s.replace(/\s+/g, " ");
+const has = (text: string, needle: string) => new RegExp(`${escape(flat(needle))}${BOUNDARY}`).test(flat(text));
 
 /** The "## Connect over MCP" section: from its heading to the next "## " heading or the end. Null without the heading. */
 export function connectSection(llms: string): string | null {
@@ -93,7 +95,7 @@ export function checkLlms(llms: string, resource: string, name: string): McpFind
   if (!urls.some((u) => has(text, u))) out.push({ rule: "url", reason: section === null ? none : `the section does not name ${resource} (or with <org>, or with a trailing slash)` });
   if (!urls.some((u) => has(text, `claude mcp add --transport http --scope user ${name} ${u}`)))
     out.push({ rule: "add-line", reason: section === null ? none : `the section lacks: claude mcp add --transport http --scope user ${name} ${resource}` });
-  if (!text.includes(SIGN_IN)) out.push({ rule: "sign-in", reason: section === null ? none : `the section lacks: ${SIGN_IN}` });
+  if (!flat(text).includes(flat(SIGN_IN))) out.push({ rule: "sign-in", reason: section === null ? none : `the section lacks: ${SIGN_IN}` });
   return out;
 }
 

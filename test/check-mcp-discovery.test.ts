@@ -173,6 +173,18 @@ describe("mcp-discovery: each rule red", () => {
     expect(rules(checkLlms(good.replace(SIGN_IN, "Sign in with your Forspring account."), resource, "acme"))).toEqual(["sign-in"]);
   });
 
+  test("markdown that wraps a line still matches: the sentence and the add line split across lines", () => {
+    const wrapped = good.replace(SIGN_IN, SIGN_IN.replace("; your", ";\n  your")).replace("add --transport http", "add\n  --transport http");
+    expect(wrapped).toContain("account;\n  your");
+    expect(checkLlms(wrapped, resource, "acme")).toEqual([]);
+    expect(rules(checkLlms(good.replace(SIGN_IN, "Sign in with your Forspring\naccount; your access follows your role."), resource, "acme"))).toEqual(["sign-in"]);
+  });
+
+  test("SiteSpring's live shape: list markers, labels and backticks around the exact strings", () => {
+    const live = `# Acme\n\n## Connect over MCP\n\n- MCP server: https://acme.example/mcp\n- Claude Code: \`claude mcp add --transport http --scope user acme https://acme.example/mcp\`\n- ${SIGN_IN}\n\n## Pages\n`;
+    expect(checkLlms(live, "https://acme.example/mcp", "acme")).toEqual([]);
+  });
+
   test("nothing looser: a longer URL does not count as the URL, and only the section counts", () => {
     expect(rules(checkLlms(good.replaceAll(resource, `${resource}/o/<org>x`), resource, "acme"))).toEqual(["url", "add-line"]);
     expect(rules(checkLlms(good.replaceAll(resource, "https://acme.example/mcp/other"), resource, "acme"))).toEqual(["url", "add-line"]);
