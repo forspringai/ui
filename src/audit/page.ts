@@ -444,6 +444,8 @@ export type FormItem = {
   box: Box;
   label: { selector: string; box: Box } | null;
   control: { selector: string; box: Box } | null;
+  /** Something that takes room (a note, a heading, a row that is not a field) stands between this item and the next. */
+  breakAfter?: boolean;
 };
 
 /** A visible form (D-87): its fields in DOM order, and the box that holds its submit button (a .actions row, or the button). */
@@ -870,6 +872,18 @@ export function collectLayout(): LayoutObservations {
         const top = Math.min(first.item.box.y, legend.getBoundingClientRect().top + scrollY);
         first.item.box = { ...first.item.box, y: top, h: first.item.box.y + first.item.box.h - top };
       }
+    }
+    // Something between two items breaks a run of table rows: a note, a heading, a row that is not a field (D-87).
+    const everything = [...form.querySelectorAll("*")].filter((e) => visible(e) && e.getBoundingClientRect().height > 0);
+    for (let i = 0; i + 1 < found.length; i++) {
+      const [x, y] = [found[i]!, found[i + 1]!];
+      const [from, to] = [x.item.box.y + x.item.box.h, y.item.box.y];
+      if (to - from < 1) continue;
+      x.item.breakAfter = everything.some((e) => {
+        if (x.el.contains(e) || y.el.contains(e)) return false;
+        const r = page(e.getBoundingClientRect());
+        return r.y >= from - 1 && r.y + r.h <= to + 1;
+      });
     }
     const submits = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')].filter((b) => visible(b) && !claimed.some((c) => c.contains(b)));
     const last = submits[submits.length - 1];

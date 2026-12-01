@@ -773,6 +773,20 @@ export function collectLayout() {
                 first.item.box = { ...first.item.box, y: top, h: first.item.box.y + first.item.box.h - top };
             }
         }
+        // Something between two items breaks a run of table rows: a note, a heading, a row that is not a field (D-87).
+        const everything = [...form.querySelectorAll("*")].filter((e) => visible(e) && e.getBoundingClientRect().height > 0);
+        for (let i = 0; i + 1 < found.length; i++) {
+            const [x, y] = [found[i], found[i + 1]];
+            const [from, to] = [x.item.box.y + x.item.box.h, y.item.box.y];
+            if (to - from < 1)
+                continue;
+            x.item.breakAfter = everything.some((e) => {
+                if (x.el.contains(e) || y.el.contains(e))
+                    return false;
+                const r = page(e.getBoundingClientRect());
+                return r.y >= from - 1 && r.y + r.h <= to + 1;
+            });
+        }
         const submits = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')].filter((b) => visible(b) && !claimed.some((c) => c.contains(b)));
         const last = submits[submits.length - 1];
         // A dialog's footer is the dialog's own region (its padding, not the form's rhythm).

@@ -192,6 +192,8 @@ export type FormItem = {
         selector: string;
         box: Box;
     } | null;
+    /** Something that takes room (a note, a heading, a row that is not a field) stands between this item and the next. */
+    breakAfter?: boolean;
 };
 /** A visible form (D-87): its fields in DOM order, and the box that holds its submit button (a .actions row, or the button). */
 export type FormObservation = {

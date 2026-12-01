@@ -360,10 +360,11 @@ describe("form-rhythm", () => {
   test("the booking-shaped form is red by all four measurements, naming the form, both elements and the px; the others are green", async () => {
     const r = await audit(options([`${base}/test/fixtures/form-rhythm.html`], { widths: [1280], themes: ["light"] }), browser);
     const f = rhythm(r);
-    expect(new Set(f.map((x) => x.selector))).toEqual(new Set(["form#booking"]));
+    expect(new Set(f.map((x) => x.selector))).toEqual(new Set(["form#booking", "form#gridoff"]));
+    expect(f.filter((x) => x.selector === "form#gridoff").map((x) => x.expected)).toEqual(["equal gaps between the rows of one grid"]);
     expect(f.every((x) => x.severity === "error")).toBe(true);
     const kinds = f.map((x) => x.expected);
-    expect(kinds.filter((k) => k.startsWith("--rhythm-stack (16px) between fields")).length).toBeGreaterThanOrEqual(3);
+    expect(kinds.filter((k) => k.startsWith("--rhythm-stack (16px) between fields")).length).toBeGreaterThanOrEqual(1);
     expect(kinds).toContain("--rhythm-stack (16px) above the actions");
     expect(kinds).toContain("a label nearer its own control than the field above");
     expect(kinds).toContain("one left edge for a column of controls across rows");

@@ -88,6 +88,32 @@ describe("form-rhythm", () => {
     expect(off[0]!.expected).toBe("one left edge for a column of controls across rows");
   });
 
+  // A label beside its control: a table row. (a) does not apply; the gaps between rows of one grid are equal.
+  const pair = (name: string, top: number, x: number): FormItem => ({
+    selector: `div#${name}`,
+    box: box(x, top, 200, 44),
+    label: { selector: `label.${name}`, box: box(x, top + 11, 80, 22) },
+    control: { selector: `input#${name}`, box: box(x + 90, top, 110, 44) },
+  });
+  const grid = (tops: number[], cols = 2, breakAt: number[] = []) =>
+    form(tops.flatMap((top, r) => Array.from({ length: cols }, (_, c) => ({ ...pair(`r${r}c${c}`, top, c * 220), ...(breakAt.includes(r) ? { breakAfter: true } : {}) }))));
+
+  test("table rows: a compact 2-column and 4-column grid with 8px between rows is green", () => {
+    expect(formFindings([grid([0, 52, 104, 156])], t)).toEqual([]);
+    expect(formFindings([grid([0, 52, 104], 4)], t)).toEqual([]);
+  });
+
+  test("table rows: one gap 12px off is red, naming both rows and the px", () => {
+    const f = formFindings([grid([0, 52, 108, 160])], t);
+    expect(f).toHaveLength(1);
+    expect(f[0]!.value).toBe("12px between rows, 8px before: div#r1c1 | div#r2c0");
+    expect(f[0]!.expected).toBe("equal gaps between the rows of one grid");
+  });
+
+  test("table rows: something between two rows breaks the run, so the odd gap there is not a finding", () => {
+    expect(formFindings([grid([0, 52, 150, 202], 2, [1])], t)).toEqual([]);
+  });
+
   test("a form with no fields, or one field and no actions, has nothing to measure", () => {
     expect(formFindings([], t)).toEqual([]);
     expect(formFindings([form([])], t)).toEqual([]);

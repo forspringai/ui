@@ -14,6 +14,10 @@
 <style>
   .own .row { display: flex; align-items: center; gap: 8px; }
   .own p.row { margin: 0; }
+  .grid4 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+  .grid4 label { width: 8rem; }
+  .grid4 + .grid4 { margin-top: 8px; }
+  .note { margin: 0; }
   .own fieldset { display: block; border: 0; padding: 0; margin: 0; }
 </style>
 </head>
@@ -60,6 +64,23 @@
 
   <form id="wrapped" class="own" style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 12rem">
     <label for="w-q">Find</label><input id="w-q" type="search" style="flex: 1 1 100%"><button type="submit" class="small">Find</button>
+  </form>
+
+  <!-- Label-beside grids (table rows): equal 8px gaps are green; a note between rows breaks the run. -->
+  <form id="grid" class="own">
+    <fieldset>
+      <legend>Hours</legend>
+      <div class="grid4"><label for="g1">Mon from</label><input id="g1" type="time"><label for="g2">to</label><input id="g2" type="time"></div>
+      <div class="grid4"><label for="g3">Tue from</label><input id="g3" type="time"><label for="g4">to</label><input id="g4" type="time"></div>
+      <p class="note">Wednesday closed.</p>
+      <div class="grid4" style="margin-top: 32px"><label for="g5">Thu from</label><input id="g5" type="time"><label for="g6">to</label><input id="g6" type="time"></div>
+    </fieldset>
+    <div style="margin-top: 16px"><button type="submit" class="small">Save</button></div>
+  </form>
+  <form id="gridoff" class="own">
+    <div class="grid4"><label for="o1">Mon from</label><input id="o1" type="time"><label for="o2">to</label><input id="o2" type="time"></div>
+    <div class="grid4"><label for="o3">Tue from</label><input id="o3" type="time"><label for="o4">to</label><input id="o4" type="time"></div>
+    <div class="grid4" style="margin-top: 12px"><label for="o5">Wed from</label><input id="o5" type="time"><label for="o6">to</label><input id="o6" type="time"></div>
   </form>
 </main>
 </body>

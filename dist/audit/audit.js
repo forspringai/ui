@@ -409,14 +409,31 @@ export function formFindings(forms, t) {
         }
         const first = (r) => r.items[0].selector;
         const last = (r) => r.items[r.items.length - 1].selector;
-        // a) one field (or row of fields) to the next.
+        // A label beside its control makes a table row, not a stacked field (D-87): (a) is for stacked fields.
+        const beside = (it) => !!it.label && !!it.control && overlap(it.label.box.y, it.label.box.y + it.label.box.h, it.control.box.y, it.control.box.y + it.control.box.h) >= 1;
+        const table = (r) => r.items.every(beside);
+        // a) one stacked field (or row of fields) to the next.
         for (let i = 1; i < rows.length; i++) {
             const [p, c] = [rows[i - 1], rows[i]];
-            if (overlap(p.left, p.right, c.left, c.right) < 1)
+            if (table(p) || table(c) || overlap(p.left, p.right, c.left, c.right) < 1)
                 continue;
             const gap = c.top - p.bottom;
             if (Math.abs(gap - t.stack) > 1)
                 add(form, last(p), first(c), `${r1(gap)}px between fields`, `--rhythm-stack (${t.stack}px) between fields`);
+        }
+        // a2) rows of label-beside pairs with nothing between them: equal gaps, to the pixel.
+        let runGap = null;
+        for (let i = 1; i < rows.length; i++) {
+            const [p, c] = [rows[i - 1], rows[i]];
+            if (!table(p) || !table(c) || p.items.some((x) => x.breakAfter) || overlap(p.left, p.right, c.left, c.right) < 1) {
+                runGap = null;
+                continue;
+            }
+            const gap = c.top - p.bottom;
+            if (runGap === null)
+                runGap = gap;
+            else if (Math.abs(gap - runGap) > 1)
+                add(form, last(p), first(c), `${r1(gap)}px between rows, ${r1(runGap)}px before`, "equal gaps between the rows of one grid");
         }
         // b) the last field to the submit row, unless the button sits beside it.
         const tail = rows[rows.length - 1];

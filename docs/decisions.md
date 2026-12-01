@@ -2635,6 +2635,9 @@ other and the Save button against the last field: ui spaces only a class-less fo
   A finding names the form, both elements and the measured px. Severity error.
 - **Measure, not guess:** the audit reads boxes, so a form spaced by its own gap passes. No blanket CSS change in ui:
   a form with a class gets ui's form rhythm only as `.form` or `.stack`.
+- **Table rows:** a label beside its control (they overlap vertically) makes a table row, not a stacked field: (a) does not
+  apply between such rows. Consecutive rows with nothing between them need equal gaps, +-1px; a note, a heading or
+  any other box between two rows breaks the run. (d) holds as before.
 - **Left out:** inline forms (the actions beside the fields), a dialog footer (`.dialog-actions`), checkbox and radio
   controls as fields (a fieldset of them is one item).
 - **`--crawl <depth>` (1 to 5):** also audit same-host `<a href>` pages up to that depth, GET only, 50 pages at most
