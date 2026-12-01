@@ -26,7 +26,8 @@
 // ignores the other's rule names. An entry without a tick fails the run.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { collect, display } from "./paths.js";
 import { BODY_CLASSES } from "../body-classes.js";
 
 export type OverrideRule = "reach-in" | "restyle" | "important";
@@ -42,6 +43,9 @@ export type OverrideResult = {
   unused: OverrideAllow[];
   /** The counts of every finding, allowed or not (`--report`). */
   counts: OverrideCounts;
+  /** The files read, and the named paths that do not exist. */
+  scanned: number;
+  missing: string[];
 };
 
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler", ".turbo", "coverage", "worktrees"]);
@@ -396,15 +400,12 @@ export function checkOverrides(roots: string[], o: { cwd: string; allow?: string
   const allowPath = resolve(o.cwd, o.allow ?? ".forspring-ui-allow.json");
   const { entries, problems } = readOverridesAllow(allowPath);
   const all: OverrideFinding[] = [];
-  for (const r of roots) {
-    const abs = join(o.cwd, r);
-    const list = existsSync(abs) && statSync(abs).isFile() ? [abs] : [...cssFiles(abs)];
-    for (const f of list) {
-      const rel = relative(o.cwd, f).split(sep).join("/");
-      const text = readFileSync(f, "utf8");
-      if (f.endsWith(".css")) all.push(...scanCss(rel, text, ui));
-      else if (text.includes("<style")) for (const css of styleBlocks(text)) all.push(...scanCss(rel, css, ui));
-    }
+  const { files, missing } = collect(roots, o.cwd, cssFiles);
+  for (const f of files) {
+    const rel = display(o.cwd, f);
+    const text = readFileSync(f, "utf8");
+    if (f.endsWith(".css")) all.push(...scanCss(rel, text, ui));
+    else if (text.includes("<style")) for (const css of styleBlocks(text)) all.push(...scanCss(rel, css, ui));
   }
   const counts: OverrideCounts = { rules: zero(), files: {} };
   for (const f of all) {
@@ -421,5 +422,5 @@ export function checkOverrides(roots: string[], o: { cwd: string; allow?: string
       allowed.push(f);
     } else findings.push(f);
   }
-  return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), counts };
+  return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), counts, scanned: files.length, missing };
 }

@@ -175,3 +175,46 @@ describe("overrides: the command", () => {
     expect(j.counts.files["red/reach-in.css"]["reach-in"]).toBe(3);
   });
 });
+
+// A path that is wrong must not pass: a check that scanned nothing is a usage error (64), never a green run.
+const bin = join(import.meta.dirname, "../dist/check/cli.js");
+const runIn = (cwd: string, ...args: string[]) => {
+  try {
+    return { code: 0, out: execFileSync(process.execPath, [bin, ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
+  } catch (e) {
+    const x = e as { status: number; stdout: string; stderr: string };
+    return { code: x.status, out: x.stdout + x.stderr };
+  }
+};
+
+describe("overrides: a wrong path is never a pass", () => {
+  test("a named path that does not exist is a usage error naming it", () => {
+    const r = runIn(here, "overrides", "nope.css");
+    expect(r.code).toBe(64);
+    expect(r.out).toContain("nope.css");
+    expect(runIn(here, "overrides", "--report", "red", "nope-dir").code).toBe(64);
+  });
+
+  test("an absolute path scans its files; findings print relative to the cwd when inside it, else absolute", () => {
+    const abs = join(here, "red", "reach-in.css");
+    expect(runIn(tmpdir(), "overrides", abs).out).toContain(`${abs}:2: reach-in: .bar-panel ul a`);
+    expect(runIn(here, "overrides", abs).out).toContain("red/reach-in.css:2: reach-in:");
+    expect(checkOverrides([join(here, "red")], { cwd: tmpdir(), uiClasses: UI }).findings.length).toBeGreaterThan(0);
+  });
+
+  test("a run that scanned no file is a usage error, with --report too", () => {
+    const empty = mkdtempSync(join(tmpdir(), "ov-empty-"));
+    for (const args of [["overrides", empty], ["overrides", "--report", empty]]) {
+      const r = runIn(here, ...args);
+      expect(r.code).toBe(64);
+      expect(r.out).toContain("no files scanned under");
+    }
+  });
+
+  test("the text output says how many files were scanned, and --json has `scanned`", () => {
+    expect(runIn(here, "overrides", "--report", "red/reach-in.css").out).toContain("scanned 1 file");
+    expect(runIn(here, "overrides", "green").out).toMatch(/scanned \d+ files/);
+    expect(JSON.parse(runIn(here, "overrides", "--report", "--json", "red/reach-in.css").out).scanned).toBe(1);
+    expect(checkOverrides(["red"], { cwd: here, uiClasses: UI }).scanned).toBeGreaterThan(3);
+  });
+});

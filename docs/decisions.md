@@ -2614,6 +2614,11 @@ style the insides of ui's components from their own CSS: the AppSpring shell had
   blanked; `.test`/`.spec`/`.d.ts` files are skipped).
 - **Run it only on code that loads `@forspring/ui`'s CSS.** A product that does not (the DataSpring site) but names a class
   like ui's (`.card`, `.wrap`, `.kicker`) is read as overriding it: 5 false positives on 1 Dec.
+- **A wrong path is never a pass (both checks, org-lists included).** A named path that does not exist, a run that scanned no
+  file (also with `--report`), exit 64 naming the path; before, `forspring-ui-check org-lists nope-dir` and `overrides nope.css`
+  scanned nothing and passed, so a product CI with a mistyped path was green for ever. An absolute path also scanned nothing
+  (the cwd was joined in front of it); it now works, and a finding names the file relative to the cwd when inside it, else
+  absolute. The text output ends with `scanned N files`, and `--json` has `scanned`. One shared helper, `src/check/paths.ts`.
 - **Next step (2).** An allow entry matches by (file, rule), which is coarse for CSS; step 2 adds an optional `selector`
   field before the allow files are written. Step 3 is the gate.
 - **Not covered.** Inline `style=""` and CSS-in-JS objects (`style.setProperty`, emotion, styled-components), a ui class

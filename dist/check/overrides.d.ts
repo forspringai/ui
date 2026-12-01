@@ -25,6 +25,9 @@ export type OverrideResult = {
     unused: OverrideAllow[];
     /** The counts of every finding, allowed or not (`--report`). */
     counts: OverrideCounts;
+    /** The files read, and the named paths that do not exist. */
+    scanned: number;
+    missing: string[];
 };
 /** Every class components.css names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
 export declare function loadUiClasses(file?: string): Set<string>;
