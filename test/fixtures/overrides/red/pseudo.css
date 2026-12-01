@@ -1,0 +1,11 @@
+.acme-row:is(.bar-panel) {
+  padding: 0;
+}
+
+:where(.strip) .acme-x {
+  color: tomato;
+}
+
+.bar-panel:has(.acme-x) {
+  padding: 0;
+}

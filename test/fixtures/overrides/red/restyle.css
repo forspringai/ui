@@ -1,0 +1,16 @@
+.acme-menu .bar-panel {
+  padding: 0;
+}
+
+.bar-panel {
+  --acme-inset: 4px;
+}
+
+.strip {
+  color: tomato;
+  margin: 0;
+}
+
+.bar-panel {
+  display: flex;
+}

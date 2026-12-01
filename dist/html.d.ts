@@ -1,6 +1,7 @@
 import { ICON_NAMES, type IconName } from "./icons/lucide.ts";
 export { ICON_NAMES, type IconName };
 export { consentHeaders, consentHeaderGaps, NO_FRAMES } from "./headers.ts";
+export { BODY_CLASS, BODY_CLASSES } from "./body-classes.ts";
 declare const BRAND: unique symbol;
 export declare class Html {
     readonly value: string;

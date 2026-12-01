@@ -1,0 +1,12 @@
+/* Acme's panel: rules that style the insides of ui's components. */
+.bar-panel ul a {
+  padding: 9px 16px;
+}
+
+.acme-card .toast-dismiss > span {
+  color: tomato;
+}
+
+.strip .acme-note {
+  margin: 0;
+}
