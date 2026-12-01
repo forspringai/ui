@@ -69,6 +69,13 @@ look that is meant needs new baselines: `pnpm test:visual:update`, run on the de
 deliberate step, and the PNGs it changes are looked at in the diff before they are committed. A
 failing run names each shot and writes the actual image and a diff to `test/visual/__diff__/`.
 
+**Heavy jobs on a shared host.** Chromium runs are heavy: the browser suite, `ui-audit`, and above all
+`ui-audit --crawl` (up to 50 pages a run). On a host where several agents share the CPUs, run each of them
+through the host's heavy-job wrapper, one at a time. The pre-push hook does this itself: when
+`$HOME/workspace/coordinator/bin/heavy` exists (or `FORSPRING_HEAVY` names another wrapper), its typecheck and
+browser suite wait for a slot there; elsewhere they run as before. A repo whose own hooks start Chromium should
+do the same.
+
 ### Controls: one height, one line (0.5.0, D-14)
 
 Inputs, selects and buttons share a height per size, so a row of them lines up on one baseline:

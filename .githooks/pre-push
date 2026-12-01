@@ -46,12 +46,21 @@ fail() {
   exit 1
 }
 
+# A host that shares its CPUs between agents keeps a heavy-job wrapper that queues heavy commands for a free slot
+# (cos, 1 Dec 2026: two pushes ran this browser suite at once and the host's load hit 24). When the wrapper exists the
+# typecheck and the browser suite wait for a slot through it; elsewhere they run as before. FORSPRING_HEAVY names
+# another wrapper (or set it to an empty string to run plain).
+HEAVY="${FORSPRING_HEAVY-$HOME/workspace/coordinator/bin/heavy}"
+heavy() {
+  if [ -n "$HEAVY" ] && [ -x "$HEAVY" ]; then "$HEAVY" "$@"; else "$@"; fi
+}
+
 echo "pre-push: typecheck"
-pnpm -s typecheck || fail "typecheck"
+heavy pnpm -s typecheck || fail "typecheck"
 
 if [ "$browser" = "1" ]; then
   echo "pre-push: this push touches what the browser checks cover; running pnpm test:browser (Chromium, a few minutes)"
-  pnpm -s test:browser || fail "test:browser"
+  heavy pnpm -s test:browser || fail "test:browser"
 else
   echo "pre-push: nothing the browser checks cover changed; ui-ci runs the suite after the push"
 fi
