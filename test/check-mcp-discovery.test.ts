@@ -224,6 +224,15 @@ describe("mcp-discovery: the command line", () => {
     }
   });
 
+  test("64 on a bad --url or --resource, with the reason, not a stack trace", async () => {
+    for (const args of [["--url", "not-a-url", "--name", "acme"], ["--url", "ftp://acme.example", "--name", "acme"], ["--llms", "x", "--resource", "nope", "--name", "acme"]]) {
+      const r = await run(...args);
+      expect(r.code, args.join(" ")).toBe(64);
+      expect(r.out).toContain("is not an http(s) URL");
+      expect(r.out).not.toContain("TypeError");
+    }
+  });
+
   test("a network error is exit 1 with the reason", async () => {
     const r = await run("--url", "http://127.0.0.1:1", "--name", "acme");
     expect(r.code).toBe(1);
