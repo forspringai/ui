@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.61.1
+pnpm add github:forspringai/ui#v0.61.2
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -510,8 +510,8 @@ import { langSwitch } from "@forspring/ui/suite";
 header += langSwitch({ lang: "da", href: { da: "/", en: "/en/" } }); // "DA" with a globe, opening to Dansk ✓ / English
 ```
 
-It shows the language the page is in, as state, never the other one as a command; its name is "Sprog: Dansk (DA)" /
-"Language: English (EN)", and it opens (a details element, no script) to every language by its own name, the current one
+It shows the language the page is in, as state, never the other one as a command; its name is "DA, Sprog: Dansk" /
+"EN, Language: English", and it opens (a details element, no script) to every language by its own name, the current one
 marked. Its structure is `lang-switch.css` (`@forspring/ui/lang-switch.css`, also inside `components.css`); every look
 comes from the site's own `--lang-switch-*` properties (the list is at the file's top), so a customer's site styles
 it from its theme with no Forspring colour or font. It is the default, not a requirement: a site may draw its own,
