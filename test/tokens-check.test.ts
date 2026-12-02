@@ -1,4 +1,4 @@
-// forspring-ui-check tokens (D-95): the vars a product reads must be defined somewhere, and its colours come from the tokens.
+// forspring-ui-check tokens (D-96): the vars a product reads must be defined somewhere, and its colours come from the tokens.
 // unknown-var: var(--name) with no definition in ui's CSS or in any scanned file (a fallback does not excuse it);
 // raw-colour: a colour literal on an ordinary property. Fixtures are invented (Acme).
 import { execFileSync } from "node:child_process";

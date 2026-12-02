@@ -26,7 +26,7 @@ describe("the Danish copy (agent-connect-plan.md section 2)", () => {
 
   test("title and lede", () => {
     expect(out).toContain('<section class="connect" aria-labelledby="connect-title"><h2 id="connect-title">Forbind en agent</h2>');
-    expect(t).toContain("Giv Claude, Cursor eller en anden agent adgang til SiteSpring i Acme. Du logger ind med din Forspring-konto og godkender i browseren. Der er ingen nøgle at kopiere, og du kan altid afbryde forbindelsen igen.");
+    expect(t).toContain("Giv Claude, Cursor eller en anden agent adgang til SiteSpring i Acme. Du logger ind med din Forspring-konto og godkender i browseren. Der er ingen nøgle at kopiere, og du kan altid fjerne adgangen igen.");
   });
 
   test("Claude Code: add with --scope user, no header, then /mcp; headless with claude mcp login", () => {
@@ -34,7 +34,7 @@ describe("the Danish copy (agent-connect-plan.md section 2)", () => {
     expect(out).toContain("<pre><code>claude mcp add --transport http --scope user sitespring https://mcp.sitespring.app/mcp</code></pre>");
     expect(t).toContain("Skriv derefter /mcp i Claude Code, vælg sitespring og Authenticate. Log ind, og godkend Acme.");
     expect(t).toContain("På en server uden browser: kør claude mcp login sitespring, åbn linket på en anden enhed, og indsæt adressen, du ender på.");
-    expect(out).toContain('<i lang="en">Authenticate</i>');
+    expect(out).toContain('<i lang="en" data-third-party-words>Authenticate</i>');
   });
 
   test("Claude.ai: three steps and the Team and Enterprise note", () => {
@@ -42,7 +42,7 @@ describe("the Danish copy (agent-connect-plan.md section 2)", () => {
     expect(t).toContain("Navn: SiteSpring. Adresse:");
     expect(t).toContain("Klik Add.");
     expect(t).toContain("Klik Connect, log ind med Forspring, og godkend Acme.");
-    expect(t).toContain("På Team og Enterprise tilføjer en ejer forbindelsen under Organization settings → Connectors. Derefter klikker hver person på Connect.");
+    expect(t).toContain("På Team og Enterprise tilføjer en ejer adressen under Organization settings → Connectors. Derefter klikker hver person på Connect.");
   });
 
   test("other clients: the address, OAuth, and Cursor's deeplink", () => {

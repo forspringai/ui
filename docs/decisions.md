@@ -2788,7 +2788,23 @@ Item D of the outtrue comparison (coordinator/areas/ui/outtrue-2026-12-01.md), c
   theme preview are green at 380 and 1280, light and dark. SiteSpring's console (owner, review, platform, new) first found 96
   on its weekday time inputs (47.8px), which made the time-field rule; it has none now.
 
-## D-95: forspring-ui-check tokens (0.65.0, 2026-12-02)
+## D-95: ui-audit `customer-words` (warning); Integration is the customer's word (0.65.0, 2026-12-02)
+
+Peter's naming rule (2026-12-01, via cos): what connects a product to an outside system is an Integration to a customer.
+Spring and AppSpring check their sources; nothing checked a rendered page, whatever drew it.
+- **Rule:** in what a customer reads (visible text, `aria-label`, `title`, `placeholder`, `alt`, the document's title),
+  Executor and connector (any form) and Danish forbindelse (any form or compound: forbindelsen, AI-forbindelser,
+  forbindelsesadresse) are reported, with the text around them. Severity warning; at most 20 per page.
+- **Not read:** `code`, `kbd`, `samp`, `pre` (identifiers and commands), hidden elements, and an element marked
+  `data-third-party-words`, whose words are another product's own labels (claude.ai's "Add custom connector").
+- **ui's own pages:** `connectPage()` marks Claude's labels `data-third-party-words`, and its Danish no longer says
+  "forbindelsen": "du kan altid fjerne adgangen igen", "tilføjer en ejer adressen under". (The hub's
+  agent-connect-plan.md section 2 had the old words.)
+- **brand/voice.md section 6:** the word table (Integration, AI-assistenter, MCP-adresse, "Tjek, at du er online").
+- **Test:** a fixture with the words in text, a name and a placeholder (reported), and in code, a marked third-party
+  label, hidden text and a script (not reported).
+
+## D-96: forspring-ui-check tokens (0.66.0, 2026-12-02)
 
 lead-ui, cos GO (fix B of the outtrue comparison, coordinator/areas/ui/outtrue-2026-12-01.md: outtrue's known-tokens and part of
 no-raw-values / semantic-tokens-only). A `var(--name)` that nothing defines renders nothing, and `var(--x, 4px)` hides the typo;
@@ -2813,4 +2829,3 @@ a colour written by hand stops following the theme and dark mode. ui-audit sees 
 - **Not covered.** `@keyframes`, `@font-face`, inline `style=""`, CSS-in-JS objects, a colour held in a string constant or a var
   set only in a file outside the scan. Roll-out as overrides: report counts (this), then each product's allow file with ticks and
   a CI stage.
-

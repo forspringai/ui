@@ -32,6 +32,7 @@ export type Rule =
   | "consent-headers"
   | "button-shape"
   | "field-shape"
+  | "customer-words"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

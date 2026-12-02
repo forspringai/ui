@@ -210,6 +210,26 @@ Stricter than the rest, consistent with sections 7 and 9 of the [brand guideline
 - **Status is never colour alone** (section 9): a word with every icon or signal.
 - **No marketing in the chrome.** No claims, no hype, no "AI-powered" labels. Say what the screen does.
 
+### Words for what connects to other systems
+
+Peter's naming rule (2026-12-01, via cos; ui D-95): what connects a product to an outside system (a shop,
+an ads account, a booking system) is an **Integration** to a customer.
+
+| English | Danish | Never, in anything a customer reads |
+|---|---|---|
+| integration; Integrations (a page or menu); the Shopify integration | integration; Integrationer; Shopify-integrationen | Executor, connector(s), connectoren |
+| add, connect, remove an integration | tilføj, tilslut, fjern en integration | forbindelse, forbindelsen, forbindelser (any form or compound) |
+| AI assistants (the page for Claude, Cursor and the like); MCP address | AI-assistenter; MCP-adresse | AI connections, connection address; AI-forbindelser, forbindelsesadresse |
+| "Check that you are online" (a network failure) | "Tjek, at du er online" | "Check your connection"; "Tjek din forbindelse" |
+| remove the access (an agent's) | fjern adgangen | afbryd forbindelsen |
+
+- **Internal names keep their words:** identifiers, tables, op ids, comments, logs, host names. Only what a
+  customer reads changes.
+- **Another product's own labels stay as they are,** quoted: claude.ai's "Add custom connector", HubSpot's
+  "MCP Connector". In a page, mark the element `data-third-party-words` so the check leaves it be.
+- **The checks:** `ui-audit`'s `customer-words` (warning) reads every rendered page; Spring
+  (`customer-words.test.ts`) and AppSpring (`integration-words.test.ts`) check their sources.
+
 ### Words for who may do what
 
 Peter's access model (2026-11-19, coordinator/areas/ui/access-model-fable.md; ui D-50). Two ideas that

@@ -1,4 +1,4 @@
-// forspring-ui-check tokens (D-95): a product's CSS reads the tokens, so a var it reads must exist, and its colours must come
+// forspring-ui-check tokens (D-96): a product's CSS reads the tokens, so a var it reads must exist, and its colours must come
 // from them. No browser, no dependency: it reuses overrides' tokenizer and file walker. Two rules (the names the allowlist uses):
 //   unknown-var  a `var(--name)` whose name is defined nowhere: not in ui's own CSS (tokens.css, theme.css, components.css and
 //                its parts, read from the package at run time) and not declared (`--name:`) in ANY scanned file; in a .ts/.tsx/

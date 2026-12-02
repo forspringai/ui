@@ -12,11 +12,12 @@ import { esc, html, PRODUCT_NAMES, raw, safeHref } from "./html.js";
 /** The four tabs, in their order. */
 export const CONNECT_CLIENTS = ["claude-code", "claude-ai", "other", "cli"];
 // The copy is the hub's (agent-connect-plan.md section 2), word for word. Claude's own interface
-// words stay in English inside the Danish (Claude has no Danish interface), marked lang="en".
+// words stay in English inside the Danish (Claude has no Danish interface), marked lang="en". D-95 changed two
+// Danish words: "forbindelsen" is internal (Integration words), so "fjerne adgangen" and "adressen".
 const T = {
     da: {
         title: "Forbind en agent",
-        lede: (p, o) => `Giv Claude, Cursor eller en anden agent adgang til ${p} i ${o}. Du logger ind med din Forspring-konto og godkender i browseren. Der er ingen nøgle at kopiere, og du kan altid afbryde forbindelsen igen.`,
+        lede: (p, o) => `Giv Claude, Cursor eller en anden agent adgang til ${p} i ${o}. Du logger ind med din Forspring-konto og godkender i browseren. Der er ingen nøgle at kopiere, og du kan altid fjerne adgangen igen.`,
         choose: "Vælg din klient",
         other: "Andre klienter",
         otherWho: "Cursor, VS Code, Codex og andre",
@@ -27,7 +28,7 @@ const T = {
         aiName: (p) => html `Navn: <b>${p}</b>. Adresse:`,
         aiAdd: (en) => html `Klik ${en("Add")}.`,
         aiConnect: (o, en) => html `Klik ${en("Connect")}, log ind med Forspring, og godkend ${o}.`,
-        aiTeam: (en) => html `På Team og Enterprise tilføjer en ejer forbindelsen under ${en("Organization settings → Connectors")}. Derefter klikker hver person på ${en("Connect")}.`,
+        aiTeam: (en) => html `På Team og Enterprise tilføjer en ejer adressen under ${en("Organization settings → Connectors")}. Derefter klikker hver person på ${en("Connect")}.`,
         server: "Serveradresse:",
         oauth: "Klienter, der understøtter OAuth, logger selv ind: tilføj adressen, og godkend i browseren.",
         cursor: "Tilføj til Cursor",
@@ -97,7 +98,8 @@ export function connectPanel(o) {
     const level = o.headingLevel ?? 2;
     const heading = (n, text, hid) => raw(`<h${n}${hid ? ` id="${esc(hid)}"` : ""}>${esc(text)}</h${n}>`);
     // Claude's interface words, which stay English in the Danish copy.
-    const en = (s) => (o.lang === "da" ? html `<i lang="en">${s}</i>` : html `<i>${s}</i>`);
+    // Claude's own labels: another product's words, so ui-audit's customer-words leaves them be (D-95).
+    const en = (s) => (o.lang === "da" ? html `<i lang="en" data-third-party-words>${s}</i>` : html `<i data-third-party-words>${s}</i>`);
     const copy = (what) => html `<button type="button" class="ghost small connect-copy"><span class="copy-label">${t.copy}<span class="visually-hidden"> ${what}</span></span><span class="copy-done">${t.copied}</span></button>`;
     const block = (text, what = t.theCommand) => html `<div class="connect-code"><pre><code>${text}</code></pre>${copy(what)}</div>`;
     const labels = { "claude-code": "Claude Code", "claude-ai": "Claude.ai", other: t.other, cli: "CLI" };

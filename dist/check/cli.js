@@ -3,7 +3,7 @@
 //
 //   forspring-ui-check org-lists [--allow <file>] [--json] <path>...                (D-59)
 //   forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...     (D-85)
-//   forspring-ui-check tokens [--allow <file>] [--json] [--report] <path>...        (D-95)
+//   forspring-ui-check tokens [--allow <file>] [--json] [--report] <path>...        (D-96)
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.

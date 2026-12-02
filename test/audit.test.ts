@@ -314,6 +314,21 @@ describe("lang-switch (D-88)", () => {
   }, 60_000);
 });
 
+// D-95 (Peter, 1 Dec): what connects a product to an outside system is an Integration; Executor, connector and Danish
+// forbindelse are internal. Code, a third party's own label and hidden text are not a customer's reading.
+describe("customer-words (D-95)", () => {
+  test("internal words in text, a name and a placeholder are reported; code, a marked third-party label and hidden text are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/customer-words.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "customer-words");
+    expect(found.map((f) => [f.severity, f.selector, f.value.split(" in ")[0]])).toEqual([
+      ["warning", "p#text", '"connectoren"'],
+      ["warning", "p#net", '"forbindelse"'],
+      ["warning", "button#named", '"forbindelser"'],
+      ["warning", "input#hint", '"Executor"'],
+    ]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];
