@@ -1,0 +1,18 @@
+:root {
+  --acme-local: 4px;
+  --acme-brand: #123456;
+}
+
+@property --acme-prop {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.acme-ok {
+  padding: var(--acme-local);
+  margin: var(--acme-prop, 0px);
+  width: var(--acme-elsewhere);
+  height: var(--space-4);
+  color: var(--acme-js);
+}

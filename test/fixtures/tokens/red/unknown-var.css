@@ -1,0 +1,14 @@
+/* A var() whose name nothing defines. */
+.acme-a {
+  color: var(--acme-missing);
+}
+
+.acme-b {
+  padding: var(--acme-typo, 4px);
+  margin: var(--acme-typo, 8px);
+}
+
+.acme-c {
+  margin: var(--space-4);
+  color: var(--primary);
+}

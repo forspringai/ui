@@ -66,7 +66,7 @@ const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler", ".turbo"
 // --- The tokenizer --------------------------------------------------------------------------------------------
 
 /** `src` with every comment turned into spaces (newlines kept, so offsets and lines stay). */
-function stripComments(src: string): string {
+export function stripComments(src: string): string {
   let out = "";
   let i = 0;
   while (i < src.length) {
@@ -278,11 +278,11 @@ export function scanCss(file: string, css: string, ui: ReadonlySet<string>): Ove
   return out.sort((a, b) => a.line - b.line || OVERRIDE_RULES.indexOf(a.rule) - OVERRIDE_RULES.indexOf(b.rule));
 }
 
-type ValuedDecl = { prop: string; value: string; important: boolean; line: number };
-type ValuedRule = { selectors: string[]; decls: ValuedDecl[]; line: number };
+export type ValuedDecl = { prop: string; value: string; important: boolean; line: number };
+export type ValuedRule = { selectors: string[]; decls: ValuedDecl[]; line: number };
 
 /** Every style rule with declarations in `src` (comments stripped): selectors, declarations with values, the prelude's line. */
-function parseRulesV(src: string): ValuedRule[] {
+export function parseRulesV(src: string): ValuedRule[] {
   const out: ValuedRule[] = [];
   const firstLine = (at: number) => lineAt(src, at + (src.slice(at).length - src.slice(at).trimStart().length));
   const walk = (from: number, to: number, sels: string[] | null, ruleLine: number): void => {
@@ -362,7 +362,7 @@ export function styleBlocks(src: string): string[] {
   return out;
 }
 
-function* cssFiles(dir: string): Generator<string> {
+export function* cssFiles(dir: string): Generator<string> {
   let names: string[];
   try {
     names = readdirSync(dir);
@@ -407,7 +407,7 @@ export function readOverridesAllow(path: string): { entries: OverrideAllow[]; pr
 }
 
 /** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
-const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+export const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 const zero = (): Record<OverrideRule, number> => ({ "reach-in": 0, restyle: 0, important: 0 });
 
