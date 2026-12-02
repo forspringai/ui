@@ -309,6 +309,8 @@ describe("lang-switch (D-88)", () => {
     const r = await audit(options([`${base}/test/fixtures/lang-switch.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "lang-switch");
     expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([["review", "a#cmd", '"EN" on a page in da: the other language, shown as a command']]);
+    // The switcher's name starts with the code it shows (WCAG 2.5.3): axe's label-content-name-mismatch passes it (0.61.2).
+    expect(all(r).filter((f) => f.rule === "axe" && f.selector.includes("summary"))).toEqual([]);
   }, 60_000);
 });
 

@@ -35,9 +35,20 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
 done
 [ "$pushing" = "1" ] || exit 0
 
+# A host that shares its CPUs between agents keeps a heavy-job wrapper that queues heavy commands for a free slot
+# (cos, 1 Dec 2026: two pushes ran this browser suite at once and the host's load hit 24). When the wrapper exists the
+# typecheck and the browser suite wait for a slot through it; elsewhere they run as before. FORSPRING_HEAVY names
+# another wrapper (or set it to an empty string to run plain).
+# Push with a plain `git push`, never `heavy git push`: the wrapper has no nesting check, so a push holding a slot
+# while this hook waits for another can deadlock every slot.
+HEAVY="${FORSPRING_HEAVY-$HOME/workspace/coordinator/bin/heavy}"
+heavy() {
+  if [ -n "$HEAVY" ] && [ -x "$HEAVY" ]; then "$HEAVY" "$@"; else "$@"; fi
+}
+
 if [ ! -d node_modules ]; then
   echo "pre-push: no node_modules in this checkout, installing first"
-  pnpm install --frozen-lockfile --prefer-offline || exit 1
+  heavy pnpm install --frozen-lockfile --prefer-offline || exit 1
 fi
 
 fail() {
@@ -47,11 +58,11 @@ fail() {
 }
 
 echo "pre-push: typecheck"
-pnpm -s typecheck || fail "typecheck"
+heavy pnpm -s typecheck || fail "typecheck"
 
 if [ "$browser" = "1" ]; then
   echo "pre-push: this push touches what the browser checks cover; running pnpm test:browser (Chromium, a few minutes)"
-  pnpm -s test:browser || fail "test:browser"
+  heavy pnpm -s test:browser || fail "test:browser"
 else
   echo "pre-push: nothing the browser checks cover changed; ui-ci runs the suite after the push"
 fi

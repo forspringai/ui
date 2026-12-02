@@ -47,13 +47,13 @@ test("self-contained: the module imports nothing, so a site can vendor the one f
 test("the language switcher shows the current language and lists both, the current one marked", () => {
   const href = { da: "/", en: "/en/" } as const;
   const da = langSwitch({ lang: "da", href });
-  expect(da).toMatch(/^<details class="lang-switch"><summary aria-label="Sprog: Dansk"><svg [^>]*aria-hidden="true"[^>]*>.*?<\/svg><span aria-hidden="true">DA<\/span><\/summary>/);
+  expect(da).toMatch(/^<details class="lang-switch"><summary aria-label="DA, Sprog: Dansk"><svg [^>]*aria-hidden="true"[^>]*>.*?<\/svg><span aria-hidden="true">DA<\/span><\/summary>/);
   expect(da).toContain('<li><a href="/" hreflang="da" lang="da" aria-current="true">Dansk<svg');
   expect(da).toContain('<li><a href="/en/" hreflang="en" lang="en">English</a></li>');
   // The other language is never the switcher's face.
   expect(da.slice(0, da.indexOf("</summary>"))).not.toMatch(/>EN</);
   const en = langSwitch({ lang: "en", href });
-  expect(en).toContain('<summary aria-label="Language: English">');
+  expect(en).toContain('<summary aria-label="EN, Language: English">');
   expect(en).toContain('<span aria-hidden="true">EN</span>');
   expect(en).toContain('hreflang="en" lang="en" aria-current="true">English<svg');
   expect(Object.values(LANG_NAMES)).toEqual(["Dansk", "English"]);
