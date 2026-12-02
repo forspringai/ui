@@ -12,12 +12,12 @@ const acme = { name: "Acme", role: "admin" as const };
 const globex = { name: "Globex", role: "owner" as const };
 
 // The row's inside (mark, name, access level), the part every list shares.
-const inner = (b: string, name: string) => b.match(new RegExp(`<span class="org-picker-mark"[^>]*>(?:<img[^>]*>)?</span><span class="org-picker-text"><span class="name">${name}(?: <span class="tag[^"]*">[^<]*</span>)?</span><span class="meta">[^<]*</span></span>`))?.[0];
+const inner = (b: string, name: string) => b.match(new RegExp(`<span class="org-picker-mark"[^>]*>[^<]*</span><span class="org-picker-text"><span class="name">${name}(?: <span class="tag[^"]*">[^<]*</span>)?</span><span class="meta">[^<]*</span></span>`))?.[0];
 
 describe("orgList", () => {
   test("links: each row is one link to the caller's href, the current org marked; nothing else is a URL", () => {
     const b = String(orgList({ lang: "en", links: [{ ...acme, href: "/x/acme-home", current: true }, { ...globex, href: "https://other.example/g?a=1&b=2" }] }));
-    expect(b).toMatch(/^<ul class="org-picker-list" data-forspring-org-list><li><a class="org-picker-row" href="\/x\/acme-home" aria-current="true"><span class="org-picker-mark" aria-hidden="true" data-mark="A"><\/span>/);
+    expect(b).toMatch(/^<ul class="org-picker-list" data-forspring-org-list><li><a class="org-picker-row" href="\/x\/acme-home" aria-current="true"><span class="org-picker-mark" aria-hidden="true">A<\/span>/);
     expect(b).toContain('<span class="name">Globex</span><span class="meta">owner</span></span><svg class="icon"');
     expect([...b.matchAll(/(?:href|action|src)="([^"]*)"/g)].map((m) => m[1])).toEqual(["/x/acme-home", "https://other.example/g?a=1&amp;b=2"]);
     expect(b).not.toContain("<form");

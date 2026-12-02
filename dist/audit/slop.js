@@ -10,8 +10,24 @@
 const w = (words) => words.join("|");
 export const SLOP_RULES = [
     // --- Punctuation, any language -------------------------------------------------------------------------------------
-    { id: "em-dash", lang: "any", re: /—/gu, fix: "a full stop, comma, colon or parentheses (an en dash only in a range: 9–17)" },
-    { id: "spaced-dash", lang: "any", re: /\s–\s/gu, fix: "a full stop, comma, colon or parentheses: a dash between clauses reads as generated" },
+    {
+        id: "em-dash",
+        lang: "any",
+        re: /—/gu,
+        fix: {
+            en: "a full stop, comma, colon or parentheses (an en dash only in a range: 9–17)",
+            da: "punktum, komma, kolon eller parentes (tankestreg kun i et interval: 9–17)",
+        },
+    },
+    {
+        id: "spaced-dash",
+        lang: "any",
+        re: /\s–\s/gu,
+        fix: {
+            en: "a full stop, comma, colon or parentheses: a dash between clauses reads as generated",
+            da: "punktum, komma, kolon eller parentes: en tankestreg mellem to led læses som genereret",
+        },
+    },
     // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
     {
         id: "not-x-but-y",
@@ -95,7 +111,8 @@ export const SLOP_RULES = [
         fix: "et almindeligt ord (brand/voice.md: ingen hype)",
     },
 ];
-/** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`. */
+/** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`.
+ * Each hit's fix is in the block's language: a Danish block gets a Danish fix (D-104). */
 export function findSlop(text, lang, max = 10) {
     const l = lang.slice(0, 2).toLowerCase() === "da" ? "da" : "en";
     const out = [];
@@ -105,7 +122,7 @@ export function findSlop(text, lang, max = 10) {
         for (const m of text.matchAll(r.re)) {
             if (out.length >= max)
                 return out;
-            out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: r.fix });
+            out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: typeof r.fix === "string" ? r.fix : r.fix[l] });
         }
     }
     return out;

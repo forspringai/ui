@@ -24,7 +24,7 @@ export const DEFAULT_THEMES: Theme[] = ["light", "dark"];
 export const PHONE_WIDTH = 560;
 
 /**
- * The computed accessible name of each control collect() marked (D-104): Chromium's own, from the accessibility tree over CDP,
+ * The computed accessible name of each control collect() marked (D-106): Chromium's own, from the accessibility tree over CDP,
  * never computed here. A control the tree leaves out (ignored, or gone since) has no name and is not judged. Removes the marks.
  */
 async function nameControls(page: Page, controls: { n: number; name?: string }[]): Promise<void> {
@@ -45,7 +45,7 @@ async function nameControls(page: Page, controls: { n: number; name?: string }[]
   }
 }
 
-/** Label in Name (D-104): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
+/** Label in Name (D-106): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
 export function labelInName(text: string, name: string): "missing" | "late" | null {
   // A <wbr> after a dot, slash, underscore, at or hyphen (a long address or path broken for narrow screens) is a space in
   // Chromium's name and none in the text: a space there is dropped from both.
@@ -463,7 +463,7 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
         selector: c.selector,
         value: `visible "${c.text}", name "${c.name}"`,
         expected: verdict === "missing" ? "a name that contains the visible text, and starts with it" : "a name that starts with the visible text",
-        note: verdict === "missing" ? "WCAG 2.5.3 Label in Name: voice control says the words on the control, so the name must hold them (D-104)" : "the name holds the visible text but does not start with it; start the name with the words on the control (D-104, D-88)",
+        note: verdict === "missing" ? "WCAG 2.5.3 Label in Name: voice control says the words on the control, so the name must hold them (D-106)" : "the name holds the visible text but does not start with it; start the name with the words on the control (D-106, D-88)",
       });
   }
   for (const g of obs.gridOrphans ?? [])

@@ -67,7 +67,7 @@ export type TextBlockObservation = { selector: string; lang: string; text: strin
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
 export type WordObservation = { selector: string; word: string; context: string };
 
-/** A control with visible words (label-in-name, D-104): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
+/** A control with visible words (label-in-name, D-106): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
 export type LabelControlObservation = { selector: string; text: string; n: number; /** The computed accessible name, set by audit.ts from the accessibility tree. */ name?: string };
 
 export type Observations = {
@@ -91,7 +91,7 @@ export type Observations = {
   textBlocks?: TextBlockObservation[];
   /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
   words?: WordObservation[];
-  /** Controls whose rendered text is words, for label-in-name (D-104); each carries data-ui-audit-lin until its name is read. */
+  /** Controls whose rendered text is words, for label-in-name (D-106); each carries data-ui-audit-lin until its name is read. */
   labelControls?: LabelControlObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
   buttons?: ButtonObservation[];
@@ -405,7 +405,7 @@ export function collect(): Observations {
         if (v) wordsIn(el, v);
       }
 
-  // Controls whose visible text is words (label-in-name, D-104, WCAG 2.5.3): button, a[href], summary, input[button|submit|
+  // Controls whose visible text is words (label-in-name, D-106, WCAG 2.5.3): button, a[href], summary, input[button|submit|
   // reset] and the widget roles. A select, a text field and a combobox button show a value, not a label, and are skipped; so are hidden and
   // aria-hidden controls, and text with no letter or digit or a single character (an icon glyph: "×", "…"). Each one read
   // gets data-ui-audit-lin; audit.ts reads its computed name from Chromium's accessibility tree and removes the mark.
@@ -416,7 +416,24 @@ export function collect(): Observations {
     if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[aria-hidden=true], [hidden], [inert]")) continue;
     // A combobox button (a shadcn Select trigger) shows its value, as a select does.
     if (el.matches("[role=combobox]")) continue;
-    const raw = el instanceof HTMLInputElement ? el.value : (el as HTMLElement).innerText;
+    // The words a reader sees and can say: the rendered text without aria-hidden parts (a monogram, a state word, an icon
+    // glyph) and screen-reader-only spans (visually-hidden, sr-only, or one pixel and clipped), which are not on screen.
+    // They are hidden for the read only (display: none), then put back.
+    let raw: string;
+    if (el instanceof HTMLInputElement) raw = el.value;
+    else {
+      const off: [HTMLElement, string][] = [];
+      for (const d of el.querySelectorAll<HTMLElement>("*")) {
+        if (off.some(([o]) => o.contains(d))) continue;
+        const r = d.getBoundingClientRect();
+        if (d.getAttribute("aria-hidden") === "true" || d.matches(".visually-hidden, .sr-only") || (r.width <= 1 && r.height <= 1 && getComputedStyle(d).overflow !== "visible")) {
+          off.push([d, d.style.display]);
+          d.style.display = "none";
+        }
+      }
+      raw = (el as HTMLElement).innerText;
+      for (const [d, display] of off) d.style.display = display;
+    }
     const text = (raw ?? "").replace(/\s+/g, " ").trim();
     if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2) continue;
     el.setAttribute("data-ui-audit-lin", String(labelControls.length));

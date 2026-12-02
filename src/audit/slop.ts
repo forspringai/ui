@@ -9,14 +9,31 @@
 // narrowed to what a product page says. The Danish patterns are ours (no maintained linter has Danish ones).
 
 export type SlopLang = "en" | "da";
-export type SlopRule = { id: string; lang: SlopLang | "any"; re: RegExp; fix: string };
+/** A rule's fix: one text for a one-language rule; for a rule of any language, the fix in each (D-104). */
+export type SlopRule = { id: string; lang: SlopLang | "any"; re: RegExp; fix: string | Record<SlopLang, string> };
 
 const w = (words: string[]) => words.join("|");
 
 export const SLOP_RULES: readonly SlopRule[] = [
   // --- Punctuation, any language -------------------------------------------------------------------------------------
-  { id: "em-dash", lang: "any", re: /—/gu, fix: "a full stop, comma, colon or parentheses (an en dash only in a range: 9–17)" },
-  { id: "spaced-dash", lang: "any", re: /\s–\s/gu, fix: "a full stop, comma, colon or parentheses: a dash between clauses reads as generated" },
+  {
+    id: "em-dash",
+    lang: "any",
+    re: /—/gu,
+    fix: {
+      en: "a full stop, comma, colon or parentheses (an en dash only in a range: 9–17)",
+      da: "punktum, komma, kolon eller parentes (tankestreg kun i et interval: 9–17)",
+    },
+  },
+  {
+    id: "spaced-dash",
+    lang: "any",
+    re: /\s–\s/gu,
+    fix: {
+      en: "a full stop, comma, colon or parentheses: a dash between clauses reads as generated",
+      da: "punktum, komma, kolon eller parentes: en tankestreg mellem to led læses som genereret",
+    },
+  },
 
   // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
   {
@@ -112,7 +129,8 @@ export const SLOP_RULES: readonly SlopRule[] = [
 
 export type SlopHit = { id: string; match: string; fix: string };
 
-/** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`. */
+/** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`.
+ * Each hit's fix is in the block's language: a Danish block gets a Danish fix (D-104). */
 export function findSlop(text: string, lang: string, max = 10): SlopHit[] {
   const l: SlopLang = lang.slice(0, 2).toLowerCase() === "da" ? "da" : "en";
   const out: SlopHit[] = [];
@@ -120,7 +138,7 @@ export function findSlop(text: string, lang: string, max = 10): SlopHit[] {
     if (r.lang !== "any" && r.lang !== l) continue;
     for (const m of text.matchAll(r.re)) {
       if (out.length >= max) return out;
-      out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: r.fix });
+      out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: typeof r.fix === "string" ? r.fix : r.fix[l] });
     }
   }
   return out;

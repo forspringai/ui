@@ -2934,17 +2934,30 @@ browser) and needs the rule itself.
   the nearest `lang`; whitespace collapsed, at most 2,000 characters; `findSlop(text, lang, 5)`, at most 30 per page.
 - **Test:** the export points at the built file, the file imports nothing, and importing it finds a Danish pattern.
 
+## D-104: ai-slop's fix in the block's language (0.72.0, 2026-12-02)
 
-## D-104: ui-audit `label-in-name` (warning), WCAG 2.5.3 Label in Name (0.72.0, 2026-12-02)
+cos: on a Danish page the dash rules' fix read in English ("a full stop, comma, colon or parentheses ..."). The Danish rules
+had Danish fixes and the English rules run only on English blocks; the two dash rules run on both and had one English text.
+- **Fix per language:** a rule of any language carries its fix in each (`fix: { en, da }`); `findSlop` gives each hit the fix
+  in the block's language. A one-language rule keeps one text. `SlopHit.fix` is still a string.
+- **Type change:** `SlopRule.fix` is `string | Record<SlopLang, string>`. A consumer that reads `SLOP_RULES[i].fix` directly
+  (rather than a hit's) handles both; `findSlop` callers change nothing.
+- **Test:** every hit on a Danish block has a Danish fix; every any-language rule has both.
 
-cos order. A person who drives a page by voice says the words on a control ("click DA"); the control must answer to them. D-88
-met this once, by hand, on the language switcher; axe's own rule for it is experimental and off in our run (audit.ts), so no rule
-held every control to it.
+
+## D-106: ui-audit `label-in-name` (warning), WCAG 2.5.3 Label in Name (0.74.0, 2026-12-02)
+
+cos order, with lead-brand's notes. A person who drives a page by voice says the words on a control ("click DA"); the control must
+answer to them. D-88 met this once, by hand, on the language switcher; axe's own rule for it is experimental and off in our run
+(audit.ts), so no rule held every control to it. This rule also covers lead-brand's parked idea that a lang-switch name starts
+with its code.
 - **Controls:** `button`, `a[href]`, `summary`, `input[type=button|submit|reset]`, and an element with the role button, link, tab,
-  menuitem, menuitemcheckbox, menuitemradio, option, switch, checkbox or radio. Not a `select`, a text field or a combobox button (a shadcn Select trigger; their words are a
-  value), not a hidden, `aria-hidden` or `inert` one.
-- **Visible text** is the rendered text (`innerText`, an input's value), whitespace collapsed. A text with no letter or digit, or
-  one character ("x", "...", "i" in a circle), is an icon and is not read.
+  menuitem, menuitemcheckbox, menuitemradio, option, switch, checkbox or radio. Not a `select`, a text field or a combobox button
+  (a shadcn Select trigger; their words are a value), not a hidden, `aria-hidden` or `inert` one.
+- **Visible text** is the rendered text (`innerText`, an input's value) without `aria-hidden` subtrees and screen-reader-only
+  spans (`.visually-hidden`, `.sr-only`, or one pixel and clipped), whitespace collapsed. They are not words a person sees. A text
+  with no letter or digit, or one character ("x", "...", "i" in a circle), is an icon and is not read; a control with no visible
+  words is skipped, its name can be anything.
 - **Name** is Chromium's computed accessible name, read over CDP (`DOM.querySelector` and `Accessibility.getPartialAXTree` on
   each marked control). The audit does not compute a name itself. A control the tree leaves out is not judged.
 - **Comparison** (`labelInName()`): lower case, whitespace collapsed, punctuation and symbols trimmed at the edges, whole words
@@ -2955,16 +2968,10 @@ held every control to it.
 - **Not axe's rule:** on the fixture axe's `label-content-name-mismatch` reports the same four controls, and also a `hidden` one
   that ours skips, and calls the icon button "incomplete"; ours has the whole-word and start checks, the skip list and one
   note per control.
-- **Component fixes** (the demo, every page, both themes and widths, had 192 findings in two helpers; 0 after):
-  - `switchButton()`: the button shows "Til" or "Fra" and was named "SiteSpring for Mette". Its name is now "Til, SiteSpring for
-    Mette": the state word first, then what it switches. The words shown are
-    the same. A screen reader now says the state in the name as well as in its checked state, and the name changes when
-    the switch does.
-  - `orgMark()`: the org's first letter was text inside an `aria-hidden` mark, so the row's text began "B Bager Hansen" and its name
-    "Bager Hansen". The letter is now drawn by CSS from `data-mark` (`::before`), so it is not text in the row. Nothing changes
-    on screen. The markup of the mark changes (`<span class="org-picker-mark" aria-hidden="true" data-mark="B"></span>`), so a
-    product test that holds the old markup moves with this bump.
+- **Helpers:** none needed a change. An `aria-hidden` monogram (`orgMark()` in an org row) and a switch's `aria-hidden` state word
+  are not visible text for this rule, and `.go`'s glyph is CSS (`::after`). `langSwitch()`'s name starts with its code.
+  A `homeLabel` a product gives the bar's brand link must start with the name the link shows; the helper's own default does.
 - **Test:** red first on Acme fixtures (DA / "Sprog: Dansk", "Sprog: Dansk (DA)", "DA, Sprog: Dansk", an icon button with an
   `aria-label`, a select, a link whose name is its text, "Save" / "Submit form"), plus a hidden and an `aria-hidden` control, a
-  role=tab, a text input, `&hellip;`, a one-letter icon and a `<wbr>` address; one mutation per behaviour.
-
+  role=tab, a combobox button, a text input, `&hellip;`, a one-letter icon, an `aria-hidden` monogram, an sr-only span and a
+  `<wbr>` address; one mutation per behaviour.

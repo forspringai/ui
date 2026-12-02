@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { labelInName } from "../src/audit/audit.js";
 
-// D-104: Label in Name (WCAG 2.5.3), the comparison alone. The browser test holds the computed name.
+// D-106: Label in Name (WCAG 2.5.3), the comparison alone. The browser test holds the computed name.
 describe("labelInName", () => {
   test.each([
     ["DA", "Sprog: Dansk", "missing"],

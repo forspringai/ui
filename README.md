@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.72.0
+pnpm add github:forspringai/ui#v0.74.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -910,7 +910,8 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
-**New in 0.72 (D-104):** `ui-audit`'s `label-in-name` (warning, WCAG 2.5.3 Label in Name): the visible words of a button, link, summary or widget role must be in its accessible name, as Chromium computes it, and the name should start with them ("DA, Sprog: Dansk", not "Sprog: Dansk (DA)"). Two findings, one per control. `switchButton()`'s name now starts with its state word ("Til, SiteSpring for Mette"), and `orgMark()` draws the letter with CSS (`data-mark`), so an org row's text is the org's name.
+**New in 0.74 (D-106):** `ui-audit`'s `label-in-name` (warning, WCAG 2.5.3 Label in Name): the visible words of a button, link, summary or widget role (the rendered text without `aria-hidden` and screen-reader-only parts) must be in its accessible name, as Chromium computes it, and the name should start with them ("DA, Sprog: Dansk", not "Sprog: Dansk (DA)"). Two findings, one per control. A `select`, a text field, a combobox button and an icon-only control are not checked. No helper needed a change.
+**New in 0.72 (D-104):** `ai-slop`'s fix is in the block's language (the dash rules had an English fix on Danish pages).
 **New in 0.71 (D-103):** `@forspring/ui/slop`: the ai-slop rule on its own (`findSlop`, `SLOP_RULES`), for a check that reads text without a browser (a Worker).
 **New in 0.70 (D-102):** `forspring-ui-check tokens` no longer reads a CSS function word (`tan(...)`, or any word inside `calc()` and the other maths functions) as a named colour, and counts a `--var:` as defined only where it is a CSS declaration (a `.css` file, a `<style>` block, a style attribute), `@property`, a quoted key or `setProperty`, not in a help string.
 **New in 0.69 (D-100):** `ui-audit`'s `ai-slop` (warning): phrases that read as machine-written copy, in English and Danish by the block's `lang` ("X, not Y", "ikke X, men Y", em dashes, "selve", "In today's … world", a short word list); brand/voice.md section 3 has the list. Mark a quote or a deliberate line `data-slop-ok`.

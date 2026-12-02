@@ -115,7 +115,7 @@ export type WordObservation = {
     word: string;
     context: string;
 };
-/** A control with visible words (label-in-name, D-104): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
+/** A control with visible words (label-in-name, D-106): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
 export type LabelControlObservation = {
     selector: string;
     text: string;
@@ -143,7 +143,7 @@ export type Observations = {
     textBlocks?: TextBlockObservation[];
     /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
     words?: WordObservation[];
-    /** Controls whose rendered text is words, for label-in-name (D-104); each carries data-ui-audit-lin until its name is read. */
+    /** Controls whose rendered text is words, for label-in-name (D-106); each carries data-ui-audit-lin until its name is read. */
     labelControls?: LabelControlObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
     buttons?: ButtonObservation[];

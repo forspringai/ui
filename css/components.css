@@ -810,10 +810,6 @@
     color: var(--foreground);
   }
 
-  .org-picker-mark[data-mark]::before {
-    content: attr(data-mark);
-  }
-
   .org-picker-mark img {
     inline-size: 100%;
     block-size: 100%;

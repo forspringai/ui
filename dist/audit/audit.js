@@ -17,7 +17,7 @@ export const DEFAULT_THEMES = ["light", "dark"];
  * breakpoint.phone token since D-27; test/components.test.ts holds the two equal). */
 export const PHONE_WIDTH = 560;
 /**
- * The computed accessible name of each control collect() marked (D-104): Chromium's own, from the accessibility tree over CDP,
+ * The computed accessible name of each control collect() marked (D-106): Chromium's own, from the accessibility tree over CDP,
  * never computed here. A control the tree leaves out (ignored, or gone since) has no name and is not judged. Removes the marks.
  */
 async function nameControls(page, controls) {
@@ -41,7 +41,7 @@ async function nameControls(page, controls) {
         await page.evaluate(() => document.querySelectorAll("[data-ui-audit-lin]").forEach((e) => e.removeAttribute("data-ui-audit-lin")));
     }
 }
-/** Label in Name (D-104): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
+/** Label in Name (D-106): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
 export function labelInName(text, name) {
     // A <wbr> after a dot, slash, underscore, at or hyphen (a long address or path broken for narrow screens) is a space in
     // Chromium's name and none in the text: a space there is dropped from both.
@@ -414,7 +414,7 @@ export function findings(obs, sc, width, theme) {
                 selector: c.selector,
                 value: `visible "${c.text}", name "${c.name}"`,
                 expected: verdict === "missing" ? "a name that contains the visible text, and starts with it" : "a name that starts with the visible text",
-                note: verdict === "missing" ? "WCAG 2.5.3 Label in Name: voice control says the words on the control, so the name must hold them (D-104)" : "the name holds the visible text but does not start with it; start the name with the words on the control (D-104, D-88)",
+                note: verdict === "missing" ? "WCAG 2.5.3 Label in Name: voice control says the words on the control, so the name must hold them (D-106)" : "the name holds the visible text but does not start with it; start the name with the words on the control (D-106, D-88)",
             });
     }
     for (const g of obs.gridOrphans ?? [])

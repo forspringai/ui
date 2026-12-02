@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.72.0";
+export const VERSION = "0.74.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ export type BarOptions = {
    *  like Word with an Office account). Forspring's own pages (product unset or "forspring") show the
    *  ink doll, "Forspring" and this label ("konto"). */
   productLabel: string;
-  /** Where the wordmark leads, and its accessible name. Defaults to the org's home, /o/<org>/, with an org. */
+  /** Where the wordmark leads, and its accessible name. Defaults to the org's home, /o/<org>/, with an org. The name starts with the words the link shows: a `homeLabel` that does not ("Til forsiden") follows them ("SiteSpring, Til forsiden"). */
   home?: string;
   homeLabel?: string;
   /** An app's own brand, for an app frame (AppSpring): the app's name as the wordmark and its logo, if
@@ -426,10 +426,8 @@ export type OrgListOptions = {
 
 /** A square mark: the image when there is one (decoration: the name beside it says who), else the first letter. */
 export function orgMark(name: string, src?: string): Html {
-  // The letter is drawn by CSS from data-mark, so it is no text in the row: the row's visible words are the org's name and
-  // the same as its accessible name (WCAG 2.5.3 Label in Name, D-104).
-  if (src) return html`<span class="org-picker-mark" aria-hidden="true"><img src="${safeHref(src)}" alt=""></span>`;
-  return html`<span class="org-picker-mark" aria-hidden="true" data-mark="${(Array.from(name.trim())[0] ?? "?").toLocaleUpperCase()}"></span>`;
+  const inner = src ? html`<img src="${safeHref(src)}" alt="">` : (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase();
+  return html`<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
 }
 
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
@@ -501,9 +499,13 @@ export function bar(o: BarOptions): Html {
     : "";
   const user = o.user ? html`<span class="who">${o.user.email}</span>${o.user.signOut}` : "";
   const home = o.home ?? (org ? `/o/${encodeURIComponent(org.slug)}/` : "/");
+  // The link's name holds, and starts with, the words it shows (WCAG 2.5.3, D-106): a homeLabel that does not start with them
+  // ("Til forsiden") follows them ("SiteSpring, Til forsiden"); one that does ("Forspring konto, forside") is used as it is.
+  const shown = o.app ? o.app.name : own ? `Forspring ${o.productLabel}` : o.productLabel;
+  const brandName = !o.homeLabel ? shown : o.homeLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase()) ? o.homeLabel : `${shown}, ${o.homeLabel}`;
   const brand = o.app
-    ? html`<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? o.app.name}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
-    : html`<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? (own ? `Forspring ${o.productLabel}` : o.productLabel)}">${mark()}${own ? html`<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html`<span class="word">${o.productLabel}</span>`}</a>`;
+    ? html`<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
+    : html`<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${mark()}${own ? html`<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html`<span class="word">${o.productLabel}</span>`}</a>`;
   const switchers = html`${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
   const nav = barNav(o.nav);
   // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
@@ -1192,10 +1194,10 @@ export type SwitchOptions = {
   value?: string;
 };
 
-/** A submit button[role=switch]; the server flips it and redraws the page (no script). Its name starts with the state word it shows (WCAG 2.5.3, D-104). */
+/** A submit button[role=switch]; the server flips it and redraws the page (no script). */
 export function switchButton(o: SwitchOptions): Html {
   const word = o.checked ? (o.on ?? "Til") : (o.off ?? "Fra");
-  return html`<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": `${word}, ${o.label}`, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
+  return html`<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": o.label, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
 }
 
 export type StateOptions = {

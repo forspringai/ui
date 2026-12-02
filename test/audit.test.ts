@@ -329,9 +329,9 @@ describe("customer-words (D-95)", () => {
   }, 60_000);
 });
 
-// D-104 (cos order, 2 Dec): WCAG 2.5.3 Label in Name. The accessible name is Chromium's own; the visible text must be in it
+// D-106 (cos order, 2 Dec): WCAG 2.5.3 Label in Name. The accessible name is Chromium's own; the visible text must be in it
 // (a failure) and should start it (best practice). Both are warnings; one finding per control.
-describe("label-in-name (D-104)", () => {
+describe("label-in-name (D-106)", () => {
   test("a name without the visible text, and one that does not start with it, are reported; a name that starts with it, an icon, a select, a text input and hidden controls are not", async () => {
     const r = await audit(options([`${base}/test/fixtures/label-in-name.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "label-in-name");
