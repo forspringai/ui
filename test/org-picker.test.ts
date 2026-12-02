@@ -5,6 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { orgMark } from "../src/html.ts";
 import { orgPicker, orgPickerPage, type OrgPickerOptions } from "../src/pages.ts";
 import { OrgPicker } from "../src/react.ts";
 
@@ -72,7 +73,7 @@ describe("orgPicker", () => {
     expect(f).toHaveLength(2);
     expect(f[0]).toBe(
       '<form method="post" action="/authorize/org"><input type="hidden" name="csrf" value="c1"><input type="hidden" name="request" value="r1">' +
-        '<button class="org-picker-row" type="submit" name="org" value="sealed.AAA"><span class="org-picker-mark" aria-hidden="true">A</span>' +
+        '<button class="org-picker-row" type="submit" name="org" value="sealed.AAA"><span class="org-picker-mark" aria-hidden="true" data-mark="A"></span>' +
         '<span class="org-picker-text"><span class="name">Acme</span><span class="meta">administrator</span></span>' +
         f[0]!.match(/<svg [\s\S]*<\/svg>/)![0] +
         "</button></form>",
@@ -102,7 +103,7 @@ describe("orgPicker", () => {
     );
     expect(b).toContain('<span class="org-picker-mark" aria-hidden="true"><img src="https://cdn.example/n.png" alt=""></span>');
     expect(b).toContain('<span class="org-picker-mark" aria-hidden="true"><img src="/logo.png" alt=""></span>');
-    expect(String(orgPicker({ ...two, orgs: [{ value: "v", name: "ærø kaffe", role: "viewer" }] }))).toContain('aria-hidden="true">Æ</span>');
+    expect(String(orgPicker({ ...two, orgs: [{ value: "v", name: "ærø kaffe", role: "viewer" }] }))).toContain('aria-hidden="true" data-mark="Æ"></span>');
   });
 
   test("no connecting, no subtitle: neither line; note: the caller's words, or none", () => {
@@ -150,5 +151,14 @@ describe("orgPicker", () => {
 
   test("the React wrapper renders the same markup", () => {
     expect(renderToStaticMarkup(createElement(OrgPicker, two))).toBe(String(orgPicker(two)));
+  });
+});
+
+// D-104: the first letter is drawn by CSS from data-mark, so it is not part of the row's text (WCAG 2.5.3: the name is
+// the org's name and the visible text starts with the same words).
+describe("orgMark and the row's text (D-104)", () => {
+  test("a mark without an image carries its letter in data-mark and no text", () => {
+    expect(String(orgMark("globex"))).toBe('<span class="org-picker-mark" aria-hidden="true" data-mark="G"></span>');
+    expect(String(orgMark("<b>x"))).toBe('<span class="org-picker-mark" aria-hidden="true" data-mark="&lt;"></span>');
   });
 });

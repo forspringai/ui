@@ -7,6 +7,8 @@ export declare const DEFAULT_THEMES: Theme[];
 /** Below this width the phone floors apply: primary controls 44 px tall (D-5's 560 px breakpoint, the
  * breakpoint.phone token since D-27; test/components.test.ts holds the two equal). */
 export declare const PHONE_WIDTH = 560;
+/** Label in Name (D-104): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
+export declare function labelInName(text: string, name: string): "missing" | "late" | null;
 /**
  * The condition components.css draws anchored menus under (D-41). Without it the menus take the
  * fallback: absolute under the trigger, clamped to the viewport (Firefox today). A Chromium cannot be

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme settings</title>
+<!-- For ui-audit's label-in-name rule (test/audit.test.ts, D-104). Inline styles only. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  button, a { font: inherit; min-height: 44px; padding: 0 16px; display: inline-block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Acme settings</h1>
+<!-- Reported: the name does not contain the visible text. -->
+<p><button id="lang-miss" type="button" aria-label="Sprog: Dansk">DA</button></p>
+<p><button id="save-miss" type="button" aria-label="Submit form">Save</button></p>
+<!-- Reported: the name contains the visible text but does not start with it. -->
+<p><button id="lang-late" type="button" aria-label="Sprog: Dansk (DA)">DA</button></p>
+<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; a select; a text input. -->
+<p><button id="lang-ok" type="button" aria-label="DA, Sprog: Dansk">DA</button></p>
+<p><button id="icon" type="button" aria-label="Close dialog">&times;</button></p>
+<p><a id="same" href="/plans">Plans and prices</a></p>
+<p><select id="pick" aria-label="Currency"><option>DKK</option><option>EUR</option></select></p>
+<p><input id="q" type="text" value="Acme" aria-label="Search"></p>
+<!-- Not reported: hidden controls. -->
+<p><button id="hidden" type="button" aria-label="Other" hidden>Gone</button></p>
+<p><button id="aria" type="button" aria-label="Other" aria-hidden="true" tabindex="-1">Gone</button></p>
+<!-- Reported: a role on a plain element. -->
+<p><span id="tab" role="tab" tabindex="0" aria-label="Billing overview">Invoices</span></p>
+</main>
+</body>
+</html>

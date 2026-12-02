@@ -331,6 +331,24 @@ export function collect() {
                 if (v)
                     wordsIn(el, v);
             }
+    // Controls whose visible text is words (label-in-name, D-104, WCAG 2.5.3): button, a[href], summary, input[button|submit|
+    // reset] and the widget roles. A select and a text field show a value, not a label, and are skipped; so are hidden and
+    // aria-hidden controls, and text with no letter or digit or a single character (an icon glyph: "×", "…"). Each one read
+    // gets data-ui-audit-lin; audit.ts reads its computed name from Chromium's accessibility tree and removes the mark.
+    const labelControls = [];
+    const ROLES = "button,link,tab,menuitem,menuitemcheckbox,menuitemradio,option,switch,checkbox,radio";
+    for (const el of document.body.querySelectorAll(`button, a[href], summary, input[type=button], input[type=submit], input[type=reset], ${ROLES.split(",").map((r) => `[role=${r}]`).join(", ")}`)) {
+        if (labelControls.length >= 300)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[aria-hidden=true], [hidden], [inert]"))
+            continue;
+        const raw = el instanceof HTMLInputElement ? el.value : el.innerText;
+        const text = (raw ?? "").replace(/\s+/g, " ").trim();
+        if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2)
+            continue;
+        el.setAttribute("data-ui-audit-lin", String(labelControls.length));
+        labelControls.push({ selector: selector(el), text, n: labelControls.length });
+    }
     // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
     // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
     // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.
@@ -465,7 +483,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, labelControls, gridOrphans, textBlocks, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

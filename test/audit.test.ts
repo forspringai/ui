@@ -329,6 +329,21 @@ describe("customer-words (D-95)", () => {
   }, 60_000);
 });
 
+// D-104 (cos order, 2 Dec): WCAG 2.5.3 Label in Name. The accessible name is Chromium's own; the visible text must be in it
+// (a failure) and should start it (best practice). Both are warnings; one finding per control.
+describe("label-in-name (D-104)", () => {
+  test("a name without the visible text, and one that does not start with it, are reported; a name that starts with it, an icon, a select, a text input and hidden controls are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/label-in-name.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "label-in-name");
+    expect(found.map((f) => [f.severity, f.selector, f.value, f.expected])).toEqual([
+      ["warning", "button#lang-miss", 'visible "DA", name "Sprog: Dansk"', "a name that contains the visible text, and starts with it"],
+      ["warning", "button#save-miss", 'visible "Save", name "Submit form"', "a name that contains the visible text, and starts with it"],
+      ["warning", "button#lang-late", 'visible "DA", name "Sprog: Dansk (DA)"', "a name that starts with the visible text"],
+      ["warning", "span#tab", 'visible "Invoices", name "Billing overview"', "a name that contains the visible text, and starts with it"],
+    ]);
+  }, 60_000);
+});
+
 // D-97 (cos OK, 1 Dec): a lone item in a grid's last row reads as left over; for review.
 describe("grid-orphan (D-97)", () => {
   test("seven items in three columns are reported; a full row, a spanning last item, two columns, one row and a hidden grid are not", async () => {

@@ -75,8 +75,11 @@ describe("blocks", () => {
 
   test("the switch is a button with role and state", () => {
     const s = String(switchButton({ checked: false, label: "SiteSpring for Mette" }));
-    expect(s).toMatch(/^<button type="submit" class="switch" role="switch" aria-checked="false" aria-label="SiteSpring for Mette">/);
+    expect(s).toMatch(/^<button type="submit" class="switch" role="switch" aria-checked="false" aria-label="Fra, SiteSpring for Mette">/);
     expect(s).toContain(">Fra</span>");
+    // D-104 (WCAG 2.5.3): the name starts with the state word the button shows, and then says what it switches.
+    expect(String(switchButton({ checked: true, label: "SiteSpring for Mette" }))).toContain('aria-label="Til, SiteSpring for Mette"');
+    expect(String(switchButton({ checked: true, label: "X", on: "On" }))).toContain('aria-label="On, X"');
   });
 
   test("notices: errors alert, the rest are status", () => {
