@@ -377,8 +377,12 @@ export function findings(obs, sc, width, theme) {
             severity: "warning",
             selector: w.selector,
             value: `"${w.word}" in "${w.context}"`,
-            expected: "Integration: en integration, Integrations, the Shopify integration; da integration, integrationer, Shopify-integrationen. A network failure: \"Tjek, at du er online\"; an AI client's address: \"MCP-adresse\"",
-            note: "Executor, connector and Danish forbindelse are internal words (D-95, brand/voice.md section 6); mark another product's own label data-third-party-words",
+            expected: w.kind === "people"
+                ? "Brugere (the people in an organisation; one of them is a bruger); the access levels stay ejer, administrator, medlem, læser"
+                : "Integration: en integration, Integrations, the Shopify integration; da integration, integrationer, Shopify-integrationen. A network failure: \"Tjek, at du er online\"; an AI client's address: \"MCP-adresse\"",
+            note: w.kind === "people"
+                ? "Danish \"folk\" as a label: the word is \"Brugere\" (D-107, brand/voice.md section 6)"
+                : "Executor, connector and Danish forbindelse are internal words (D-95, brand/voice.md section 6); mark another product's own label data-third-party-words",
         });
     return out;
 }

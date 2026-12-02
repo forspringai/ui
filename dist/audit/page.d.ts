@@ -110,10 +110,12 @@ export type TextBlockObservation = {
     text: string;
 };
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
+/** `kind`: an Integration word (D-95), or Danish "folk" as a label where the word is "Brugere" (D-107). */
 export type WordObservation = {
     selector: string;
     word: string;
     context: string;
+    kind?: "integration" | "people";
 };
 export type Observations = {
     texts: TextObservation[];

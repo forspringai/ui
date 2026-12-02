@@ -322,7 +322,7 @@ const BAR = {
   da: {
     orgs: "Dine organisationer",
     switchOrg: "skift organisation",
-    people: (o: string) => `Administrer folk i ${o}`,
+    people: (o: string) => `Administrer brugere i ${o}`,
     products: "Produkter",
     has: (o: string) => `${o} har`,
     here: "her",

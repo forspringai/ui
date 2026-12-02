@@ -339,6 +339,33 @@ export function collect() {
                 if (v)
                     wordsIn(el, v);
             }
+    // Danish "folk" as a label (D-107, Peter 2 Dec): the people in an organisation are "Brugere" in a Danish UI (Google
+    // Workspace, Microsoft 365 and e-conomic say so; "medlem" is our access level). Read where a label is: a link, button,
+    // summary, heading, tab, menu item, legend, table head or caption, and the name or title of a region, on a Danish
+    // element. Running text ("invitere folk") is a sentence, not a label, and is left to a person.
+    const PEOPLE = /\bfolk(?:et|s)?\b/iu;
+    const isDa = (el) => (el.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase().startsWith("da");
+    const peopleIn = (el, text) => {
+        const m = PEOPLE.exec(text);
+        if (m && words.length < 20)
+            words.push({ selector: selector(el), word: m[0], context: text.replace(/\s+/g, " ").trim().slice(0, 80), kind: "people" });
+    };
+    for (const el of document.body.querySelectorAll('a, button, summary, h1, h2, h3, h4, h5, h6, legend, th, caption, [role=tab], [role=menuitem], [role=link], [role=button]')) {
+        if (!isDa(el) || skipWords(el) || !readable(el))
+            continue;
+        const text = el.textContent ?? "";
+        if (text.length <= 60)
+            peopleIn(el, text);
+    }
+    for (const el of document.body.querySelectorAll("[aria-label], [title]"))
+        if (isDa(el) && !skipWords(el) && !el.closest("[hidden], [aria-hidden=true]"))
+            for (const a of ["aria-label", "title"]) {
+                const v = el.getAttribute(a);
+                if (v && v.length <= 60)
+                    peopleIn(el, v);
+            }
+    if (isDa(document.documentElement) && document.title.length <= 60)
+        peopleIn(document.documentElement, document.title);
     // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
     // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
     // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.

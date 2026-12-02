@@ -910,6 +910,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.75 (D-107):** Danish "Brugere", not "Folk": the bar says "Administrer brugere i <org>", and `customer-words` warns on Danish "folk" as a label (brand/voice.md section 6).
 **New in 0.73 (D-105):** `ai-slop` and `customer-words` also read text in a closed `<details>` (an FAQ answer).
 **New in 0.72 (D-104):** `ai-slop`'s fix is in the block's language (the dash rules had an English fix on Danish pages).
 **New in 0.71 (D-103):** `@forspring/ui/slop`: the ai-slop rule on its own (`findSlop`, `SLOP_RULES`), for a check that reads text without a browser (a Worker).

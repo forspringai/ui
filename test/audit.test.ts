@@ -326,6 +326,7 @@ describe("customer-words (D-95)", () => {
       ["warning", "p#faq", '"connectoren"'],
       ["warning", "button#named", '"forbindelser"'],
       ["warning", "input#hint", '"Executor"'],
+      ["warning", "a#people", '"Folk"'],
     ]);
   }, 60_000);
 });
