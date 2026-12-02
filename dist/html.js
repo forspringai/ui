@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.71.0";
+export const VERSION = "0.72.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -207,8 +207,11 @@ export function initials(name, email = "") {
 const current = (on, value = "true") => raw(on ? ` aria-current="${value}"` : "");
 /** A square mark: the image when there is one (decoration: the name beside it says who), else the first letter. */
 export function orgMark(name, src) {
-    const inner = src ? html `<img src="${safeHref(src)}" alt="">` : (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase();
-    return html `<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
+    // The letter is drawn by CSS from data-mark, so it is no text in the row: the row's visible words are the org's name and
+    // the same as its accessible name (WCAG 2.5.3 Label in Name, D-104).
+    if (src)
+        return html `<span class="org-picker-mark" aria-hidden="true"><img src="${safeHref(src)}" alt=""></span>`;
+    return html `<span class="org-picker-mark" aria-hidden="true" data-mark="${(Array.from(name.trim())[0] ?? "?").toLocaleUpperCase()}"></span>`;
 }
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export function orgList(o) {
@@ -637,10 +640,10 @@ export function table(o) {
     const body = o.rows.length === 0 && k.empty ? k.empty : frame;
     return html `<div class="data-table">${top}${body}${foot}</div>`;
 }
-/** A submit button[role=switch]; the server flips it and redraws the page (no script). */
+/** A submit button[role=switch]; the server flips it and redraws the page (no script). Its name starts with the state word it shows (WCAG 2.5.3, D-104). */
 export function switchButton(o) {
     const word = o.checked ? (o.on ?? "Til") : (o.off ?? "Fra");
-    return html `<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": o.label, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
+    return html `<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": `${word}, ${o.label}`, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
 }
 /**
  * Empty (nothing there, or nothing matching a filter: say which), loading (the shape of what is
