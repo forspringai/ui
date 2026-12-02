@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, kitLeak, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1289,7 +1289,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     found.push(...findings(obs, sc, width, theme));
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
-    const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip))];
+    const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak))];
     found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));
 

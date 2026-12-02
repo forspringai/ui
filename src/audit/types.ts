@@ -40,6 +40,7 @@ export type Rule =
   | "row-action-centre"
   | "control-padding"
   | "line-clip"
+  | "kit-leak"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

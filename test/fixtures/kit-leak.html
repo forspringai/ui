@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit</title>
+<!-- For ui-audit's kit-leak (test/audit.test.ts, D-113): an app's kit in a [data-kit] frame. Two element rules in ui's base
+     layer leak (unguarded h2 and section), one is guarded (p), the reduced-motion rule reaches every element on purpose, a classed h2 in the kit and a class-less h2 outside are fine. -->
+<style>
+  @layer forspring.base, forspring.components;
+  @layer forspring.base {
+    h2 { font-family: Georgia, serif; }
+    section { margin-top: 48px; }
+    p:where(:not([data-kit] *), [class]) { margin: 0 0 16px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  }
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 15px/24px Arial, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+<h2>Uden for kittet</h2>
+<div data-kit>
+  <section><h2 id="bare-h2">Pipeline</h2><p>Fem aftaler i fasen.</p><h2 class="own">Lead</h2></section>
+</div>
+</main>
+</body>
+</html>

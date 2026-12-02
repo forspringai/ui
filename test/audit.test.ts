@@ -389,6 +389,18 @@ describe("UI basics (D-108)", () => {
   }, 60_000);
 });
 
+// D-113 (D-112's guard): ui's element rules reach no class-less element inside an app's own kit ([data-kit]).
+describe("kit-leak (D-113)", () => {
+  test("an unguarded base rule reaching a class-less kit element is reported, once per rule; a guarded rule, a classed element and the page outside are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/kit-leak.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "kit-leak");
+    expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([
+      ["warning", "h2#bare-h2", `ui's rule "h2" reaches 1 class-less element in a kit`],
+      ["warning", "main > div > section", `ui's rule "section" reaches 1 class-less element in a kit`],
+    ]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];
