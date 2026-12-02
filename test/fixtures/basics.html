@@ -3,46 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grundregler</title>
-<!-- For ui-audit's check-shape, row-action-centre and control-padding (test/audit.test.ts). Each bad case is the shape of a
-     fault Peter found in a Salg app (2 Dec); each good case is the fixed shape. Inline styles only. -->
-<style>
-  body { margin: 0; padding: 16px; background: #f4f4f1; color: #14151a; font: 15px/24px Arial, sans-serif; }
-  .band { display: flex; align-items: center; justify-content: space-between; background: #ffffff; border-bottom: 1px solid #e4e5e1; padding: 0 40px; margin-bottom: 24px; }
-  h2 { margin: 0; font-size: 18px; line-height: 24px; }
-  .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #1c1d22; color: #ffffff; font: inherit; }
-  .row { display: flex; gap: 12px; align-items: stretch; background: #ffffff; padding: 16px; margin-bottom: 24px; width: 300px; }
-  .box { width: 16px; border: 2px solid #d8d9d4; border-radius: 4px; flex: none; }
-  .seg { display: inline-flex; border: 1px solid #e4e5e1; border-radius: 8px; padding: 2px; background: #f4f4f1; margin-right: 24px; }
-  .seg button { font: inherit; border: 0; background: transparent; border-radius: 6px; color: #14151a; }
-  .seg button[aria-pressed="true"] { background: #ffffff; }
-  .thin button { height: 26px; padding: 0 18px; line-height: 24px; }
-  .good button { height: 40px; padding: 0 16px; }
-</style>
+<title>Basics on ui's CSS (D-42)</title>
+<!-- What the account's pages found on 0.28.0 (test/audit.test.ts): the side menu's org switcher, a
+     two-line summary, and a back link straight over a section. ui's own CSS, no styles of its own. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<link rel="stylesheet" href="../../dist/fonts.css">
+<link rel="stylesheet" href="../../dist/components.css">
 </head>
 <body>
-<main>
-<!-- row-action-centre: bad, the band hugs the button (4 px over and under, as ui's 44 px button in a band made for a 30 px one); good, equal and at least 8 px. -->
-<header id="tight" class="band" style="padding-top: 4px; padding-bottom: 4px"><h2>Virksomheder</h2><button id="tight-btn" class="btn" type="button">Ny virksomhed</button></header>
-<header id="even" class="band" style="padding-top: 16px; padding-bottom: 16px"><h2>Virksomheder</h2><button id="even-btn" class="btn" type="button">Ny virksomhed</button></header>
-<!-- check-shape: bad, an empty bordered box stretched to two lines of text; good, the same box as a square at the first line. -->
-<div class="row"><span id="stretched" class="box"></span><p style="margin: 0">Afklar med Lars, om han onboarder hos os i januar</p></div>
-<!-- check-shape: bad, a box drawn by an inset ring (box-shadow), stretched the same way. -->
-<div class="row"><button id="ring" type="button" aria-label="Fuldført" style="width: 16px; padding: 0; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #d8d9d4; background: #ffffff; flex: none"></button><p style="margin: 0">Afklar med Lars, om han onboarder hos os i januar</p></div>
-<div class="row" style="align-items: flex-start"><span id="square" class="box" style="height: 16px; margin-top: 2px"></span><p style="margin: 0">Afklar med Lars, om han onboarder hos os i januar</p></div>
-<!-- control-padding: bad, a selected segment with 1 px above and below the line and 18 px to the side; good, the control's own height. -->
-<div class="seg thin" role="group" aria-label="Vis"><button id="thin-on" type="button" aria-pressed="true">Alle</button><button id="thin-off" type="button" aria-pressed="false">Mine</button></div>
-<!-- control-padding: bad too, a tall segment with thin sides (ui's 44 px on a kit segment with 8 px sides). -->
-<div class="seg" role="group" aria-label="Vis"><button id="tall-on" type="button" aria-pressed="true" style="height: 44px; padding: 0 8px">Alle</button><button id="tall-off" type="button" aria-pressed="false" style="height: 44px; padding: 0 8px">Mine</button></div>
-<div class="seg good" role="group" aria-label="Vis"><button id="good-on" type="button" aria-pressed="true">Alle</button><button type="button" aria-pressed="false">Mine</button></div>
-<!-- line-clip: bad, a 2-line clamp with 10 px of bottom padding shows the top half of line 3 (a Salg card title); good, the
-     same clamp with the padding on a wrapper. -->
-<div style="width: 200px; background: #ffffff; margin-bottom: 24px">
-  <button id="cut" type="button" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 11px 12px 10px; font: 600 14px/18.9px Arial, sans-serif; border: 0; border-bottom: 1px solid #e4e5e1; width: 100%; text-align: left; background: transparent; color: #14151a; min-height: 0">Fjernvarme Fyn via partner, opfølgning på tilbuddet fra sidste uge</button>
-</div>
-<div style="width: 200px; background: #ffffff; margin-bottom: 24px">
-  <div style="padding: 11px 12px 10px; border-bottom: 1px solid #e4e5e1"><p id="whole" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font: 600 14px/18.9px Arial, sans-serif">Fjernvarme Fyn via partner, opfølgning på tilbuddet fra sidste uge</p></div>
-</div>
+<nav class="menu menu-side" aria-label="Menu"><details class="menu-context"><summary><span class="menu-label">Organisation</span><span class="menu-context-name">Blåbær ApS</span></summary><ul><li><a href="#" aria-current="true">Blåbær ApS</a></li><li><a href="#">Nordlys</a></li></ul></details></nav>
+<main id="main">
+  <a class="back" href="#">‹ Personer</a>
+  <section><h2>Anne Hansen</h2><p>anne@example.com</p></section>
 </main>
 </body>
 </html>
