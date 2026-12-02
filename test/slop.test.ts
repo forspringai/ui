@@ -75,11 +75,20 @@ test("at most `max` hits, each match trimmed to 80 characters", () => {
   for (const h of findSlop("It's not just " + "a".repeat(55) + ", it's " + "b".repeat(55), "en")) expect(h.match.length).toBeLessThanOrEqual(80);
 });
 
+test("D-104: a hit's fix is in the block's language", () => {
+  const danish = /[æøå]|\b(?:sig|slet|start|brug|punktum|et almindeligt ord|én)\b/i;
+  for (const text of ["Vi bygger den — I driver den.", "Vi bygger den – I driver den.", "Selve løsningen.", "Resultater, ikke løfter."])
+    for (const h of findSlop(text, "da")) expect(h.fix, `${h.id}: ${h.fix}`).toMatch(danish);
+  expect(findSlop("We build it — you run it.", "en")[0]!.fix).toMatch(/^a full stop/);
+  for (const r of SLOP_RULES) if (r.lang === "any") expect(typeof r.fix === "object" && r.fix.da && r.fix.en).toBeTruthy();
+  for (const r of SLOP_RULES) if (r.lang === "da") expect(typeof r.fix).toBe("string");
+});
+
 test("every rule has an id, a global regex and a fix", () => {
   const seen = new Set<string>();
   for (const r of SLOP_RULES) {
     expect(r.re.flags).toContain("g");
-    expect(r.fix.length).toBeGreaterThan(5);
+    for (const f of typeof r.fix === "string" ? [r.fix] : Object.values(r.fix)) expect(f.length).toBeGreaterThan(5);
     seen.add(r.id);
   }
   expect(seen.size).toBe(SLOP_RULES.length);

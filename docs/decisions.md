@@ -2933,3 +2933,13 @@ browser) and needs the rule itself.
   `pre`, `script`, `style`, `template`, `noscript`, `[data-third-party-words]` and `[data-slop-ok]` left out; the language is
   the nearest `lang`; whitespace collapsed, at most 2,000 characters; `findSlop(text, lang, 5)`, at most 30 per page.
 - **Test:** the export points at the built file, the file imports nothing, and importing it finds a Danish pattern.
+
+## D-104: ai-slop's fix in the block's language (0.72.0, 2026-12-02)
+
+cos: on a Danish page the dash rules' fix read in English ("a full stop, comma, colon or parentheses ..."). The Danish rules
+had Danish fixes and the English rules run only on English blocks; the two dash rules run on both and had one English text.
+- **Fix per language:** a rule of any language carries its fix in each (`fix: { en, da }`); `findSlop` gives each hit the fix
+  in the block's language. A one-language rule keeps one text. `SlopHit.fix` is still a string.
+- **Type change:** `SlopRule.fix` is `string | Record<SlopLang, string>`. A consumer that reads `SLOP_RULES[i].fix` directly
+  (rather than a hit's) handles both; `findSlop` callers change nothing.
+- **Test:** every hit on a Danish block has a Danish fix; every any-language rule has both.
