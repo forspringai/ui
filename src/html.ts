@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.73.0";
+export const VERSION = "0.76.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ export type BarOptions = {
    *  like Word with an Office account). Forspring's own pages (product unset or "forspring") show the
    *  ink doll, "Forspring" and this label ("konto"). */
   productLabel: string;
-  /** Where the wordmark leads, and its accessible name. Defaults to the org's home, /o/<org>/, with an org. */
+  /** Where the wordmark leads, and its accessible name. Defaults to the org's home, /o/<org>/, with an org. The name starts with the words the link shows: a `homeLabel` that does not ("Til forsiden") follows them ("SiteSpring, Til forsiden"). */
   home?: string;
   homeLabel?: string;
   /** An app's own brand, for an app frame (AppSpring): the app's name as the wordmark and its logo, if
@@ -322,7 +322,7 @@ const BAR = {
   da: {
     orgs: "Dine organisationer",
     switchOrg: "skift organisation",
-    people: (o: string) => `Administrer folk i ${o}`,
+    people: (o: string) => `Administrer brugere i ${o}`,
     products: "Produkter",
     has: (o: string) => `${o} har`,
     here: "her",
@@ -499,9 +499,13 @@ export function bar(o: BarOptions): Html {
     : "";
   const user = o.user ? html`<span class="who">${o.user.email}</span>${o.user.signOut}` : "";
   const home = o.home ?? (org ? `/o/${encodeURIComponent(org.slug)}/` : "/");
+  // The link's name holds, and starts with, the words it shows (WCAG 2.5.3, D-106): a homeLabel that does not start with them
+  // ("Til forsiden") follows them ("SiteSpring, Til forsiden"); one that does ("Forspring konto, forside") is used as it is.
+  const shown = o.app ? o.app.name : own ? `Forspring ${o.productLabel}` : o.productLabel;
+  const brandName = !o.homeLabel ? shown : o.homeLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase()) ? o.homeLabel : `${shown}, ${o.homeLabel}`;
   const brand = o.app
-    ? html`<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? o.app.name}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
-    : html`<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? (own ? `Forspring ${o.productLabel}` : o.productLabel)}">${mark()}${own ? html`<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html`<span class="word">${o.productLabel}</span>`}</a>`;
+    ? html`<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
+    : html`<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${mark()}${own ? html`<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html`<span class="word">${o.productLabel}</span>`}</a>`;
   const switchers = html`${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
   const nav = barNav(o.nav);
   // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.

@@ -339,6 +339,74 @@ export function collect() {
                 if (v)
                     wordsIn(el, v);
             }
+    // Danish "folk" as a label (D-107, Peter 2 Dec): the people in an organisation are "Brugere" in a Danish UI (Google
+    // Workspace, Microsoft 365 and e-conomic say so; "medlem" is our access level). Read where a label is: a link, button,
+    // summary, heading, tab, menu item, legend, table head or caption, and the name or title of a region, on a Danish
+    // element. Running text ("invitere folk") is a sentence, not a label, and is left to a person.
+    const PEOPLE = /\bfolk(?:et|s)?\b/iu;
+    const isDa = (el) => (el.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase().startsWith("da");
+    const peopleIn = (el, text) => {
+        const m = PEOPLE.exec(text);
+        if (m && words.length < 20)
+            words.push({ selector: selector(el), word: m[0], context: text.replace(/\s+/g, " ").trim().slice(0, 80), kind: "people" });
+    };
+    for (const el of document.body.querySelectorAll('a, button, summary, h1, h2, h3, h4, h5, h6, legend, th, caption, [role=tab], [role=menuitem], [role=link], [role=button]')) {
+        if (!isDa(el) || skipWords(el) || !readable(el))
+            continue;
+        const text = el.textContent ?? "";
+        if (text.length <= 60)
+            peopleIn(el, text);
+    }
+    for (const el of document.body.querySelectorAll("[aria-label], [title]"))
+        if (isDa(el) && !skipWords(el) && !el.closest("[hidden], [aria-hidden=true]"))
+            for (const a of ["aria-label", "title"]) {
+                const v = el.getAttribute(a);
+                if (v && v.length <= 60)
+                    peopleIn(el, v);
+            }
+    if (isDa(document.documentElement) && document.title.length <= 60)
+        peopleIn(document.documentElement, document.title);
+    // Controls whose visible text is words (label-in-name, D-106, WCAG 2.5.3): button, a[href], summary, input[button|submit|
+    // reset] and the widget roles. A select, a text field and a combobox button show a value, not a label, and are skipped; so are hidden and
+    // aria-hidden controls, and text with no letter or digit or a single character (an icon glyph: "×", "…"). Each one read
+    // gets data-ui-audit-lin; audit.ts reads its computed name from Chromium's accessibility tree and removes the mark.
+    const labelControls = [];
+    const ROLES = "button,link,tab,menuitem,menuitemcheckbox,menuitemradio,option,switch,checkbox,radio";
+    for (const el of document.body.querySelectorAll(`button, a[href], summary, input[type=button], input[type=submit], input[type=reset], ${ROLES.split(",").map((r) => `[role=${r}]`).join(", ")}`)) {
+        if (labelControls.length >= 300)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[aria-hidden=true], [hidden], [inert]"))
+            continue;
+        // A combobox button (a shadcn Select trigger) shows its value, as a select does.
+        if (el.matches("[role=combobox]"))
+            continue;
+        // The words a reader sees and can say: the rendered text without aria-hidden parts (a monogram, a state word, an icon
+        // glyph) and screen-reader-only spans (visually-hidden, sr-only, or one pixel and clipped), which are not on screen.
+        // They are hidden for the read only (display: none), then put back.
+        let raw;
+        if (el instanceof HTMLInputElement)
+            raw = el.value;
+        else {
+            const off = [];
+            for (const d of el.querySelectorAll("*")) {
+                if (off.some(([o]) => o.contains(d)))
+                    continue;
+                const r = d.getBoundingClientRect();
+                if (d.getAttribute("aria-hidden") === "true" || d.matches(".visually-hidden, .sr-only") || (r.width <= 1 && r.height <= 1 && getComputedStyle(d).overflow !== "visible")) {
+                    off.push([d, d.style.display]);
+                    d.style.display = "none";
+                }
+            }
+            raw = el.innerText;
+            for (const [d, display] of off)
+                d.style.display = display;
+        }
+        const text = (raw ?? "").replace(/\s+/g, " ").trim();
+        if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2)
+            continue;
+        el.setAttribute("data-ui-audit-lin", String(labelControls.length));
+        labelControls.push({ selector: selector(el), text, n: labelControls.length });
+    }
     // UI basics (D-108, Peter 2 Dec on a Salg app: "back to square one"). Three shapes no rule measured.
     const r1 = (n) => Math.round(n * 10) / 10;
     const textOf = (el) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -566,7 +634,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, shapes, rowActions, controlPads, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, labelControls, gridOrphans, textBlocks, shapes, rowActions, controlPads, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

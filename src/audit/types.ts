@@ -33,6 +33,7 @@ export type Rule =
   | "button-shape"
   | "field-shape"
   | "customer-words"
+  | "label-in-name"
   | "grid-orphan"
   | "ai-slop"
   | "check-shape"

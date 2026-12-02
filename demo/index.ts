@@ -295,7 +295,7 @@ ${holdToConfirm({ lang: "da", id: "micro-hold", label: "Slet hjemmesiden", holdL
 </section>`;
 
 const peopleTable = table({
-  label: "Folk og produkter",
+  label: "Brugere og produkter",
   columns: [{ label: "Person" }, { label: "Rolle", phoneHide: true }, { label: "SiteSpring" }, { label: "DataSpring" }, { label: "Sider", num: true }],
   rows: people.map(([name, email, role, site, data, pages]) => [
     html`<span class="name">${name}</span><br><span class="email">${email}</span><span class="phone-only email"><br>${role}</span>`,

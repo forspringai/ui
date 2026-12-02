@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import * as tokens from "../dist/tokens.js";
 import type { Product } from "../src/html.ts";
-import { button, confirmDestructive, crumbs, errorRef, errorSummary, esc, field, html, list, menuBody, menuFrame, notice, raw, removableTag, safeHref, shell, signal, state, switchButton, table, tag, type Menu } from "../src/html.ts";
+import { bar, button, confirmDestructive, crumbs, errorRef, errorSummary, esc, field, html, list, menuBody, menuFrame, notice, raw, removableTag, safeHref, shell, signal, state, switchButton, table, tag, type Menu } from "../src/html.ts";
 import { ErrorSummary } from "../src/react.ts";
 
 const evil = `<script>alert("x")</script>&'`;
@@ -73,10 +73,27 @@ describe("blocks", () => {
     expect(f).toContain('<p class="field-error" id="email-error">');
   });
 
+  // D-106 (WCAG 2.5.3): the brand link's name holds and starts with the words it shows.
+  test("the bar's brand link name starts with its visible words, a homeLabel or not", () => {
+    const label = (o: Record<string, unknown>) => String(bar({ lang: "en", productLabel: "SiteSpring", ...o })).match(/class="brand"[^>]*aria-label="([^"]*)"/)![1];
+    expect(label({ product: "sitespring" })).toBe("SiteSpring");
+    expect(label({})).toBe("Forspring SiteSpring");
+    expect(label({ app: { name: "Acme Tasks" } })).toBe("Acme Tasks");
+    expect(label({ product: "sitespring", homeLabel: "Til forsiden" })).toBe("SiteSpring, Til forsiden");
+    expect(label({ homeLabel: "Home" })).toBe("Forspring SiteSpring, Home");
+    expect(label({ app: { name: "Acme Tasks" }, homeLabel: "Home" })).toBe("Acme Tasks, Home");
+    // a homeLabel that already starts with them is used as it is
+    expect(label({ product: "sitespring", homeLabel: "SiteSpring, forside" })).toBe("SiteSpring, forside");
+    expect(label({ productLabel: "konto", homeLabel: "Forspring konto, forside" })).toBe("Forspring konto, forside");
+  });
+
   test("the switch is a button with role and state", () => {
     const s = String(switchButton({ checked: false, label: "SiteSpring for Mette" }));
     expect(s).toMatch(/^<button type="submit" class="switch" role="switch" aria-checked="false" aria-label="SiteSpring for Mette">/);
     expect(s).toContain(">Fra</span>");
+    // D-106: the name is the same in both states; the state is aria-checked (APG), the word is decoration
+    const name = (checked: boolean) => String(switchButton({ checked, label: "SiteSpring for Mette" })).match(/aria-label="([^"]*)"/)![1];
+    expect(name(true)).toBe(name(false));
   });
 
   test("notices: errors alert, the rest are status", () => {

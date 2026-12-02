@@ -130,10 +130,19 @@ export type TextBlockObservation = {
     text: string;
 };
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
+/** `kind`: an Integration word (D-95), or Danish "folk" as a label where the word is "Brugere" (D-107). */
 export type WordObservation = {
     selector: string;
     word: string;
     context: string;
+    kind?: "integration" | "people";
+};
+/** A control with visible words (label-in-name, D-106): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
+export type LabelControlObservation = {
+    selector: string;
+    text: string;
+    n: number; /** The computed accessible name, set by audit.ts from the accessibility tree. */
+    name?: string;
 };
 export type Observations = {
     texts: TextObservation[];
@@ -160,6 +169,8 @@ export type Observations = {
     textBlocks?: TextBlockObservation[];
     /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
     words?: WordObservation[];
+    /** Controls whose rendered text is words, for label-in-name (D-106); each carries data-ui-audit-lin until its name is read. */
+    labelControls?: LabelControlObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
     buttons?: ButtonObservation[];
     buttonTokens?: ButtonTokens;

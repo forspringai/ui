@@ -2955,3 +2955,81 @@ reads it once opened.
   twelve spaced dashes in paragraphs that share a selector show as fewer. SiteSpring's `audit slop` counts each occurrence;
   quote that number.
 - **Tests:** the ai-slop and customer-words fixtures each have an FAQ answer in a closed `<details>`, reported.
+
+
+## D-106: ui-audit `label-in-name` (warning), WCAG 2.5.3 Label in Name (0.74.0, 2026-12-02)
+
+cos order, with lead-brand's notes. A person who drives a page by voice says the words on a control ("click DA"); the control must
+answer to them. D-88 met this once, by hand, on the language switcher; axe's own rule for it is experimental and off in our run
+(audit.ts), so no rule held every control to it. This rule also covers lead-brand's parked idea that a lang-switch name starts
+with its code.
+- **Controls:** `button`, `a[href]`, `summary`, `input[type=button|submit|reset]`, and an element with the role button, link, tab,
+  menuitem, menuitemcheckbox, menuitemradio, option, switch, checkbox or radio. Not a `select`, a text field or a combobox button
+  (a shadcn Select trigger; their words are a value), not a hidden, `aria-hidden` or `inert` one.
+- **Visible text** is the rendered text (`innerText`, an input's value) without `aria-hidden` subtrees and screen-reader-only
+  spans (`.visually-hidden`, `.sr-only`, or one pixel and clipped), whitespace collapsed. They are not words a person sees. A text
+  with no letter or digit, or one character ("x", "...", "i" in a circle), is an icon and is not read; a control with no visible
+  words is skipped, its name can be anything.
+- **Name** is Chromium's computed accessible name, read over CDP (`DOM.querySelector` and `Accessibility.getPartialAXTree` on
+  each marked control). The audit does not compute a name itself. A control the tree leaves out is not judged.
+- **Comparison** (`labelInName()`): lower case, whitespace collapsed, punctuation and symbols trimmed at the edges, whole words
+  ("DA" is not in "Sprog: Dansk"). A space after a dot, slash, underscore, at-sign or hyphen is dropped from both: a `<wbr>`
+  in an address ("bager-hansen.<wbr>example") is a space in Chromium's name and none in the text.
+- **Two findings, one rule, one per control:** the name does not contain the visible text (the WCAG failure); the name contains it
+  but does not start with it (stricter; what axe wanted of the language switcher in D-88). Both are warnings.
+- **Not axe's rule:** on the fixture axe's `label-content-name-mismatch` reports the same four controls, and also a `hidden` one
+  that ours skips, and calls the icon button "incomplete"; ours has the whole-word and start checks, the skip list and one
+  note per control.
+- **Only hidden parts:** if nothing but `aria-hidden` or sr-only parts shows words, the control has no visible words and is skipped
+  (a switch's "Til"/"Fra", the language switcher's code "EN" in an `aria-hidden` span). A switch's name must not change with its
+  state (the state is `aria-checked`), and an `aria-hidden` monogram is decoration; the rule follows the markup, so the helpers stay.
+- **Helpers** (lead-brand's list), each result:
+  - `bar()` brand link: the default name is the shown words and passes. A `homeLabel` that does not start with them ("Til forsiden")
+    was a failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
+    unchanged; the accessible name of such a link changes: a product that sets `homeLabel` and tests the brand link by its exact name sees
+    that name change at its bump (a substring match does not). This is the one helper change. Test in `test/html.test.ts`.
+  - The bar's org switcher summary ("Bager Hansen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
+    name) and the `.go` links (the glyph is CSS `::after`, not text): pass.
+  - `langSwitch()`: its code is an `aria-hidden` span, so the rule skips it (no visible words); its name starts with the code by construction
+    ("EN, ...", D-88 and `test/fixtures/lang-switch.html`). A visible code with a name that starts with it passes (`button#lang-ok`).
+  - `switchButton()` and `orgMark()` (an `aria-hidden` monogram next to the name): pass with no change.
+- **Test:** red first on Acme fixtures (DA / "Sprog: Dansk", "Sprog: Dansk (DA)", "DA, Sprog: Dansk", an icon button with an
+  `aria-label`, a select, a link whose name is its text, "Save" / "Submit form"), plus a hidden and an `aria-hidden` control, a
+  role=tab, a combobox button, a text input, `&hellip;`, a one-letter icon, an `aria-hidden` monogram, an sr-only span, a switch with only an
+  `aria-hidden` state word, and a `<wbr>` address; one mutation per behaviour.
+
+## D-107: Danish "Brugere", not "Folk"; customer-words warns on "folk" as a label (0.75.0, 2026-12-02)
+
+Peter (2 Dec, on the account's org menu): "Folk" does not work in a Danish UI. The people in an organisation are "Brugere",
+as in Google Workspace, Microsoft 365 and e-conomic; "Medlemmer" (Slack's word) clashes with our access level medlem.
+- **brand/voice.md section 6:** the word table has people -> brugere (one of them a bruger); the access levels stay ejer,
+  administrator, medlem, læser.
+- **ui's own words:** the bar's link to the account's people page says "Administrer brugere i <org>" (was "Administrer folk i");
+  the demo's table and account page say "Brugere og produkter". English is unchanged ("Manage people in <org>").
+- **customer-words:** on a Danish element, "folk" (folk, folket, folks) in a label is reported: a link, button, summary,
+  heading, tab, menu item, legend, table head or caption, an `aria-label` or `title` of up to 60 characters, and the document
+  title. Running text is a sentence and is left to a person ("invitere folk" still reads as Danish; the product owners change
+  it with the label).
+- **brand/voice.md section 6** also says "SpringML elements", never "ViewSpec" (the old Canonify-era name), in what Peter or
+  a customer reads (cos, 2 Dec).
+- **Test:** the customer-words fixture's "Folk" nav link is reported; "invitere folk" in a paragraph is not.
+
+## D-108: UI basics: `check-shape`, `row-action-centre`, `control-padding` (warnings) (0.76.0, 2026-12-02)
+
+Peter, on the Salg app (2 Dec): a next-step box drawn 16 x 44 px, a header button crowded in its band, and a 44 px segment with
+8 px sides. Cause (lead-ui): the app's own kit set a height on its buttons but not a min-height, so ui's base 44 px won. The fix
+is lead-ui's (D-109); these rules make each shape measurable on every page, the first entries of the UI basics plan
+(coordinator/areas/brand/ui-system-plan-2026-12-02.md).
+- **check-shape:** a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, or by an
+  inset ring `box-shadow: inset 0 0 0 1.5px`, or an outline), is square: an aspect of 0.8 to 1.25. A switch is a track and is
+  left out.
+- **row-action-centre:** an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
+  that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
+  same space above and below it within 2 px, each at least --space-2 (8 px). A kit's 30 px button in a 51 px band (10.5 each)
+  passes; ui's 44 px button in it (3.5 each) is the crowding.
+- **control-padding:** a pressable one-line control with words (a button, tab, radio segment; not a tag, which labels, and not
+  an icon button's glyph): the space above and below its text is at least half its side padding, and its side padding at least
+  three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
+- **Proof:** lead-ui's offline repro of the Salg page (coordinator/areas/ui/salg-states/repro): with ui's base, all three rules
+  report the faults (the box 16x44, the header button 3.5/3.5, the segments 15/8); the kit alone, none. ui's demo and fixtures:
+  none. Fixture `test/fixtures/basics.html` holds each fault's shape and its fixed shape.
