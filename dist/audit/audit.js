@@ -43,7 +43,9 @@ async function nameControls(page, controls) {
 }
 /** Label in Name (D-104): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
 export function labelInName(text, name) {
-    const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, "");
+    // A <wbr> after a dot, slash, underscore, at or hyphen (a long address or path broken for narrow screens) is a space in
+    // Chromium's name and none in the text: a space there is dropped from both.
+    const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").replace(/([./_@-]) /g, "$1").replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, "");
     const t = norm(text);
     const n = norm(name);
     if (!t)

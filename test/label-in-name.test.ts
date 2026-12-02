@@ -13,6 +13,8 @@ describe("labelInName", () => {
     ["  Log   ud ", "log ud, Acme", null],
     ["Next »", "Next", null],
     ["Save (3)", "Save 3 items", "missing"],
+    ["acme.example.com", "acme. example. com", null],
+    ["a/b/c", "a/ b/ c", null],
   ])("visible %j, name %j", (text, name, want) => {
     expect(labelInName(text, name)).toBe(want);
   });

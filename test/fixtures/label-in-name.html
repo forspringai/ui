@@ -18,9 +18,11 @@
 <p><button id="save-miss" type="button" aria-label="Submit form">Save</button></p>
 <!-- Reported: the name contains the visible text but does not start with it. -->
 <p><button id="lang-late" type="button" aria-label="Sprog: Dansk (DA)">DA</button></p>
-<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; a select; a text input. -->
+<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; an address broken with wbr; a select; a text input. -->
 <p><button id="lang-ok" type="button" aria-label="DA, Sprog: Dansk">DA</button></p>
 <p><button id="icon" type="button" aria-label="Close dialog">&times;</button></p>
+<p><button id="more" type="button" aria-label="More actions">&hellip;</button> <button id="info" type="button" aria-label="Information">i</button></p>
+<p><a id="wbr" href="/sites/acme">acme.<wbr>example.<wbr>com</a></p>
 <p><a id="same" href="/plans">Plans and prices</a></p>
 <p><select id="pick" aria-label="Currency"><option>DKK</option><option>EUR</option></select></p>
 <p><input id="q" type="text" value="Acme" aria-label="Search"></p>
