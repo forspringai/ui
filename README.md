@@ -744,6 +744,11 @@ code that loads ui's CSS. For both checks a path that does not exist, or a run t
 the output ends with `scanned N files`. Fix a finding by asking for a ui option, or moving the rule into ui. An
 exception goes in the same `.forspring-ui-allow.json` as org-lists (`{ file, rule, reason, tick }`; the rule is
 `reach-in`, `restyle` or `important`; each check ignores the other's entries); an entry without a tick fails the run.
+An entry may add `"selector"`: the selector text as a finding prints it (whitespace collapsed). It then covers that
+selector in that file and rule only, so a new finding in the same file is still a finding; without it the entry covers
+the whole file and rule. A selector entry that matches nothing is reported as unused. org-lists rejects a `selector` on
+its own entries. `--report` adds an `allowed` column: how many of each file's findings the allowlist covers (the raw
+counts stay).
 
 ## A customer's theme
 

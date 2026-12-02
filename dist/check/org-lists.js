@@ -129,6 +129,10 @@ export function readAllow(path) {
     raw.forEach((e, i) => {
         if (e && typeof e === "object" && ["reach-in", "restyle", "important"].includes(e.rule))
             return; // the overrides check's entry
+        if (e && typeof e === "object" && "selector" in e) {
+            problems.push(`${path}[${i}] ${e.file} (${e.rule}): a selector is for the overrides rules (reach-in, restyle, important) only`);
+            return;
+        }
         const ok = e && typeof e === "object" && typeof e.file === "string" && ["words", "control", "class"].includes(e.rule) && typeof e.reason === "string" && e.reason.trim();
         if (!ok)
             problems.push(`${path}[${i}]: needs file, rule (words|control|class) and reason`);

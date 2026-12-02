@@ -22,7 +22,7 @@
 // not (a ui class inside :has() of a product's own subject is no finding). CSS nesting is resolved (& is the parent, a
 // nested selector without & is a descendant); a conditional at-rule nested in a rule styles that rule's selectors.
 //
-// Exceptions live in the same .forspring-ui-allow.json org-lists reads: [{ file, rule, reason, tick }]; each check
+// Exceptions live in the same .forspring-ui-allow.json org-lists reads: [{ file, rule, reason, tick, selector? }]; each check
 // ignores the other's rule names. An entry without a tick fails the run.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -411,11 +411,15 @@ export function readOverridesAllow(path) {
             problems.push(`${path}[${i}]: needs file, rule (reach-in|restyle|important) and reason`);
         else if (typeof e.tick !== "string" || !e.tick.trim())
             problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
+        else if ("selector" in e && (typeof e.selector !== "string" || !e.selector.trim()))
+            problems.push(`${path}[${i}] ${e.file} (${e.rule}): selector must be the selector text as the finding prints it`);
         else
             entries.push(e);
     });
     return { entries, problems };
 }
+/** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
+const squash = (s) => s.replace(/\s+/g, " ").trim();
 const zero = () => ({ "reach-in": 0, restyle: 0, important: 0 });
 /** Scans `roots` (paths relative to `cwd`; a directory is walked for .css) and applies the allowlist. */
 export function checkOverrides(roots, o) {
@@ -433,7 +437,7 @@ export function checkOverrides(roots, o) {
             for (const css of styleBlocks(text))
                 all.push(...scanCss(rel, css, ui));
     }
-    const counts = { rules: zero(), files: {} };
+    const counts = { rules: zero(), files: {}, allowed: {} };
     for (const f of all) {
         counts.rules[f.rule]++;
         (counts.files[f.file] ??= zero())[f.rule]++;
@@ -442,10 +446,13 @@ export function checkOverrides(roots, o) {
     const findings = [];
     const allowed = [];
     for (const f of all) {
-        const e = entries.find((x) => x.file === f.file && x.rule === f.rule);
-        if (e) {
-            used.add(e);
-            allowed.push(f);
+        // An entry with a selector covers that selector only; one without covers the whole file and rule.
+        const hit = entries.filter((x) => x.file === f.file && x.rule === f.rule && (x.selector === undefined || squash(x.selector) === squash(f.selector)));
+        if (hit.length > 0) {
+            for (const e of hit)
+                used.add(e);
+            allowed.push(hit.every((e) => e.selector !== undefined) ? { ...f, bySelector: true } : f);
+            counts.allowed[f.file] = (counts.allowed[f.file] ?? 0) + 1;
         }
         else
             findings.push(f);
