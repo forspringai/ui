@@ -369,6 +369,17 @@ describe("ai-slop (D-100)", () => {
   }, 60_000);
 });
 
+// D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
+describe("UI basics (D-108)", () => {
+  test("a stretched box, a crowded header action and a thin segment are reported; their fixed shapes are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/basics.html`], { widths: [1280], themes: ["light"] }), browser);
+    const by = (rule: string) => all(r).filter((f) => f.rule === rule).map((f) => f.selector);
+    expect(by("check-shape")).toEqual(["span#stretched", "button#ring"]);
+    expect(by("row-action-centre")).toEqual(["button#tight-btn"]);
+    expect(by("control-padding")).toEqual(["button#thin-on", "button#thin-off", "button#tall-on", "button#tall-off"]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];
