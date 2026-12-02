@@ -802,6 +802,51 @@ describe("field geometry (D-111)", () => {
   }, 60_000);
 });
 
+// D-112: a class-less element inside a [data-kit] root takes no ui base style (geometry, weight, background, radius, borders); an element with a class, ui's own
+// included, keeps it. Compared with the same markup and no ui stylesheet. The body's type and colour still flow in (inheritance is not touched).
+describe("the data-kit guard (D-112)", () => {
+  const PROPS = ["marginTop", "marginBottom", "paddingTop", "paddingLeft", "minHeight", "borderTopWidth", "display", "fontWeight", "backgroundColor", "borderTopLeftRadius", "borderCollapse", "textDecorationLine"] as const;
+  const CLASSLESS = ["k-h1", "k-h2", "k-p", "k-section", "k-input", "k-button", "k-table", "k-td", "k-a", "k-label"];
+  const measure = (page: import("playwright").Page, ids: string[]) =>
+    // margins in em: the browser's own margins are em-based and the font size is inherited from the body (the one thing a kit still takes from ui)
+    page.evaluate(([list, props]) => Object.fromEntries((list as string[]).map((id) => { const cs = getComputedStyle(document.getElementById(id)!); const fs = parseFloat(cs.fontSize); const o = Object.fromEntries((props as string[]).map((p) => [p, cs[p as keyof CSSStyleDeclaration] as string])); for (const m of ["marginTop", "marginBottom"]) o[m] = `${Math.round((parseFloat(o[m]!) / fs) * 100) / 100}em`; return [id, o]; })), [ids, [...PROPS] as string[]] as [string[], string[]]);
+
+  test("class-less elements in a data-kit root equal the same markup with no ui stylesheet; the ui-classed ones keep ui", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/data-kit.html`);
+      const withUi = await measure(page, CLASSLESS);
+      const classed = await measure(page, ["u-ghost", "u-small", "u-card", "u-muted", "u-go"]);
+      const html = (await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(/<link[^>]*>/g, "");
+      await page.setContent(html);
+      const bare = await measure(page, CLASSLESS);
+      for (const id of CLASSLESS) expect(withUi[id], id).toEqual(bare[id]);
+      expect(classed["u-ghost"]!.minHeight).toBe("44px");
+      expect(classed["u-small"]!.minHeight).toBe("32px");
+      expect(classed["u-card"]!.marginTop).not.toBe("0em");
+      expect(classed["u-go"]!.minHeight).toBe("24px");
+      expect(classed["u-muted"]!.marginBottom).not.toBe(bare["k-p"]!.marginBottom);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  test("the same markup without data-kit takes ui's base (the guard is the only difference)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    try {
+      const html = (await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(" data-kit>", ">");
+      await page.route("**/__nokit.html", (r) => r.fulfill({ contentType: "text/html", body: html }));
+      await page.goto(`${base}/__nokit.html`);
+      const withUi = await measure(page, CLASSLESS);
+      expect(withUi["k-button"]!.minHeight).toBe("44px");
+      expect(withUi["k-input"]!.minHeight).toBe("44px");
+      expect(withUi["k-h1"]!.fontWeight).toBe("800");
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+});
+
 // D-78: every button that draws a box is one of the inventory's shapes; and a page that leaves by script ends its own
 // audit, not the run.
 describe("button-shape and a script redirect (D-78)", () => {
