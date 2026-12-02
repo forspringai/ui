@@ -1,0 +1,5 @@
+.acme-flag {
+  padding: var(--acme-flag);
+  margin: var(--acme-other);
+  gap: var(--acme-line);
+}

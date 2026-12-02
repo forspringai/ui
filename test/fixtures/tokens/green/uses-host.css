@@ -1,0 +1,4 @@
+.acme-host {
+  padding: var(--acme-from-style) var(--acme-from-attr);
+  margin: var(--acme-registered) var(--acme-quoted);
+}

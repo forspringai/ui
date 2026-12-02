@@ -29,10 +29,21 @@ function declaredIn(css) {
         out.add(m[1]);
     return out;
 }
-/** A custom property set from script or markup in a host file: a quoted key, setProperty("--x"), or `--x:` in text. */
+/**
+ * A custom property defined in a host file (.ts, .tsx, .js, .html): a declaration in a `<style>` block or a style attribute,
+ * `@property`, a quoted key (`"--x":`), or setProperty("--x"). A `--x:` anywhere else (a CLI's help string, a prose line)
+ * is text, not a definition (D-102).
+ */
 function declaredInHost(text) {
     const out = new Set();
-    for (const m of text.matchAll(/(?:^|[\s"'`{;(,])(--[a-zA-Z][\w-]*)\s*:/g))
+    if (text.includes("<style"))
+        for (const css of styleBlocks(text))
+            for (const v of declaredIn(css))
+                out.add(v);
+    for (const m of text.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
+        for (const v of declaredIn(m[1] ?? m[2] ?? ""))
+            out.add(v);
+    for (const m of text.matchAll(/@property\s+(--[\w-]+)/g))
         out.add(m[1]);
     for (const m of text.matchAll(/["'`](--[a-zA-Z][\w-]*)["'`]\s*:/g))
         out.add(m[1]);
@@ -135,11 +146,30 @@ function hasRawColour(prop, masked) {
         if (/\d/.test(body))
             return true;
     }
-    if (COLOUR_PROP.test(prop))
-        for (const w of v.toLowerCase().matchAll(/[a-z]+/g))
-            if (NAMED.has(w[0]))
-                return true;
+    if (COLOUR_PROP.test(prop)) {
+        const low = v.toLowerCase();
+        const math = mathRanges(low);
+        // A word followed by "(" is a function (tan(45deg)), and a word inside a maths function is not a colour (D-102).
+        for (const w of low.matchAll(/[a-z]+/g)) {
+            if (!NAMED.has(w[0]))
+                continue;
+            const end = w.index + w[0].length;
+            if (low[end] === "(" || low.slice(end).match(/^\s*\(/))
+                continue;
+            if (math.some(([from, to]) => w.index > from && w.index < to))
+                continue;
+            return true;
+        }
+    }
     return false;
+}
+/** The argument ranges of the maths functions in a lower-cased value: calc(), min(), max(), clamp(), trig, pow(), and the rest. */
+const MATH = /\b(?:calc|min|max|clamp|sin|cos|tan|asin|acos|atan|atan2|pow|sqrt|hypot|log|exp|abs|sign|mod|rem|round)\(/g;
+function mathRanges(v) {
+    const out = [];
+    for (const m of v.matchAll(MATH))
+        out.push([m.index + m[0].length - 1, args(v, m.index + m[0].length - 1).end]);
+    return out;
 }
 // --- The scan -------------------------------------------------------------------------------------------
 /** The var() uses in a (comment-stripped, string-masked) stylesheet text: name, first line, whether any use has a fallback. */
