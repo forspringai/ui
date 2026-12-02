@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.69.0
+pnpm add github:forspringai/ui#v0.70.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -910,9 +910,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
-**New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
-**New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
-**New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.70 (D-102):** `forspring-ui-check tokens` no longer reads a CSS function word (`tan(...)`, or any word inside `calc()` and the other maths functions) as a named colour, and counts a `--var:` as defined only where it is a CSS declaration (a `.css` file, a `<style>` block, a style attribute), `@property`, a quoted key or `setProperty`, not in a help string.
 **New in 0.69 (D-100):** `ui-audit`'s `ai-slop` (warning): phrases that read as machine-written copy, in English and Danish by the block's `lang` ("X, not Y", "ikke X, men Y", em dashes, "selve", "In today's … world", a short word list); brand/voice.md section 3 has the list. Mark a quote or a deliberate line `data-slop-ok`.
 **New in 0.68 (D-99):** `ui-audit`'s `palette` is per theme: a colour passes only if it is a token colour of the page's own theme (a light-only colour on a dark page is a finding), and `--palette-error` makes the findings errors.
 **New in 0.67 (D-97):** `ui-audit`'s `grid-orphan` (review): a grid of three or more columns whose last row holds one item (not one that spans the row). `chartSvg` (D-98): a small dip under zero keeps 0 as the lowest tick; with several series only the first carries its last value.
@@ -922,6 +920,9 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.63 (D-93):** `ui-audit --crawl` visits two pages at a time (`--crawl-parallel <n>`, 1 to 4; one with `--cookie-env`). Run every ui-audit, and every `--crawl`, through your host's heavy-job wrapper.
 **New in 0.62 (D-92):** an `overrides` allow entry may name one `selector`; `--report` shows an `allowed` column per file.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
+**New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
+**New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
+**New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.
 **New in 0.53 (D-76):** `ui-audit`'s `menu-row-inset` fails a run on a menu row or control off the menu's one inset.

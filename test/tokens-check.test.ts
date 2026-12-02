@@ -32,6 +32,18 @@ describe("tokens: unknown-var", () => {
     expect(brief(["green/defs.css", "green/elsewhere.css", "green/defs.ts"])).toEqual([]);
   });
 
+  test("a --flag: in a help string or a template literal defines nothing; only a CSS declaration does", () => {
+    expect(brief(["red/uses-flag.css", "red/help.ts"]).map((x) => x.split(" ").slice(1).join(" "))).toEqual([
+      "unknown-var --acme-flag",
+      "unknown-var --acme-other",
+      "unknown-var --acme-line",
+    ]);
+  });
+
+  test("a declaration in a <style> block or a style attribute, @property, a quoted key and setProperty define a var", () => {
+    expect(brief(["green/uses-host.css", "green/defs-host.ts"])).toEqual([]);
+  });
+
   test("a var declared only in a file that is not scanned is not defined", () => {
     expect(brief(["green/defs.css"]).map((x) => x.split(" ")[2])).toEqual(["--acme-elsewhere", "--acme-js"]);
   });
@@ -55,6 +67,10 @@ describe("tokens: raw-colour", () => {
       "raw-colour.css:26 raw-colour .acme-fallback color",
       "raw-colour.css:31 raw-colour .acme-a, .acme-b color",
     ]);
+  });
+
+  test("a CSS function word is not a named colour (tan() and calc() on a colour property); the colour tan still is", () => {
+    expect(brief(["red/named-vs-function.css"])).toEqual(["named-vs-function.css:3 raw-colour .acme-tan color"]);
   });
 
   test("a custom property's value, keywords, url(), tokens-only colour-mix and colour functions, words that are not colours: no finding", () => {

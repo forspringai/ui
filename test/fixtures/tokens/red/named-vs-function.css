@@ -1,0 +1,10 @@
+/* A CSS function word is not a named colour (tan() is a maths function); the colour tan still is one. */
+.acme-tan {
+  color: tan;
+}
+
+.acme-math {
+  color: calc(tan(45deg) * 1px);
+  border-color: color-mix(in srgb, var(--primary) calc(100% - tan(10deg) * 1%), var(--background));
+  fill: calc(1px * tan);
+}
