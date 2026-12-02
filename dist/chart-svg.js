@@ -26,6 +26,7 @@ const WORDS = {
         clampSeries: (shown, all) => `Viser de første ${shown} serier af ${all}.`,
         clampPoints: (shown, all) => `Viser de første ${shown} punkter af ${all}.`,
         months: ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
+        week: (n) => `uge${NBSP}${n}`,
         source: "Kilde",
     },
     en: {
@@ -33,6 +34,7 @@ const WORDS = {
         clampSeries: (shown, all) => `Showing the first ${shown} of ${all} series.`,
         clampPoints: (shown, all) => `Showing the first ${shown} of ${all} points.`,
         months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        week: (n) => `wk${NBSP}${n}`,
         source: "Source",
     },
 };
@@ -74,6 +76,30 @@ export function formatDate(s, lang) {
     const day = Number(m[3]);
     const name = WORDS[lang].months[month - 1];
     return lang === "da" ? `${day}. ${name} ${m[1]}` : `${day} ${name} ${m[1]}`;
+}
+/** The ISO 8601 week number of a day (days since 1970-01-01, UTC). */
+function isoWeek(day) {
+    // The week is the one its Thursday falls in; week 1 holds the year's first Thursday.
+    const thursday = day - ((new Date(day * 86_400_000).getUTCDay() + 6) % 7) + 3;
+    const jan1 = Date.UTC(new Date(thursday * 86_400_000).getUTCFullYear(), 0, 1) / 86_400_000;
+    return 1 + Math.floor((thursday - jan1) / 7);
+}
+/**
+ * How a date axis names its points (D-90): weekly data (every step exactly 7 days) by week, "uge 36"; dates all in
+ * one year without the year, "31. aug"; otherwise in full. The <desc> keeps the full dates.
+ */
+export function dateAxisLabels(values, lang) {
+    const days = values.map(dayNumber);
+    if (days.length === 0 || days.some((d) => d === null))
+        return values.map((v) => formatDate(v, lang));
+    const ds = days;
+    const weekly = ds.length >= 3 && ds.every((d, i) => i === 0 || d - ds[i - 1] === 7);
+    if (weekly)
+        return ds.map((d) => WORDS[lang].week(isoWeek(d)));
+    const years = new Set(values.map((v) => v.slice(0, 4)));
+    if (years.size === 1)
+        return values.map((v) => formatDate(v, lang).replace(/ \d{4}$/, ""));
+    return values.map((v) => formatDate(v, lang));
 }
 function dayNumber(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
@@ -323,10 +349,13 @@ export function chartSvg(chart, opts) {
             xs.push(count === 1 ? (plotL + plotR) / 2 : plotL + inset + (i / (count - 1)) * (plotR - plotL - 2 * inset));
     }
     // x labels: as many as fit, evenly by index, never overlapping
+    const dateNames = xType === "date" && rows.every((r) => typeof r[xKey] === "string") ? dateAxisLabels(rows.map((r) => r[xKey]), lang) : null;
     const xLabel = (i) => {
         const v = rows[i]?.[xKey];
         if (v === null || v === undefined)
             return "";
+        if (dateNames)
+            return dateNames[i];
         if (xType === "date" && typeof v === "string")
             return formatDate(v, lang);
         if (xType === "number") {
@@ -339,16 +368,33 @@ export function chartSvg(chart, opts) {
     const widest = Math.max(1, ...labels.map((l) => textWidth(l, 12)));
     const room = plotR - plotL;
     const slots = Math.max(1, Math.floor(room / (widest + 16)));
-    // bars name every category (cut to its band); a line thins its labels so none overlap
-    const every = kind === "bar" ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / 40)))) : Math.max(1, Math.ceil(count / slots));
+    // A line labels every k-th point, k the fewest steps between two points that are wider than a label plus 16 px
+    // (D-90: counting slots over the whole width gave a 13-week chart at 360 px four labels where five fit).
+    let narrowest = Infinity;
+    for (let i = 1; i < xs.length; i++)
+        narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
+    const lineEvery = Number.isFinite(narrowest) && narrowest > 0 ? Math.max(1, Math.ceil((widest + 16) / narrowest)) : Math.max(1, Math.ceil(count / slots));
+    // bars name every category (cut to its band); a line thins its labels so none overlap. A bar label needs its own
+    // width plus 8 px (at least 24, at most 40: longer ones are cut to the band), so seven weekdays all show on a
+    // 360 px chart (D-89).
+    const barSlot = Math.min(40, Math.max(24, widest + 8));
+    const every = kind === "bar" ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / barSlot)))) : lineEvery;
     const maxLabelW = kind === "bar" ? Math.max(24, (room / count) * every - 6) : widest;
+    let lastRight = -Infinity;
     for (let i = 0; i < count; i += every) {
         const l = labels[i];
         if (l === "")
             continue;
         const x = xs[i];
         const anchor = i === 0 && kind === "line" && x - textWidth(l, 12) / 2 < plotL - labelW ? "start" : "middle";
-        body.push(text(x, plotB + 16, fit(l, 12, maxLabelW), { size: 12, fill: muted, anchor }));
+        const shown = fit(l, 12, maxLabelW);
+        const w = textWidth(shown, 12);
+        const left = anchor === "start" ? x : x - w / 2;
+        // never two labels closer than 8 px (a start-anchored first label reaches further right)
+        if (kind === "line" && left < lastRight + 8)
+            continue;
+        lastRight = left + w;
+        body.push(text(x, plotB + 16, shown, { size: 12, fill: muted, anchor }));
     }
     // baseline at zero when the axis crosses it
     if (yMin < 0 && yMax > 0) {

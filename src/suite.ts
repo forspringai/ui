@@ -67,7 +67,8 @@ const CHECK = '<path d="M20 6 9 17l-5-5"/>';
  * The language switcher (D-88): it shows the language the page IS in, as state ("DA" with a globe), and opens
  * to list every language by its own name, the current one marked (aria-current and a check). Never the other
  * language as a command: a Danish reader who sees "EN" reads it as the page's language. A details element, so it
- * opens with no script; its accessible name is "Sprog: Dansk" / "Language: English". `href` is this page in
+ * opens with no script; its accessible name is "DA, Sprog: Dansk" / "EN, Language: English": it starts with the code
+ * it shows, so a voice user who says "DA" reaches it (WCAG 2.5.3; axe wants the visible words first, D-88). `href` is this page in
  * each language. Styled by lang-switch.css (any site: every look from its own --lang-switch-* properties), which
  * components.css carries in the Forspring look. A site may draw its own switcher instead: the rule is what counts.
  */
@@ -77,5 +78,5 @@ export function langSwitch(o: { lang: SuiteLang; href: Readonly<Record<SuiteLang
       ? `<li><a href="${esc(o.href[l])}" hreflang="${l}" lang="${l}" aria-current="true">${LANG_NAMES[l]}${svg(CHECK)}</a></li>`
       : `<li><a href="${esc(o.href[l])}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a></li>`,
   );
-  return `<details class="lang-switch"><summary aria-label="${LANG_WORD[o.lang]}: ${LANG_NAMES[o.lang]}">${svg(GLOBE)}<span aria-hidden="true">${o.lang.toUpperCase()}</span></summary><ul>${items.join("")}</ul></details>`;
+  return `<details class="lang-switch"><summary aria-label="${o.lang.toUpperCase()}, ${LANG_WORD[o.lang]}: ${LANG_NAMES[o.lang]}">${svg(GLOBE)}<span aria-hidden="true">${o.lang.toUpperCase()}</span></summary><ul>${items.join("")}</ul></details>`;
 }

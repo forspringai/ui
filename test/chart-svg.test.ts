@@ -3,7 +3,7 @@
 
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, test } from "vitest";
-import { type Chart, CHART_MAX_POINTS, chartSvg, formatDate, formatNumber, niceTicks } from "../src/chart-svg.ts";
+import { type Chart, CHART_MAX_POINTS, chartSvg, dateAxisLabels, formatDate, formatNumber, niceTicks } from "../src/chart-svg.ts";
 import { ROLES } from "../src/family.ts";
 
 const days = ["2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21"];
@@ -56,6 +56,32 @@ describe("structure", () => {
     const two: Chart = { ...bar, y: [...bar.y, { key: "m", label: "Retur", type: "number" }], rows: bar.rows.map((r) => ({ ...r, m: 5 })) };
     const s = chartSvg(two, opts);
     expect(count(s, /<rect /g)).toBe(1 + 6 + 2); // surface, six bars, two legend swatches
+  });
+
+  test("a narrow bar chart names every short category (D-89)", () => {
+    const week: Chart = { type: "bar", x: { key: "d", label: "Dag", type: "text" }, y: [{ key: "v", label: "Omsætning", type: "number" }], rows: ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"].map((d, i) => ({ d, v: 150000 + i * 9000 })) };
+    const svg = chartSvg(week, { theme: "light", width: 360, height: 216, lang: "da" });
+    for (const d of ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"]) expect(svg).toContain(`>${d}</text>`);
+    // long labels still thin at 40 px a slot
+    const long: Chart = { ...week, rows: Array.from({ length: 14 }, (_, i) => ({ d: `Varegruppe ${i}`, v: 100 + i })) };
+    const named = (chartSvg(long, { theme: "light", width: 360, height: 216, lang: "da" }).match(/>V[^<]*<\/text>/g) ?? []).length;
+    expect(named).toBeLessThan(14);
+    expect(named).toBeGreaterThan(0);
+  });
+
+  test("a date axis names weeks by week, one year's dates without the year, and keeps full dates in the desc (D-90)", () => {
+    const mondays = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2026, 7, 31 + 7 * i)).toISOString().slice(0, 10));
+    expect(dateAxisLabels(mondays, "da")).toEqual(Array.from({ length: 13 }, (_, i) => `uge\u00a0${36 + i}`));
+    expect(dateAxisLabels(mondays, "en")[0]).toBe("wk\u00a036");
+    // ISO weeks across a year end: 2026 has 53 weeks, 2021-01-03 is in week 53 of 2020
+    expect(dateAxisLabels(["2026-12-21", "2026-12-28", "2027-01-04"], "da")).toEqual(["uge\u00a052", "uge\u00a053", "uge\u00a01"]);
+    expect(dateAxisLabels(["2020-12-20", "2020-12-27", "2021-01-03"], "da")).toEqual(["uge\u00a051", "uge\u00a052", "uge\u00a053"]);
+    expect(dateAxisLabels(["2026-08-03", "2026-08-04", "2026-08-10"], "da")).toEqual(["3. aug", "4. aug", "10. aug"]);
+    expect(dateAxisLabels(["2025-12-30", "2026-01-02"], "da")).toEqual(["30. dec 2025", "2. jan 2026"]);
+    const weekly: Chart = { type: "line", x: { key: "w", label: "Uge", type: "date" }, y: [{ key: "v", label: "Omsætning", type: "number" }], rows: mondays.map((w, i) => ({ w, v: 1_300_000 + i * 9_000 })) };
+    const svg = chartSvg(weekly, { theme: "light", width: 360, height: 216, lang: "da" });
+    expect((svg.match(/>uge\u00a0\d+<\/text>/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    expect(svg).toMatch(/<desc[^>]*>[^<]*2026/);
   });
 
   test("a null or NaN value is a gap: the line breaks and the bar is missing", () => {
