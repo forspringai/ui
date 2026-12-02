@@ -367,6 +367,15 @@ export function findings(obs: Observations, sc: Scale, width: number): Finding[]
       expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
       note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
     });
+  for (const w of obs.words ?? [])
+    out.push({
+      rule: "customer-words",
+      severity: "warning",
+      selector: w.selector,
+      value: `"${w.word}" in "${w.context}"`,
+      expected: "Integration: en integration, Integrations, the Shopify integration; da integration, integrationer, Shopify-integrationen. A network failure: \"Tjek, at du er online\"; an AI client's address: \"MCP-adresse\"",
+      note: "Executor, connector and Danish forbindelse are internal words (D-95, brand/voice.md section 6); mark another product's own label data-third-party-words",
+    });
   return out;
 }
 

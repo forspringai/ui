@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.64.0
+pnpm add github:forspringai/ui#v0.65.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -888,6 +888,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.65 (D-95):** `ui-audit`'s `customer-words` (warning): Executor, connector and Danish forbindelse (any form) in what a customer reads (text, names, hints, title) are internal words; the customer word is Integration (brand/voice.md section 6). Code and an element marked `data-third-party-words` (another product's own labels) are not read.
 **New in 0.64 (D-94):** `ui-audit`'s `field-shape` (warning): every input, select and textarea that draws a box is one of ui's field sizes: height (a textarea's min-height), corner, border, type and inline padding, against the tokens. Use `field()`, `.field` or the shadcn slot, not a hand-built field.
 **New in 0.63 (D-93):** `ui-audit --crawl` visits two pages at a time (`--crawl-parallel <n>`, 1 to 4; one with `--cookie-env`). Run every ui-audit, and every `--crawl`, through your host's heavy-job wrapper.
 **New in 0.62 (D-92):** an `overrides` allow entry may name one `selector`; `--report` shows an `allowed` column per file.

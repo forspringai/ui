@@ -97,6 +97,12 @@ export type LangLinkObservation = {
     page: string;
     to: string;
 };
+/** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
+export type WordObservation = {
+    selector: string;
+    word: string;
+    context: string;
+};
 export type Observations = {
     texts: TextObservation[];
     boxes: BoxObservation[];
@@ -112,6 +118,8 @@ export type Observations = {
     orgLists?: OrgListObservation[];
     /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
     langLinks?: LangLinkObservation[];
+    /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
+    words?: WordObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
     buttons?: ButtonObservation[];
     buttonTokens?: ButtonTokens;
