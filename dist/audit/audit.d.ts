@@ -196,6 +196,9 @@ export declare const WAIT_TIMEOUT = 30000;
  * The list is the owner-audit guard's (coordinator/bin/test-owner-audit), copied; test/audit-crawl.test.ts pins it.
  */
 export declare const ACTION_SEGMENT: RegExp;
+/** --crawl visits this many pages at once by default (a crawl is a heavy job), and at most CRAWL_PARALLEL_MAX. */
+export declare const CRAWL_PARALLEL = 2;
+export declare const CRAWL_PARALLEL_MAX = 4;
 /** --crawl stops at this many pages in all (the given ones included). */
 export declare const CRAWL_CAP = 50;
 /**

@@ -2760,3 +2760,13 @@ one old rule in a file also allowed every new one in it, until the entry was rem
 - **`--report`** adds an `allowed` column per file (and `counts.allowed` in `--json`): how many of the file's findings the
   allowlist covers. The raw counts stay, so the report still shows what the product has, and what is excused.
 - **Next (part 2):** each product's allow file with a tick per entry, and a CI stage that runs the check, one PR per product.
+
+
+## D-93: `--crawl` visits two pages at a time (0.63.0, 2026-12-02)
+
+cos: a crawl opens many Chromium pages, and ui-audit is a heavy job. `--crawl` now visits the pages of one level two at a time
+(`--crawl-parallel <n>`, 1 to 4, needs `--crawl`); with `--cookie-env` it visits one (the session's pages are paced, and two
+bounces in a row stop the run). Results stay in queue order. README and usage.md tell a product to run every ui-audit, and
+every `--crawl`, through its host's heavy-job wrapper.
+- **Test:** a local server answers 7 pages after 400 ms and counts the pages it is answering at once: 2 by default, 1 with
+  `--crawl-parallel 1`, more than 2 and at most 4 with `--crawl-parallel 4`. The serial crawl of 0.60.0 gave 1.

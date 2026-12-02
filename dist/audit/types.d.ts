@@ -67,6 +67,8 @@ export type AuditOptions = {
     settle?: number;
     /** --crawl: also audit same-host pages linked from the given ones, this many links deep (D-87). Off by default. */
     crawl?: number;
+    /** --crawl-parallel: how many pages --crawl visits at once (default 2, at most 4); one with a session cookie. */
+    crawlParallel?: number;
     widths: number[];
     themes: Theme[];
     /**
