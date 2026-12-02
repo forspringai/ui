@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { checkShape, controlPadding, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -177,6 +178,8 @@ type Scale = {
   palettes?: Record<Theme, [number, number, number][]>;
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean;
+  /** UI basics findings are errors (--basics-error), not warnings (D-110). */
+  basicsError?: boolean;
   allowSpacing: number[];
   /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
   rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
@@ -331,6 +334,7 @@ export async function scale(browser: Browser, opts: AuditOptions, root = package
       return { palette: [...p.light, ...p.dark], palettes: p };
     })()),
     ...(opts.paletteError ? { paletteError: true } : {}),
+    ...(opts.basicsError ? { basicsError: true } : {}),
     allowSpacing: opts.allowSpacing,
     rich: opts.richApp ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text } : undefined,
     layout: layoutScale(tokens.rhythm, tokens.space),
@@ -352,6 +356,11 @@ export const ratio = (a: readonly number[], b: readonly number[]) => {
 const near = (a: number, b: number, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
+
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+export function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[] {
+  return list.map((b) => ({ rule: b.rule, severity: asErrors ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+}
 
 export function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[] {
   const out: Finding[] = [];
@@ -440,47 +449,6 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
       note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
     });
-  // UI basics (D-108)
-  // the least space above and below an action in its band: --space-2 (8). A kit's 30 px button in a 51 px band (10.5 each)
-  // reads fine; ui's 44 px button in the same band (3.5 each) is the crowding Peter saw (D-108).
-  const space2 = 8;
-  for (const b of obs.shapes ?? [])
-    out.push({
-      rule: "check-shape",
-      severity: "warning",
-      selector: b.selector,
-      value: `${b.kind === "checkbox" ? "a checkbox" : "an empty bordered box"} ${b.width}x${b.height}px (aspect ${(b.height / b.width).toFixed(2)})`,
-      expected: "square: an aspect of 0.8 to 1.25 (align it to the first line, align-self: start, not stretched by its row)",
-      note: "a box stretched to the text beside it reads as a broken field (D-108)",
-    });
-  for (const a of obs.rowActions ?? []) {
-    const off = Math.abs(a.above - a.below) > 2;
-    const tight = Math.min(a.above, a.below) < space2 - 0.5;
-    if (off || tight)
-      out.push({
-        rule: "row-action-centre",
-        severity: "warning",
-        selector: a.selector,
-        value: `${a.above}px above and ${a.below}px below it in ${a.band}`,
-        expected: `centred in its band (the two within 2px), each at least ${space2}px (--space-2)`,
-        note: "an action crowded or off centre in its header or toolbar band (D-108)",
-      });
-  }
-  // control-padding, both ways: thin above and below (under half the side padding), or thin at the sides (under three
-  // quarters of the space above and below): a 44 px segment with 8 px sides reads as a tall narrow pill (D-108).
-  for (const c of obs.controlPads ?? []) {
-    const thinBlock = c.horizontal >= 8 && c.vertical < c.horizontal / 2;
-    const thinSides = c.vertical >= 8 && c.horizontal < c.vertical * 0.75;
-    if (thinBlock || thinSides)
-      out.push({
-        rule: "control-padding",
-        severity: "warning",
-        selector: c.selector,
-        value: `${c.vertical}px above and below its text, ${c.horizontal}px to the side`,
-        expected: thinBlock ? "at least half its side padding above and below its text" : "side padding at least three quarters of the space above and below its text",
-        note: thinBlock ? "a control with thin vertical padding reads squashed (D-108)" : "a control taller than its sides allow reads as a narrow pill (D-108)",
-      });
-  }
   let slop = 0;
   for (const b of obs.textBlocks ?? [])
     for (const h of findSlop(b.text, b.lang, 5)) {
@@ -1319,6 +1287,10 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     const obs = await page.evaluate(collect);
     await nameControls(page, obs.labelControls ?? []);
     found.push(...findings(obs, sc, width, theme));
+    // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
+    const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
+    const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip))];
+    found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));
 
     await page.addScriptTag({ content: axe });

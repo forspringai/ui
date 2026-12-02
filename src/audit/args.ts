@@ -11,6 +11,9 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
+  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip) are errors, not
+                          warnings, so CI fails on them; turn it on once the pages are clean, never with findings
+                          suppressed
   --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
@@ -72,6 +75,7 @@ export function parseArgs(argv: string[], products: readonly string[], env: Reco
   let marketing = false;
   let richApp = false;
   let paletteError = false;
+  let basicsError = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--help" || a === "-h") help = true;
@@ -79,10 +83,11 @@ export function parseArgs(argv: string[], products: readonly string[], env: Reco
     else if (a === "--marketing") marketing = true;
     else if (a === "--rich-app") richApp = true;
     else if (a === "--palette-error") paletteError = true;
+    else if (a === "--basics-error") basicsError = true;
     else if (a.startsWith("--")) {
       const eq = a.indexOf("=");
       const name = a.slice(2, eq === -1 ? undefined : eq);
-      if (name === "marketing" || name === "rich-app" || name === "palette-error") return usage(`--${name} takes no value`);
+      if (name === "marketing" || name === "rich-app" || name === "palette-error" || name === "basics-error") return usage(`--${name} takes no value`);
       if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "crawl-parallel", "format", "redlines"].includes(name)) return usage(`unknown option --${name}`);
       const value = eq === -1 ? argv[++i] : a.slice(eq + 1);
       if (value === undefined || value.startsWith("--")) return usage(`--${name} needs a value`);
@@ -178,7 +183,7 @@ export function parseArgs(argv: string[], products: readonly string[], env: Reco
   const redlines = flags.get("redlines");
   if (redlines !== undefined && !redlines.trim()) return invalid("invalid_redlines", "--redlines takes a directory, such as alignment-report");
 
-  return { opts: { urls, budgetJs, product, marketing, richApp, paletteError, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
+  return { opts: { urls, budgetJs, product, marketing, richApp, paletteError, basicsError, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
 }
 
 /**

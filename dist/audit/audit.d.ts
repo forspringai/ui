@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright";
 import { type ButtonObservation, type FieldObservation, type ButtonTokens, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
+import { type BasicsFinding } from "./basics-measures.js";
 import type { AuditOptions, AuditResult, Finding, Theme } from "./types.js";
 export type { AuditOptions, AuditResult, Finding, PageResult } from "./types.js";
 export declare const DEFAULT_WIDTHS: number[];
@@ -80,6 +81,8 @@ type Scale = {
     palettes?: Record<Theme, [number, number, number][]>;
     /** Palette findings are errors (--palette-error), not warnings. */
     paletteError?: boolean;
+    /** UI basics findings are errors (--basics-error), not warnings (D-110). */
+    basicsError?: boolean;
     allowSpacing: number[];
     /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
     rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
@@ -106,6 +109,8 @@ export declare function marketingLadder(marketing: Record<string, number>): {
 };
 export declare function scale(browser: Browser, opts: AuditOptions, root?: string): Promise<Scale>;
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+export declare function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[];
 export declare function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[];
 /**
  * The rich-app check (D-33): each known slot's radius, min-height and font-size against the family's

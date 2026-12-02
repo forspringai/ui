@@ -39,6 +39,7 @@ export type Rule =
   | "check-shape"
   | "row-action-centre"
   | "control-padding"
+  | "line-clip"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
@@ -86,6 +87,8 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean;
+  /** The UI basics findings (check-shape, row-action-centre, control-padding) are errors, not warnings (D-110). Off by default. */
+  basicsError?: boolean;
   /**
    * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps
    * anywhere between their two values (D-29). Off by default: consoles keep the two ladders.
