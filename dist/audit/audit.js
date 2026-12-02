@@ -125,19 +125,39 @@ function derivedExpressions(css) {
     }
     return [...out];
 }
-/** The colours a page may use: every token value, and the shades components.css mixes from roles. */
-export async function palette(browser, tokens, root, product) {
-    const hexes = new Set();
+/** The hex values in a token file, by the theme their path names ("light" or "dark" among the keys); a value under neither is both's. */
+function hexesByTheme(json, theme = null, out = { light: new Set(), dark: new Set() }) {
+    if (Array.isArray(json))
+        for (const v of json)
+            hexesByTheme(v, theme, out);
+    else if (json && typeof json === "object")
+        for (const [k, v] of Object.entries(json)) {
+            if (k === "hex" && typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v))
+                for (const t of theme ? [theme] : ["light", "dark"])
+                    out[t].add(v.toLowerCase());
+            else
+                hexesByTheme(v, k === "light" || k === "dark" ? k : theme, out);
+        }
+    return out;
+}
+/**
+ * The colours a page may use, per theme (D-97): every token value of that theme (tokens/*.json, the product accent of the theme)
+ * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
+ */
+export async function palettes(browser, tokens, root, product) {
+    const hexes = { light: new Set(), dark: new Set() };
     for (const f of readdirSync(join(root, "tokens"))) {
         if (!f.endsWith(".json") || f === "accent.json")
             continue;
-        for (const m of readFileSync(join(root, "tokens", f), "utf8").matchAll(/"hex":\s*"(#[0-9a-f]{6})"/gi))
-            hexes.add(m[1].toLowerCase());
+        const found = hexesByTheme(JSON.parse(readFileSync(join(root, "tokens", f), "utf8")));
+        for (const t of ["light", "dark"])
+            for (const h of found[t])
+                hexes[t].add(h);
     }
     const products = product ? [product] : [...tokens.products];
     for (const p of products)
-        for (const h of Object.values(tokens.accents[p]))
-            hexes.add(h);
+        for (const t of ["light", "dark"])
+            hexes[t].add(tokens.accents[p][t]);
     const css = readFileSync(join(root, "dist/tokens.css"), "utf8") + "\n" + readFileSync(join(root, "dist/components.css"), "utf8");
     const exprs = [...Object.keys(tokens.roles.light).map((r) => `var(--${r})`), "var(--_link)", "var(--_hover)", "var(--_shadow)", ...derivedExpressions(readFileSync(join(root, "dist/components.css"), "utf8"))];
     const context = await browser.newContext();
@@ -145,7 +165,7 @@ export async function palette(browser, tokens, root, product) {
         const page = await context.newPage();
         await page.setContent(`<!doctype html><style>${css}</style><body></body>`);
         const computed = await page.evaluate(({ products, exprs }) => {
-            const out = [];
+            const out = { light: [], dark: [] };
             for (const p of products)
                 for (const t of ["light", "dark"]) {
                     const box = document.createElement("div");
@@ -158,23 +178,29 @@ export async function palette(browser, tokens, root, product) {
                         span.style.color = "";
                         span.style.color = e;
                         if (span.style.color)
-                            out.push(getComputedStyle(span).color);
+                            out[t].push(getComputedStyle(span).color);
                     }
                     box.remove();
                 }
             return out;
         }, { products, exprs });
-        const colours = [...hexes].map(hexRgb);
-        for (const c of computed) {
-            const rgb = parseComputed(c);
-            if (rgb)
-                colours.push(rgb);
-        }
-        return colours;
+        const result = { light: [...hexes.light].map(hexRgb), dark: [...hexes.dark].map(hexRgb) };
+        for (const t of ["light", "dark"])
+            for (const c of computed[t]) {
+                const rgb = parseComputed(c);
+                if (rgb)
+                    result[t].push(rgb);
+            }
+        return result;
     }
     finally {
         await context.close();
     }
+}
+/** The colours a page may use in either theme: both themes' palettes together (the audit uses each theme's own, see `palettes`). */
+export async function palette(browser, tokens, root, product) {
+    const p = await palettes(browser, tokens, root, product);
+    return [...p.light, ...p.dark];
 }
 /**
  * The marketing ladder's sizes and fluid ranges (D-29). A fluid step is two tokens, `<step>-min` and
@@ -202,7 +228,11 @@ export async function scale(browser, opts, root = packageRoot()) {
         ranges: marketing.ranges,
         marketing: opts.marketing,
         radii: [0, ...Object.values(tokens.radius)],
-        palette: await palette(browser, tokens, root, opts.product),
+        ...(await (async () => {
+            const p = await palettes(browser, tokens, root, opts.product);
+            return { palette: [...p.light, ...p.dark], palettes: p };
+        })()),
+        ...(opts.paletteError ? { paletteError: true } : {}),
         allowSpacing: opts.allowSpacing,
         rich: opts.richApp ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text } : undefined,
         layout: layoutScale(tokens.rhythm, tokens.space),
@@ -222,7 +252,7 @@ export const ratio = (a, b) => {
 const near = (a, b, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
-export function findings(obs, sc, width) {
+export function findings(obs, sc, width, theme) {
     const out = [];
     const ranges = sc.ranges ?? [];
     const sizesText = sc.sizes.join(", ") + " px" + ranges.map(([a, b]) => `, ${a} to ${b} px`).join("");
@@ -279,9 +309,11 @@ export function findings(obs, sc, width) {
             for (const [v, props] of off)
                 out.push({ rule: "spacing", severity: "error", selector: b.selector, value: v, expected: "a multiple of 4px" + (sc.allowSpacing.length ? ` or ${sc.allowSpacing.join(", ")} (--allow-spacing)` : ""), note: props.join(", ") });
             for (const c of b.colours) {
-                if (sc.palette.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2))
+                // The theme's own palette when the page's theme is known (D-97): a light-only colour on a dark page is a finding.
+                const colours = (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
+                if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2))
                     continue;
-                out.push({ rule: "palette", severity: "warning", selector: b.selector, value: colourText(c.rgba), expected: "a token colour (any alpha)", note: c.prop });
+                out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });
             }
         }
     }
@@ -1140,7 +1172,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             throw new Error("because of a navigation");
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         const obs = await page.evaluate(collect);
-        found.push(...findings(obs, sc, width));
+        found.push(...findings(obs, sc, width, theme));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
         const violations = await page.evaluate(async (tags) => {

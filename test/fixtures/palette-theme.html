@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>palette-theme</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- Three swatches (invented: Acme). .light-only is a token colour of the light theme alone: a finding on a dark page, none on a
+     light one. .right takes each theme's own token colour through light-dark(): none in either. .dark-only is the dark
+     theme's alone: a finding on a light page. -->
+<style>
+  .swatch { inline-size: 64px; block-size: 64px; margin-block-end: 16px; }
+  .light-only { background-color: #26700f; }
+  .right { background-color: light-dark(#26700f, #3dd06a); }
+  .dark-only { background-color: #3dd06a; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Swatches</h1>
+  <div class="swatch light-only"></div>
+  <div class="swatch right"></div>
+  <div class="swatch dark-only"></div>
+</main>
+</body>
+</html>

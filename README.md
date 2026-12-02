@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.67.0
+pnpm add github:forspringai/ui#v0.68.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -913,6 +913,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.68 (D-99):** `ui-audit`'s `palette` is per theme: a colour passes only if it is a token colour of the page's own theme (a light-only colour on a dark page is a finding), and `--palette-error` makes the findings errors.
 **New in 0.67 (D-97):** `ui-audit`'s `grid-orphan` (review): a grid of three or more columns whose last row holds one item (not one that spans the row). `chartSvg` (D-98): a small dip under zero keeps 0 as the lowest tick; with several series only the first carries its last value.
 **New in 0.66 (D-96):** `forspring-ui-check tokens`, below: the vars a product reads that nothing defines, and the colours it writes by hand.
 **New in 0.65 (D-95):** `ui-audit`'s `customer-words` (warning): Executor, connector and Danish forbindelse (any form) in what a customer reads (text, names, hints, title) are internal words; the customer word is Integration (brand/voice.md section 6). Code and an element marked `data-third-party-words` (another product's own labels) are not read.
@@ -955,6 +956,7 @@ pnpm exec ui-audit http://127.0.0.1:8787/ http://127.0.0.1:8787/settings \
   --product sitespring --format text
 ```
 
+The `palette` rule (D-99) holds each colour a page draws (background, border and text, any alpha, within 2 per channel) to the token colours of the theme it is audited in: the theme's tokens, the product's accent for that theme, and the shades components.css derives from the roles in that theme. It is a warning by default; `--palette-error` makes it an error, per product, once that product's pages are clean.
 Options: `--budget-js 20kb` for a page with htmx (the default is 0: no script files), `--product
 <key>` to accept only that product's accent, `--allow-spacing 6,10` while a page's own CSS still
 carries off-grid values (the component layer has none since 0.5.0, D-14; don't pass it otherwise),

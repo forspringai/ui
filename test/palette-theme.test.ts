@@ -1,0 +1,67 @@
+// ui-audit's palette rule is per theme (D-97): a colour on a page audited in theme T passes only if it is a token colour of T
+// (a light-only colour on a dark page is a finding), within +-2 per channel and at any alpha; --palette-error makes it an
+// error. These are the rule's decisions on measurements; the rendered fixture is in audit.test.ts (the browser suite).
+import { describe, expect, test } from "vitest";
+import { parseArgs } from "../src/audit/args.ts";
+import { findings } from "../src/audit/audit.ts";
+
+type Rgb = [number, number, number];
+const LIGHT: Rgb = [38, 112, 15];
+const DARK: Rgb = [61, 208, 106];
+const sc = {
+  sizes: [16],
+  h1: [30, 40] as [number, number],
+  radii: [0],
+  palette: [LIGHT, DARK],
+  palettes: { light: [LIGHT], dark: [DARK] },
+  allowSpacing: [],
+};
+const box = (rgba: [number, number, number, number]) => ({ selector: "div.swatch", gsi: false, radii: ["0px", "0px", "0px", "0px"], spacing: [], colours: [{ prop: "background-color", rgba }] });
+const run = (rgba: [number, number, number, number], theme?: "light" | "dark", scale: Parameters<typeof findings>[1] = sc) =>
+  findings({ texts: [], boxes: [box(rgba)], smallTargets: [], primaries: [], fonts: [], slots: [] }, scale, 1280, theme).filter((f) => f.rule === "palette");
+
+describe("palette: per theme", () => {
+  test("a light-only token colour is a finding on a dark page and none on a light page", () => {
+    expect(run([...LIGHT, 1], "light")).toEqual([]);
+    const dark = run([...LIGHT, 1], "dark");
+    expect(dark).toHaveLength(1);
+    expect(dark[0]?.expected).toBe("a token colour of the dark theme (any alpha)");
+  });
+
+  test("the other way round: a dark-only token colour is a finding on a light page", () => {
+    expect(run([...DARK, 1], "dark")).toEqual([]);
+    expect(run([...DARK, 1], "light")[0]?.expected).toBe("a token colour of the light theme (any alpha)");
+  });
+
+  test("a colour of the page's own theme passes in each theme", () => {
+    expect(run([...LIGHT, 1], "light")).toEqual([]);
+    expect(run([...DARK, 1], "dark")).toEqual([]);
+  });
+
+  test("+-2 per channel and any alpha still hold", () => {
+    expect(run([40, 110, 17, 0.3], "light")).toEqual([]);
+    expect(run([41, 112, 15, 1], "light")).toHaveLength(1);
+  });
+
+  test("with no theme given, or a scale with no per-theme palettes, both themes' colours together pass (the old behaviour)", () => {
+    expect(run([...LIGHT, 1])).toEqual([]);
+    expect(run([...DARK, 1])).toEqual([]);
+    const { palettes: _p, ...union } = sc;
+    expect(run([...DARK, 1], "light", union)).toEqual([]);
+  });
+});
+
+describe("palette: --palette-error", () => {
+  test("findings are warnings by default and errors with the flag", () => {
+    expect(run([...LIGHT, 1], "dark")[0]?.severity).toBe("warning");
+    expect(run([...LIGHT, 1], "dark", { ...sc, paletteError: true })[0]?.severity).toBe("error");
+  });
+
+  test("the flag is parsed, takes no value, and is off by default", () => {
+    const on = parseArgs(["--palette-error", "http://127.0.0.1:1/"], ["forspring"]);
+    expect("opts" in on && on.opts.paletteError).toBe(true);
+    const off = parseArgs(["http://127.0.0.1:1/"], ["forspring"]);
+    expect("opts" in off && off.opts.paletteError).toBe(false);
+    expect("refusal" in parseArgs(["--palette-error=1", "http://127.0.0.1:1/"], ["forspring"])).toBe(true);
+  });
+});
