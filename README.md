@@ -770,7 +770,7 @@ pnpm exec forspring-ui-check tokens [--allow <file>] [--json] src/    # exit 1 o
   keywords (`transparent`, `currentColor`, `inherit`, ...), anything inside `url()`, and colours built from `var()`s only
   (`rgb(var(--x) / 50%)`, `color-mix(in srgb, var(--a) 20%, var(--b))`). One finding per file, selector and property.
 
-Scan the product's own sources only, never a folder holding a build-time copy of ui's CSS. `@keyframes`, `@font-face`, inline
+Scan the product's own sources only, never a folder holding a build-time copy of ui's CSS, and name its UI folders: a test server or fixture page under `src/` is scanned too (AppSpring's `renderer/test/html-app-server.ts` was one finding). `@keyframes`, `@font-face`, inline
 `style=""` and CSS-in-JS objects are not read. Exceptions go in the same `.forspring-ui-allow.json` as org-lists and overrides
 (`{ file, rule, reason, tick }`, rule `unknown-var` or `raw-colour`; the optional `selector` is the var name for `unknown-var`
 and the rule's selector for `raw-colour`; each check ignores the other's entries); an entry without a tick fails the run.
