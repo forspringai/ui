@@ -971,7 +971,7 @@
     color: var(--muted-foreground);
   }
 
-  code {
+  code:where(:not([data-kit] *), [class]) {
     font-family: var(--font-mono);
     font-size: var(--text-content-small);
     overflow-wrap: anywhere;
@@ -1323,7 +1323,7 @@
 
   /* --- Footer --------------------------------------------------------------------------------- */
 
-  footer {
+  footer:where(:not([data-kit] *), [class]) {
     border-top: 1px solid var(--border);
     font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
@@ -1348,11 +1348,11 @@
     padding-block: var(--space-5) var(--space-7);
   }
 
-  footer a {
+  footer a:where(:not([data-kit] *), [class]) {
     color: var(--muted-foreground);
   }
 
-  footer a:hover {
+  footer a:hover:where(:not([data-kit] *), [class]) {
     color: var(--foreground);
   }
 
@@ -1574,11 +1574,11 @@
 
   /* A file input's button is a ghost button, not the browser's grey one (D-65): the field keeps the
      control height, the button sits inside it and the file's name follows. */
-  input[type="file"] {
+  input[type="file"]:where(:not([data-kit] *), [class]) {
     padding: var(--space-1);
   }
 
-  input[type="file"]::file-selector-button {
+  input[type="file"]:where(:not([data-kit] *), [class])::file-selector-button {
     font: 600 var(--text-content-small)/var(--_control-line-small) var(--font-sans);
     cursor: pointer;
     border: 1px solid var(--input);
@@ -1590,7 +1590,7 @@
     margin-inline-end: var(--space-3);
   }
 
-  input[type="file"]::file-selector-button:hover {
+  input[type="file"]:where(:not([data-kit] *), [class])::file-selector-button:hover {
     border-color: var(--foreground);
   }
 
@@ -1683,8 +1683,8 @@
     width: 100%;
   }
 
-  :is(button, .button):disabled,
-  :is(button, .button)[aria-disabled="true"] {
+  :is(button, .button):disabled:where(:not([data-kit] *), [class]),
+  :is(button, .button)[aria-disabled="true"]:where(:not([data-kit] *), [class]) {
     cursor: not-allowed;
     opacity: 0.55;
   }
@@ -1856,7 +1856,7 @@
     text-decoration-color: currentColor;
   }
 
-  th[aria-sort] {
+  th[aria-sort]:where(:not([data-kit] *), [class]) {
     color: var(--foreground);
   }
 
@@ -2707,7 +2707,7 @@
 
   /* A button with an icon lays the icon and the label out in a row with the link button's gap. A
      visually hidden label is out of the flow, so an icon alone stays centred. */
-  button:has(> .icon) {
+  button:has(> .icon):where(:not([data-kit] *), [class]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2830,7 +2830,7 @@
     animation: forspring-spin var(--motion-duration-pulse) linear infinite;
   }
 
-  button:has(> .spinner) {
+  button:has(> .spinner):where(:not([data-kit] *), [class]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2930,7 +2930,7 @@
     user-select: none;
   }
 
-  tr:has(td.select input:checked) td {
+  tr:has(td.select input:checked) td:where(:not([data-kit] *), [class]) {
     background: var(--muted);
   }
 
@@ -3569,7 +3569,7 @@
       padding-inline: var(--space-4);
     }
 
-    main {
+    main:where(:not([data-kit] *), [class]) {
       padding-block: var(--space-7) var(--space-12);
     }
 
@@ -3608,8 +3608,8 @@
       min-width: 8rem;
     }
 
-    th,
-    td {
+    th:where(:not([data-kit] *), [class]),
+    td:where(:not([data-kit] *), [class]) {
       padding: var(--space-2) var(--space-3);
     }
 
@@ -3619,7 +3619,7 @@
     }
 
     /* A footer's links get a 24px target where fingers are used (.go has one everywhere, D-79). */
-    footer a {
+    footer a:where(:not([data-kit] *), [class]) {
       display: inline-flex;
       align-items: center;
       min-height: var(--space-6);

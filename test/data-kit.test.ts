@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
 const GUARD = ":where(:not([data-kit] *), [class])";
+/** Bare-element parts in the components layer that are deliberately not guarded (none: a kit takes none of them). */
+const ALLOWED_UNGUARDED_COMPONENTS: string[] = [];
 const css = readFileSync(join(import.meta.dirname, "../dist/components.css"), "utf8");
 
 /** The text inside the braces that follow `start` (balanced). */
@@ -33,7 +35,9 @@ const selectors = (body: string): string[] => {
       if (clean[close] === "{") depth++;
       else if (clean[close] === "}" && --depth === 0) break;
     }
-    if (prelude.startsWith("@")) out.push(...selectors(clean.slice(open + 1, close)));
+    if (/^@(?:-webkit-)?keyframes/.test(prelude)) {
+      // keyframe selectors (from, to, 50%) are not elements
+    } else if (prelude.startsWith("@")) out.push(...selectors(clean.slice(open + 1, close)));
     else out.push(prelude);
     i = close + 1;
   }
@@ -93,9 +97,20 @@ describe("the data-kit guard (D-112)", () => {
     expect(GUARD.startsWith(":where(")).toBe(true);
     expect(css).not.toMatch(/:not\(\[data-kit\] \*\)(?!, \[class\]\))/);
   });
-  test("the components layer carries the guard in exactly two places: the phone's touch floor for class-less buttons and fields (everything else there is a ui class)", () => {
-    const components = css.slice(css.indexOf("@layer forspring.components {"));
-    expect(components.match(/data-kit/g)).toHaveLength(2);
-    expect(components.match(/:where\(:not\(\[data-kit\] \*\), \[class\]\)/g)).toHaveLength(2);
+  test("the components layer has no unguarded bare-element rule: a part whose subject is a bare element and that names no ui class is guarded", () => {
+    const components = block(css, css.indexOf("@layer forspring.components {"));
+    const parts_ = selectors(components).flatMap(parts);
+    const bareOnly = (p: string) => {
+      let flat = p.replace(/\[[^\]]*\]/g, "[]");
+      for (let i = 0; i < 6; i++) flat = flat.replace(/:(?:has|not|is|where|nth-child|nth-of-type|dir|lang)\([^()]*\)/g, ":x");
+      return !/[.#]/.test(flat);
+    };
+    const unguarded = parts_.filter((p) => bare(subject(p)) && !/^(html|body)(?![\w-])/.test(subject(p)) && bareOnly(p) && !p.includes(GUARD));
+    expect(unguarded).toEqual(ALLOWED_UNGUARDED_COMPONENTS);
+    expect(parts_.filter((p) => p.includes(GUARD)).length).toBeGreaterThan(15);
+  });
+  test("a guard sits before a pseudo-element, never after it", () => {
+    expect(css).toContain('input[type="file"]' + GUARD + "::file-selector-button");
+    expect(css).not.toMatch(/::[\w-]+:where\(:not\(\[data-kit\]/);
   });
 });
