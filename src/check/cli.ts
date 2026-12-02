@@ -3,6 +3,7 @@
 //
 //   forspring-ui-check org-lists [--allow <file>] [--json] <path>...                (D-59)
 //   forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...     (D-85)
+//   forspring-ui-check tokens [--allow <file>] [--json] [--report] <path>...        (D-96)
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
@@ -11,10 +12,11 @@ import { mcpDiscoveryMain, USAGE as MCP_USAGE } from "./mcp-discovery.js";
 import { checkOrgLists } from "./org-lists.js";
 import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from "./overrides.js";
 import { pathProblem } from "./paths.js";
+import { checkTokens, TOKEN_RULES, type TokenResult } from "./tokens.js";
 
 export const USAGE = `forspring-ui-check <check> [options] <path>...
 
-Checks: org-lists, overrides.
+Checks: org-lists, overrides, tokens.
 
 forspring-ui-check org-lists [--allow <file>] [--json] <path>...
 
@@ -44,7 +46,19 @@ Finds a product's CSS that reaches into or restyles a @forspring/ui component. P
 
 Rules: reach-in (a ui class in a selector's non-last compound: the rule styles something inside a component),
 restyle (the selector's subject carries a ui class and the rule sets more than placement: margin, inset, position,
-z-index, order, grid and flex placement, sizes, display: none), important (any !important).`;
+z-index, order, grid and flex placement, sizes, display: none), important (any !important).
+
+forspring-ui-check tokens [--allow <file>] [--json] [--report] <path>...
+
+Finds the vars a product's CSS reads that nothing defines, and the colours it writes by hand. Paths as for overrides (.css files, and
+<style> blocks in .ts/.tsx/.js/.html). ui's own vars are read from its CSS; a var declared in any scanned file counts as defined.
+--allow   as for overrides; the entry's "selector" is the var name for unknown-var, the rule's selector for raw-colour
+--json    the result as JSON on stdout
+--report  the counts per rule and per file, and how many each allowlist covers; exit 0 whatever is found
+
+Rules: unknown-var (a var(--name) defined in neither ui's CSS nor a scanned file; a fallback does not excuse it),
+raw-colour (a hex, rgb()/hsl()/oklch()/color() or named colour on an ordinary property; a custom property's value,
+keywords, url(), and colours built from var()s are fine).`;
 
 function printOverrides(r: OverrideResult, report: boolean): void {
   if (report) {
@@ -65,6 +79,22 @@ function printOverrides(r: OverrideResult, report: boolean): void {
   );
 }
 
+function printTokens(r: TokenResult, report: boolean): void {
+  const n = `scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}`;
+  if (report) {
+    console.log(`tokens: ${TOKEN_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(", ")} (${n})`);
+    console.log(`  ${TOKEN_RULES.map((k) => k.padStart(11)).join(" ")} ${"allowed".padStart(9)}  file`);
+    const rows = Object.entries(r.counts.files).sort((a, b) => TOKEN_RULES.reduce((m, k) => m + b[1][k] - a[1][k], 0));
+    for (const [file, c] of rows) console.log(`  ${TOKEN_RULES.map((k) => String(c[k]).padStart(11)).join(" ")} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`);
+    return;
+  }
+  for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} }` : ""}: ${f.text}`);
+  for (const p of r.problems) console.log(`allowlist: ${p}`);
+  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule}) ${f.selector}`))].join(", ")}`);
+  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ""}, tick ${e.tick}: remove it`);
+  console.log(r.ok ? `tokens: every var is defined and no colour is written by hand (${n})` : `tokens: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (${n}): use ui's tokens, or allowlist with a tick`);
+}
+
 async function main(argv: string[]): Promise<number> {
   const [check, ...rest] = argv;
   if (check === "--help" || check === "-h") {
@@ -72,7 +102,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (check === "mcp-discovery") return mcpDiscoveryMain(rest);
-  if (check !== "org-lists" && check !== "overrides") {
+  if (check !== "org-lists" && check !== "overrides" && check !== "tokens") {
     console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
     return 64;
   }
@@ -89,7 +119,7 @@ async function main(argv: string[]): Promise<number> {
         return 64;
       }
     } else if (a === "--json") json = true;
-    else if (a === "--report" && check === "overrides") report = true;
+    else if (a === "--report" && check !== "org-lists") report = true;
     else if (a.startsWith("-")) {
       console.error(`forspring-ui-check: unknown option ${a}\n\n${USAGE}`);
       return 64;
@@ -98,6 +128,17 @@ async function main(argv: string[]): Promise<number> {
   if (roots.length === 0) {
     console.error(`forspring-ui-check: name the paths to read\n\n${USAGE}`);
     return 64;
+  }
+  if (check === "tokens") {
+    const r = checkTokens(roots, { cwd: process.cwd(), allow });
+    const bad = pathProblem(roots, r);
+    if (bad) {
+      console.error(`forspring-ui-check: ${bad}`);
+      return 64;
+    }
+    if (json) console.log(JSON.stringify(r, null, 2));
+    else printTokens(r, report);
+    return report || r.ok ? 0 : 1;
   }
   if (check === "overrides") {
     const r = checkOverrides(roots, { cwd: process.cwd(), allow });

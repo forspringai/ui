@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.65.0
+pnpm add github:forspringai/ui#v0.66.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -750,6 +750,31 @@ the whole file and rule. A selector entry that matches nothing is reported as un
 its own entries. `--report` adds an `allowed` column: how many of each file's findings the allowlist covers (the raw
 counts stay).
 
+## Read the tokens, write no colour (0.66, D-96)
+
+A product's CSS that reads a `var(--name)` nothing defines renders nothing (or its fallback), and a colour written by hand stops
+following the theme and dark mode. `forspring-ui-check tokens` reads the product's `.css` files and the `<style>` blocks in its
+`.ts`/`.tsx`/`.js`/`.html` files and finds both. No browser; ui's own vars are read from the package's CSS.
+
+```
+pnpm exec forspring-ui-check tokens --report src/        # counts per rule and per file; exit 0
+pnpm exec forspring-ui-check tokens [--allow <file>] [--json] src/    # exit 1 on a finding not allowed
+```
+
+- `unknown-var`: a `var(--name)` defined neither in ui's CSS (tokens, theme, components and its parts) nor in any scanned file
+  (`--name:` on the left, `@property`, or set from script in a `.ts`/`.js` file: `setProperty("--name")`, `{ "--name": v }`). A
+  fallback does not excuse it: `var(--x, 4px)` with no `--x` is a typo the fallback hides, and the finding says it has one.
+  One finding per file and name.
+- `raw-colour`: a hex, `rgb()`/`hsl()`/`hwb()`/`oklch()`/`oklab()`/`lab()`/`lch()` with a number in it, `color()`, or (on a
+  colour property) a named colour, on an ordinary property. Not a finding: a custom property's value (that is the theme), the
+  keywords (`transparent`, `currentColor`, `inherit`, ...), anything inside `url()`, and colours built from `var()`s only
+  (`rgb(var(--x) / 50%)`, `color-mix(in srgb, var(--a) 20%, var(--b))`). One finding per file, selector and property.
+
+Scan the product's own sources only, never a folder holding a build-time copy of ui's CSS, and name its UI folders: a test server or fixture page under `src/` is scanned too (AppSpring's `renderer/test/html-app-server.ts` was one finding). `@keyframes`, `@font-face`, inline
+`style=""` and CSS-in-JS objects are not read. Exceptions go in the same `.forspring-ui-allow.json` as org-lists and overrides
+(`{ file, rule, reason, tick }`, rule `unknown-var` or `raw-colour`; the optional `selector` is the var name for `unknown-var`
+and the rule's selector for `raw-colour`; each check ignores the other's entries); an entry without a tick fails the run.
+
 ## A customer's theme
 
 AppSpring's customers wear their own brand on their own surfaces: hosted apps, forms, the e-sign
@@ -888,6 +913,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.66 (D-96):** `forspring-ui-check tokens`, below: the vars a product reads that nothing defines, and the colours it writes by hand.
 **New in 0.65 (D-95):** `ui-audit`'s `customer-words` (warning): Executor, connector and Danish forbindelse (any form) in what a customer reads (text, names, hints, title) are internal words; the customer word is Integration (brand/voice.md section 6). Code and an element marked `data-third-party-words` (another product's own labels) are not read.
 **New in 0.64 (D-94):** `ui-audit`'s `field-shape` (warning): every input, select and textarea that draws a box is one of ui's field sizes: height (a textarea's min-height), corner, border, type and inline padding, against the tokens. Use `field()`, `.field` or the shadcn slot, not a hand-built field.
 **New in 0.63 (D-93):** `ui-audit --crawl` visits two pages at a time (`--crawl-parallel <n>`, 1 to 4; one with `--cookie-env`). Run every ui-audit, and every `--crawl`, through your host's heavy-job wrapper.

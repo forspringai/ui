@@ -1,0 +1,36 @@
+:root {
+  --acme-ink: #123456;
+  --acme-ink-rgb: 18 52 86;
+  --acme-wash: rgb(18 52 86 / 40%);
+}
+
+.acme-keywords {
+  color: transparent;
+  background: currentColor;
+  border-color: inherit;
+  outline-color: initial;
+  fill: unset;
+  stroke: currentcolor;
+}
+
+.acme-url {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='%23ff0000'/>") no-repeat;
+}
+
+.acme-tokens {
+  background: color-mix(in srgb, var(--primary) 20%, var(--background));
+  color: rgb(var(--acme-ink-rgb) / 50%);
+  border-color: oklch(from var(--primary) l c h);
+}
+
+.acme-words {
+  font-family: "Orange", system-ui;
+  animation-name: red;
+  content: "red";
+  transition: color 1s;
+}
+
+.acme-url-fragment {
+  fill: url(#abc123);
+  mask: url(icons.svg#fedcba) no-repeat;
+}

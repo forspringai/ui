@@ -34,17 +34,35 @@ export type OverrideResult = {
     scanned: number;
     missing: string[];
 };
+/** `src` with every comment turned into spaces (newlines kept, so offsets and lines stay). */
+export declare function stripComments(src: string): string;
 /** Every class components.css names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
 export declare function loadUiClasses(file?: string): Set<string>;
 /** Every finding in one file's text (`file` is how it is reported). */
 export declare function scanCss(file: string, css: string, ui: ReadonlySet<string>): OverrideFinding[];
+export type ValuedDecl = {
+    prop: string;
+    value: string;
+    important: boolean;
+    line: number;
+};
+export type ValuedRule = {
+    selectors: string[];
+    decls: ValuedDecl[];
+    line: number;
+};
+/** Every style rule with declarations in `src` (comments stripped): selectors, declarations with values, the prelude's line. */
+export declare function parseRulesV(src: string): ValuedRule[];
 /** The CSS of each `<style>` block in a host file (a template literal in TypeScript, or HTML), padded so line numbers are the host's. */
 export declare function styleBlocks(src: string): string[];
+export declare function cssFiles(dir: string): Generator<string>;
 /** Reads the allowlist: this check's entries only; problems for each of them that is malformed or lacks a tick. */
 export declare function readOverridesAllow(path: string): {
     entries: OverrideAllow[];
     problems: string[];
 };
+/** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
+export declare const squash: (s: string) => string;
 /** Scans `roots` (paths relative to `cwd`; a directory is walked for .css) and applies the allowlist. */
 export declare function checkOverrides(roots: string[], o: {
     cwd: string;

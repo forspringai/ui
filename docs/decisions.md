@@ -2803,3 +2803,29 @@ Spring and AppSpring check their sources; nothing checked a rendered page, whate
 - **brand/voice.md section 6:** the word table (Integration, AI-assistenter, MCP-adresse, "Tjek, at du er online").
 - **Test:** a fixture with the words in text, a name and a placeholder (reported), and in code, a marked third-party
   label, hidden text and a script (not reported).
+
+## D-96: forspring-ui-check tokens (0.66.0, 2026-12-02)
+
+lead-ui, cos GO (fix B of the outtrue comparison, coordinator/areas/ui/outtrue-2026-12-01.md: outtrue's known-tokens and part of
+no-raw-values / semantic-tokens-only). A `var(--name)` that nothing defines renders nothing, and `var(--x, 4px)` hides the typo;
+a colour written by hand stops following the theme and dark mode. ui-audit sees the rendered result, not the source.
+- **The check.** `forspring-ui-check tokens [--allow] [--json] [--report] <path>...`, built on overrides' tokenizer, file walker,
+  `<style>`-block reading, paths.ts (exit 64 on a missing path or no file scanned), `--report`, `--json` and the allow file.
+- **`unknown-var`.** Defined means: declared in ui's own CSS (read from the package at run time: every css file beside the check,
+  tokens, theme, components and its parts), or declared in any scanned file (`--name:`, `@property`, and in a host file a quoted
+  key or `setProperty("--name")`). A fallback does not excuse it; the finding says it has one. One per file and name.
+- **`raw-colour`.** Hex, `rgb()`/`hsl()`/`hwb()`/`oklch()`/`oklab()`/`lab()`/`lch()` with a number of its own, `color()`, and on a
+  colour-bearing property a named colour. Not findings: a custom property's value, `transparent`/`currentColor`/the keywords,
+  anything in `url()` or a string, colours made only of `var()`s (relative colours, `rgb(var(--x) / 50%)`, `color-mix` of
+  vars). A literal inside a var() fallback is one (the weakest). One per file, selector and property.
+- **Allow entries** `{ file, rule, reason, tick, selector? }`: for `unknown-var` the `selector` is the var name, for `raw-colour`
+  the rule's selector (whitespace collapsed). org-lists and overrides skip the tokens rule names, and tokens skips theirs.
+- **Counts, 2 Dec, each product's origin/main, its own sources:** AppSpring shell 3 unknown-var + 3 raw-colour, DataSpring 0 + 1,
+  SiteSpring 0 + 5, account, PulseSpring, Spring and FlowSpring 0 + 0 (coordinator/areas/ui/tokens-counts-2026-12-02.md, with the
+  hand check of all 12: 1 false positive by scope, a test helper under src/; 1 minor, a fallback literal of an existing token; 1 benign, a print rule).
+- **ui's own CSS** (`css/`, `dist/`, `demo/`): demo and the generated token files 0; 28 explained findings in components.css,
+  lang-switch.css and google-button.css (script-set `--_hold`, the switcher's input properties with fallbacks by design, Google's
+  fixed button colours). ui's own CSS is not a product's: it is not scanned in CI.
+- **Not covered.** `@keyframes`, `@font-face`, inline `style=""`, CSS-in-JS objects, a colour held in a string constant or a var
+  set only in a file outside the scan. Roll-out as overrides: report counts (this), then each product's allow file with ticks and
+  a CI stage.

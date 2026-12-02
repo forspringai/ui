@@ -130,7 +130,7 @@ export function readAllow(path: string): { entries: AllowEntry[]; problems: stri
   const entries: AllowEntry[] = [];
   const problems: string[] = [];
   raw.forEach((e, i) => {
-    if (e && typeof e === "object" && ["reach-in", "restyle", "important"].includes(e.rule)) return; // the overrides check's entry
+    if (e && typeof e === "object" && ["reach-in", "restyle", "important", "unknown-var", "raw-colour"].includes(e.rule)) return; // the overrides and tokens checks' entries
     if (e && typeof e === "object" && "selector" in e) {
       problems.push(`${path}[${i}] ${e.file} (${e.rule}): a selector is for the overrides rules (reach-in, restyle, important) only`);
       return;

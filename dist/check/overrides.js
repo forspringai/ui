@@ -32,7 +32,7 @@ export const OVERRIDE_RULES = ["reach-in", "restyle", "important"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler", ".turbo", "coverage", "worktrees"]);
 // --- The tokenizer --------------------------------------------------------------------------------------------
 /** `src` with every comment turned into spaces (newlines kept, so offsets and lines stay). */
-function stripComments(src) {
+export function stripComments(src) {
     let out = "";
     let i = 0;
     while (i < src.length) {
@@ -271,7 +271,7 @@ export function scanCss(file, css, ui) {
     return out.sort((a, b) => a.line - b.line || OVERRIDE_RULES.indexOf(a.rule) - OVERRIDE_RULES.indexOf(b.rule));
 }
 /** Every style rule with declarations in `src` (comments stripped): selectors, declarations with values, the prelude's line. */
-function parseRulesV(src) {
+export function parseRulesV(src) {
     const out = [];
     const firstLine = (at) => lineAt(src, at + (src.slice(at).length - src.slice(at).trimStart().length));
     const walk = (from, to, sels, ruleLine) => {
@@ -362,7 +362,7 @@ export function styleBlocks(src) {
     }
     return out;
 }
-function* cssFiles(dir) {
+export function* cssFiles(dir) {
     let names;
     try {
         names = readdirSync(dir);
@@ -419,7 +419,7 @@ export function readOverridesAllow(path) {
     return { entries, problems };
 }
 /** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
-const squash = (s) => s.replace(/\s+/g, " ").trim();
+export const squash = (s) => s.replace(/\s+/g, " ").trim();
 const zero = () => ({ "reach-in": 0, restyle: 0, important: 0 });
 /** Scans `roots` (paths relative to `cwd`; a directory is walked for .css) and applies the allowlist. */
 export function checkOverrides(roots, o) {

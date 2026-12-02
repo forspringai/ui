@@ -1,0 +1,32 @@
+.acme-hex {
+  color: #123abc;
+  background: #fff;
+  border: 1px solid #0003;
+}
+
+.acme-fn {
+  color: rgb(18 52 188);
+  background-color: rgba(0, 0, 0, 0.4);
+  border-color: hsl(210 50% 40%);
+  outline-color: oklch(30% 0.1 200);
+  fill: color(srgb 1 0 0);
+}
+
+.acme-named {
+  color: tomato;
+  border: 1px solid RebeccaPurple;
+  box-shadow: 0 0 2px navy;
+}
+
+.acme-mix {
+  background: color-mix(in srgb, #fff 20%, var(--primary));
+}
+
+.acme-fallback {
+  color: var(--primary, #123456);
+}
+
+.acme-a,
+.acme-b {
+  color: #abc;
+}
