@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.73.0
+pnpm add github:forspringai/ui#v0.75.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -911,6 +911,7 @@ across a menu (half its width or more) off the inset the menu's other rows share
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
 **New in 0.75 (D-107):** Danish "Brugere", not "Folk": the bar says "Administrer brugere i <org>", and `customer-words` warns on Danish "folk" as a label (brand/voice.md section 6).
+**New in 0.74 (D-106):** `ui-audit`'s `label-in-name` (warning, WCAG 2.5.3 Label in Name): the visible words of a button, link, summary or widget role (the rendered text without `aria-hidden` and screen-reader-only parts) must be in its accessible name, as Chromium computes it, and the name should start with them ("DA, Sprog: Dansk", not "Sprog: Dansk (DA)"). Two findings, one per control. A `select`, a text field, a combobox button and an icon-only control are not checked. `bar()`'s brand link name starts with the words it shows, also with a `homeLabel` ("SiteSpring, Til forsiden").
 **New in 0.73 (D-105):** `ai-slop` and `customer-words` also read text in a closed `<details>` (an FAQ answer).
 **New in 0.72 (D-104):** `ai-slop`'s fix is in the block's language (the dash rules had an English fix on Danish pages).
 **New in 0.71 (D-103):** `@forspring/ui/slop`: the ai-slop rule on its own (`findSlop`, `SLOP_RULES`), for a check that reads text without a browser (a Worker).

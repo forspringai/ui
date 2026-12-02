@@ -68,6 +68,9 @@ export type TextBlockObservation = { selector: string; lang: string; text: strin
 /** `kind`: an Integration word (D-95), or Danish "folk" as a label where the word is "Brugere" (D-107). */
 export type WordObservation = { selector: string; word: string; context: string; kind?: "integration" | "people" };
 
+/** A control with visible words (label-in-name, D-106): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
+export type LabelControlObservation = { selector: string; text: string; n: number; /** The computed accessible name, set by audit.ts from the accessibility tree. */ name?: string };
+
 export type Observations = {
   texts: TextObservation[];
   boxes: BoxObservation[];
@@ -89,6 +92,8 @@ export type Observations = {
   textBlocks?: TextBlockObservation[];
   /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
   words?: WordObservation[];
+  /** Controls whose rendered text is words, for label-in-name (D-106); each carries data-ui-audit-lin until its name is read. */
+  labelControls?: LabelControlObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
   buttons?: ButtonObservation[];
   buttonTokens?: ButtonTokens;
@@ -431,6 +436,41 @@ export function collect(): Observations {
       }
   if (isDa(document.documentElement) && document.title.length <= 60) peopleIn(document.documentElement, document.title);
 
+  // Controls whose visible text is words (label-in-name, D-106, WCAG 2.5.3): button, a[href], summary, input[button|submit|
+  // reset] and the widget roles. A select, a text field and a combobox button show a value, not a label, and are skipped; so are hidden and
+  // aria-hidden controls, and text with no letter or digit or a single character (an icon glyph: "×", "…"). Each one read
+  // gets data-ui-audit-lin; audit.ts reads its computed name from Chromium's accessibility tree and removes the mark.
+  const labelControls: LabelControlObservation[] = [];
+  const ROLES = "button,link,tab,menuitem,menuitemcheckbox,menuitemradio,option,switch,checkbox,radio";
+  for (const el of document.body.querySelectorAll(`button, a[href], summary, input[type=button], input[type=submit], input[type=reset], ${ROLES.split(",").map((r) => `[role=${r}]`).join(", ")}`)) {
+    if (labelControls.length >= 300) break;
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[aria-hidden=true], [hidden], [inert]")) continue;
+    // A combobox button (a shadcn Select trigger) shows its value, as a select does.
+    if (el.matches("[role=combobox]")) continue;
+    // The words a reader sees and can say: the rendered text without aria-hidden parts (a monogram, a state word, an icon
+    // glyph) and screen-reader-only spans (visually-hidden, sr-only, or one pixel and clipped), which are not on screen.
+    // They are hidden for the read only (display: none), then put back.
+    let raw: string;
+    if (el instanceof HTMLInputElement) raw = el.value;
+    else {
+      const off: [HTMLElement, string][] = [];
+      for (const d of el.querySelectorAll<HTMLElement>("*")) {
+        if (off.some(([o]) => o.contains(d))) continue;
+        const r = d.getBoundingClientRect();
+        if (d.getAttribute("aria-hidden") === "true" || d.matches(".visually-hidden, .sr-only") || (r.width <= 1 && r.height <= 1 && getComputedStyle(d).overflow !== "visible")) {
+          off.push([d, d.style.display]);
+          d.style.display = "none";
+        }
+      }
+      raw = (el as HTMLElement).innerText;
+      for (const [d, display] of off) d.style.display = display;
+    }
+    const text = (raw ?? "").replace(/\s+/g, " ").trim();
+    if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2) continue;
+    el.setAttribute("data-ui-audit-lin", String(labelControls.length));
+    labelControls.push({ selector: selector(el), text, n: labelControls.length });
+  }
+
   // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
   // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
   // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.
@@ -549,7 +589,7 @@ export function collect(): Observations {
     });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, buttons, buttonTokens, fields };
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, labelControls, gridOrphans, textBlocks, buttons, buttonTokens, fields };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------
