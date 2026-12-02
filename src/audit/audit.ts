@@ -404,7 +404,9 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
     });
   // UI basics (D-108)
-  const space3 = sc.field?.padX ?? 12;
+  // the least space above and below an action in its band: --space-2 (8). A kit's 30 px button in a 51 px band (10.5 each)
+  // reads fine; ui's 44 px button in the same band (3.5 each) is the crowding Peter saw (D-108).
+  const space2 = 8;
   for (const b of obs.shapes ?? [])
     out.push({
       rule: "check-shape",
@@ -416,14 +418,14 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
     });
   for (const a of obs.rowActions ?? []) {
     const off = Math.abs(a.above - a.below) > 2;
-    const tight = Math.min(a.above, a.below) < space3 - 0.5;
+    const tight = Math.min(a.above, a.below) < space2 - 0.5;
     if (off || tight)
       out.push({
         rule: "row-action-centre",
         severity: "warning",
         selector: a.selector,
         value: `${a.above}px above and ${a.below}px below it in ${a.band}`,
-        expected: `centred in its band (the two within 2px), each at least ${space3}px (--space-3)`,
+        expected: `centred in its band (the two within 2px), each at least ${space2}px (--space-2)`,
         note: "an action crowded or off centre in its header or toolbar band (D-108)",
       });
   }
