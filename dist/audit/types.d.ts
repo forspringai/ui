@@ -35,6 +35,11 @@ export type AuditOptions = {
     /** Restricts the accent colours the palette rule accepts to this product's. */
     product?: string;
     /**
+     * Make `palette` findings errors (D-97). Off by default: they are warnings. The palette is per theme either way: a colour
+     * on a page audited in theme T passes only if it is a token colour of T.
+     */
+    paletteError?: boolean;
+    /**
      * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps
      * anywhere between their two values (D-29). Off by default: consoles keep the two ladders.
      */

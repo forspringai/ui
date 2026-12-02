@@ -72,7 +72,12 @@ type Scale = {
     ranges?: [number, number][];
     marketing?: boolean;
     radii: number[];
+    /** Every theme's token colours together: what a page passes against when no theme is given (the old behaviour). */
     palette: [number, number, number][];
+    /** The token colours of each theme (D-97): a page audited in theme T passes only a colour of T. */
+    palettes?: Record<Theme, [number, number, number][]>;
+    /** Palette findings are errors (--palette-error), not warnings. */
+    paletteError?: boolean;
     allowSpacing: number[];
     /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
     rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
@@ -81,8 +86,14 @@ type Scale = {
     /** The field sizes field-shape holds a text field to; scale() always sets them. */
     field?: FieldScale;
 };
-/** The colours a page may use: every token value, and the shades components.css mixes from roles. */
-export declare function palette(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<[number, number, number][]>;
+type Rgb = [number, number, number];
+/**
+ * The colours a page may use, per theme (D-97): every token value of that theme (tokens/*.json, the product accent of the theme)
+ * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
+ */
+export declare function palettes(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Record<Theme, Rgb[]>>;
+/** The colours a page may use in either theme: both themes' palettes together (the audit uses each theme's own, see `palettes`). */
+export declare function palette(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Rgb[]>;
 /**
  * The marketing ladder's sizes and fluid ranges (D-29). A fluid step is two tokens, `<step>-min` and
  * `<step>` (D-22), and a page clamps between them, so the audit measures any px in that range.
@@ -93,7 +104,7 @@ export declare function marketingLadder(marketing: Record<string, number>): {
 };
 export declare function scale(browser: Browser, opts: AuditOptions, root?: string): Promise<Scale>;
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
-export declare function findings(obs: Observations, sc: Scale, width: number): Finding[];
+export declare function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[];
 /**
  * The rich-app check (D-33): each known slot's radius, min-height and font-size against the family's
  * value, which css/shadcn.css sets. The generic rules accept any token (a 6px button, 14px input

@@ -698,6 +698,25 @@ describe("button-shape and a script redirect (D-78)", () => {
   }, 120_000);
 });
 
+// D-97: the palette is per theme. A light-only token colour on a dark page is a finding; each theme's own colours pass.
+describe("palette per theme (D-97)", () => {
+  const run = async (o: Partial<AuditOptions> = {}) => all(await audit(options([`${base}/test/fixtures/palette-theme.html`], { widths: [1280], ...o }), browser)).filter((f) => f.rule === "palette");
+  const at = (fs: Awaited<ReturnType<typeof run>>, theme: string) => fs.filter((f) => f.theme === theme).map((f) => `${f.selector.split(" > ").pop()} ${f.value}`);
+
+  test("a light-only token colour is found in dark and not in light; each theme's own colour is found in neither", async () => {
+    const fs = await run();
+    expect(at(fs, "dark")).toEqual(["div.swatch.light-only #26700f"]);
+    expect(at(fs, "light")).toEqual(["div.swatch.dark-only #3dd06a"]);
+    expect(fs.every((f) => f.severity === "warning" && /token colour of the (light|dark) theme/.test(f.expected ?? ""))).toBe(true);
+  }, 60_000);
+
+  test("--palette-error makes them errors", async () => {
+    const fs = await run({ paletteError: true });
+    expect(fs).toHaveLength(2);
+    expect(fs.every((f) => f.severity === "error")).toBe(true);
+  }, 60_000);
+});
+
 // D-77: a page where one click gives consent is never framed and never stored.
 describe("consent-headers (D-77)", () => {
   const run = async (kind: string) => all(await audit(options([`${base}/consent/${kind}`], { widths: [1280], themes: ["light"] }), browser)).filter((f) => f.rule === "consent-headers");
