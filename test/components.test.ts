@@ -77,7 +77,9 @@ test("inputs, selects and buttons take their height from the control tokens", ()
     expect(i, sel).toBeGreaterThan(-1);
     return code.slice(i, code.indexOf("}", i));
   };
-  expect(rule("  button")).toContain("min-height: var(--control-height);");
+  // D-109: the box is for a class-less button and ui's own classes, not for every button
+  expect(code).toMatch(/button:is\(:not\(\[class\]\), [^)]*\) \{\s*min-height: var\(--control-height\);/);
+  expect(rule("  button")).not.toContain("min-height");
   expect(rule("  .button")).toContain("min-height: var(--control-height);");
   expect(rule("  input,\n  select,\n  textarea")).toContain("min-height: var(--control-height);");
   expect(rule("  :is(button, .button).small")).toContain("min-height: var(--control-height-small);");

@@ -3033,3 +3033,27 @@ is lead-ui's (D-109); these rules make each shape measurable on every page, the 
 - **Proof:** lead-ui's offline repro of the Salg page (coordinator/areas/ui/salg-states/repro): with ui's base, all three rules
   report the faults (the box 16x44, the header button 3.5/3.5, the segments 15/8); the kit alone, none. ui's demo and fixtures:
   none. Fixture `test/fixtures/basics.html` holds each fault's shape and its fixed shape.
+
+
+## D-109: a button's box is ui's only on a class-less button and on ui's own classes (0.77.0, 2026-12-02)
+
+Salg's CRM (an AppSpring region frame, which injects ui's components.css): its own classed buttons drew 44px tall. `forspring.base` gave
+every `button` `min-height: var(--control-height)`, padding and a border, and a product's classed button that sets a `height` but no
+`min-height` met a 44px floor: a 16x16 tick box was 16x44, a 26px segment 44px, a 30px header button 44px, a pill 44px. The phone's touch floor
+(`:is(button, .button):not(.switch, .gsi)`, 560px and under) did the same. Measured offline, the kit page with ui's sheets against the kit alone
+(coordinator/areas/ui/salg-states/repro).
+- **The rule, as D-87 does for forms:** the box (min-height, padding, border; at 560px and under also the touch floor) is for
+  `button:is(:not([class]), <ui's classes>)`. A product's own classed button keeps the box its CSS gives it, with ui's typography, cursor,
+  radius, primary look and focus ring (those are not geometry).
+- **The list** is every class ui puts on a `<button>`: small, ghost, wide, danger, warning, success, critical, icon-only, switch, gsi,
+  connect-copy, org-picker-row, tag-remove, tooltip-trigger, strip-action. It is not by hand: `test/button-geometry.test.ts` fails when a button in the
+  built demo carries a class that is not in the list (or the list holds one ui never draws), and when the base layer's and the phone's lists differ.
+- **Proof:** the Salg repro with this sheet: the tick box 16x16, the segment 26, the header button 30, at 1280 and 380, light and dark, the
+  same as the kit alone. `test/fixtures/button-geometry.html` (an Acme kit next to ui's buttons) is red before (the tick box was 16x44) and green after, at both
+  widths. ui's demo, the button inventory and the visual baselines do not move: every button there is class-less or a ui class.
+- **What it can change:** a product's own classed button that relied on ui's 44px. On the product pages reachable offline (SiteSpring's harness: 6
+  pages and 38 buttons; PulseSpring's 3 previews; the account's 3 sign-in pages) none changes size at 1280 or 380: every button there is a ui class,
+  or is class-less. SiteSpring's one author-classed button, `button#toggle-revoked.link`, keeps its size. Measured with ui's sheet swapped between
+  origin/main and this branch, so only this change differs. A product with a classed button that wants the touch floor on a phone sets it
+  (ui-audit's target-size and button-shape report one that does not).
+- **Not changed:** the region frame sheet in AppSpring.
