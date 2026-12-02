@@ -3085,6 +3085,8 @@ dark), found every cause; they are in the same family as D-109.
     or ui to key its bare-element rules to a root (an opt-in class on the frame). A decision, not part of this fix.
   - **Headings in the products** (class-less or classed, every h1, h2, h3 on the pages below, at 1280): SiteSpring harness 36 (2 h1, 24 h2, 10 h3), PulseSpring previews 3, account sign-in 3. None carries a class,
     and every one takes ui's ratio (1.05, 1.15, 1.3). Scoping the heading rules to class-less would change none of them today.
+- **Kit side (decided: not ui's to fix):** in the Salg kit set `font-family` and `line-height` on `.ax-top h1` and `.pl-head h2` (the numbers above), set `padding` (and a height) on `.ax-search input`, and
+  rename `button.pl-act.go` (below). Keying ui's bare rules to an opt-in root was considered and left as a future option: it is an architecture change with a migration in every product.
 - **The kit's `.go`:** `button.pl-act.go` uses ui's own class name; it cannot be fixed by scoping a name ui owns (D-111 keeps `.go` to `a.go`, which stops the floor and the chevron on a button).
   Rename it in the kit (`pl-go`).
 - **What it can change:** a product's own classed button that relied on ui's 44px. On the product pages reachable offline (SiteSpring's harness: 6
