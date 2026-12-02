@@ -308,6 +308,7 @@ describe("4. drag-select rows", () => {
     expect(await ticked(page)).toEqual([0, 1, 2, 3]);
   });
 
+  // Two touch drags over CDP: 1.4 s alone, over the default 5 s on a loaded host (a hook run, 2 Dec). 30 s, as the audit tests.
   test("on a touch screen the checkbox column is the only place a drag starts: it pans sideways only, the rest scrolls", async () => {
     const page = await open({ touch: true, width: 390 });
     const sel = await page.locator("#micro td.select").first().evaluate((e) => getComputedStyle(e).touchAction);
@@ -328,7 +329,7 @@ describe("4. drag-select rows", () => {
     await touchDrag(cdp, { x: row.x + 10, y: row.y + row.height / 2 }, { x: row.x + 10, y: row.y + row.height / 2 - 200 });
     expect(await ticked(page)).toEqual([0, 1, 2]);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(y0);
-  });
+  }, 30_000);
 
   test("with the script off the checkboxes are a form: tick, press the action, the ids go out", async () => {
     const page = await open({ script: false });

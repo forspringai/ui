@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button geometry (D-109)</title>
+<!-- For test/audit.test.ts "button geometry (D-109)": a page that loads ui's components.css and draws its own classed buttons (an Acme CRM kit:
+     a 16px tick box, a 26px segment, a 30px header button) next to ui's own. Their boxes are the kit's own; ui's are 44px or 32px. -->
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  .kit-box { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1px #999; }
+  .kit-seg { height: 26px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; font-size: 13px; }
+  .kit-head { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: #eee; color: #111; font-size: 13px; }
+  .kit-pill { padding: 0 7px 0 3px; border: 0; background: #ddd; color: #111; font-size: 12px; line-height: 20px; }
+</style>
+</head>
+<body>
+<main id="main" class="wrap">
+<h1>Acme pipeline</h1>
+<p><button id="kit-box" type="button" class="kit-box" aria-label="Done"></button> <button id="kit-seg" type="button" class="kit-seg">Board</button> <button id="kit-head" type="button" class="kit-head">New company</button> <button id="kit-pill" type="button" class="kit-pill">Acme</button></p>
+<p><button id="bare" type="button">Save</button> <button id="ghost" type="button" class="ghost">Cancel</button> <button id="small" type="button" class="small">Small</button> <button id="ghost-small" type="button" class="ghost small">Both</button> <button id="danger" type="button" class="danger">Remove</button></p>
+</main>
+</body>
+</html>

@@ -727,6 +727,26 @@ describe("alignment red-lines (D-66)", () => {
   });
 });
 
+// D-109: ui's button box (height, padding, border) is for a class-less button and ui's own classes; a product's classed button
+// keeps the box its own CSS gives it (Salg's CRM kit: a 16px tick box was 44px tall under ui's components.css).
+describe("button geometry (D-109)", () => {
+  test.each([1280, 380])("at %i px a product's classed buttons keep their own boxes; ui's own are 44px (small 32px, at the touch floor 44px)", async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/button-geometry.html`);
+      const box = (id: string) => page.evaluate((i) => { const r = document.getElementById(i)!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }, id);
+      expect(await box("kit-box")).toEqual([16, 16]);
+      expect((await box("kit-seg"))[1]).toBe(26);
+      expect((await box("kit-head"))[1]).toBe(30);
+      expect((await box("kit-pill"))[1]).toBeLessThan(30);
+      for (const id of ["bare", "ghost", "danger"]) expect((await box(id))[1], id).toBe(44);
+      for (const id of ["small", "ghost-small"]) expect((await box(id))[1], id).toBe(width === 380 ? 44 : 32);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+});
+
 // D-78: every button that draws a box is one of the inventory's shapes; and a page that leaves by script ends its own
 // audit, not the run.
 describe("button-shape and a script redirect (D-78)", () => {
