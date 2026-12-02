@@ -2806,7 +2806,7 @@ a colour written by hand stops following the theme and dark mode. ui-audit sees 
   the rule's selector (whitespace collapsed). org-lists and overrides skip the tokens rule names, and tokens skips theirs.
 - **Counts, 2 Dec, each product's origin/main, its own sources:** AppSpring shell 3 unknown-var + 3 raw-colour, DataSpring 0 + 1,
   SiteSpring 0 + 5, account, PulseSpring, Spring and FlowSpring 0 + 0 (coordinator/areas/ui/tokens-counts-2026-12-02.md, with the
-  hand check of all 13: 1 false positive by scope, a test helper under src/; 1 minor, a fallback literal of an existing token; 1 benign, a print rule).
+  hand check of all 12: 1 false positive by scope, a test helper under src/; 1 minor, a fallback literal of an existing token; 1 benign, a print rule).
 - **ui's own CSS** (`css/`, `dist/`, `demo/`): demo and the generated token files 0; 28 explained findings in components.css,
   lang-switch.css and google-button.css (script-set `--_hold`, the switcher's input properties with fallbacks by design, Google's
   fixed button colours). ui's own CSS is not a product's: it is not scanned in CI.
