@@ -3086,9 +3086,10 @@ dark), found every cause; they are in the same family as D-109.
   - A rule keyed on the element's own class cannot tell these from ui's own class-less headings and fields.
   - **Headings in the products** (every h1, h2, h3 on the pages below, at 1280): SiteSpring harness 36 (2 h1, 24 h2, 10 h3), PulseSpring previews 3, account sign-in 3. None carries a class,
     and every one takes ui's ratio (1.05, 1.15, 1.3). Scoping the heading rules to class-less would change none of them today.
-- **To be solved by the planned data-kit guard, not here:** these are class-less elements inside a region kit (the headings and the search input above). AppSpring is to mark the
-  frame root `data-kit`, and ui's base rules get `:where(:not([data-kit] *))`, so a kit's class-less elements take no ui base styles; lead-brand's kitLeak check is the audit side. The
-  numbers above (line-height 15.75 and 15.5px against 21.75 and 19.6px; the input's 12px padding against 2px and 44px tall) are what that guard has to remove. The region inventory
-  (coordinator/areas/ui/salg-states/kit-inventory.md) counts what relies on ui's base look today: the Salg kit in 10 of 11 files (4 outright, 6 partly) and the two fixtures CALENDAR and BOARD.
+- **Class-less elements inside a region kit (the Salg kit's h1/h2 and its search input):** solved by the planned data-kit guard, not by this release. AppSpring marks the frame root `data-kit`, ui's
+  base rules get `:where(:not([data-kit] *))`, and lead-brand's kitLeak check audits it. The numbers above (line-height 15.75 and 15.5px against 21.75 and 19.6px; the input's 12px padding
+  against 2px and 44px tall) are what that guard has to remove. The region inventory (coordinator/areas/ui/salg-states/kit-inventory.md) counts what relies on ui's base look today: the Salg kit in 10 of 11 files
+  (4 outright, 6 partly) and the two fixtures CALENDAR and BOARD.
+- **One kit item:** rename `button.pl-act.go` (`pl-go`), above.
 - **What it can change:** a product's own classed section, field or `.go` button that relied on ui's rhythm or box. On the pages reachable offline (SiteSpring's harness: 6 pages and 84 sections, fields and links; PulseSpring's 3 previews: none; the account's 3 sign-in pages: 1
   field and 1 link) none changes size or margin at 1280 or 380, ui's sheet swapped between origin/main and this branch. `dist/demo` is byte-identical.
