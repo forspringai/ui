@@ -59,7 +59,11 @@ the roles for every surface, nothing under 11 px.
 - **Dates on an axis as short as they can be read:** weekly data by its week ("uge 36"), dates in one year without
   the year ("31. aug"); the year then stands in the title or the source line. `chartSvg` does this (ui D-90).
 - **Numbers in the reader's locale** (Danish: 1.234,5), with the same unit and precision across a
-  chart. Round to what the decision needs.
+  chart. Round to what the decision needs: money in whole kroner once a series reaches 10.000 kr.
+  (`chartSvg` does this unless the series sets its decimals, ui D-91).
+- **A line's last value sits by its point and clear of the line:** above or below everything the
+  label covers. Where it would have to move far from its point, it reads as another point's value,
+  so leave it out; the summary beside the chart says it.
 - **No label under 11 px,** on any chart, at any width. When labels collide on a phone, show fewer
   ticks, never smaller ones.
 

@@ -235,6 +235,61 @@ describe("alt text and labelled values", () => {
   });
 });
 
+describe("D-91: money decimals and the last value's place", () => {
+  const weeks = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2026, 7, 31 + i * 7)).toISOString().slice(0, 10));
+  const weekly = (vals: number[], decimals?: number): Chart => ({
+    type: "line",
+    x: { key: "w", label: "Uge", type: "date" },
+    y: [{ key: "v", label: "Omsætning", type: "money", unit: "kr.", ...(decimals === undefined ? {} : { decimals }) }],
+    rows: vals.map((v, i) => ({ w: weeks[i]!, v })),
+  });
+  const mail = { theme: "light", width: 360, height: 216, lang: "da" } as const;
+
+  test("money shows øre only while its largest value is under 10.000; the series' own decimals win", () => {
+    expect(chartSvg(weekly([2_101_000.1, 2_201_000.2, 2_301_774.4]), mail)).toContain(">2.301.774</text>");
+    expect(chartSvg(weekly([7_000.5, 7_500, 8_123.45]), mail)).toContain(">8.123,45</text>");
+    expect(chartSvg(weekly([2_101_000.1, 2_201_000.2, 2_301_774.4], 2), mail)).toContain(">2.301.774,40</text>");
+  });
+
+  // The label's box (end-anchored at x, baseline y, 11 px type) must not be crossed by the line anywhere under it.
+  const clear = (svg: string): boolean => {
+    const m = svg.match(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="11"[^>]*text-anchor="end"[^>]*>([^<]+)<\/text>/);
+    expect(m).not.toBeNull();
+    const [x, y, t] = [Number(m![1]), Number(m![2]), m![3]!];
+    const [l, top, bottom] = [x - t.length * 6.6, y - 10, y + 3];
+    const pts = [...svg.match(/<path d="([^"]+)"/)![1]!.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [[x1, y1], [x2, y2]] = [pts[i]!, pts[i + 1]!];
+      for (let k = 0; k <= 20; k++) {
+        const px = x1 + ((x2 - x1) * k) / 20;
+        const py = y1 + ((y2 - y1) * k) / 20;
+        if (px >= l && px <= x && py >= top && py <= bottom) return false;
+      }
+    }
+    return true;
+  };
+
+  test("the last value sits clear of every part of the line under it, not just the last segment", () => {
+    // arrives from below, but a peak two weeks back reaches above the last point (the old rule put the label on it)
+    const peakBehind = [1.2e6, 1.21e6, 1.19e6, 1.22e6, 1.2e6, 1.21e6, 1.19e6, 1.2e6, 1.22e6, 1.21e6, 1.31e6, 1.15e6, 1.28e6];
+    // arrives from above after a high week
+    const troughBehind = [9e5, 8.5e5, 8.6e5, 8.8e5, 1.1e6, 7e5, 8.8e5, 8e5, 9.6e5, 8.8e5, 1.12e6, 8.3e5, 8.1e5];
+    const rising = Array.from({ length: 13 }, (_, i) => 5e5 + i * 28_000);
+    for (const vals of [troughBehind, rising]) expect(clear(chartSvg(weekly(vals), mail))).toBe(true);
+    // the only free place is far above the last point, over the peak: no label rather than one that reads as the peak's
+    expect(chartSvg(weekly(peakBehind), mail)).not.toMatch(/font-size="11"[^>]*text-anchor="end"[^>]*>1\.280\.000</);
+  });
+
+  test("a label never misreads: it stays near its own point", () => {
+    for (const vals of [[1, 2, 3, 2, 5, 1, 4, 2, 6, 3, 2, 4, 3].map((v) => v * 1e5), Array.from({ length: 13 }, (_, i) => 9e5 - i * 3e4)]) {
+      const svg = chartSvg(weekly(vals), mail);
+      const m = svg.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-size="11"[^>]*text-anchor="end"/);
+      const pts = [...svg.match(/<path d="([^"]+)"/)![1]!.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((p) => Number(p[1]));
+      if (m) expect(Math.abs(Number(m[1]) - 4 - pts.at(-1)!)).toBeLessThanOrEqual(30);
+    }
+  });
+});
+
 test("colours are token values: the module holds no hex literal of its own", async () => {
   const src = await (await import("node:fs/promises")).readFile(new URL("../src/chart-svg.ts", import.meta.url), "utf8");
   expect(src.replace(/\/\/.*$/gm, "")).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/);
