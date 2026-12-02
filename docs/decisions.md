@@ -2986,7 +2986,8 @@ with its code.
 - **Helpers** (lead-brand's list), each result:
   - `bar()` brand link: the default name is the shown words and passes. A `homeLabel` that does not start with them ("Til forsiden")
     was a failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
-    unchanged; the accessible name of such a link changes. Test in `test/html.test.ts`.
+    unchanged; the accessible name of such a link changes: a product that sets `homeLabel` and tests the brand link by its exact name sees
+    that name change at its bump (a substring match does not). This is the one helper change. Test in `test/html.test.ts`.
   - The bar's org switcher summary ("Bager Hansen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
     name) and the `.go` links (the glyph is CSS `::after`, not text): pass.
   - `langSwitch()`: its code is an `aria-hidden` span, so the rule skips it (no visible words); its name starts with the code by construction

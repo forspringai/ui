@@ -737,8 +737,8 @@ describe("button-shape and a script redirect (D-78)", () => {
   }, 120_000);
 });
 
-// D-97: the palette is per theme. A light-only token colour on a dark page is a finding; each theme's own colours pass.
-describe("palette per theme (D-97)", () => {
+// D-99: the palette is per theme. A light-only token colour on a dark page is a finding; each theme's own colours pass.
+describe("palette per theme (D-99)", () => {
   const run = async (o: Partial<AuditOptions> = {}) => all(await audit(options([`${base}/test/fixtures/palette-theme.html`], { widths: [1280], ...o }), browser)).filter((f) => f.rule === "palette");
   const at = (fs: Awaited<ReturnType<typeof run>>, theme: string) => fs.filter((f) => f.theme === theme).map((f) => `${f.selector.split(" > ").pop()} ${f.value}`);
 
