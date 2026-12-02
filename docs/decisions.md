@@ -3057,3 +3057,28 @@ every `button` `min-height: var(--control-height)`, padding and a border, and a 
   origin/main and this branch, so only this change differs. A product with a classed button that wants the touch floor on a phone sets it
   (ui-audit's target-size and button-shape report one that does not).
 - **Not changed:** the region frame sheet in AppSpring.
+
+
+## D-111: a field's box, a section's margin and the .go link are ui's only on class-less elements and ui's own classes (0.79.0, 2026-12-02)
+
+cos reviewed the Salg after-shots (0.77.0): the button boxes were right, but ui's other bare-element rules still reached the kit: a ~48px band under
+the toolbar at 1280 and 380, and the search input's text 10px to the right. A full element diff, with the kit alone as the reference (212 elements, 1280 and 380, light and
+dark), found every cause; they are in the same family as D-109.
+- **Section (components.css 86, 1449):** `section { margin-top: var(--rhythm-section) }` gave each `section.pl-lane` 48px, and `* ~ section` too. Now
+  `section` is `:is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region)`, the classes ui draws on a section, and `.card`, which a product's own section wears (SiteSpring's
+  device and OAuth pages).
+- **Field (145, 159, 170 to 196, phone floor):** `min-height`, `padding` and `border` of `input`, `select`, `textarea`, a textarea's `min-height`, a select's `padding-inline-end` and the phone's
+  `min-height: var(--control-touch)` are now `:is(input, select, textarea):where(:not([class]), .small)`. The list is the one class ui puts on a field, kept by
+  `test/field-geometry.test.ts`. Type, radius, colour and the focus ring stay for every field. The scope adds no specificity, so the select and list-box rules that follow still win.
+- **`.go` (1499):** `a.go` only: ui draws it on a link, and the Salg kit has a `button.pl-act.go` that took ui's 24px floor and its chevron.
+- **Proof:** `test/fixtures/field-geometry.html` (an Acme kit next to ui's elements) at 1280 and 380: red before (the lane had `48px`), green after. The Salg repro, every element at 1280 and 380, light and dark, against the kit alone:
+  68 elements differed at 380 with 0.77.0 (the 1280 count was not taken before); now 7 at 380 and 13 at 1280, and every one of them is a class-less element
+  inside the kit's own classed container, below.
+- **What still differs, and why it is not this rule:** the kit's `h1` ("Pipeline") and its five `h2` lane heads have no class: ui's `h1` and `h2`
+  give them a type scale (`font` with its line-height and the display family; the kit sets the size and weight only), so the line-height is 21.75 against 15.75px (h1) and 19.6 against 15.5px (h2),
+  and the h2 text is 1 to 3px wider. The kit's search `input` has no class either (`.ax-search input` clears border and background, not padding): ui's class-less field box applies, padding 12px against the browser's 2px, 44px tall. A rule keyed on the element's
+  own class cannot tell these from ui's own class-less headings and fields; it needs the kit to set `line-height`, `font-family` and `padding` on them, or ui to key its bare-element rules to a root (an opt-in class on the frame) instead of the element. That
+  is a decision, not part of this fix.
+- **What it can change:** a product's own classed section, field or `.go` button that relied on ui's rhythm or box. On the pages reachable offline (SiteSpring's harness: 6 pages and 84 sections, fields and links; PulseSpring's 3 previews: none; the account's 3 sign-in pages: 1
+  field and 1 link) none changes size or margin at 1280 or 380, ui's sheet swapped between origin/main and this branch. `dist/demo` is byte-identical.
+
