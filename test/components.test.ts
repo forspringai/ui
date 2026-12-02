@@ -81,7 +81,9 @@ test("inputs, selects and buttons take their height from the control tokens", ()
   expect(code).toMatch(/button:is\(:not\(\[class\]\), [^)]*\) \{\s*min-height: var\(--control-height\);/);
   expect(rule("  button")).not.toContain("min-height");
   expect(rule("  .button")).toContain("min-height: var(--control-height);");
-  expect(rule("  input,\n  select,\n  textarea")).toContain("min-height: var(--control-height);");
+  // D-111: a field's box is for a class-less field and ui's .small, not for every input
+  expect(code).toMatch(/:is\(input, select, textarea\):where\(:not\(\[class\]\), \.small\) \{\s*min-height: var\(--control-height\);/);
+  expect(rule("  input,\n  select,\n  textarea")).not.toContain("min-height");
   expect(rule("  :is(button, .button).small")).toContain("min-height: var(--control-height-small);");
   expect(rule("  :is(input, select).small")).toContain("min-height: var(--control-height-small);");
   expect(code).toContain("min-height: var(--control-touch);");
@@ -91,7 +93,7 @@ test("the select draws its chevron without an image request", () => {
   const i = code.indexOf("  select {");
   const select = code.slice(i, code.indexOf("}", i));
   expect(select).toContain("appearance: none;");
-  expect(select).toContain("padding-inline-end: var(--space-8);");
+  expect(code).toMatch(/select:where\(:not\(\[class\]\), \.small\) \{\s*padding-inline-end: var\(--space-8\);/);
   expect(select).toMatch(/linear-gradient\([^;]*var\(--muted-foreground\)/);
   expect(code).not.toMatch(/url\(/);
 });

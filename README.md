@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.78.0
+pnpm add github:forspringai/ui#v0.79.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -910,6 +910,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.79 (D-111):** the same scoping as 0.77's buttons, for the rest of what `components.css` styled on bare elements and a product's own classed ones met: a field's box (`min-height`, padding, border, and the phone's 44px floor) is for a class-less `input`, `select`, `textarea` and ui's `.small`; a section's rhythm margin is for a class-less `section` and ui's `approval`, `card`, `connect`, `dialog`, `dialog-page`, `toast-region`; `.go` (the "See all ›" link) is `a.go` only. A product's own classed section, field or `.go` button keeps the box its CSS gives it. Class-less headings and fields inside a product's own classed container still take ui's type and box (see D-111).
 **New in 0.78 (D-110):** `ui-audit --basics-error` makes the UI basics findings errors (turn it on once clean, never with findings suppressed); `line-clip` (a clipped text box shows whole lines only) joins them; `@forspring/ui/basics-measures` exports the four checks as plain DOM functions for a product's own frame.
 **New in 0.77 (D-109):** a product's own classed `<button>` keeps the box its CSS gives it. `components.css` gave every button `min-height: 44px`, padding and a border, so a CRM kit's 16px tick box, 26px segment and 30px header button were 44px tall inside a frame that loads ui's sheet. The box (height, padding, border, and the phone's 44px floor) is now for a class-less button and for the classes ui puts on its own buttons; typography, cursor, radius, look and the focus ring stay for every button. A product's own classed button that relied on the 44px now sets its own height.
 **New in 0.76 (D-108):** `ui-audit`'s UI basics (warnings): `check-shape` (a checkbox or checkbox-like box is square), `row-action-centre` (an action is centred in its header or toolbar band, at least 8 px each side), `control-padding` (a button's or segment's padding is balanced).

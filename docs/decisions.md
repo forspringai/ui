@@ -3085,3 +3085,37 @@ apps pin an older ui, and AppSpring, where the Salg faults were (Region code), r
   `test/fixtures/ui-basics.html`.
 - **A flaky test:** micro-browser's touch drag-select test (two CDP touch drags, 1.4 s alone) timed out at the default 5 s on
   a loaded host in a pre-push hook; it now has 30 s, as the audit tests.
+
+
+## D-111: a field's box, a section's margin and the .go link are ui's only on class-less elements and ui's own classes (0.79.0, 2026-12-02)
+
+cos reviewed the Salg after-shots (0.77.0): the button boxes were right, but ui's other bare-element rules still reached the kit: a ~48px band under
+the toolbar at 1280 and 380, and the search input's text 10px to the right. A full element diff, with the kit alone as the reference (212 elements, 1280 and 380, light and
+dark), found every cause; they are in the same family as D-109.
+- **Section (components.css 86, 1449):** `section { margin-top: var(--rhythm-section) }` gave each `section.pl-lane` 48px, and `* ~ section` too. Now
+  `section` is `:is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region)`: the classes ui draws on a section, and `.card`, which a product's own section wears (SiteSpring's
+  device and OAuth pages lost 48 to 24px without it).
+- **Field (145, 159, 170 to 196, phone floor):** `min-height`, `padding` and `border` of `input`, `select`, `textarea`, a textarea's `min-height`, a select's `padding-inline-end` and the phone's
+  `min-height: var(--control-touch)` are now `:is(input, select, textarea):where(:not([class]), .small)`. The list is the one class ui puts on a field, kept by
+  `test/field-geometry.test.ts`. Type, radius, colour and the focus ring stay for every field. The scope adds no specificity, so the select and list-box rules that follow still win.
+- **`.go` (1499):** `a.go` only: ui draws it on a link, and the Salg kit has a `button.pl-act.go` that took ui's 24px floor and its chevron. The kit's class name is ui's own, so scoping cannot separate them
+  beyond the element; the kit renames it (`pl-go`).
+- **Proof:** `test/fixtures/field-geometry.html` (an Acme kit next to ui's elements) at 1280 and 380: red before (the lane had `48px`), green after. The Salg repro, every element at 1280 and 380, light and dark, against the kit alone:
+  68 elements differed at 380 with 0.77.0 (the 1280 count was not taken before); now 7 at 380 and 13 at 1280, and every one of them is a class-less element
+  inside the kit's own classed container, below.
+- **What still differs, and why it is not this rule:** the kit's `h1` ("Pipeline"), its five `h2` lane heads, and its search `input`: all class-less elements inside the kit's own classed container.
+  - **Headings:** ui's `h1`/`h2`/`h3` set `line-height` through the `font` shorthand, already as a unitless ratio per step (`--leading-content-h1` 1.05, h2 1.15, h3 1.3), so the
+    Salg h1 is 15.75px (15 x 1.05) and an h2 lane head 15.5px (13.5 x 1.15). The kit sets size and weight only and inherits its own body leading, 1.45: 21.75 and 19.6px
+    alone. So the gap is not a fixed length; it is that ui sets a heading line-height at all. Removing it would make every ui heading inherit the body's 1.55 and move
+    ui's own heading pixels (an h1 of 40px from 42 to 62px), so it is not done here. The display family also differs (ui's `--font-display`), so an h2 is 1 to 3px wider.
+  - **Search input:** `.ax-search input` clears border and background, not padding: ui's class-less field box applies, 12px against the browser's 2px, 44px tall.
+  - A rule keyed on the element's own class cannot tell these from ui's own class-less headings and fields.
+  - **Headings in the products** (every h1, h2, h3 on the pages below, at 1280): SiteSpring harness 36 (2 h1, 24 h2, 10 h3), PulseSpring previews 3, account sign-in 3. None carries a class,
+    and every one takes ui's ratio (1.05, 1.15, 1.3). Scoping the heading rules to class-less would change none of them today.
+- **Class-less elements inside a region kit (the Salg kit's h1/h2 and its search input):** solved by the planned data-kit guard, not by this release. AppSpring marks the frame root `data-kit`, ui's
+  base rules get `:where(:not([data-kit] *))`, and lead-brand's kitLeak check audits it. The numbers above (line-height 15.75 and 15.5px against 21.75 and 19.6px; the input's 12px padding
+  against 2px and 44px tall) are what that guard has to remove. The region inventory (coordinator/areas/ui/salg-states/kit-inventory.md) counts what relies on ui's base look today: the Salg kit in 10 of 11 files
+  (4 outright, 6 partly) and the two fixtures CALENDAR and BOARD.
+- **One kit item:** rename `button.pl-act.go` (`pl-go`), above.
+- **What it can change:** a product's own classed section, field or `.go` button that relied on ui's rhythm or box. On the pages reachable offline (SiteSpring's harness: 6 pages and 84 sections, fields and links; PulseSpring's 3 previews: none; the account's 3 sign-in pages: 1
+  field and 1 link) none changes size or margin at 1280 or 380, ui's sheet swapped between origin/main and this branch. `dist/demo` is byte-identical.

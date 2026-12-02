@@ -748,6 +748,42 @@ describe("button geometry (D-109)", () => {
   }, 60_000);
 });
 
+// D-111: the base layer's bare-element rules (a section's rhythm margin, a field's box, the .go link) are ui's only on class-less elements and
+// ui's own classes; a product's own classed element keeps what its CSS gives it (Salg's CRM: a 48px band under its toolbar, a search input
+// pushed 10px right).
+describe("field geometry (D-111)", () => {
+  test.each([1280, 380])("at %i px a product's classed section, field and .go button keep their own boxes; ui's own keep ui's", async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/field-geometry.html`);
+      const st = (id: string, ...props: string[]) => page.evaluate(([i, ...ps]) => { const cs = getComputedStyle(document.getElementById(i!)!); return ps.map((p) => cs.getPropertyValue(p as string)); }, [id, ...props]);
+      // the kit's own elements: no ui margin, padding or floor
+      expect(await st("lane", "margin-top")).toEqual(["0px"]);
+      const free = /^(auto|0px)$/; // min-height: auto, which a flex item reads back as 0px: not ui's 44px or 24px
+      const search = await st("kit-search", "padding-left", "padding-top", "min-height");
+      expect(search.slice(0, 2)).toEqual(["2px", "1px"]);
+      expect(search[2]).toMatch(free);
+      expect((await st("kit-select", "min-height"))[0]).toMatch(free);
+      expect((await st("kit-note", "min-height"))[0]).toMatch(free);
+      const go = await st("kit-go", "min-height", "display");
+      expect(go[0]).toMatch(free);
+      expect(go[1]).toBe("inline-block");
+      expect(await page.evaluate(() => getComputedStyle(document.getElementById("kit-go")!, "::after").content)).toBe("none");
+      // ui's own: class-less and .small fields keep their boxes, a class-less section its rhythm, a.go its 24px and chevron
+      expect((await st("bare", "margin-top"))[0]).not.toBe("0px");
+      expect((await st("card-section", "margin-top"))[0]).not.toBe("0px");
+      for (const id of ["bare-input", "bare-select"]) expect((await st(id, "min-height"))[0], id).toBe("44px");
+      for (const id of ["small-input", "small-select"]) expect((await st(id, "min-height"))[0], id).toBe(width === 380 ? "44px" : "32px");
+      expect(await st("bare-input", "padding-left")).toEqual(["12px"]);
+      expect((await st("bare-text", "min-height"))[0]).not.toBe("auto");
+      expect((await st("ui-go", "min-height"))[0]).toBe("24px");
+      expect(await page.evaluate(() => getComputedStyle(document.getElementById("ui-go")!, "::after").content)).toContain("\u203a");
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+});
+
 // D-78: every button that draws a box is one of the inventory's shapes; and a page that leaves by script ends its own
 // audit, not the run.
 describe("button-shape and a script redirect (D-78)", () => {

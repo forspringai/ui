@@ -83,7 +83,9 @@
     font-weight: 600;
   }
 
-  section {
+  /* A section's rhythm (D-111, as D-87 and D-109): ui's only on a class-less section and on the sections ui draws (its classes). A product's own
+     classed section (a CRM's lane) sits where its own CSS puts it; a 48px margin here was an empty band under its toolbar. */
+  :is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
     margin-top: var(--rhythm-section);
   }
 
@@ -146,9 +148,6 @@
   select,
   textarea {
     font: 400 var(--text-content-body)/var(--_control-line) var(--font-sans);
-    min-height: var(--control-height);
-    padding: var(--space-3);
-    border: 1px solid var(--input);
     border-radius: var(--radius-input);
     background: var(--card);
     color: var(--foreground);
@@ -156,10 +155,23 @@
     width: 100%;
   }
 
+  /* The field's box (D-111, as D-109 for buttons): its height, padding and border are ui's only on a class-less field and on ui's own field
+     class (.small; test/field-geometry.test.ts keeps the list). A product's own classed field (a CRM's borderless search input) sets its own
+     box; ui's 12px of padding pushed its text 10px right. Type, radius, colour and the focus ring stay for every field. Zero extra
+     specificity, so the select and list-box rules below still win over it. */
+  :is(input, select, textarea):where(:not([class]), .small) {
+    min-height: var(--control-height);
+    padding: var(--space-3);
+    border: 1px solid var(--input);
+  }
+
   textarea {
     line-height: var(--space-5);
-    min-height: calc(var(--space-16) * 2);
     resize: vertical;
+  }
+
+  textarea:where(:not([class]), .small) {
+    min-height: calc(var(--space-16) * 2);
   }
 
   /* The select draws its own chevron, so it sits where the padding leaves room for it, in
@@ -169,7 +181,6 @@
      keeps the native control: keyboard, the phone's picker, the option list in the system's theme. */
   select {
     appearance: none;
-    padding-inline-end: var(--space-8);
     background-image:
       linear-gradient(45deg, transparent calc(50% - 1.25px), var(--muted-foreground) calc(50% - 0.5px), var(--muted-foreground) calc(50% + 0.5px), transparent calc(50% + 1.25px)),
       linear-gradient(135deg, transparent calc(50% - 1.25px), var(--muted-foreground) calc(50% - 0.5px), var(--muted-foreground) calc(50% + 0.5px), transparent calc(50% + 1.25px));
@@ -188,11 +199,18 @@
       left calc(var(--space-3) + 5px) center;
   }
 
+  select:where(:not([class]), .small) {
+    padding-inline-end: var(--space-8);
+  }
+
   /* A list box shows its options, so it needs no chevron or room for one. */
   select:is([multiple], [size]:not([size="1"])) {
     background-image: none;
-    padding-inline-end: var(--space-3);
     cursor: default;
+  }
+
+  select:where(:not([class]), .small):is([multiple], [size]:not([size="1"])) {
+    padding-inline-end: var(--space-3);
   }
 
   input:disabled,
@@ -1427,7 +1445,7 @@
   }
 
   /* A page's sections stand the section step apart. */
-  :where(main, section:not([class])) > :where(* ~ section) {
+  :where(main, section:not([class])) > :where(* ~ section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
     margin-block-start: var(--rhythm-section);
   }
 
@@ -1496,7 +1514,7 @@
 
   /* A standalone link ("Se alle ›") is a 24px target at every width (WCAG 2.2 2.5.8, D-79): two stacked in a table's
      row header were 17px lines 0px apart on a desktop (AppSpring's deliveries, live pass 27 Nov). */
-  .go {
+  a.go {
     display: inline-flex;
     align-items: center;
     min-height: var(--space-6);
@@ -1505,7 +1523,7 @@
     white-space: nowrap;
   }
 
-  .go::after {
+  a.go::after {
     content: "\00a0\203A";
   }
 
@@ -3729,7 +3747,7 @@
     /* Small controls and the bar's grow to the touch floor; the default size is already there. A product's own classed button
        keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
     :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action), .button):not(.switch, .gsi),
-    :is(input, select):not([type="checkbox"], [type="radio"]),
+    :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]),
     .chip,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     .switcher > summary {

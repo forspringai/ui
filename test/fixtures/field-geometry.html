@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field geometry (D-111)</title>
+<!-- For test/audit.test.ts "field geometry (D-111)": a page that loads ui's components.css and draws its own classed elements (an Acme CRM kit:
+     a lane section, a search input, a hover action that is also called "go") next to ui's own. The kit's boxes are the kit's own. -->
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  .kit-search { border: 0; outline: 0; background: transparent; font: inherit; flex: 1; }
+  .kit-select { border: 0; background: transparent; font: inherit; }
+  .kit-note { border: 0; background: transparent; font: inherit; resize: none; }
+  .kit-act { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
+</style>
+</head>
+<body>
+<main id="main" class="wrap">
+<h1>Acme pipeline</h1>
+<section class="kit-lane" id="lane"><p>Lane</p></section>
+<section class="card" id="card-section"><p>A section that wears ui's own .card keeps ui's rhythm</p></section>
+<section id="bare"><p>A class-less section keeps ui's rhythm</p></section>
+<p><input id="kit-search" class="kit-search" placeholder="Search" aria-label="Search"> <select id="kit-select" class="kit-select" aria-label="Stage"><option>Lead</option></select> <textarea id="kit-note" class="kit-note" rows="1" aria-label="Note"></textarea></p>
+<p><input id="bare-input" aria-label="Name"> <input id="small-input" class="small" aria-label="Filter"> <select id="bare-select" aria-label="Currency"><option>DKK</option></select> <select id="small-select" class="small" aria-label="Size"><option>S</option></select> <textarea id="bare-text" aria-label="Notes"></textarea></p>
+<p><button id="kit-go" type="button" class="kit-act go">Open</button> <a id="ui-go" class="go" href="#">See all</a></p>
+</main>
+</body>
+</html>
