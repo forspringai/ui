@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.74.0";
+export const VERSION = "0.75.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -159,7 +159,7 @@ const BAR = {
     da: {
         orgs: "Dine organisationer",
         switchOrg: "skift organisation",
-        people: (o) => `Administrer folk i ${o}`,
+        people: (o) => `Administrer brugere i ${o}`,
         products: "Produkter",
         has: (o) => `${o} har`,
         here: "her",
