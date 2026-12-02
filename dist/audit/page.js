@@ -412,7 +412,8 @@ export function collect() {
     for (const c of document.body.querySelectorAll('button, a.button, [role="tab"], [role="radio"]:not(input), .segmented > button, .segmented > a')) {
         if (controlPads.length >= 30)
             break;
-        if (!rendered(c) || textOf(c) === "" || c.matches('[role="switch"], .switch'))
+        // an icon button's glyph ("…", "×") is not words: its square box has no side padding to measure
+        if (!rendered(c) || !/[\p{L}\p{N}]/u.test(textOf(c)) || [...textOf(c)].length < 2 || c.matches('[role="switch"], .switch'))
             continue;
         const cr = c.getBoundingClientRect();
         if (!onScreen(cr))
