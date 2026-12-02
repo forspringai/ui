@@ -3119,3 +3119,24 @@ dark), found every cause; they are in the same family as D-109.
 - **One kit item:** rename `button.pl-act.go` (`pl-go`), above.
 - **What it can change:** a product's own classed section, field or `.go` button that relied on ui's rhythm or box. On the pages reachable offline (SiteSpring's harness: 6 pages and 84 sections, fields and links; PulseSpring's 3 previews: none; the account's 3 sign-in pages: 1
   field and 1 link) none changes size or margin at 1280 or 380, ui's sheet swapped between origin/main and this branch. `dist/demo` is byte-identical.
+
+
+## D-112: the data-kit guard: a class-less element inside a region kit takes no ui base style (0.80.0, 2026-12-02)
+
+The Salg after-shots (0.77.0, then D-109 and D-111) showed ui's bare-element base rules reaching an author's own kit: its class-less h1, h2 and search input took ui's type and box, and every
+such gap needed a rule scoped one tag at a time. cos approved the general guard: AppSpring marks the region frame's root `data-kit`, and ui's base rules do not reach a class-less element inside it.
+- **The guard:** every selector part in `forspring.base` that targets a bare element (45 of them: the headings, p, b and strong, section, a, label, button, input, select, textarea, fieldset, legend, table, th, td, tr, main) ends in
+  `:where(:not([data-kit] *), [class])`. It adds no specificity, so with no `data-kit` root nothing in the cascade moves. Not guarded: the token scopes (`:root`, `[data-product]`, `[data-theme]`), `*`, `html`, `body` (the type and colour a kit still
+  inherits), the focus ring, and rules whose subject is a ui class.
+- **Why `[class]` and not the bare `:not([data-kit] *)`:** an element with a class keeps ui's base inside a kit. That is ui's own markup in a kit (the region kit's `ui.*` helpers, CALENDAR's `button ghost`,
+  `section card`, `p muted`) and, unavoidably, the author's own classed elements: ui cannot tell a kit class from a ui class by name. For the author's classed elements the box was already scoped (D-109, D-111); their primary look, type and colour from base still apply (the look
+  question lead-brand holds). Without `[class]`, `button.ghost` in a kit would lose its font, cursor and radius.
+- **Components layer:** untouched, except the phone's touch floor, which is an element-level rule on class-less buttons and fields (the Salg diff caught the field one: 44px at 380): those two selector parts carry the same guard.
+  Rules in that layer that are bare elements with no ui class in them, and so still reach a class-less element in a kit: `code`, `footer`, `footer a`, `main`, `td`, `th`, `th[aria-sort]`, `input[type="file"]` (and the `button:has(> .icon)`, `button:has(> .spinner)` rules). Listed for a follow-up; none shows in the Salg kit.
+- **Test:** `test/data-kit.test.ts` parses the built `dist/components.css`: every bare-element selector part in `forspring.base` ends in the guard, the unguarded parts are exactly the exempt list, the guard is a `:where()`, and the components layer holds exactly the two phone-floor guards. A new base rule without the guard fails.
+- **Proof:** (a) `test/fixtures/data-kit.html` (`<html data-kit>`, class-less h1, h2, p, section, input, button, table, td, a, label beside ui-classed elements), red before (the class-less h1 took ui's margin and weight) and green after:
+  the class-less ones equal the same markup with no ui stylesheet (margins in em, padding, min-height, border, display, weight, background, radius, collapse, decoration), the classed ones keep ui (ghost 44px, small field 32px, card margin, `a.go` 24px), and the same markup without `data-kit` takes ui's base. Five mutants die (a rule loses its
+  guard, the guard loses `[class]`, the button box loses its guard, a new unguarded rule, the guard as `:is()`).
+  (b) The Salg repro with `data-kit` on its root, every element (212) against the kit alone at 1280 and 380, light and dark: **0 differences** (before D-112, with D-111: 13 at 1280 and 7 at 380: the h1, five h2 and the search input). (c) `dist/demo` is byte-identical, the visual baselines do not move: no page of ui or a product has a `data-kit` root.
+- **What changes for lead-appspring:** nothing until the region frame marks its root `data-kit`. Then, for the region code in the inventory (coordinator/areas/ui/salg-states/kit-inventory.md), a class-less element in a kit stops looking like ui: the Salg kit's class-less `p` and `section` (its `_record` files and `sales_home`, no rule of their own; its h1, h2, b and input have rules, and their gaps are the ones measured above) and the two repo fixtures CALENDAR (class-less `a`, `h2`: ui's link colour and heading type go) and BOARD (`h2`, `h3`). The fixtures' classed elements (`button ghost`, `section card`, `p muted`) keep ui. Probe modules in the region browser tests that create a class-less `button`, `p` or `input` will lose the base look; none asserts it.
+
