@@ -2944,6 +2944,18 @@ had Danish fixes and the English rules run only on English blocks; the two dash 
   (rather than a hit's) handles both; `findSlop` callers change nothing.
 - **Test:** every hit on a Danish block has a Danish fix; every any-language rule has both.
 
+## D-105: ai-slop and customer-words read a closed `<details>` (0.73.0, 2026-12-02)
+
+A count check against SiteSpring's `audit slop` (which reads built HTML in a Worker, D-103) found a phrase ui-audit missed: an
+FAQ answer in a closed `<details>`. The browser reports its content as not visible, so both text rules skipped it; a reader
+reads it once opened.
+- **Readable:** a block or text is read when it is rendered, or when it sits in a closed `<details>` that is itself rendered.
+  Hidden text elsewhere (`display: none`, `hidden`) is still not read. `ai-slop` and `customer-words` share the test.
+- **Counting, for anyone comparing:** ui-audit collapses identical findings (same rule, selector and phrase) on one page, so
+  twelve spaced dashes in paragraphs that share a selector show as fewer. SiteSpring's `audit slop` counts each occurrence;
+  quote that number.
+- **Tests:** the ai-slop and customer-words fixtures each have an FAQ answer in a closed `<details>`, reported.
+
 
 ## D-106: ui-audit `label-in-name` (warning), WCAG 2.5.3 Label in Name (0.74.0, 2026-12-02)
 

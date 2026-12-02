@@ -323,6 +323,7 @@ describe("customer-words (D-95)", () => {
     expect(found.map((f) => [f.severity, f.selector, f.value.split(" in ")[0]])).toEqual([
       ["warning", "p#text", '"connectoren"'],
       ["warning", "p#net", '"forbindelse"'],
+      ["warning", "p#faq", '"connectoren"'],
       ["warning", "button#named", '"forbindelser"'],
       ["warning", "input#hint", '"Executor"'],
     ]);
@@ -364,6 +365,7 @@ describe("ai-slop (D-100)", () => {
       ["warning", "p#da", '"resultater, ikke løfter." (x-ikke-y)'],
       ["warning", "p#selve", '"Selve" (selve)'],
       ["warning", "p#en", `"It's not just a website, it's a growth engine" (not-x-but-y)`],
+      ["warning", "p#faq", '"Selve" (selve)'],
     ]);
   }, 60_000);
 });

@@ -378,6 +378,13 @@ export function collect(): Observations {
   // connector" in claude.ai). At most 20 per page.
   const WORD = /\b(?:executor|connector)\p{L}*|forbindelse\p{L}*/giu;
   const words: WordObservation[] = [];
+  // What a reader can read: rendered, or inside a closed <details> that is itself rendered (an FAQ answer is read once
+  // opened, D-105).
+  const readable = (el: Element) => {
+    if (el.checkVisibility({ visibilityProperty: true })) return true;
+    const d = el.closest("details:not([open])");
+    return !!d && d.checkVisibility({ visibilityProperty: true });
+  };
   const skipWords = (el: Element | null) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
   const wordsIn = (el: Element, text: string) => {
     for (const m of text.matchAll(WORD)) {
@@ -395,7 +402,7 @@ export function collect(): Observations {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
     const text = n.nodeValue ?? "";
-    if (!/\S/.test(text) || skipWords(el) || !el!.checkVisibility({ visibilityProperty: true })) continue;
+    if (!/\S/.test(text) || skipWords(el) || !readable(el!)) continue;
     wordsIn(el!, text);
   }
   for (const el of document.body.querySelectorAll("[aria-label], [title], [placeholder], img[alt], input[alt]"))
@@ -480,7 +487,7 @@ export function collect(): Observations {
   const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
   for (const b of document.body.querySelectorAll(BLOCK)) {
     if (textBlocks.length >= 400) break;
-    if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !b.checkVisibility({ visibilityProperty: true })) continue;
+    if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !readable(b)) continue;
     let text = "";
     const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {

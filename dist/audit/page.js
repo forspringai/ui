@@ -300,6 +300,14 @@ export function collect() {
     // connector" in claude.ai). At most 20 per page.
     const WORD = /\b(?:executor|connector)\p{L}*|forbindelse\p{L}*/giu;
     const words = [];
+    // What a reader can read: rendered, or inside a closed <details> that is itself rendered (an FAQ answer is read once
+    // opened, D-105).
+    const readable = (el) => {
+        if (el.checkVisibility({ visibilityProperty: true }))
+            return true;
+        const d = el.closest("details:not([open])");
+        return !!d && d.checkVisibility({ visibilityProperty: true });
+    };
     const skipWords = (el) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
     const wordsIn = (el, text) => {
         for (const m of text.matchAll(WORD)) {
@@ -320,7 +328,7 @@ export function collect() {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
         const text = n.nodeValue ?? "";
-        if (!/\S/.test(text) || skipWords(el) || !el.checkVisibility({ visibilityProperty: true }))
+        if (!/\S/.test(text) || skipWords(el) || !readable(el))
             continue;
         wordsIn(el, text);
     }
@@ -420,7 +428,7 @@ export function collect() {
     for (const b of document.body.querySelectorAll(BLOCK)) {
         if (textBlocks.length >= 400)
             break;
-        if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !b.checkVisibility({ visibilityProperty: true }))
+        if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !readable(b))
             continue;
         let text = "";
         const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
