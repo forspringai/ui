@@ -8,6 +8,8 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
+  --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
+                          that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
                           lede 20, h3 24, h2 30 to 36, h1 48 to 72); never for a console
   --rich-app              a React app on shadcn: check each known data-slot's radius, min-height
@@ -62,6 +64,7 @@ export function parseArgs(argv, products, env = {}) {
     let help = false;
     let marketing = false;
     let richApp = false;
+    let paletteError = false;
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === "--help" || a === "-h")
@@ -72,10 +75,12 @@ export function parseArgs(argv, products, env = {}) {
             marketing = true;
         else if (a === "--rich-app")
             richApp = true;
+        else if (a === "--palette-error")
+            paletteError = true;
         else if (a.startsWith("--")) {
             const eq = a.indexOf("=");
             const name = a.slice(2, eq === -1 ? undefined : eq);
-            if (name === "marketing" || name === "rich-app")
+            if (name === "marketing" || name === "rich-app" || name === "palette-error")
                 return usage(`--${name} takes no value`);
             if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "crawl-parallel", "format", "redlines"].includes(name))
                 return usage(`unknown option --${name}`);
@@ -191,7 +196,7 @@ export function parseArgs(argv, products, env = {}) {
     const redlines = flags.get("redlines");
     if (redlines !== undefined && !redlines.trim())
         return invalid("invalid_redlines", "--redlines takes a directory, such as alignment-report");
-    return { opts: { urls, budgetJs, product, marketing, richApp, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
+    return { opts: { urls, budgetJs, product, marketing, richApp, paletteError, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
 }
 /**
  * Takes the cookie, and each value in it, out of text about to be printed. Nothing the audit
