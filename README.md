@@ -69,6 +69,14 @@ look that is meant needs new baselines: `pnpm test:visual:update`, run on the de
 deliberate step, and the PNGs it changes are looked at in the diff before they are committed. A
 failing run names each shot and writes the actual image and a diff to `test/visual/__diff__/`.
 
+**Heavy jobs on a shared host.** Chromium runs are heavy: the browser suite, `ui-audit`, and above all
+`ui-audit --crawl` (up to 50 pages a run). On a host where several agents share the CPUs, run each of them
+through the host's heavy-job wrapper, one at a time. The pre-push hook does this itself: when
+`$HOME/workspace/coordinator/bin/heavy` exists (or `FORSPRING_HEAVY` names another wrapper), its typecheck and
+browser suite wait for a slot there; elsewhere they run as before. A repo whose own hooks start Chromium should
+do the same. Push with a plain `git push`, never `heavy git push`: the wrapper has no nesting
+check, so a push that holds a slot while its hook waits for another can deadlock the host's slots.
+
 ### Controls: one height, one line (0.5.0, D-14)
 
 Inputs, selects and buttons share a height per size, so a row of them lines up on one baseline:
@@ -510,8 +518,8 @@ import { langSwitch } from "@forspring/ui/suite";
 header += langSwitch({ lang: "da", href: { da: "/", en: "/en/" } }); // "DA" with a globe, opening to Dansk ✓ / English
 ```
 
-It shows the language the page is in, as state, never the other one as a command; its name is "Sprog: Dansk (DA)" /
-"Language: English (EN)", and it opens (a details element, no script) to every language by its own name, the current one
+It shows the language the page is in, as state, never the other one as a command; its name is "DA, Sprog: Dansk" /
+"EN, Language: English", and it opens (a details element, no script) to every language by its own name, the current one
 marked. Its structure is `lang-switch.css` (`@forspring/ui/lang-switch.css`, also inside `components.css`); every look
 comes from the site's own `--lang-switch-*` properties (the list is at the file's top), so a customer's site styles
 it from its theme with no Forspring colour or font. It is the default, not a requirement: a site may draw its own,
@@ -878,7 +886,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
-**New in 0.62 (D-89):** an `overrides` allow entry may name one `selector`; `--report` shows an `allowed` column per file.
+**New in 0.62 (D-92):** an `overrides` allow entry may name one `selector`; `--report` shows an `allowed` column per file.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.

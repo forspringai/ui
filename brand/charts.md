@@ -56,6 +56,8 @@ the roles for every surface, nothing under 11 px.
   oktober").
 - **A title that says what the chart shows,** in plain words, sentence case: "Signups rose in
   October", not "Signups chart".
+- **Dates on an axis as short as they can be read:** weekly data by its week ("uge 36"), dates in one year without
+  the year ("31. aug"); the year then stands in the title or the source line. `chartSvg` does this (ui D-90).
 - **Numbers in the reader's locale** (Danish: 1.234,5), with the same unit and precision across a
   chart. Round to what the decision needs.
 - **No label under 11 px,** on any chart, at any width. When labels collide on a phone, show fewer

@@ -2696,8 +2696,41 @@ dataspring.app).
   its name was "Sprog: Dansk", so a voice user who says "DA" could not reach it (WCAG 2.5.3, Label in Name). The name is
   now "Sprog: Dansk (DA)" / "Language: English (EN)". The fixture's switcher has it, and the lang-switch rule reads it
   the same.
+- **0.61.2:** "Sprog: Dansk (DA)" still failed axe's label-content-name-mismatch on the preview: axe wants the visible
+  words at the start of the name. Tried on one page: "Sprog: Dansk (DA)" fails, "DA, Sprog: Dansk" passes. The name is
+  now "DA, Sprog: Dansk" / "EN, Language: English", and the lang-switch fixture's test holds axe to it.
 
-## D-89: an overrides allow entry may name one selector (0.62.0, 2026-12-01)
+## D-89: a narrow bar chart names every short category (0.61.3, 2026-12-01)
+
+lead-brand, for Spring's rich answer mail: a mail chart is drawn at 360 px wide so its 12 px
+labels stay at 11 px or more on a 360 px phone, and at that width chartSvg showed only every other weekday.
+- **Bar labels:** a category label needs its own width plus 8 px, at least 24 and at most 40 (it was always 40). Seven
+  weekdays show at 360 px; long labels still thin at 40 px a slot and are cut to their band as before. Lines are
+  unchanged.
+- **Test:** `test/chart-svg.test.ts` "a narrow bar chart names every short category".
+- **Email template for Outlook** (the mail's readers are on Microsoft 365): `brand/templates/email.html` gains an
+  `[if mso]` head block (Segoe UI for Outlook desktop, which can fall back to Times New Roman when the stack's first
+  font is missing; `PixelsPerInch` 96 for scaled Windows screens) and `mso-hide: all` on the preheader, which Outlook
+  desktop otherwise shows. Nothing changes for other clients.
+
+
+## D-90: short date labels on a chart's axis, spaced by the points (0.61.4, 2026-12-01)
+
+lead-brand, from a review of Spring's rich answer mail: a 13-week line chart at 360 px showed two x labels, "31. aug
+2026" and "19. okt 2026".
+- **Date axis labels** (`dateAxisLabels`, exported): weekly data (three or more points, each exactly 7 days after
+  the last) is named by ISO week, "uge 36" / "wk 36"; dates that all share one year leave the year out, "31. aug";
+  otherwise the full date as before. The `<desc>` keeps the full dates.
+- **Line label spacing:** a line labels every k-th point, k the fewest steps between neighbouring points that hold a
+  label plus 16 px (it divided the whole width into label slots, which gave four labels where five fit). A label
+  that would come within 8 px of the one before it is skipped (a left-anchored first label reaches further right).
+  The 13-week chart at 360 px now shows five labels.
+- **brand/charts.md section 3:** the rule in words.
+- **Tests:** ISO weeks across a year end (2026 has 53 weeks), the same-year and multi-year forms, five labels on
+  the 13-week chart.
+
+
+## D-92: an overrides allow entry may name one selector (0.62.0, 2026-12-02)
 
 lead-ui, cos GO (A step 2 of the overrides check, D-85). An allow entry matched by (file, rule), which for CSS is coarse: allowing
 one old rule in a file also allowed every new one in it, until the entry was removed.
@@ -2712,4 +2745,3 @@ one old rule in a file also allowed every new one in it, until the entry was rem
 - **`--report`** adds an `allowed` column per file (and `counts.allowed` in `--json`): how many of the file's findings the
   allowlist covers. The raw counts stay, so the report still shows what the product has, and what is excused.
 - **Next (part 2):** each product's allow file with a tick per entry, and a CI stage that runs the check, one PR per product.
-
