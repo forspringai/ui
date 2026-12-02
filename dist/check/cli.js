@@ -34,9 +34,11 @@ forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...
 
 Finds a product's CSS that reaches into or restyles a @forspring/ui component. Paths are .css files or directories
 (walked; node_modules and dist are skipped). The package's classes are read from its own components.css.
---allow   as for org-lists (the same file; each check ignores the other's rule names)
+--allow   as for org-lists (the same file; each check ignores the other's rule names). An entry may add
+          "selector": the selector text as a finding prints it (whitespace collapsed): it then covers that
+          selector only, not the whole file and rule; one that matches nothing is reported as unused
 --json    the result as JSON on stdout
---report  the counts per rule and per file; exit 0 whatever is found (the roll-out's first step)
+--report  the counts per rule and per file, and how many each allowlist covers; exit 0 whatever is found
 
 Rules: reach-in (a ui class in a selector's non-last compound: the rule styles something inside a component),
 restyle (the selector's subject carries a ui class and the rule sets more than placement: margin, inset, position,
@@ -44,10 +46,10 @@ z-index, order, grid and flex placement, sizes, display: none), important (any !
 function printOverrides(r, report) {
     if (report) {
         console.log(`overrides: ${OVERRIDE_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(", ")} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`);
-        console.log(`  ${OVERRIDE_RULES.map((k) => k.padStart(9)).join(" ")}  file`);
+        console.log(`  ${OVERRIDE_RULES.map((k) => k.padStart(9)).join(" ")} ${"allowed".padStart(9)}  file`);
         const rows = Object.entries(r.counts.files).sort((a, b) => OVERRIDE_RULES.reduce((n, k) => n + b[1][k] - a[1][k], 0));
         for (const [file, c] of rows)
-            console.log(`  ${OVERRIDE_RULES.map((k) => String(c[k]).padStart(9)).join(" ")}  ${file}`);
+            console.log(`  ${OVERRIDE_RULES.map((k) => String(c[k]).padStart(9)).join(" ")} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`);
         return;
     }
     for (const f of r.findings)
@@ -55,9 +57,9 @@ function printOverrides(r, report) {
     for (const p of r.problems)
         console.log(`allowlist: ${p}`);
     if (r.allowed.length)
-        console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})`))].join(", ")}`);
+        console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})${f.bySelector ? ` ${f.selector}` : ""}`))].join(", ")}`);
     for (const e of r.unused)
-        console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
+        console.log(`allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ""}, tick ${e.tick}: remove it`);
     console.log(r.ok
         ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
         : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): ask for a ui option or move the rule into ui, or allowlist with a tick`);
