@@ -655,7 +655,7 @@ export type SwitchOptions = {
     name?: string;
     value?: string;
 };
-/** A submit button[role=switch]; the server flips it and redraws the page (no script). */
+/** A submit button[role=switch]; the server flips it and redraws the page (no script). Its name starts with the state word it shows (WCAG 2.5.3, D-106). */
 export declare function switchButton(o: SwitchOptions): Html;
 export type StateOptions = {
     kind: "empty" | "loading" | "failed";

@@ -365,6 +365,10 @@ export function collect() {
             raw = el.innerText;
             for (const [d, display] of off)
                 d.style.display = display;
+            // When nothing but those parts shows words (the language switcher's "EN" in an aria-hidden span, a switch's "Til"), they
+            // are the control's visible words: read them.
+            if (!/[\p{L}\p{N}]/u.test(raw))
+                raw = el.innerText;
         }
         const text = (raw ?? "").replace(/\s+/g, " ").trim();
         if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2)

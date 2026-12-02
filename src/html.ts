@@ -1194,10 +1194,10 @@ export type SwitchOptions = {
   value?: string;
 };
 
-/** A submit button[role=switch]; the server flips it and redraws the page (no script). */
+/** A submit button[role=switch]; the server flips it and redraws the page (no script). Its name starts with the state word it shows (WCAG 2.5.3, D-106). */
 export function switchButton(o: SwitchOptions): Html {
   const word = o.checked ? (o.on ?? "Til") : (o.off ?? "Fra");
-  return html`<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": o.label, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
+  return html`<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": `${word}, ${o.label}`, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
 }
 
 export type StateOptions = {
