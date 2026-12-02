@@ -3033,3 +3033,21 @@ is lead-ui's (D-109); these rules make each shape measurable on every page, the 
 - **Proof:** lead-ui's offline repro of the Salg page (coordinator/areas/ui/salg-states/repro): with ui's base, all three rules
   report the faults (the box 16x44, the header button 3.5/3.5, the segments 15/8); the kit alone, none. ui's demo and fixtures:
   none. Fixture `test/fixtures/basics.html` holds each fault's shape and its fixed shape.
+
+## D-110: `--basics-error`, and `@forspring/ui/basics-measures` (0.78.0, 2026-12-02)
+
+cos: the UI basics checks (D-108) must stop the next app in its own CI, not only report in ui's. Warnings do not fail CI, most
+apps pin an older ui, and AppSpring, where the Salg faults were (Region code), runs no ui-audit at all.
+- **`--basics-error`:** ui-audit makes check-shape, row-action-centre and control-padding errors, as `--palette-error` does for
+  palette. A product turns it on once its pages are clean; never with findings suppressed (cos: each finding a tick, fixed
+  first). Owners filed the bump and the flag as ticks (account, Spring, PulseSpring: forspring ywj; SiteSpring: hub 6xf;
+  DataSpring; FlowSpring 66w).
+- **`@forspring/ui/basics-measures`:** the three checks as plain DOM functions, `checkShape(root)`, `rowActionCentre(root,
+  minGap = 8)`, `controlPadding(root)` and `basicsMeasures(root)` (all three), each returning `BasicsFinding[]` ({ rule,
+  selector, message, expected, note, rect }). They import nothing and use only the DOM and getComputedStyle, so a product
+  bundles them into its own frame: AppSpring's region check at catalog.apply (lead-appspring), whose done is a re-apply of the
+  Salg kit as it was refused, and passing once fixed.
+- **One rule set:** ui-audit runs the same functions in the page (each is self-contained, sent as source); the inline copy in
+  the page collector is gone.
+- **Tests:** the fixture's seven findings become errors with the flag and the run is not ok; the export points at the built
+  file, which imports nothing and exposes the four functions.

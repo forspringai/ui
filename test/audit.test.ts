@@ -378,6 +378,14 @@ describe("UI basics (D-108)", () => {
     expect(by("row-action-centre")).toEqual(["button#tight-btn"]);
     expect(by("control-padding")).toEqual(["button#thin-on", "button#thin-off", "button#tall-on", "button#tall-off"]);
   }, 60_000);
+
+  test("D-110: --basics-error makes the three errors, so CI fails on them", async () => {
+    const r = await audit(options([`${base}/test/fixtures/basics.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    const basics = all(r).filter((f) => ["check-shape", "row-action-centre", "control-padding"].includes(f.rule));
+    expect(basics.length).toBe(7);
+    expect(new Set(basics.map((f) => f.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
 });
 
 describe("the broken fixture", () => {

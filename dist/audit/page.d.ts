@@ -97,26 +97,6 @@ export type LangLinkObservation = {
     page: string;
     to: string;
 };
-/** A checkbox, or an empty bordered box beside text, out of square (check-shape). */
-export type ShapeObservation = {
-    selector: string;
-    kind: "checkbox" | "box";
-    width: number;
-    height: number;
-};
-/** An action in a band (a header, toolbar or row with its own fill or rule): the space above and below it (row-action-centre). */
-export type RowActionObservation = {
-    selector: string;
-    band: string;
-    above: number;
-    below: number;
-};
-/** A one-line control with text: the space above and below its line, and its inline padding (control-padding). */
-export type ControlPadObservation = {
-    selector: string;
-    vertical: number;
-    horizontal: number;
-};
 /** A grid of 3+ columns whose last row holds one item (grid-orphan, D-97). */
 export type GridOrphanObservation = {
     selector: string;
@@ -159,10 +139,6 @@ export type Observations = {
     orgLists?: OrgListObservation[];
     /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
     langLinks?: LangLinkObservation[];
-    /** UI basics (D-108): boxes out of square, actions off centre in their band, controls with thin vertical padding. */
-    shapes?: ShapeObservation[];
-    rowActions?: RowActionObservation[];
-    controlPads?: ControlPadObservation[];
     /** Grids whose last row holds a lone item (D-97). */
     gridOrphans?: GridOrphanObservation[];
     /** The page's blocks of text (paragraphs, list items, headings, cells...), for ai-slop (D-100). */

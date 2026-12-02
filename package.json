@@ -79,6 +79,10 @@
     "./fonts/*": "./fonts/*",
     "./brand/*": "./dist/brand/*",
     "./tokens/*.json": "./tokens/*.json",
+    "./basics-measures": {
+      "types": "./dist/audit/basics-measures.d.ts",
+      "default": "./dist/audit/basics-measures.js"
+    },
     "./slop": {
       "types": "./dist/audit/slop.d.ts",
       "default": "./dist/audit/slop.js"

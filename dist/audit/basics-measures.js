@@ -1,0 +1,193 @@
+// UI basics measures (D-108, D-110): three shapes Peter found on a Salg app, measured on a rendered page. Pure DOM and
+// getComputedStyle, no imports and no Node: ui-audit runs these functions in the page it audits, and a product imports them
+// (`@forspring/ui/basics-measures`) to run in its own frame, such as AppSpring's region check at catalog.apply. One rule set,
+// two callers.
+//
+// Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
+/**
+ * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset
+ * ring `box-shadow: inset 0 0 0 1.5px`, or by an outline), is square: an aspect of 0.8 to 1.25. A box stretched by its row
+ * (align-items: stretch) to the height of the text beside it reads as a broken field. A switch is a track and is left out.
+ */
+export function checkShape(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const out = [];
+    for (const el of root.querySelectorAll("*")) {
+        if (out.length >= 20)
+            break;
+        const isCheck = el.matches('input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"]');
+        const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (!isCheck && (el.children.length > 0 || text !== "" || el.matches("input, select, textarea, img, svg, canvas, video, iframe, hr")))
+            continue;
+        if (isCheck && el.matches('[role="switch"], .switch'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1)
+            continue;
+        const cs = getComputedStyle(el);
+        const sides = ["top", "right", "bottom", "left"].every((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 && cs.getPropertyValue(`border-${s}-style`) !== "none");
+        const ring = /inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9]|0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px\s+inset/.test(cs.boxShadow.replace(/rgba?\([^)]*\)\s*/g, ""));
+        const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1;
+        if (!isCheck && !((sides || ring || outline) && r.width >= 8 && r.width <= 32))
+            continue;
+        const aspect = r.height / r.width;
+        if (aspect >= 0.8 && aspect <= 1.25)
+            continue;
+        out.push({
+            rule: "check-shape",
+            selector: path(el),
+            message: `${isCheck ? "a checkbox" : "an empty bordered box"} ${r1(r.width)}x${r1(r.height)}px (aspect ${aspect.toFixed(2)})`,
+            expected: "square: an aspect of 0.8 to 1.25 (align it to the first line, align-self: start, not stretched by its row)",
+            note: "a box stretched to the text beside it reads as a broken field (D-108)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+        });
+    }
+    return out;
+}
+/**
+ * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
+ * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
+ * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ */
+export function rowActionCentre(root = document, minGap = 8) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const fill = (el) => (el ? getComputedStyle(el).backgroundColor : "");
+    const out = [];
+    for (const a of root.querySelectorAll('button, a.button, a.btn, [role="button"]')) {
+        if (out.length >= 20)
+            break;
+        if (!a.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const ar = a.getBoundingClientRect();
+        if (ar.width <= 1 || ar.height <= 1)
+            continue;
+        let band = null;
+        let up = a.parentElement;
+        for (let i = 0; up && up !== document.body && i < 4; i++, up = up.parentElement) {
+            const cs = getComputedStyle(up);
+            const ruled = parseFloat(cs.borderTopWidth) >= 1 || parseFloat(cs.borderBottomWidth) >= 1;
+            const filled = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== fill(up.parentElement);
+            if ((ruled || filled) && (up.matches('header, [role="toolbar"], .toolbar') || up.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > * > h1, :scope > * > h2, :scope > * > h3"))) {
+                band = up;
+                break;
+            }
+        }
+        if (!band)
+            continue;
+        const br = band.getBoundingClientRect();
+        // A band is one row: a section or a card that holds an action is not (its action sits where its content ends).
+        if (br.height > Math.min(96, ar.height * 2.5))
+            continue;
+        const bs = getComputedStyle(band);
+        const above = r1(ar.top - br.top - parseFloat(bs.borderTopWidth));
+        const below = r1(br.bottom - parseFloat(bs.borderBottomWidth) - ar.bottom);
+        if (Math.abs(above - below) <= 2 && Math.min(above, below) >= minGap - 0.5)
+            continue;
+        out.push({
+            rule: "row-action-centre",
+            selector: path(a),
+            message: `${above}px above and ${below}px below it in ${path(band)}`,
+            expected: `centred in its band (the two within 2px), each at least ${minGap}px (--space-2)`,
+            note: "an action crowded or off centre in its header or toolbar band (D-108)",
+            rect: { x: r1(ar.x), y: r1(ar.y), width: r1(ar.width), height: r1(ar.height) },
+        });
+    }
+    return out;
+}
+/**
+ * control-padding: a pressable one-line control with words (a button, tab or radio segment; not a tag, which labels, and not
+ * an icon button's glyph) has balanced padding: the space above and below its text at least half its side padding, and its
+ * side padding at least three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
+ */
+export function controlPadding(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const out = [];
+    for (const c of root.querySelectorAll('button, a.button, [role="tab"], [role="radio"]:not(input), .segmented > button, .segmented > a')) {
+        if (out.length >= 30)
+            break;
+        const text = (c.textContent ?? "").replace(/\s+/g, " ").trim();
+        // an icon button's glyph ("…", "×") is not words: its square box has no side padding to measure
+        if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2 || c.matches('[role="switch"], .switch'))
+            continue;
+        if (!c.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cr = c.getBoundingClientRect();
+        if (cr.width <= 1 || cr.height <= 1)
+            continue;
+        const range = document.createRange();
+        range.selectNodeContents(c);
+        const lines = [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
+        if (lines.length === 0 || new Set(lines.map((x) => Math.round(x.top))).size > 1)
+            continue;
+        const cs = getComputedStyle(c);
+        const font = parseFloat(cs.fontSize);
+        // the glyphs' own height (about the font size), not the line box, which a tall line-height stretches to the control
+        const mid = (Math.min(...lines.map((x) => x.top)) + Math.max(...lines.map((x) => x.bottom))) / 2;
+        const vertical = r1(Math.min(mid - font / 2 - cr.top, cr.bottom - (mid + font / 2)) - parseFloat(cs.borderTopWidth));
+        const horizontal = r1(parseFloat(cs.paddingInlineStart));
+        const thinBlock = horizontal >= 8 && vertical < horizontal / 2;
+        const thinSides = vertical >= 8 && horizontal < vertical * 0.75;
+        if (!thinBlock && !thinSides)
+            continue;
+        out.push({
+            rule: "control-padding",
+            selector: path(c),
+            message: `${vertical}px above and below its text, ${horizontal}px to the side`,
+            expected: thinBlock ? "at least half its side padding above and below its text" : "side padding at least three quarters of the space above and below its text",
+            note: thinBlock ? "a control with thin vertical padding reads squashed (D-108)" : "a control taller than its sides allow reads as a narrow pill (D-108)",
+            rect: { x: r1(cr.x), y: r1(cr.y), width: r1(cr.width), height: r1(cr.height) },
+        });
+    }
+    return out;
+}
+/** All three, in one list (what ui-audit runs, and what a product's check runs). */
+export function basicsMeasures(root = document) {
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root)];
+}
