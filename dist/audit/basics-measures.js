@@ -275,7 +275,8 @@ export function kitLeak(root = document) {
         }
         return parts.join(" > ");
     };
-    const bare = [...root.querySelectorAll("[data-kit] *:not([class])")].filter((el) => !el.matches("script, style, template, br, wbr"));
+    // the document's own html, head and body carry the inheritance a kit still receives (D-112), wherever the marker sits
+    const bare = [...root.querySelectorAll("[data-kit] *:not([class])")].filter((el) => !el.matches("html, head, head *, body, script, style, template, br, wbr"));
     if (bare.length === 0)
         return [];
     // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports

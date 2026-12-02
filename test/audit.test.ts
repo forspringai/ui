@@ -399,6 +399,12 @@ describe("kit-leak (D-113)", () => {
       ["warning", "main > div > section", `ui's rule "section" reaches 1 class-less element in a kit`],
     ]);
   }, 60_000);
+
+  test("with the marker on <html> (a region frame), html, head and body are not kit elements; an unguarded h2 still leaks", async () => {
+    const r = await audit(options([`${base}/test/fixtures/kit-leak-html.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "kit-leak");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([["h2#bare", `ui's rule "h2" reaches 1 class-less element in a kit`]]);
+  }, 60_000);
 });
 
 describe("the broken fixture", () => {
