@@ -911,6 +911,7 @@ across a menu (half its width or more) off the inset the menu's other rows share
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
 **New in 0.70 (D-102):** `forspring-ui-check tokens` no longer reads a CSS function word (`tan(...)`, or any word inside `calc()` and the other maths functions) as a named colour, and counts a `--var:` as defined only where it is a CSS declaration (a `.css` file, a `<style>` block, a style attribute), `@property`, a quoted key or `setProperty`, not in a help string.
+**New in 0.69 (D-100):** `ui-audit`'s `ai-slop` (warning): phrases that read as machine-written copy, in English and Danish by the block's `lang` ("X, not Y", "ikke X, men Y", em dashes, "selve", "In today's … world", a short word list); brand/voice.md section 3 has the list. Mark a quote or a deliberate line `data-slop-ok`.
 **New in 0.68 (D-99):** `ui-audit`'s `palette` is per theme: a colour passes only if it is a token colour of the page's own theme (a light-only colour on a dark page is a finding), and `--palette-error` makes the findings errors.
 **New in 0.67 (D-97):** `ui-audit`'s `grid-orphan` (review): a grid of three or more columns whose last row holds one item (not one that spans the row). `chartSvg` (D-98): a small dip under zero keeps 0 as the lowest tick; with several series only the first carries its last value.
 **New in 0.66 (D-96):** `forspring-ui-check tokens`, below: the vars a product reads that nothing defines, and the colours it writes by hand.

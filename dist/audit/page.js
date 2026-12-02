@@ -306,6 +306,9 @@ export function collect() {
             if (words.length >= 20)
                 return;
             const at = m.index ?? 0;
+            // "i forbindelse med" is the Danish idiom "in connection with", not the thing an Integration is (D-101)
+            if (/^forbindelse$/i.test(m[0]) && /\bi $/i.test(text.slice(Math.max(0, at - 2), at)) && /^ med\b/i.test(text.slice(at + m[0].length, at + m[0].length + 5)))
+                continue;
             const context = text.slice(Math.max(0, at - 30), at + m[0].length + 30).replace(/\s+/g, " ").trim();
             words.push({ selector: selector(el), word: m[0], context });
         }
@@ -363,6 +366,28 @@ export function collect() {
         if (lone > first * 1.5)
             continue;
         gridOrphans.push({ selector: selector(g), items: items.length, columns });
+    }
+    // Blocks of text for ai-slop (D-100): each visible paragraph, list item, heading, cell, quote, caption, summary, label and
+    // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
+    // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
+    const textBlocks = [];
+    const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
+    for (const b of document.body.querySelectorAll(BLOCK)) {
+        if (textBlocks.length >= 400)
+            break;
+        if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !b.checkVisibility({ visibilityProperty: true }))
+            continue;
+        let text = "";
+        const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+            const el = n.parentElement;
+            if (el && el !== b && (skipWords(el) || el.closest("[data-slop-ok]")))
+                continue;
+            text += n.nodeValue ?? "";
+        }
+        text = text.replace(/\s+/g, " ").trim().slice(0, 2000);
+        if (text.length >= 3)
+            textBlocks.push({ selector: selector(b), lang: (b.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase(), text });
     }
     const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
     // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
@@ -440,7 +465,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

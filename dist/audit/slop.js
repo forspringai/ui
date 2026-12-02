@@ -1,0 +1,112 @@
+// ai-slop (D-100): the phrases that mark machine-written copy, in English and Danish, found in a page's rendered text.
+// It does not detect who wrote a text; it flags the patterns readers have learned to read as filler, so a person can
+// rewrite them. The voice behind it is brand/voice.md; the list is short on purpose (each pattern earns its place by being
+// common in generated copy and rare in plain writing), and every finding is a warning: a quote, a name or a deliberate
+// line can keep its words.
+//
+// English patterns: several are ported from vale-ai-tells (https://github.com/tbhb/vale-ai-tells, MIT, (c) 2025-2026 Tony
+// Burns): ContrastiveFormulas, ContrastiveNegation, AffirmativeFormulas, ClosingPleasantries, VocabularySwap, EmDashUsage,
+// narrowed to what a product page says. The Danish patterns are ours (no maintained linter has Danish ones).
+const w = (words) => words.join("|");
+export const SLOP_RULES = [
+    // --- Punctuation, any language -------------------------------------------------------------------------------------
+    { id: "em-dash", lang: "any", re: /—/gu, fix: "a full stop, comma, colon or parentheses (an en dash only in a range: 9–17)" },
+    { id: "spaced-dash", lang: "any", re: /\s–\s/gu, fix: "a full stop, comma, colon or parentheses: a dash between clauses reads as generated" },
+    // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
+    {
+        id: "not-x-but-y",
+        lang: "en",
+        re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
+        fix: "say what it is; drop the thing it is not",
+    },
+    { id: "not-just-but", lang: "en", re: /\bnot (?:just|only|merely|simply) [^,.;:!?]{1,50}, but (?:also )?/giu, fix: "say what it is; drop the thing it is not" },
+    { id: "x-not-y", lang: "en", re: /\b[\p{L}-]+, not (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/gu, fix: "say what it is; the contrast is a generated cadence" },
+    { id: "no-x-no-y", lang: "en", re: /\bno [\p{L}-]+(?: [\p{L}-]+)?, no [\p{L}-]+(?: [\p{L}-]+)?(?:, no [\p{L}-]+)?/giu, fix: "one plain sentence about what there is" },
+    // --- English: openers, flourishes, closers -------------------------------------------------------------------------
+    { id: "in-todays", lang: "en", re: /\bin today'?s (?:fast-paced |digital |modern |ever-changing |competitive )?(?:world|landscape|age|era|market|business environment)\b/giu, fix: "start with the point" },
+    { id: "in-a-world", lang: "en", re: /\bin a world (?:where|of)\b/giu, fix: "start with the point" },
+    { id: "lets-dive", lang: "en", re: /\blet'?s (?:dive|delve|dig) (?:in|into|deeper)\b/giu, fix: "start with the point" },
+    { id: "heres-the-thing", lang: "en", re: /\bhere'?s (?:the thing|the deal|the kicker|the secret|why (?:this|that|it) matters)\b/giu, fix: "state the point" },
+    { id: "thats-the-power", lang: "en", re: /\bthat'?s the (?:power|beauty|magic|essence|heart) of\b/giu, fix: "state the point plainly" },
+    { id: "whether-youre", lang: "en", re: /\bwhether you'?re (?:a |an )?[^,.;:!?]{1,40} or (?:a |an )?[^,.;:!?]{1,40}/giu, fix: "name who it is for" },
+    { id: "worth-noting", lang: "en", re: /\bit'?s (?:important|worth) (?:to note|noting|mentioning|remembering)\b/giu, fix: "say it; the preface adds nothing" },
+    { id: "hope-this-helps", lang: "en", re: /\b(?:i hope this helps|hope this helps|feel free to (?:reach out|ask|contact))\b/giu, fix: "end with the content" },
+    {
+        id: "ai-word",
+        lang: "en",
+        re: new RegExp(`\\b(?:${w([
+            "delve[sd]?",
+            "delving",
+            "tapestry",
+            "seamless(?:ly)?",
+            "unlock(?:s|ing)? (?:the |your )?(?:full )?(?:power|potential)",
+            "supercharge[sd]?",
+            "game[- ]changer",
+            "revolutioni[sz]e[sd]?",
+            "revolutionary",
+            "cutting[- ]edge",
+            "harness(?:ing)? the power",
+            "unleash(?:es|ing)?",
+            "elevate (?:your|the)",
+            "empower(?:s|ing)? (?:you|your|teams|businesses)",
+            "navigate the complexities",
+            "testament to",
+            "in the realm of",
+            "embark on",
+            "next level",
+            "leverag(?:e|es|ing)",
+            "utili[sz](?:e|es|ing)",
+            "synerg(?:y|ies)",
+            "holistic",
+            "transformative",
+            "robust and scalable",
+        ])})\\b`, "giu"),
+        fix: "a plain word (brand/voice.md: no hype)",
+    },
+    // --- Danish ---------------------------------------------------------------------------------------------------------
+    { id: "ikke-x-men-y", lang: "da", re: /\bikke (?:bare |kun |blot |længere bare )?[^,.;:!?]{1,50}, men (?:også )?/giu, fix: "sig, hvad det er; drop det, det ikke er" },
+    { id: "x-ikke-y", lang: "da", re: /\b[\p{L}-]+, ikke (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/gu, fix: "sig, hvad det er; kontrasten er en genereret kadence" },
+    { id: "handler-ikke-om", lang: "da", re: /\bdet handler ikke (?:bare |kun )?om [^.!?]{1,60}[.!?,;:—–] ?det handler om\b/giu, fix: "sig, hvad det handler om" },
+    { id: "ingen-x-ingen-y", lang: "da", re: /\bingen [\p{L}-]+, ingen [\p{L}-]+(?:, ingen [\p{L}-]+)?/giu, fix: "én almindelig sætning om, hvad der er" },
+    { id: "selve", lang: "da", re: /\bselve\b/giu, fix: "slet 'selve': det forstærker ingenting" },
+    { id: "i-dagens", lang: "da", re: /\bi dagens (?:digitale |moderne |travle |hurtige |konkurrenceprægede )?(?:verden|samfund|marked|landskab|erhvervsliv)\b/giu, fix: "start med pointen" },
+    { id: "i-en-verden", lang: "da", re: /\bi en verden (?:hvor|af|fuld af)\b/giu, fix: "start med pointen" },
+    { id: "dykke-ned", lang: "da", re: /\b(?:lad os )?dykke(?:r)? (?:ned|dybere) (?:i|ned)\b/giu, fix: "start med pointen" },
+    { id: "uanset-om-du", lang: "da", re: /\buanset om du er (?:en |et )?[^,.;:!?]{1,40} eller (?:en |et )?[^,.;:!?]{1,40}/giu, fix: "sig, hvem det er til" },
+    { id: "vaerd-at-bemaerke", lang: "da", re: /\bdet er (?:værd|vigtigt) at (?:bemærke|nævne|understrege|huske)\b/giu, fix: "sig det; indledningen tilføjer intet" },
+    {
+        id: "ai-ord",
+        lang: "da",
+        re: new RegExp(`\\b(?:${w([
+            "sømløs(?:t|e)?",
+            "banebrydende",
+            "revolutionerende",
+            "skræddersy(?:et|ede)",
+            "frigør(?:e)? (?:potentialet|jeres potentiale|dit potentiale)",
+            "løfte (?:din|jeres) (?:forretning|virksomhed) til",
+            "(?:på|til) det næste niveau",
+            "game[- ]?changer",
+            "holistisk(?:e)?",
+            "synergi(?:er)?",
+            "i hjertet af",
+            "nøglen til succes",
+            "en verden af muligheder",
+        ])})\\b`, "giu"),
+        fix: "et almindeligt ord (brand/voice.md: ingen hype)",
+    },
+];
+/** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`. */
+export function findSlop(text, lang, max = 10) {
+    const l = lang.slice(0, 2).toLowerCase() === "da" ? "da" : "en";
+    const out = [];
+    for (const r of SLOP_RULES) {
+        if (r.lang !== "any" && r.lang !== l)
+            continue;
+        for (const m of text.matchAll(r.re)) {
+            if (out.length >= max)
+                return out;
+            out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: r.fix });
+        }
+    }
+    return out;
+}

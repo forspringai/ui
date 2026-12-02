@@ -309,6 +309,12 @@ describe("D-98: a small dip under zero, and one last value on several series", (
     expect(deep).toMatch(/>-\d/);
   });
 
+  test("D-101: a last value that would sit over a peak two weeks back is left out", () => {
+    const shop = [1.06e6, 0.97e6, 1.13e6, 1.04e6, 0.95e6, 1.1e6, 1.02e6, 0.93e6, 1.08e6, 0.99e6, 1.15e6, 1.06e6, 0.966e6];
+    const svg = chartSvg({ ...four, rows: four.rows.map((r, i) => ({ ...r, a: shop[i]! })) }, mail);
+    expect(svg).not.toMatch(/font-size="11"[^>]*text-anchor="end"[^>]*>966\.000</);
+  });
+
   test("only the first series carries its last value", () => {
     const svg = chartSvg(four, mail);
     const labels = svg.match(/font-size="11"[^>]*text-anchor="end"[^>]*>[^<]+</g) ?? [];

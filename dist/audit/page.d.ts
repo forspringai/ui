@@ -103,6 +103,12 @@ export type GridOrphanObservation = {
     items: number;
     columns: number;
 };
+/** A block of text a reader reads, with its language, for ai-slop (D-100). */
+export type TextBlockObservation = {
+    selector: string;
+    lang: string;
+    text: string;
+};
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
 export type WordObservation = {
     selector: string;
@@ -126,6 +132,8 @@ export type Observations = {
     langLinks?: LangLinkObservation[];
     /** Grids whose last row holds a lone item (D-97). */
     gridOrphans?: GridOrphanObservation[];
+    /** The page's blocks of text (paragraphs, list items, headings, cells...), for ai-slop (D-100). */
+    textBlocks?: TextBlockObservation[];
     /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
     words?: WordObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
