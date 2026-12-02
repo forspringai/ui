@@ -60,6 +60,8 @@ export type OrgListObservation = { selector: string; orgs: number; kind: "links"
 
 /** A link to the page in another language that shows that language as a command ("EN" on a Danish page, D-88). */
 export type LangLinkObservation = { selector: string; text: string; page: string; to: string };
+/** A grid of 3+ columns whose last row holds one item (grid-orphan, D-97). */
+export type GridOrphanObservation = { selector: string; items: number; columns: number };
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
 export type WordObservation = { selector: string; word: string; context: string };
 
@@ -78,6 +80,8 @@ export type Observations = {
   orgLists?: OrgListObservation[];
   /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
   langLinks?: LangLinkObservation[];
+  /** Grids whose last row holds a lone item (D-97). */
+  gridOrphans?: GridOrphanObservation[];
   /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
   words?: WordObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
@@ -390,6 +394,36 @@ export function collect(): Observations {
         if (v) wordsIn(el, v);
       }
 
+  // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
+  // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
+  // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.
+  const gridOrphans: GridOrphanObservation[] = [];
+  for (const g of document.body.querySelectorAll("*")) {
+    const gs = getComputedStyle(g);
+    if (gs.display !== "grid" && gs.display !== "inline-grid") continue;
+    if (!rendered(g) || !onScreen(g.getBoundingClientRect())) continue;
+    const columns = gs.gridTemplateColumns.replace(/\[[^\]]*\]/g, " ").trim().split(/\s+(?![^(]*\))/).filter((t) => t && t !== "none").length;
+    if (columns < 3) continue;
+    const items = [...g.children].filter((c) => {
+      const cs = getComputedStyle(c);
+      return rendered(c) && cs.position !== "absolute" && cs.position !== "fixed" && c.getBoundingClientRect().width > 1;
+    });
+    if (items.length <= columns) continue;
+    const rows = new Map<number, Element[]>();
+    for (const c of items) {
+      const top = Math.round(c.getBoundingClientRect().top);
+      const key = [...rows.keys()].find((k) => Math.abs(k - top) <= 2) ?? top;
+      (rows.get(key) ?? rows.set(key, []).get(key)!).push(c);
+    }
+    if (rows.size < 2) continue;
+    const last = rows.get(Math.max(...rows.keys()))!;
+    if (last.length !== 1) continue;
+    const lone = last[0]!.getBoundingClientRect().width;
+    const first = items[0]!.getBoundingClientRect().width;
+    if (lone > first * 1.5) continue;
+    gridOrphans.push({ selector: selector(g), items: items.length, columns });
+  }
+
   const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
   // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
   // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
@@ -459,7 +493,7 @@ export function collect(): Observations {
     });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, buttons, buttonTokens, fields };
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, buttons, buttonTokens, fields };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------

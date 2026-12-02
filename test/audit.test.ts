@@ -329,6 +329,15 @@ describe("customer-words (D-95)", () => {
   }, 60_000);
 });
 
+// D-97 (cos OK, 1 Dec): a lone item in a grid's last row reads as left over; for review.
+describe("grid-orphan (D-97)", () => {
+  test("seven items in three columns are reported; a full row, a spanning last item, two columns, one row and a hidden grid are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/grid-orphan.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "grid-orphan");
+    expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([["review", "ul#orphan", "7 items in 3 columns: the last row holds one"]]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];

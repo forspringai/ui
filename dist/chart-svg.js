@@ -295,8 +295,11 @@ export function chartSvg(chart, opts) {
     if (kind === "bar")
         hi = Math.max(hi, 0);
     const plotH0 = bottom - top - 28;
-    const ticks = niceTicks(lo, hi, Math.max(2, Math.min(6, Math.floor(plotH0 / 44))));
-    const yMin = ticks[0];
+    // A dip under zero that is small beside the top (at most 5 % of it) gets a short stub under the 0 line, not a whole step
+    // of axis: one week at -6.358 beside 1 million drew a -500.000 line (D-98).
+    const stub = lo < 0 && hi > 0 && -lo <= hi * 0.05 ? lo : 0;
+    const ticks = niceTicks(stub < 0 ? 0 : lo, hi, Math.max(2, Math.min(6, Math.floor(plotH0 / 44))));
+    const yMin = stub < 0 ? Math.min(ticks[0], stub) : ticks[0];
     const yMax = ticks[ticks.length - 1];
     const stepDec = stepDecimals(ticks);
     const tickDec = stepDec;
@@ -443,7 +446,9 @@ export function chartSvg(chart, opts) {
             if (d !== "")
                 body.push(`<path d="${d}" fill="none" stroke="${hue}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
             const lastAt = values[si].reduce((acc, v, i) => (v === null ? acc : i), -1);
-            if (lastAt >= 0) {
+            // The last value names the first series only (a product orders the largest first); the legend names the rest and the
+            // table beside the chart has every value. Several labels at one edge read as one series' values (D-98).
+            if (lastAt >= 0 && si === 0) {
                 const lv = values[si][lastAt];
                 const t = valueText(lv, series[si], lang, maxAbs[si]);
                 const lx = Math.min(xs[lastAt], plotR);

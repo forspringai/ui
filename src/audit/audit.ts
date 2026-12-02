@@ -402,6 +402,15 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
       note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
     });
+  for (const g of obs.gridOrphans ?? [])
+    out.push({
+      rule: "grid-orphan",
+      severity: "review",
+      selector: g.selector,
+      value: `${g.items} items in ${g.columns} columns: the last row holds one`,
+      expected: `a full last row (a count that ${g.columns} divides), a column count for this width that does, or a last item that spans the row`,
+      note: "a lone item in a grid's last row reads as left over (D-97)",
+    });
   for (const w of obs.words ?? [])
     out.push({
       rule: "customer-words",
