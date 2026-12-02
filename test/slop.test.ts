@@ -84,3 +84,14 @@ test("every rule has an id, a global regex and a fix", () => {
   }
   expect(seen.size).toBe(SLOP_RULES.length);
 });
+
+test("D-103: the rule is exported as @forspring/ui/slop, and its built file imports nothing (it runs in a Worker)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  expect(pkg.exports["./slop"]).toEqual({ types: "./dist/audit/slop.d.ts", default: "./dist/audit/slop.js" });
+  const built = readFileSync(new URL("../dist/audit/slop.js", import.meta.url), "utf8");
+  expect(built).not.toMatch(/^\s*import\b|\brequire\(|\bimport\(/m);
+  const mod = await import("../dist/audit/slop.js");
+  expect(mod.findSlop("Vi sælger resultater, ikke løfter.", "da").map((h: { id: string }) => h.id)).toEqual(["x-ikke-y"]);
+  expect(mod.SLOP_RULES.length).toBeGreaterThan(20);
+});
