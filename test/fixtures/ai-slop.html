@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Om os</title>
+<!-- For ui-audit's ai-slop rule (test/audit.test.ts, D-100). Inline styles only. The copy is invented. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+<h1>Om os</h1>
+<!-- Reported: Danish slop, and English slop in an English block. -->
+<p id="da">Vi sælger resultater, ikke løfter.</p>
+<p id="selve">Selve <strong>løsningen</strong> er enkel.</p>
+<p id="en" lang="en">It's not just a website, it's a growth engine.</p>
+<!-- Not reported: plain copy, code, a quote marked as deliberate, a hidden block, English slop read as Danish. -->
+<p>Vi bygger siden, og I driver den. Åbent 9–17.</p>
+<p>Feltet hedder <code>selve_id</code>.</p>
+<blockquote data-slop-ok><p>"Det handler ikke om værktøjer. Det handler om resultater," siger kunden.</p></blockquote>
+<p style="display: none">Ingen opsætning, ingen besvær.</p>
+<p>Let's dive in.</p>
+</main>
+</body>
+</html>

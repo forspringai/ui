@@ -338,6 +338,19 @@ describe("grid-orphan (D-97)", () => {
   }, 60_000);
 });
 
+// D-100 (Peter, 2 Dec): phrases that read as machine-written copy, in English and Danish, by the block's language.
+describe("ai-slop (D-100)", () => {
+  test("Danish and English slop is reported by language; plain copy, code, a marked quote and hidden text are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/ai-slop.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([
+      ["warning", "p#da", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["warning", "p#selve", '"Selve" (selve)'],
+      ["warning", "p#en", `"It's not just a website, it's a growth engine" (not-x-but-y)`],
+    ]);
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];

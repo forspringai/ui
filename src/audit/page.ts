@@ -62,6 +62,8 @@ export type OrgListObservation = { selector: string; orgs: number; kind: "links"
 export type LangLinkObservation = { selector: string; text: string; page: string; to: string };
 /** A grid of 3+ columns whose last row holds one item (grid-orphan, D-97). */
 export type GridOrphanObservation = { selector: string; items: number; columns: number };
+/** A block of text a reader reads, with its language, for ai-slop (D-100). */
+export type TextBlockObservation = { selector: string; lang: string; text: string };
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
 export type WordObservation = { selector: string; word: string; context: string };
 
@@ -82,6 +84,8 @@ export type Observations = {
   langLinks?: LangLinkObservation[];
   /** Grids whose last row holds a lone item (D-97). */
   gridOrphans?: GridOrphanObservation[];
+  /** The page's blocks of text (paragraphs, list items, headings, cells...), for ai-slop (D-100). */
+  textBlocks?: TextBlockObservation[];
   /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
   words?: WordObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
@@ -374,6 +378,8 @@ export function collect(): Observations {
     for (const m of text.matchAll(WORD)) {
       if (words.length >= 20) return;
       const at = m.index ?? 0;
+      // "i forbindelse med" is the Danish idiom "in connection with", not the thing an Integration is (D-101)
+      if (/^forbindelse$/i.test(m[0]) && /\bi $/i.test(text.slice(Math.max(0, at - 2), at)) && /^ med\b/i.test(text.slice(at + m[0].length, at + m[0].length + 5))) continue;
       const context = text.slice(Math.max(0, at - 30), at + m[0].length + 30).replace(/\s+/g, " ").trim();
       words.push({ selector: selector(el), word: m[0], context });
     }
@@ -422,6 +428,25 @@ export function collect(): Observations {
     const first = items[0]!.getBoundingClientRect().width;
     if (lone > first * 1.5) continue;
     gridOrphans.push({ selector: selector(g), items: items.length, columns });
+  }
+
+  // Blocks of text for ai-slop (D-100): each visible paragraph, list item, heading, cell, quote, caption, summary, label and
+  // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
+  // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
+  const textBlocks: TextBlockObservation[] = [];
+  const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
+  for (const b of document.body.querySelectorAll(BLOCK)) {
+    if (textBlocks.length >= 400) break;
+    if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !b.checkVisibility({ visibilityProperty: true })) continue;
+    let text = "";
+    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const el = n.parentElement;
+      if (el && el !== b && (skipWords(el) || el.closest("[data-slop-ok]"))) continue;
+      text += n.nodeValue ?? "";
+    }
+    text = text.replace(/\s+/g, " ").trim().slice(0, 2000);
+    if (text.length >= 3) textBlocks.push({ selector: selector(b), lang: (b.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase(), text });
   }
 
   const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
@@ -493,7 +518,7 @@ export function collect(): Observations {
     });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, buttons, buttonTokens, fields };
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, buttons, buttonTokens, fields };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------

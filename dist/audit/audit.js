@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, collectLayout, collectPopovers } from "./page.js";
+import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -315,6 +316,20 @@ export function findings(obs, sc, width) {
             expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
             note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
         });
+    let slop = 0;
+    for (const b of obs.textBlocks ?? [])
+        for (const h of findSlop(b.text, b.lang, 5)) {
+            if (slop++ >= 30)
+                break;
+            out.push({
+                rule: "ai-slop",
+                severity: "warning",
+                selector: b.selector,
+                value: `"${h.match}" (${h.id})`,
+                expected: h.fix,
+                note: "a phrase that reads as machine-written copy (D-100, brand/voice.md); mark a quote or a deliberate line data-slop-ok",
+            });
+        }
     for (const g of obs.gridOrphans ?? [])
         out.push({
             rule: "grid-orphan",

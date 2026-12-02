@@ -2854,3 +2854,31 @@ with one week at -6.358).
 - **brand/charts.md section 3:** both rules in words.
 - **Tests:** a four-series chart with a -6.358 week keeps 0 as the lowest tick and one label; a -300.000 week still gets
   negative ticks.
+
+## D-100: ui-audit `ai-slop` (warning), English and Danish (0.69.0, 2026-12-02)
+
+Peter (2 Dec): an "AI slop lint", in English and Danish, for SiteSpring and every product. lead-brand checked the maintained
+linters (Vale 3.29 with vale-ai-tells, textlint and slopless, LanguageTool, proselint, write-good, alex, retext): none has Danish
+slop rules, and the good English lists are Vale packages. cos chose a ui-audit rule with our own lists, so every product and
+SiteSpring's page audit get it, with no second engine.
+- **Rule:** each visible block of text (paragraph, list item, heading, cell, quote, caption, summary, label, button) that holds no
+  such block, read in its language (the nearest `lang`; Danish for `da`, English otherwise), against `src/audit/slop.ts`:
+  contrast by negation ("X, not Y", "ikke X, men Y", "Det handler ikke om X. Det handler om Y", "no X, no Y"), an em dash or a
+  spaced en dash, openers ("In today's … world", "I dagens digitale verden"), flourishes and hedges, Danish "selve", closers and
+  a short word list per language. Each finding names the phrase, the pattern and the fix. Severity warning; at most 5 per block
+  and 30 per page.
+- **Not read:** code, `kbd`, `samp`, `pre`, hidden elements, `data-third-party-words`, and an element marked `data-slop-ok` (a
+  quote, a name, a deliberate line).
+- **Source:** several English patterns are ported from vale-ai-tells (MIT, (c) Tony Burns), narrowed to product pages; the
+  Danish ones are ours. brand/voice.md section 3 lists them with examples.
+- **Tests:** each pattern finds its phrase and leaves plain sentences near it alone (45 cases, both languages); the fixture
+  reports Danish and English slop by block language and not plain copy, code, a marked quote or hidden text.
+
+## D-101: a last value closer to its point; customer-words reads past "i forbindelse med" (0.69.0, 2026-12-02)
+
+- **chartSvg:** D-91 left a last value out when it would sit more than 16 px off its point. A customer's weekly chart (four
+  series, ui 0.67.0) still drew it 16 px up, over the peak two weeks back, where it read as the peak's value. Now 10 px (a
+  plain place is 3 to 7 px). Test: that shape draws no last value.
+- **customer-words (D-95):** the Danish idiom "i forbindelse med" ("in connection with") is not the thing an Integration is;
+  it is common in legal text (a data processing agreement had 7 of them). It is no longer reported. Test: the fixture's
+  "i forbindelse med leveringen" is not reported.

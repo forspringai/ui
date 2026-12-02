@@ -493,8 +493,9 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
         const aboveY = Math.min(span.top, yAt(lv)) - 6;
         const belowY = Math.max(span.bottom, yAt(lv)) + 16;
         const sides = before !== undefined && before > lv ? [belowY, aboveY] : [aboveY, belowY];
-        // Pushed more than 16 px off its point (a plain place is 5-7 px), a label reads as another point's value: then none (the text says it).
-        const near = (y: number): boolean => (y < yAt(lv) ? yAt(lv) - y - 3 : y - 9 - yAt(lv)) <= 16;
+        // Pushed more than 10 px off its point (a plain place is 3-7 px), a label reads as another point's value: then none (the text
+        // says it). D-91 allowed 16 px; a customer's weekly chart showed its last value over the peak two weeks back (D-101).
+        const near = (y: number): boolean => (y < yAt(lv) ? yAt(lv) - y - 3 : y - 9 - yAt(lv)) <= 10;
         const ly = sides.find((y) => near(y) && y - 9 >= labelTop && y + 3 <= plotB && !labelYs.some((o) => Math.abs(o - y) < 13));
         if (ly !== undefined) {
           labelYs.push(ly);

@@ -34,6 +34,7 @@ export type Rule =
   | "field-shape"
   | "customer-words"
   | "grid-orphan"
+  | "ai-slop"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
