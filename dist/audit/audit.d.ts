@@ -74,7 +74,7 @@ type Scale = {
     radii: number[];
     /** Every theme's token colours together: what a page passes against when no theme is given (the old behaviour). */
     palette: [number, number, number][];
-    /** The token colours of each theme (D-97): a page audited in theme T passes only a colour of T. */
+    /** The token colours of each theme (D-99): a page audited in theme T passes only a colour of T. */
     palettes?: Record<Theme, [number, number, number][]>;
     /** Palette findings are errors (--palette-error), not warnings. */
     paletteError?: boolean;
@@ -88,7 +88,7 @@ type Scale = {
 };
 type Rgb = [number, number, number];
 /**
- * The colours a page may use, per theme (D-97): every token value of that theme (tokens/*.json, the product accent of the theme)
+ * The colours a page may use, per theme (D-99): every token value of that theme (tokens/*.json, the product accent of the theme)
  * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
  */
 export declare function palettes(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Record<Theme, Rgb[]>>;

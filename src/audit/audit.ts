@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, type AlignmentFinding, type PageShot, type RawAlignment, type Redline } from "./alignment.js";
@@ -135,7 +136,7 @@ type Scale = {
   radii: number[];
   /** Every theme's token colours together: what a page passes against when no theme is given (the old behaviour). */
   palette: [number, number, number][];
-  /** The token colours of each theme (D-97): a page audited in theme T passes only a colour of T. */
+  /** The token colours of each theme (D-99): a page audited in theme T passes only a colour of T. */
   palettes?: Record<Theme, [number, number, number][]>;
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean;
@@ -203,7 +204,7 @@ function hexesByTheme(json: unknown, theme: Theme | null = null, out: Record<The
 }
 
 /**
- * The colours a page may use, per theme (D-97): every token value of that theme (tokens/*.json, the product accent of the theme)
+ * The colours a page may use, per theme (D-99): every token value of that theme (tokens/*.json, the product accent of the theme)
  * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
  */
 export async function palettes(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Record<Theme, Rgb[]>> {
@@ -368,7 +369,7 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       for (const [v, props] of off) out.push({ rule: "spacing", severity: "error", selector: b.selector, value: v, expected: "a multiple of 4px" + (sc.allowSpacing.length ? ` or ${sc.allowSpacing.join(", ")} (--allow-spacing)` : ""), note: props.join(", ") });
 
       for (const c of b.colours) {
-        // The theme's own palette when the page's theme is known (D-97): a light-only colour on a dark page is a finding.
+        // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
         const colours = (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
         if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2)) continue;
         out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });
@@ -402,6 +403,19 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
       note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
     });
+  let slop = 0;
+  for (const b of obs.textBlocks ?? [])
+    for (const h of findSlop(b.text, b.lang, 5)) {
+      if (slop++ >= 30) break;
+      out.push({
+        rule: "ai-slop",
+        severity: "warning",
+        selector: b.selector,
+        value: `"${h.match}" (${h.id})`,
+        expected: h.fix,
+        note: "a phrase that reads as machine-written copy (D-100, brand/voice.md); mark a quote or a deliberate line data-slop-ok",
+      });
+    }
   for (const g of obs.gridOrphans ?? [])
     out.push({
       rule: "grid-orphan",

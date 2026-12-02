@@ -119,6 +119,21 @@ is part of Forspring (hub D-115 item 4), and may say more for partners and techn
   results" is our stance; what it means for pricing is still open (vision.md, "Paid for results"), so copy
   does not promise a pricing model offer.md has not settled.
 - **One call to action per page,** said the same way everywhere it appears (README section 10).
+- **No machine cadence** (ui D-100; `ui-audit`'s `ai-slop`, a warning, reads every rendered page in the block's
+  language). The patterns readers now take for generated copy:
+
+  | Pattern | English | Danish |
+  |---|---|---|
+  | Contrast by negation | "It's not just X, it's Y", "not only X, but Y", "results, not promises", "no X, no Y" | "ikke bare X, men Y", "resultater, ikke løfter", "Det handler ikke om X. Det handler om Y", "ingen X, ingen Y" |
+  | Dashes between clauses | an em dash (—), a spaced en dash ( – ) | the same; an en dash only in a range (9–17) |
+  | Openers | "In today's … world", "In a world where", "Let's dive in" | "I dagens digitale verden", "I en verden hvor", "Lad os dykke ned i" |
+  | Flourishes and hedges | "Here's the thing", "That's the power of", "It's worth noting", "Whether you're X or Y" | "Det er værd at bemærke", "Uanset om du er X eller Y" |
+  | Empty intensifier | | "selve" ("selve løsningen") |
+  | Closers | "I hope this helps", "Feel free to reach out" | |
+  | Words | delve, tapestry, seamless, unlock the potential, supercharge, game-changer, revolutionary, cutting-edge, harness the power, unleash, leverage, utilize, synergy, holistic, transformative | sømløs, banebrydende, revolutionerende, skræddersyet, frigør potentialet, det næste niveau, holistisk, synergi, i hjertet af |
+
+  A quote, a name or a deliberate line can keep its words: mark the element `data-slop-ok`. Several English
+  patterns come from [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) (MIT).
 
 ## 4. Before and after
 

@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.68.0
+pnpm add github:forspringai/ui#v0.69.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -913,6 +913,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.69 (D-100):** `ui-audit`'s `ai-slop` (warning): phrases that read as machine-written copy, in English and Danish by the block's `lang` ("X, not Y", "ikke X, men Y", em dashes, "selve", "In today's … world", a short word list); brand/voice.md section 3 has the list. Mark a quote or a deliberate line `data-slop-ok`.
 **New in 0.68 (D-99):** `ui-audit`'s `palette` is per theme: a colour passes only if it is a token colour of the page's own theme (a light-only colour on a dark page is a finding), and `--palette-error` makes the findings errors.
 **New in 0.67 (D-97):** `ui-audit`'s `grid-orphan` (review): a grid of three or more columns whose last row holds one item (not one that spans the row). `chartSvg` (D-98): a small dip under zero keeps 0 as the lowest tick; with several series only the first carries its last value.
 **New in 0.66 (D-96):** `forspring-ui-check tokens`, below: the vars a product reads that nothing defines, and the colours it writes by hand.

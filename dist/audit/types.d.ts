@@ -1,5 +1,5 @@
 export type Severity = "error" | "warning" | "review";
-export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "grid-orphan" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
+export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "grid-orphan" | "ai-slop" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
 export type Finding = {
     rule: Rule;
     severity: Severity;
@@ -35,7 +35,7 @@ export type AuditOptions = {
     /** Restricts the accent colours the palette rule accepts to this product's. */
     product?: string;
     /**
-     * Make `palette` findings errors (D-97). Off by default: they are warnings. The palette is per theme either way: a colour
+     * Make `palette` findings errors (D-99). Off by default: they are warnings. The palette is per theme either way: a colour
      * on a page audited in theme T passes only if it is a token colour of T.
      */
     paletteError?: boolean;
