@@ -2854,3 +2854,28 @@ with one week at -6.358).
 - **brand/charts.md section 3:** both rules in words.
 - **Tests:** a four-series chart with a -6.358 week keeps 0 as the lowest tick and one label; a -300.000 week still gets
   negative ticks.
+
+## D-99: ui-audit `palette` is per theme; `--palette-error` (0.68.0, 2026-12-02)
+
+lead-ui, cos GO (C step 1 of the outtrue comparison, coordinator/areas/ui/outtrue-2026-12-01.md: rules #10 semantic-tokens-only and #14
+no-theme-overrides). ui-audit built ONE palette from both themes, and a rendered colour within 2 per channel of ANY token passed:
+a light-only colour on a dark page passed if its contrast held.
+- **Per theme.** `palettes()` returns the token colours of each theme: the hex values of tokens/*.json under a `light` or `dark` key
+  (a value under neither counts for both), the product accent of that theme, and the role and derived expressions of components.css
+  (links, hover, notice tints, shadows, every `color-mix()` and `light-dark()`) resolved in that theme. `findings(obs, sc, width, theme)`
+  checks a page's colours against its own theme's palette; the 2 per channel tolerance and any alpha are unchanged. `palette()` stays
+  as both themes' colours together, and `findings()` with no theme (or a scale with no `palettes`) behaves as before, for callers
+  that did not pass one (canonify's bench).
+- **The finding names the theme:** "a token colour of the dark theme (any alpha)".
+- **`--palette-error`:** palette findings are errors (they stay warnings without it): the per-product switch, to turn on when the
+  product's pages are clean.
+- **Size of the change:** light 59 and dark 60 distinct token colours, 57 and 58 of them in one theme only (118 together): a page
+  could draw about twice as many colours as either theme allows.
+- **Counts, report-only, before and after** (coordinator/areas/ui/palette-counts-2026-12-02.md): ui's demo, every product look
+  (the existing audit tests), 0 findings before and after; SiteSpring's sign-in, console, device and consent pages 0 and 0;
+  PulseSpring's three preview pages 0 and 0; the account's sign-in pages 0 and 0. DataSpring and Spring were not run (no
+  ui-audit script in either repo).
+- **Tests:** unit tests on the rule's decisions (test/palette-theme.test.ts, in `test:ci`) and a rendered fixture
+  (test/fixtures/palette-theme.html, in the browser suite): a light-only colour is a finding in dark and none in light, each theme's own
+  colour none, the flag turns them into errors.
+

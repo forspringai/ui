@@ -383,6 +383,7 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
   popovers) are the card surface on it, a visible step lighter in light and darker in dark. Soft
   (`--muted`) is an inset on a pane: a table head, a hover row, a disabled field. Put a block that
   reads as a unit in a `card()`, never a bare `section` with a background of its own.
+- **Colours** are the tokens of the theme the page is in (D-99): `ui-audit`'s `palette` rule holds every background, border and text colour to that theme's token colours (a light-only colour on a dark page is a finding); `palettes()` in `@forspring/ui/audit` returns them per theme. Use the roles (`var(--primary)`, `light-dark()` of two tokens), never a hex.
 - **Menus and popovers** open next to their trigger, below it or above when there is no room, inside
   the window, with no script: use the bar's menus and `tooltip()`, never a panel positioned by hand.
 - **Labels** sit in the middle of their control by their ink, cap top to baseline, which ui's font
