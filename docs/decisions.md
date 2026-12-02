@@ -2879,3 +2879,16 @@ a light-only colour on a dark page passed if its contrast held.
   (test/fixtures/palette-theme.html, in the browser suite): a light-only colour is a finding in dark and none in light, each theme's own
   colour none, the flag turns them into errors.
 
+## D-102: tokens check: function words are not colours; a help string defines no var (0.70.0, 2026-12-02)
+
+lead-brand's review of the tokens check (D-96), two nits, plus the README's "New in" order.
+- **Nit 1, raw-colour:** a CSS function word was read as a named colour: `tan` in `calc(tan(45deg) * 1px)` on `color` was the colour tan.
+  Now a word directly followed by `(` is a function, and a word inside a maths function (`calc`, `min`, `max`, `clamp`,
+  the trig functions, `pow`, `sqrt`, `hypot`, `log`, `exp`, `abs`, `sign`, `mod`, `rem`, `round`) is never a named colour. The colour `tan`
+  elsewhere on a colour property still is one.
+- **Nit 2, unknown-var:** `declaredInHost` took any `--flag:` in a host file (`.ts`, `.tsx`, `.js`, `.html`) as a definition, so
+  a CLI's help string ("use --flag: value") widened the known set. A host file now defines a var only by a declaration in a
+  `<style>` block or a style attribute, `@property`, a quoted key (`"--x":`) or `setProperty("--x")`. This also reads
+  `@property` inside a `<style>` block in a host file, which it missed before.
+- **README:** the "New in" list is in strict descending version order; no wording changed.
+- **Test:** red first on three Acme fixtures (named-vs-function.css, help.ts with uses-flag.css, defs-host.ts with uses-host.css).
