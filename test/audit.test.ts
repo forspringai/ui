@@ -340,8 +340,6 @@ describe("label-in-name (D-106)", () => {
       ["warning", "button#lang-miss", 'visible "DA", name "Sprog: Dansk"', "a name that contains the visible text, and starts with it"],
       ["warning", "button#save-miss", 'visible "Save", name "Submit form"', "a name that contains the visible text, and starts with it"],
       ["warning", "button#lang-late", 'visible "DA", name "Sprog: Dansk (DA)"', "a name that starts with the visible text"],
-      // the only visible words are in an aria-hidden span (a switch's state word): they count
-      ["warning", "button#sw-bad", 'visible "Fra", name "Notifications"', "a name that contains the visible text, and starts with it"],
       ["warning", "span#tab", 'visible "Invoices", name "Billing overview"', "a name that contains the visible text, and starts with it"],
     ]);
   }, 60_000);

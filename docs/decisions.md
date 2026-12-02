@@ -2980,20 +2980,19 @@ with its code.
 - **Not axe's rule:** on the fixture axe's `label-content-name-mismatch` reports the same four controls, and also a `hidden` one
   that ours skips, and calls the icon button "incomplete"; ours has the whole-word and start checks, the skip list and one
   note per control.
-- **When only hidden parts show words:** if the rendered text outside them has no letter or digit (the language switcher's code "EN"
-  in an `aria-hidden` span, a switch's state word), those parts are the control's words and are read.
+- **Only hidden parts:** if nothing but `aria-hidden` or sr-only parts shows words, the control has no visible words and is skipped
+  (a switch's "Til"/"Fra", the language switcher's code "EN" in an `aria-hidden` span). A switch's name must not change with its
+  state (the state is `aria-checked`), and an `aria-hidden` monogram is decoration; the rule follows the markup, so the helpers stay.
 - **Helpers** (lead-brand's list), each result:
-  - `langSwitch()`: name "EN, ..." starts with its code; passes (this rule is the check lead-brand parked).
-  - `bar()` brand link: the default name is the shown words; a `homeLabel` that does not start with them ("Til forsiden") was a
-    failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
-    unchanged; the accessible name of such a link changes.
+  - `bar()` brand link: the default name is the shown words and passes. A `homeLabel` that does not start with them ("Til forsiden")
+    was a failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
+    unchanged; the accessible name of such a link changes. Test in `test/html.test.ts`.
   - The bar's org switcher summary ("Bager Hansen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
-    name) and the `.go` links (the glyph is CSS `::after`): pass.
-  - `switchButton()`: shows "Til"/"Fra" (aria-hidden) and was named "SiteSpring for Mette"; now "Til, SiteSpring for Mette". Words
-    shown unchanged; a screen reader says the state in the name as well as in its checked state, and the name changes with the
-    switch; a product test that finds the switch by an exact name moves.
-  - `orgMark()`'s `aria-hidden` letter next to the org's name is not visible text, so org rows pass with no change.
+    name) and the `.go` links (the glyph is CSS `::after`, not text): pass.
+  - `langSwitch()`: its code is an `aria-hidden` span, so the rule skips it (no visible words); its name starts with the code by construction
+    ("EN, ...", D-88 and `test/fixtures/lang-switch.html`). A visible code with a name that starts with it passes (`button#lang-ok`).
+  - `switchButton()` and `orgMark()` (an `aria-hidden` monogram next to the name): pass with no change.
 - **Test:** red first on Acme fixtures (DA / "Sprog: Dansk", "Sprog: Dansk (DA)", "DA, Sprog: Dansk", an icon button with an
   `aria-label`, a select, a link whose name is its text, "Save" / "Submit form"), plus a hidden and an `aria-hidden` control, a
-  role=tab, a combobox button, a text input, `&hellip;`, a one-letter icon, an `aria-hidden` monogram, an sr-only span and a
-  `<wbr>` address; one mutation per behaviour.
+  role=tab, a combobox button, a text input, `&hellip;`, a one-letter icon, an `aria-hidden` monogram, an sr-only span, a switch with only an
+  `aria-hidden` state word, and a `<wbr>` address; one mutation per behaviour.

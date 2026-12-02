@@ -19,15 +19,15 @@
 <p><button id="save-miss" type="button" aria-label="Submit form">Save</button></p>
 <!-- Reported: the name contains the visible text but does not start with it. -->
 <p><button id="lang-late" type="button" aria-label="Sprog: Dansk (DA)">DA</button></p>
-<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; an address broken with wbr; a monogram in an aria-hidden span; an sr-only span; a select; a combobox button (a shadcn Select trigger); a text input. -->
+<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; an address broken with wbr; a monogram in an aria-hidden span; an sr-only span; a switch whose only text is an aria-hidden state word (skipped, same name in both states); a select; a combobox button (a shadcn Select trigger); a text input. -->
 <p><button id="lang-ok" type="button" aria-label="DA, Sprog: Dansk">DA</button></p>
 <p><button id="icon" type="button" aria-label="Close dialog">&times;</button></p>
 <p><button id="more" type="button" aria-label="More actions">&hellip;</button> <button id="info" type="button" aria-label="Information">i</button></p>
 <p><a id="wbr" href="/sites/acme">acme.<wbr>example.<wbr>com</a></p>
 <p><button id="mono" type="button" aria-label="Acme Ltd"><span aria-hidden="true">A</span> Acme Ltd</button></p>
 <p><button id="sr" type="button" aria-label="Acme">Acme<span class="visually-hidden"> (new window)</span></button></p>
-<p><button id="sw-ok" type="button" role="switch" aria-checked="true" aria-label="Til, Notifications"><span aria-hidden="true">Til</span></button></p>
-<p><button id="sw-bad" type="button" role="switch" aria-checked="false" aria-label="Notifications"><span aria-hidden="true">Fra</span></button></p>
+<p><button id="sw-on" type="button" role="switch" aria-checked="true" aria-label="Notifications"><span aria-hidden="true">Til</span></button></p>
+<p><button id="sw-off" type="button" role="switch" aria-checked="false" aria-label="Notifications"><span aria-hidden="true">Fra</span></button></p>
 <p><a id="same" href="/plans">Plans and prices</a></p>
 <p><button id="combo" type="button" role="combobox" aria-expanded="false" aria-label="Period">30 days</button></p>
 <p><select id="pick" aria-label="Currency"><option>DKK</option><option>EUR</option></select></p>

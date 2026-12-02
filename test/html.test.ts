@@ -89,11 +89,11 @@ describe("blocks", () => {
 
   test("the switch is a button with role and state", () => {
     const s = String(switchButton({ checked: false, label: "SiteSpring for Mette" }));
-    expect(s).toMatch(/^<button type="submit" class="switch" role="switch" aria-checked="false" aria-label="Fra, SiteSpring for Mette">/);
+    expect(s).toMatch(/^<button type="submit" class="switch" role="switch" aria-checked="false" aria-label="SiteSpring for Mette">/);
     expect(s).toContain(">Fra</span>");
-    // D-106 (WCAG 2.5.3): the name starts with the state word the button shows, and then says what it switches.
-    expect(String(switchButton({ checked: true, label: "SiteSpring for Mette" }))).toContain('aria-label="Til, SiteSpring for Mette"');
-    expect(String(switchButton({ checked: true, label: "X", on: "On" }))).toContain('aria-label="On, X"');
+    // D-106: the name is the same in both states; the state is aria-checked (APG), the word is decoration
+    const name = (checked: boolean) => String(switchButton({ checked, label: "SiteSpring for Mette" })).match(/aria-label="([^"]*)"/)![1];
+    expect(name(true)).toBe(name(false));
   });
 
   test("notices: errors alert, the rest are status", () => {
