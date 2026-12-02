@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.73.0";
+export const VERSION = "0.74.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -268,9 +268,13 @@ export function bar(o) {
         : "";
     const user = o.user ? html `<span class="who">${o.user.email}</span>${o.user.signOut}` : "";
     const home = o.home ?? (org ? `/o/${encodeURIComponent(org.slug)}/` : "/");
+    // The link's name holds, and starts with, the words it shows (WCAG 2.5.3, D-106): a homeLabel that does not start with them
+    // ("Til forsiden") follows them ("SiteSpring, Til forsiden"); one that does ("Forspring konto, forside") is used as it is.
+    const shown = o.app ? o.app.name : own ? `Forspring ${o.productLabel}` : o.productLabel;
+    const brandName = !o.homeLabel ? shown : o.homeLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase()) ? o.homeLabel : `${shown}, ${o.homeLabel}`;
     const brand = o.app
-        ? html `<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? o.app.name}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
-        : html `<a class="brand" href="${safeHref(home)}" aria-label="${o.homeLabel ?? (own ? `Forspring ${o.productLabel}` : o.productLabel)}">${mark()}${own ? html `<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html `<span class="word">${o.productLabel}</span>`}</a>`;
+        ? html `<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
+        : html `<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${mark()}${own ? html `<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html `<span class="word">${o.productLabel}</span>`}</a>`;
     const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.

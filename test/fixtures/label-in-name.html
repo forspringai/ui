@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme settings</title>
+<!-- For ui-audit's label-in-name rule (test/audit.test.ts, D-106). Inline styles only. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  button, a { font: inherit; min-height: 44px; padding: 0 16px; display: inline-block; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Acme settings</h1>
+<!-- Reported: the name does not contain the visible text. -->
+<p><button id="lang-miss" type="button" aria-label="Sprog: Dansk">DA</button></p>
+<p><button id="save-miss" type="button" aria-label="Submit form">Save</button></p>
+<!-- Reported: the name contains the visible text but does not start with it. -->
+<p><button id="lang-late" type="button" aria-label="Sprog: Dansk (DA)">DA</button></p>
+<!-- Not reported: the name starts with the visible text; icon-only; a name equal to the text; an address broken with wbr; a monogram in an aria-hidden span; an sr-only span; a switch whose only text is an aria-hidden state word (skipped, same name in both states); a select; a combobox button (a shadcn Select trigger); a text input. -->
+<p><button id="lang-ok" type="button" aria-label="DA, Sprog: Dansk">DA</button></p>
+<p><button id="icon" type="button" aria-label="Close dialog">&times;</button></p>
+<p><button id="more" type="button" aria-label="More actions">&hellip;</button> <button id="info" type="button" aria-label="Information">i</button></p>
+<p><a id="wbr" href="/sites/acme">acme.<wbr>example.<wbr>com</a></p>
+<p><button id="mono" type="button" aria-label="Acme Ltd"><span aria-hidden="true">A</span> Acme Ltd</button></p>
+<p><button id="sr" type="button" aria-label="Acme">Acme<span class="visually-hidden"> (new window)</span></button></p>
+<p><button id="sw-on" type="button" role="switch" aria-checked="true" aria-label="Notifications"><span aria-hidden="true">Til</span></button></p>
+<p><button id="sw-off" type="button" role="switch" aria-checked="false" aria-label="Notifications"><span aria-hidden="true">Fra</span></button></p>
+<p><a id="same" href="/plans">Plans and prices</a></p>
+<p><button id="combo" type="button" role="combobox" aria-expanded="false" aria-label="Period">30 days</button></p>
+<p><select id="pick" aria-label="Currency"><option>DKK</option><option>EUR</option></select></p>
+<p><input id="q" type="text" value="Acme" aria-label="Search"></p>
+<!-- Not reported: hidden controls. -->
+<p><button id="hidden" type="button" aria-label="Other" hidden>Gone</button></p>
+<p><button id="aria" type="button" aria-label="Other" aria-hidden="true" tabindex="-1">Gone</button></p>
+<!-- Reported: a role on a plain element. -->
+<p><span id="tab" role="tab" tabindex="0" aria-label="Billing overview">Invoices</span></p>
+</main>
+</body>
+</html>

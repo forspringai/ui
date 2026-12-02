@@ -17,6 +17,47 @@ export const DEFAULT_THEMES = ["light", "dark"];
  * breakpoint.phone token since D-27; test/components.test.ts holds the two equal). */
 export const PHONE_WIDTH = 560;
 /**
+ * The computed accessible name of each control collect() marked (D-106): Chromium's own, from the accessibility tree over CDP,
+ * never computed here. A control the tree leaves out (ignored, or gone since) has no name and is not judged. Removes the marks.
+ */
+async function nameControls(page, controls) {
+    if (!controls.length)
+        return;
+    const cdp = await page.context().newCDPSession(page);
+    try {
+        const { root } = (await cdp.send("DOM.getDocument", { depth: 0 }));
+        for (const c of controls) {
+            const q = (await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `[data-ui-audit-lin="${c.n}"]` }));
+            if (!q.nodeId)
+                continue;
+            const tree = (await cdp.send("Accessibility.getPartialAXTree", { nodeId: q.nodeId, fetchRelatives: false }));
+            const node = tree.nodes[0];
+            if (node && !node.ignored && typeof node.name?.value === "string")
+                c.name = node.name.value;
+        }
+    }
+    finally {
+        await cdp.detach().catch(() => undefined);
+        await page.evaluate(() => document.querySelectorAll("[data-ui-audit-lin]").forEach((e) => e.removeAttribute("data-ui-audit-lin")));
+    }
+}
+/** Label in Name (D-106): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
+export function labelInName(text, name) {
+    // A <wbr> after a dot, slash, underscore, at or hyphen (a long address or path broken for narrow screens) is a space in
+    // Chromium's name and none in the text: a space there is dropped from both.
+    const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").replace(/([./_@-]) /g, "$1").replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, "");
+    const t = norm(text);
+    const n = norm(name);
+    if (!t)
+        return null;
+    // Whole words: "DA" is not in "Sprog: Dansk". Letters and digits on either side of the match make it part of another word.
+    const at = (from) => from.test(n);
+    const e = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!at(new RegExp(`(?<![\\p{L}\\p{N}])${e}(?![\\p{L}\\p{N}])`, "u")))
+        return "missing";
+    return at(new RegExp(`^${e}(?![\\p{L}\\p{N}])`, "u")) ? null : "late";
+}
+/**
  * The condition components.css draws anchored menus under (D-41). Without it the menus take the
  * fallback: absolute under the trigger, clamped to the viewport (Firefox today). A Chromium cannot be
  * told to drop anchor positioning, so a test sees the fallback by rewriting the stylesheet instead.
@@ -362,6 +403,20 @@ export function findings(obs, sc, width, theme) {
                 note: "a phrase that reads as machine-written copy (D-100, brand/voice.md); mark a quote or a deliberate line data-slop-ok",
             });
         }
+    for (const c of obs.labelControls ?? []) {
+        if (c.name === undefined)
+            continue;
+        const verdict = labelInName(c.text, c.name);
+        if (verdict)
+            out.push({
+                rule: "label-in-name",
+                severity: "warning",
+                selector: c.selector,
+                value: `visible "${c.text}", name "${c.name}"`,
+                expected: verdict === "missing" ? "a name that contains the visible text, and starts with it" : "a name that starts with the visible text",
+                note: verdict === "missing" ? "WCAG 2.5.3 Label in Name: voice control says the words on the control, so the name must hold them (D-106)" : "the name holds the visible text but does not start with it; start the name with the words on the control (D-106, D-88)",
+            });
+    }
     for (const g of obs.gridOrphans ?? [])
         out.push({
             rule: "grid-orphan",
@@ -1187,6 +1242,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             throw new Error("because of a navigation");
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         const obs = await page.evaluate(collect);
+        await nameControls(page, obs.labelControls ?? []);
         found.push(...findings(obs, sc, width, theme));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
