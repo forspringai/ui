@@ -209,12 +209,13 @@ function fit(s: string, size: number, max: number): string {
   return `${s.slice(0, keep)}…`;
 }
 
-const defaultDecimals = (s: ChartSeries): number =>
-  s.decimals !== undefined && Number.isFinite(s.decimals) ? Math.max(0, Math.trunc(s.decimals)) : s.type === "money" ? 2 : 0;
+/** The series' own decimals; else money shows cents (øre) only while its largest value is under 10.000 (D-91). */
+const defaultDecimals = (s: ChartSeries, maxAbs: number): number =>
+  s.decimals !== undefined && Number.isFinite(s.decimals) ? Math.max(0, Math.trunc(s.decimals)) : s.type === "money" && maxAbs < 10_000 ? 2 : 0;
 
 /** A value as its label shows it: the number in the reader's marks, with the percent sign for a percent. */
-function valueText(v: number, s: ChartSeries, lang: "da" | "en"): string {
-  const body = formatNumber(v, defaultDecimals(s), lang);
+function valueText(v: number, s: ChartSeries, lang: "da" | "en", maxAbs: number): string {
+  const body = formatNumber(v, defaultDecimals(s, maxAbs), lang);
   return s.type === "percent" ? `${body}${NBSP}%` : body;
 }
 
@@ -250,6 +251,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
 
   // data: values[s][i] a finite number or null
   const values = series.map((s) => rows.map((r) => num(r[s.key])));
+  const maxAbs = values.map((vs) => vs.reduce<number>((m, v) => (v === null ? m : Math.max(m, Math.abs(v))), 0));
   const hasData = values.some((vs) => vs.some((v) => v !== null));
   const names = series.map((x) => x.label).join(", ");
   const kindWord0 = lang === "da" ? (kind === "bar" ? "Søjlediagram" : "Linjediagram") : kind === "bar" ? "Bar chart" : "Line chart";
@@ -270,7 +272,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
       series.forEach((x, si) => {
         const fl = (values[si] as (number | null)[]).filter((v): v is number => v !== null);
         if (fl.length === 0) return;
-        const [lo, hi] = [Math.min(...fl), Math.max(...fl)].map((v) => valueText(v, x, lang));
+        const [lo, hi] = [Math.min(...fl), Math.max(...fl)].map((v) => valueText(v, x, lang, maxAbs[si] as number));
         parts.push(lang === "da" ? `${x.label}: laveste ${lo}, højeste ${hi}.` : `${x.label}: lowest ${lo}, highest ${hi}.`);
       });
     return parts.join(" ");
@@ -343,6 +345,8 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
     allPercent ? `${formatNumber(v, tickDec, lang)}${NBSP}%` : formatNumber(v, tickDec, lang);
   const labelW = Math.max(...ticks.map((t) => textWidth(tickLabel(t), 12)));
 
+  // a line's last value may rise into the unit's row, which holds text only at the left
+  const labelTop = top;
   // unit above the axis
   if (unitLabel !== "") {
     body.push(text(left, top + 10, unitLabel, { size: 11, fill: muted }));
@@ -451,7 +455,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
         const h = Math.max(1, Math.abs(zero - y));
         body.push(`<rect x="${n(x + 0.5)}" y="${n(top2)}" width="${n(Math.max(1, barW - 1))}" height="${n(h)}" fill="${hue}"/>`);
         // the value on the bar when it fits the bar's own width
-        const t = valueText(v, series[si] as ChartSeries, lang);
+        const t = valueText(v, series[si] as ChartSeries, lang, maxAbs[si] as number);
         if (count <= 12 && textWidth(t, 11) <= barW + 2 && (v >= 0 ? top2 - 4 > plotT - 4 : true))
           body.push(text(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, { size: 11, fill: ink, anchor: "middle" }));
       });
@@ -474,13 +478,22 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
       const lastAt = (values[si] as (number | null)[]).reduce<number>((acc, v, i) => (v === null ? acc : i), -1);
       if (lastAt >= 0) {
         const lv = (values[si] as number[])[lastAt] as number;
-        // above the point, or below it when the line arrives from above (so the label never sits on the segment)
+        const t = valueText(lv, series[si] as ChartSeries, lang, maxAbs[si] as number);
+        const lx = Math.min(xs[lastAt] as number, plotR);
+        // The label ends at the last point and runs left over the line's last stretch, so it goes above the highest
+        // or below the lowest point of every line under its width (D-91), on the side the line leaves free first:
+        // below when the line arrives from above. Cap height 8 px above the baseline, 3 px clear of the stroke.
+        const span = lineSpan(values, xs, yAt, lx - textWidth(t, 11) - 4, lx + 4);
         const before = (values[si] as (number | null)[]).slice(0, lastAt).reverse().find((v) => v !== null);
-        const ly = before !== undefined && before > lv ? yAt(lv) + 17 : yAt(lv) - 8;
-        const clash = labelYs.some((y) => Math.abs(y - ly) < 13);
-        if (!clash) {
+        const aboveY = Math.min(span.top, yAt(lv)) - 6;
+        const belowY = Math.max(span.bottom, yAt(lv)) + 16;
+        const sides = before !== undefined && before > lv ? [belowY, aboveY] : [aboveY, belowY];
+        // Pushed more than 16 px off its point (a plain place is 5-7 px), a label reads as another point's value: then none (the text says it).
+        const near = (y: number): boolean => (y < yAt(lv) ? yAt(lv) - y - 3 : y - 9 - yAt(lv)) <= 16;
+        const ly = sides.find((y) => near(y) && y - 9 >= labelTop && y + 3 <= plotB && !labelYs.some((o) => Math.abs(o - y) < 13));
+        if (ly !== undefined) {
           labelYs.push(ly);
-          body.push(text(Math.min(xs[lastAt] as number, plotR), ly, valueText(lv, series[si] as ChartSeries, lang), { size: 11, fill: ink, anchor: "end" }));
+          body.push(text(lx, ly, t, { size: 11, fill: ink, anchor: "end" }));
         }
       }
       if (count <= 31) {
@@ -491,6 +504,29 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
     });
   }
   return doc(W, H, bg, body, describe(), typeof all.title === "string" && all.title !== "" ? all.title : names === "" ? kindWord0 : `${kindWord0}: ${names}`, `cs-${hash(JSON.stringify([chart ?? null, opts ?? null]))}`);
+}
+
+/** The highest (`top`, smallest y) and lowest (`bottom`) y of every drawn line between x = a and x = b. */
+function lineSpan(values: (number | null)[][], xs: number[], yAt: (v: number) => number, a: number, b: number): { top: number; bottom: number } {
+  let top = Infinity;
+  let bottom = -Infinity;
+  const take = (y: number): void => {
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  };
+  for (const vs of values) {
+    vs.forEach((v, i) => {
+      if (v === null) return;
+      const x = xs[i] as number;
+      if (x >= a && x <= b) take(yAt(v));
+      const w = vs[i + 1];
+      const x2 = xs[i + 1];
+      if (w === null || w === undefined || x2 === undefined || x2 === x) return;
+      // where the segment to the next point crosses the span's edges
+      for (const edge of [a, b]) if ((x - edge) * (x2 - edge) < 0) take(yAt(v + ((w - v) * (edge - x)) / (x2 - x)));
+    });
+  }
+  return { top, bottom };
 }
 
 /** A short deterministic id part from the input (FNV-1a, base 36). */

@@ -2729,6 +2729,21 @@ lead-brand, from a review of Spring's rich answer mail: a 13-week line chart at 
 - **Tests:** ISO weeks across a year end (2026 has 53 weeks), the same-year and multi-year forms, five labels on
   the 13-week chart.
 
+## D-91: a line's last value clear of the line; money in whole kroner from 10.000 (0.61.5, 2026-12-02)
+
+lead-brand, from a review of Spring's rich answer mail (a weekly line chart at 360 px).
+- **Last value placement:** the label ends at the last point and runs left over the line's last stretch. It went
+  above or below by the previous point only, so an earlier peak or dip under its width could cross it. It now goes
+  above the highest or below the lowest point of every line under its width (`lineSpan`), the side the line leaves
+  free first (below when the line arrives from above), and may rise into the unit's row. A label pushed more than
+  16 px off its point reads as another point's value, so it is left out; the mail's summary and table carry it.
+- **Money decimals:** a money series with no `decimals` showed cents at any size ("1.234.567,89"). Now cents
+  only while the series' largest value is under 10.000; above, whole units. A series' own `decimals` still wins.
+  Applies to the last value, bar values and the `<desc>` range.
+- **brand/charts.md section 3:** both rules in words.
+- **Tests:** whole kroner above 10.000, cents below, explicit decimals kept; the label clear of the line with a
+  peak two points back and after a high week; no label where the only free place is far from the point.
+
 
 ## D-93: `--crawl` visits two pages at a time (0.63.0, 2026-12-02)
 
