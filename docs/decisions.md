@@ -3014,6 +3014,26 @@ as in Google Workspace, Microsoft 365 and e-conomic; "Medlemmer" (Slack's word) 
   a customer reads (cos, 2 Dec).
 - **Test:** the customer-words fixture's "Folk" nav link is reported; "invitere folk" in a paragraph is not.
 
+## D-108: UI basics: `check-shape`, `row-action-centre`, `control-padding` (warnings) (0.76.0, 2026-12-02)
+
+Peter, on the Salg app (2 Dec): a next-step box drawn 16 x 44 px, a header button crowded in its band, and a 44 px segment with
+8 px sides. Cause (lead-ui): the app's own kit set a height on its buttons but not a min-height, so ui's base 44 px won. The fix
+is lead-ui's (D-109); these rules make each shape measurable on every page, the first entries of the UI basics plan
+(coordinator/areas/brand/ui-system-plan-2026-12-02.md).
+- **check-shape:** a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, or by an
+  inset ring `box-shadow: inset 0 0 0 1.5px`, or an outline), is square: an aspect of 0.8 to 1.25. A switch is a track and is
+  left out.
+- **row-action-centre:** an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
+  that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
+  same space above and below it within 2 px, each at least --space-2 (8 px). A kit's 30 px button in a 51 px band (10.5 each)
+  passes; ui's 44 px button in it (3.5 each) is the crowding.
+- **control-padding:** a pressable one-line control with words (a button, tab, radio segment; not a tag, which labels, and not
+  an icon button's glyph): the space above and below its text is at least half its side padding, and its side padding at least
+  three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
+- **Proof:** lead-ui's offline repro of the Salg page (coordinator/areas/ui/salg-states/repro): with ui's base, all three rules
+  report the faults (the box 16x44, the header button 3.5/3.5, the segments 15/8); the kit alone, none. ui's demo and fixtures:
+  none. Fixture `test/fixtures/basics.html` holds each fault's shape and its fixed shape.
+
 
 ## D-109: a button's box is ui's only on a class-less button and on ui's own classes (0.77.0, 2026-12-02)
 
@@ -3037,4 +3057,3 @@ every `button` `min-height: var(--control-height)`, padding and a border, and a 
   origin/main and this branch, so only this change differs. A product with a classed button that wants the touch floor on a phone sets it
   (ui-audit's target-size and button-shape report one that does not).
 - **Not changed:** the region frame sheet in AppSpring.
-
