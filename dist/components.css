@@ -24,9 +24,17 @@
     --_control-line-small: calc(var(--control-height-small) - 2 * var(--space-1) - 2px);
   }
 
-  *,
-  *::before,
-  *::after {
+  /* The box-sizing reset is a base rule like any other (D-112): a class-less element in a [data-kit] root takes none of it; the kit sets its own. The
+     pseudo-elements follow their element. (The reduced-motion rule below is the one * rule left unguarded: it respects the user's setting and must reach kits too.) */
+  *:where(:not([data-kit] *), [class]),
+  *:where(:not([data-kit] *), [class])::before,
+  *:where(:not([data-kit] *), [class])::after {
+    box-sizing: border-box;
+  }
+
+  /* html and body keep the reset (the inheritance a kit still receives): they are the frame, not a kit's elements. */
+  html,
+  body {
     box-sizing: border-box;
   }
 
@@ -307,7 +315,8 @@
     padding-block: var(--space-11) var(--space-16);
   }
 
-  /* The same rule as the motion tokens (tokens/motion.json): under reduced motion tokens.css sets
+  /* Not guarded by the data-kit guard (D-112): this respects the user's motion setting and must reach a kit's elements too.
+     The same rule as the motion tokens (tokens/motion.json): under reduced motion tokens.css sets
      every --motion-duration-* to 0s, and this turns off anything that moves without them too. */
   @media (prefers-reduced-motion: reduce) {
     *,

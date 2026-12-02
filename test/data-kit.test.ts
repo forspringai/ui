@@ -74,10 +74,16 @@ const subject = (part: string) => {
 
 const baseStart = css.indexOf("@layer forspring.base {");
 const base = block(css, baseStart);
-const all = selectors(base).flatMap(parts);
+// The one unguarded * rule: reduced motion respects the user's setting and must reach a kit's elements too. It is allowed by name, here and in components.css.
+const motionAt = base.indexOf("@media (prefers-reduced-motion: reduce)");
+const motionBlock = block(base, motionAt);
+const baseRules = base.slice(0, motionAt) + base.slice(base.indexOf("{", motionAt) + motionBlock.length + 2);
+const ALLOWED_UNGUARDED_BASE = ["*", "*::before", "*::after", ".org-picker-choices::after"]; // all inside the reduced-motion block
+const all = selectors(baseRules).flatMap(parts);
+const motionParts = selectors(motionBlock).flatMap(parts);
 /** What the guard leaves alone: the token scopes, the universal selector, html and body (the inheritance a kit still gets), the focus ring, and anything that is not a bare element (a ui class). */
 const exempt = (s: string) => /^(?::root|\[data-product\]|\[data-theme\]|\*|html|body|:focus-visible|\[data-focus-ring\]|[.#\[:])(?![\w-])/.test(s) && !/^:is\(/.test(s);
-const bare = (s: string) => /^(?:[a-z][a-z0-9]*|:is\([a-z])/.test(s);
+const bare = (s: string) => /^(?:[a-z][a-z0-9]*|\*|:is\([a-z])/.test(s);
 
 describe("the data-kit guard (D-112)", () => {
   test("the base layer has the element rules this test is about", () => {
@@ -85,13 +91,15 @@ describe("the data-kit guard (D-112)", () => {
     expect(all.filter((p) => bare(subject(p))).length).toBeGreaterThan(35);
   });
   test("every selector part that targets a bare element ends in the guard", () => {
-    const missing = all.filter((p) => bare(subject(p)) && !/^(html|body)(?![\w-])/.test(subject(p)) && !p.endsWith(GUARD));
+    const missing = all.filter((p) => bare(subject(p)) && !/^(html|body)(?![\w-])/.test(subject(p)) && !p.includes(GUARD));
     expect(missing).toEqual([]);
   });
-  test("the exempt parts are exactly the token scopes, *, html, body and the focus ring", () => {
+  test("the exempt parts are exactly the token scopes, html, body and the focus ring; the * reset is guarded; only the reduced-motion rules (allowed by name) are not", () => {
     const exemptParts = all.filter((p) => !bare(subject(p)) || /^(html|body)(?![\w-])/.test(subject(p)));
-    expect([...new Set(exemptParts)].sort()).toEqual([":focus-visible", "*", "*::after", "*::before", ":root", "[data-focus-ring]", "[data-product]", "[data-theme]", "body", "html", ".org-picker-choices::after"].sort());
-    expect(all.some((p) => exempt(p))).toBe(true);
+    expect([...new Set(exemptParts)].sort()).toEqual([":focus-visible", ":root", "[data-focus-ring]", "[data-product]", "[data-theme]", "body", "html"].sort());
+    expect(all.some((p) => p.startsWith("*") && p.endsWith(GUARD) || p.includes("*" + GUARD))).toBe(true);
+    expect(all.filter((p) => /^\*/.test(p) && !p.includes(GUARD))).toEqual([]);
+    expect([...new Set(motionParts)].sort()).toEqual([...ALLOWED_UNGUARDED_BASE].sort());
   });
   test("the guard adds no specificity: it is a :where()", () => {
     expect(GUARD.startsWith(":where(")).toBe(true);
