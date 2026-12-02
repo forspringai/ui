@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -34,5 +34,12 @@ export declare function rowActionCentre(root?: ParentNode, minGap?: number): Bas
  * side padding at least three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
  */
 export declare function controlPadding(root?: ParentNode): BasicsFinding[];
-/** All three, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * line-clip: a box that clips its text (overflow hidden or clip, or a line clamp) shows whole lines only. overflow clips at the
+ * padding box, so a 2-line clamp with 10 px of bottom padding shows the top half of line 3 under the divider (a Salg card's
+ * title, 2 Dec). Read from the text's own line boxes: a line that crosses the clip edge with 15 to 85 % of it inside is one.
+ * The `clip` rule (D-42) stays for text cut with no ellipsis or clamp; this is the deliberate cut landing mid-line.
+ */
+export declare function lineClip(root?: ParentNode): BasicsFinding[];
+/** All four, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];

@@ -407,7 +407,7 @@ A form is server-rendered, posts, and the server decides. The browser's checks a
 
 `ui-audit`'s `ai-slop` (warning, D-100) points at phrases that read as machine-written copy, in English and Danish (brand/voice.md section 3). Rewrite them; mark a quote or a deliberate line `data-slop-ok`.
 
-`ui-audit`'s UI basics (D-108): `check-shape`, `row-action-centre`, `control-padding`, warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`.
+`ui-audit`'s UI basics (D-108, D-110): `check-shape`, `row-action-centre`, `control-padding`, `line-clip`, warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`.
 
 `ui-audit`'s `label-in-name` (warning, D-106, WCAG 2.5.3) checks that a control's accessible name holds the words it shows, and starts with them: an `aria-label` that replaces a visible label must begin with that label ("Gem, send formularen" for a button that shows "Gem"). A control that shows only an icon is not checked.
 

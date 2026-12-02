@@ -187,7 +187,71 @@ export function controlPadding(root = document) {
     }
     return out;
 }
-/** All three, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * line-clip: a box that clips its text (overflow hidden or clip, or a line clamp) shows whole lines only. overflow clips at the
+ * padding box, so a 2-line clamp with 10 px of bottom padding shows the top half of line 3 under the divider (a Salg card's
+ * title, 2 Dec). Read from the text's own line boxes: a line that crosses the clip edge with 15 to 85 % of it inside is one.
+ * The `clip` rule (D-42) stays for text cut with no ellipsis or clamp; this is the deliberate cut landing mid-line.
+ */
+export function lineClip(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const out = [];
+    for (const el of root.querySelectorAll("*")) {
+        if (out.length >= 20)
+            break;
+        const cs = getComputedStyle(el);
+        if (!/hidden|clip/.test(cs.overflowY) && cs.getPropertyValue("-webkit-line-clamp") === "none")
+            continue;
+        if (!/[\p{L}\p{N}]/u.test(el.textContent ?? "") || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1)
+            continue;
+        // the clip edge: the padding box's bottom (border box less the bottom border)
+        const edge = r.bottom - parseFloat(cs.borderBottomWidth);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const lines = new Map();
+        for (const x of range.getClientRects()) {
+            if (x.width <= 0 || x.height <= 0)
+                continue;
+            const key = Math.round(x.top);
+            const l = lines.get(key);
+            lines.set(key, l ? { top: Math.min(l.top, x.top), bottom: Math.max(l.bottom, x.bottom) } : { top: x.top, bottom: x.bottom });
+        }
+        const cut = [...lines.values()].find((l) => l.top < edge && l.bottom > edge);
+        if (!cut)
+            continue;
+        const shown = (edge - cut.top) / (cut.bottom - cut.top);
+        if (shown < 0.15 || shown > 0.85)
+            continue;
+        out.push({
+            rule: "line-clip",
+            selector: path(el),
+            message: `${Math.round(shown * 100)}% of a line shows under the last whole line (cut at ${r1(edge - r.top)}px of ${r1(r.height)}px)`,
+            expected: "whole lines only: clip at the content box (padding on a wrapper), or a height that is a whole number of lines",
+            note: "a text block cut mid-line shows half a line under its edge (D-110)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+        });
+    }
+    return out;
+}
+/** All four, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
-    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root)];
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root)];
 }

@@ -39,6 +39,7 @@ export type Rule =
   | "check-shape"
   | "row-action-centre"
   | "control-padding"
+  | "line-clip"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

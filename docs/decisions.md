@@ -3062,18 +3062,23 @@ every `button` `min-height: var(--control-height)`, padding and a border, and a 
 
 cos: the UI basics checks (D-108) must stop the next app in its own CI, not only report in ui's. Warnings do not fail CI, most
 apps pin an older ui, and AppSpring, where the Salg faults were (Region code), runs no ui-audit at all.
-- **`--basics-error`:** ui-audit makes check-shape, row-action-centre and control-padding errors, as `--palette-error` does for
+- **`--basics-error`:** ui-audit makes check-shape, row-action-centre, control-padding and line-clip errors, as `--palette-error` does for
   palette. A product turns it on once its pages are clean; never with findings suppressed (cos: each finding a tick, fixed
   first). Owners filed the bump and the flag as ticks (account, Spring, PulseSpring: forspring ywj; SiteSpring: hub 6xf;
   DataSpring; FlowSpring 66w).
 - **`@forspring/ui/basics-measures`:** the three checks as plain DOM functions, `checkShape(root)`, `rowActionCentre(root,
-  minGap = 8)`, `controlPadding(root)` and `basicsMeasures(root)` (all three), each returning `BasicsFinding[]` ({ rule,
+  minGap = 8)`, `controlPadding(root)`, `lineClip(root)` and `basicsMeasures(root)` (all four), each returning `BasicsFinding[]` ({ rule,
   selector, message, expected, note, rect }). They import nothing and use only the DOM and getComputedStyle, so a product
   bundles them into its own frame: AppSpring's region check at catalog.apply (lead-appspring), whose done is a re-apply of the
   Salg kit as it was refused, and passing once fixed.
 - **One rule set:** ui-audit runs the same functions in the page (each is self-contained, sent as source); the inline copy in
   the page collector is gone.
-- **Tests:** the fixture's seven findings become errors with the flag and the run is not ok; the export points at the built
+- **Tests:** the fixture's eight findings become errors with the flag and the run is not ok; the export points at the built
   file, which imports nothing and exposes the four functions.
+- **A fourth check, `line-clip`** (cos, from the Salg kit's own render): a box that clips its text (overflow hidden or clip, or
+  a line clamp) shows whole lines only. overflow clips at the padding box, so a 2-line clamp with 10 px of bottom padding showed
+  59 % of line 3 under a card title's divider. Read from the text's own line boxes: a line crossing the clip edge with 15 to
+  85 % inside is a finding. `clip` (D-42, an error) stays for text cut with no ellipsis or clamp; this is the deliberate cut
+  landing mid-line, and it has the same flag as the other three (`lineClip()` in basics-measures, in `basicsMeasures()`).
 - **A flaky test:** micro-browser's touch drag-select test (two CDP touch drags, 1.4 s alone) timed out at the default 5 s on
   a loaded host in a pre-push hook; it now has 30 s, as the audit tests.

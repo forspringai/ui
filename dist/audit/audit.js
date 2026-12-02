@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, rowActionCentre } from "./basics-measures.js";
+import { checkShape, controlPadding, lineClip, rowActionCentre } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -1256,7 +1256,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         found.push(...findings(obs, sc, width, theme));
         // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
         const inPage = (f) => page.evaluate(f);
-        const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding))];
+        const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip))];
         found.push(...basicsFindings(basics, sc.basicsError === true));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
