@@ -3147,3 +3147,18 @@ such gap needed a rule scoped one tag at a time. cos approved the general guard:
   (b) The Salg repro with `data-kit` on its root, every element (212) against the kit alone at 1280 and 380, light and dark: **0 differences** (before D-112, with D-111: 13 at 1280 and 7 at 380: the h1, five h2 and the search input). (c) `dist/demo` is byte-identical, the visual baselines do not move: no page of ui or a product has a `data-kit` root.
 - **What changes for lead-appspring:** nothing until the region frame marks its root `data-kit`. Then, for the region code in the inventory (coordinator/areas/ui/salg-states/kit-inventory.md), a class-less element in a kit stops looking like ui: the Salg kit's class-less `p` and `section` (its `_record` files and `sales_home`, no rule of their own; its h1, h2, b and input have rules, and their gaps are the ones measured above) and the two repo fixtures CALENDAR (class-less `a`, `h2`: ui's link colour and heading type go) and BOARD (`h2`, `h3`). The fixtures' classed elements (`button ghost`, `section card`, `p muted`) keep ui. Probe modules in the region browser tests that create a class-less `button`, `p` or `input` will lose the base look; none asserts it.
 
+## D-113: ui-audit `kit-leak`, the check for D-112's guard (0.81.0, 2026-12-02)
+
+D-112 stops ui's element rules at an app's own kit (`[data-kit]`, as AppSpring marks a region frame). This check keeps it so:
+a new element rule in ui without the guard, or a product's own sheet in ui's layers, shows at once.
+- **Rule:** a style rule in the `forspring.base` or `forspring.components` layer (through @media and @supports, whatever the
+  viewport) that matches a class-less element inside `[data-kit]` is reported once, with the rule's selector and how many kit
+  elements it reaches. A classed element is out of scope (ui's classes work in a kit by design, D-112). Not elements: the
+  document's own html, head and body (the inheritance a kit receives, wherever the marker sits). Allowed: rules inside
+  `@media (prefers-reduced-motion)`, which honour the reader's motion setting everywhere.
+- **Flags:** a warning; an error with `--basics-error` (D-110). In `@forspring/ui/basics-measures` as `kitLeak(root)` and in
+  `basicsMeasures(root)`, so AppSpring's region check runs it at catalog.apply.
+- **Proof:** lead-ui's Salg repro with the marker: on 0.79.0's CSS, 7 rules leak (the box-sizing reset on 48 elements, the
+  h1-h3 rules on the 6 headings, b/strong, the field box and the phone touch floor on the search input); on 0.80.0's, none.
+- **Tests:** a kit with two unguarded rules (reported), a guarded one, a reduced-motion rule, a classed h2 and a heading
+  outside the kit (not); the marker on `<html>` with html and body rules (not) and an unguarded h2 (reported).
