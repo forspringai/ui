@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="da" data-kit>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit i hele rammen</title>
+<!-- For ui-audit's kit-leak (test/audit.test.ts, D-113): the marker on <html>, as AppSpring's region frame has it. Rules on
+     body and html are the inheritance a kit receives and are not a leak; an unguarded h2 still is. -->
+<style>
+  @layer forspring.base, forspring.components;
+  @layer forspring.base {
+    html { color-scheme: light; }
+    body { margin: 0; font: 15px/24px Arial, sans-serif; }
+    h2 { font-family: Georgia, serif; }
+  }
+  body { padding: 16px; background: #ffffff; color: #14151a; }
+</style>
+</head>
+<body>
+<main><h2 id="bare">Pipeline</h2></main>
+</body>
+</html>

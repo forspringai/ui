@@ -8,7 +8,7 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
-  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip) are errors, not
+  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak) are errors, not
                           warnings, so CI fails on them; turn it on once the pages are clean, never with findings
                           suppressed
   --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of

@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -41,5 +41,13 @@ export declare function controlPadding(root?: ParentNode): BasicsFinding[];
  * The `clip` rule (D-42) stays for text cut with no ellipsis or clamp; this is the deliberate cut landing mid-line.
  */
 export declare function lineClip(root?: ParentNode): BasicsFinding[];
-/** All four, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
+ * (the `forspring.base` and `forspring.components` layers) reach no CLASS-LESS element: the kit draws its own bare h1, section
+ * and input (D-112, ui guards them with `:where(:not([data-kit] *), [class])`). A classed element keeps ui's rules by design
+ * (ui's own classes work inside a kit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
+ */
+export declare function kitLeak(root?: ParentNode): BasicsFinding[];
+/** All five, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];

@@ -251,7 +251,88 @@ export function lineClip(root = document) {
     }
     return out;
 }
-/** All four, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
+ * (the `forspring.base` and `forspring.components` layers) reach no CLASS-LESS element: the kit draws its own bare h1, section
+ * and input (D-112, ui guards them with `:where(:not([data-kit] *), [class])`). A classed element keeps ui's rules by design
+ * (ui's own classes work inside a kit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
+ */
+export function kitLeak(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    // the document's own html, head and body carry the inheritance a kit still receives (D-112), wherever the marker sits
+    const bare = [...root.querySelectorAll("[data-kit] *:not([class])")].filter((el) => !el.matches("html, head, head *, body, script, style, template, br, wbr"));
+    if (bare.length === 0)
+        return [];
+    // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports
+    const rules = [];
+    const walk = (list, layer) => {
+        for (const r of [...list]) {
+            if (r instanceof CSSLayerBlockRule)
+                walk(r.cssRules, layer ? `${layer}.${r.name}` : r.name);
+            else if (r instanceof CSSStyleRule) {
+                if (layer === "forspring.base" || layer === "forspring.components")
+                    rules.push(r.selectorText);
+                if (r.cssRules?.length)
+                    walk(r.cssRules, layer);
+            }
+            else if (r instanceof CSSMediaRule && /prefers-reduced-motion/.test(r.conditionText)) {
+                // the user's motion setting reaches every element, a kit's too (D-112): not a leak
+            }
+            else if ("cssRules" in r && r.cssRules)
+                walk(r.cssRules, layer);
+        }
+    };
+    for (const sheet of [...document.styleSheets]) {
+        try {
+            walk(sheet.cssRules, "");
+        }
+        catch {
+            // another origin's sheet: not ui's
+        }
+    }
+    const out = [];
+    for (const sel of new Set(rules)) {
+        if (out.length >= 20)
+            break;
+        let hits = [];
+        try {
+            hits = bare.filter((el) => el.matches(sel));
+        }
+        catch {
+            continue; // a selector with a pseudo-element or one this browser does not know
+        }
+        if (hits.length === 0)
+            continue;
+        const first = hits[0];
+        const r = first.getBoundingClientRect();
+        out.push({
+            rule: "kit-leak",
+            selector: path(first),
+            message: `ui's rule "${sel.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} class-less element${hits.length === 1 ? "" : "s"} in a kit`,
+            expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [class]) (D-112)",
+            note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+        });
+    }
+    return out;
+}
+/** All five, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
-    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root)];
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root)];
 }
