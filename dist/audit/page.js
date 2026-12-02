@@ -339,6 +339,95 @@ export function collect() {
                 if (v)
                     wordsIn(el, v);
             }
+    // UI basics (D-108, Peter 2 Dec on a Salg app: "back to square one"). Three shapes no rule measured.
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const textOf = (el) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    // check-shape: a checkbox or radio, or a box that draws like one (bordered on four sides, empty, 8 to 32 px wide), is
+    // square: an aspect of 0.8 to 1.25. A box stretched by its row (align-items: stretch) to the height of the text beside it
+    // reads as a broken field.
+    const shapes = [];
+    for (const el of document.body.querySelectorAll("*")) {
+        if (shapes.length >= 20)
+            break;
+        const isCheck = el.matches('input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"]');
+        if (!isCheck && (el.children.length > 0 || textOf(el) !== "" || el.matches("input, select, textarea, img, svg, canvas, video, iframe, hr")))
+            continue;
+        if (!rendered(el))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (!onScreen(r))
+            continue;
+        const cs = getComputedStyle(el);
+        const bordered = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) >= 1 && cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none");
+        if (!isCheck && !(bordered && r.width >= 8 && r.width <= 32))
+            continue;
+        if (isCheck && el.matches('[role="switch"], .switch'))
+            continue;
+        const aspect = r.height / r.width;
+        if (aspect < 0.8 || aspect > 1.25)
+            shapes.push({ selector: selector(el), kind: isCheck ? "checkbox" : "box", width: r1(r.width), height: r1(r.height) });
+    }
+    // row-action-centre: an action in a band, the nearest ancestor (up to 4 levels) that draws a band of its own (a fill other
+    // than its parent's, or a top or bottom rule) and holds a heading or is a header or toolbar. The action's space above and
+    // below inside the band: equal within 2 px, and each at least --space-3.
+    const rowActions = [];
+    const fillOf = (el) => (el ? getComputedStyle(el).backgroundColor : "");
+    for (const a of document.body.querySelectorAll('button, a.button, a.btn, [role="button"]')) {
+        if (rowActions.length >= 20)
+            break;
+        if (!rendered(a))
+            continue;
+        const ar = a.getBoundingClientRect();
+        if (!onScreen(ar))
+            continue;
+        let band = null;
+        let up = a.parentElement;
+        for (let i = 0; up && up !== document.body && i < 4; i++, up = up.parentElement) {
+            const cs = getComputedStyle(up);
+            const ruled = parseFloat(cs.borderTopWidth) >= 1 || parseFloat(cs.borderBottomWidth) >= 1;
+            const filled = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== fillOf(up.parentElement);
+            if ((ruled || filled) && (up.matches('header, [role="toolbar"], .toolbar') || up.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > * > h1, :scope > * > h2, :scope > * > h3"))) {
+                band = up;
+                break;
+            }
+        }
+        if (!band)
+            continue;
+        const br = band.getBoundingClientRect();
+        // A band is one row: a section or a card that holds an action is not (its action sits where its content ends).
+        if (br.height > Math.min(96, ar.height * 2.5))
+            continue;
+        const bs = getComputedStyle(band);
+        const above = ar.top - br.top - parseFloat(bs.borderTopWidth);
+        const below = br.bottom - parseFloat(bs.borderBottomWidth) - ar.bottom;
+        rowActions.push({ selector: selector(a), band: selector(band), above: r1(above), below: r1(below) });
+    }
+    // control-padding: a one-line control with text that a person presses (a button, segment or tab; not a tag or badge, which
+    // labels): the space above and below its line, set against its inline padding. Read from the text's own box, so a
+    // line-height that fills the control counts as no space.
+    const controlPads = [];
+    for (const c of document.body.querySelectorAll('button, a.button, [role="tab"], [role="radio"]:not(input), .segmented > button, .segmented > a')) {
+        if (controlPads.length >= 30)
+            break;
+        if (!rendered(c) || textOf(c) === "" || c.matches('[role="switch"], .switch'))
+            continue;
+        const cr = c.getBoundingClientRect();
+        if (!onScreen(cr))
+            continue;
+        const range = document.createRange();
+        range.selectNodeContents(c);
+        const lines = [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
+        if (lines.length === 0 || new Set(lines.map((x) => Math.round(x.top))).size > 1)
+            continue;
+        const top = Math.min(...lines.map((x) => x.top));
+        const bottom = Math.max(...lines.map((x) => x.bottom));
+        const cs = getComputedStyle(c);
+        const font = parseFloat(cs.fontSize);
+        // the glyphs' own height (about the font size), not the line box, which a tall line-height stretches to the control
+        const mid = (top + bottom) / 2;
+        const vertical = Math.min(mid - font / 2 - cr.top, cr.bottom - (mid + font / 2)) - parseFloat(cs.borderTopWidth);
+        controlPads.push({ selector: selector(c), vertical: r1(vertical), horizontal: r1(parseFloat(cs.paddingInlineStart)) });
+    }
     // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
     // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
     // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.
@@ -473,7 +562,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, textBlocks, shapes, rowActions, controlPads, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

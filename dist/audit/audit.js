@@ -348,6 +348,40 @@ export function findings(obs, sc, width, theme) {
             expected: "the page's own language shown as state (named e.g. \"Language: English\"), with the other languages linked with hreflang; ui's langSwitch() is one way, a site's own is fine",
             note: "a language switcher shows the language the page is in, as state, not the other one as a command (D-88)",
         });
+    // UI basics (D-108)
+    const space3 = sc.field?.padX ?? 12;
+    for (const b of obs.shapes ?? [])
+        out.push({
+            rule: "check-shape",
+            severity: "warning",
+            selector: b.selector,
+            value: `${b.kind === "checkbox" ? "a checkbox" : "an empty bordered box"} ${b.width}x${b.height}px (aspect ${(b.height / b.width).toFixed(2)})`,
+            expected: "square: an aspect of 0.8 to 1.25 (align it to the first line, align-self: start, not stretched by its row)",
+            note: "a box stretched to the text beside it reads as a broken field (D-108)",
+        });
+    for (const a of obs.rowActions ?? []) {
+        const off = Math.abs(a.above - a.below) > 2;
+        const tight = Math.min(a.above, a.below) < space3 - 0.5;
+        if (off || tight)
+            out.push({
+                rule: "row-action-centre",
+                severity: "warning",
+                selector: a.selector,
+                value: `${a.above}px above and ${a.below}px below it in ${a.band}`,
+                expected: `centred in its band (the two within 2px), each at least ${space3}px (--space-3)`,
+                note: "an action crowded or off centre in its header or toolbar band (D-108)",
+            });
+    }
+    for (const c of obs.controlPads ?? [])
+        if (c.horizontal >= 8 && c.vertical < c.horizontal / 2)
+            out.push({
+                rule: "control-padding",
+                severity: "warning",
+                selector: c.selector,
+                value: `${c.vertical}px above and below its text, ${c.horizontal}px to the side`,
+                expected: "at least half its side padding above and below its text: the control's own height from the tokens",
+                note: "a control with thin vertical padding reads squashed (D-108)",
+            });
     let slop = 0;
     for (const b of obs.textBlocks ?? [])
         for (const h of findSlop(b.text, b.lang, 5)) {
