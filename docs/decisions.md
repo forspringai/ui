@@ -2829,3 +2829,28 @@ a colour written by hand stops following the theme and dark mode. ui-audit sees 
 - **Not covered.** `@keyframes`, `@font-face`, inline `style=""`, CSS-in-JS objects, a colour held in a string constant or a var
   set only in a file outside the scan. Roll-out as overrides: report counts (this), then each product's allow file with ticks and
   a CI stage.
+
+## D-97: ui-audit `grid-orphan` (review) (0.67.0, 2026-12-02)
+
+lead-brand, cos OK (1 Dec): sitespring.app showed seven cards in three columns, the seventh alone on its row, where it reads as
+left over (the site went to six). No rule saw it.
+- **Rule:** a rendered grid (`display: grid` or `inline-grid`) of three or more column tracks, with two or more rows of items,
+  whose last row holds one item. Items are the grid's rendered, in-flow children; a row is the items whose tops are within 2 px.
+  Severity review: an odd count can be meant.
+- **Not a finding:** a last item wider than 1.5 times the first (it spans the row: a choice), two columns, one row, a hidden
+  grid. Flex rows that wrap are not read (a wrapping row of chips ends short by design).
+- **Test:** seven items in three columns reported; six, a spanning seventh, two columns, one row and a hidden grid not.
+
+## D-98: chartSvg: a small dip under zero, and one last value with several series (0.67.0, 2026-12-02)
+
+lead-forspring, from a customer's weekly mail chart at 360 px (four series, the largest about a million a week, the smallest
+with one week at -6.358).
+- **Axis:** one small negative value moved the axis down a whole step (0 to -500.000 with a 500.000 step). Now a dip under zero of
+  at most 5 % of the top keeps 0 as the lowest tick, and the plot runs a short stub under it to the dip; no tick, no label.
+  A larger negative part gets its own ticks as before.
+- **Last value:** every series could carry its last value, so a second label (a small series near the zero line) stood at the
+  same edge and read as the first series'. Now only the first series carries it (a product orders the largest first: Spring
+  does); the legend names the others, the table beside the chart has every value.
+- **brand/charts.md section 3:** both rules in words.
+- **Tests:** a four-series chart with a -6.358 week keeps 0 as the lowest tick and one label; a -300.000 week still gets
+  negative ticks.

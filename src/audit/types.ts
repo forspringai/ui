@@ -33,6 +33,7 @@ export type Rule =
   | "button-shape"
   | "field-shape"
   | "customer-words"
+  | "grid-orphan"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

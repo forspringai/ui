@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gitter</title>
+<!-- For ui-audit's grid-orphan rule (test/audit.test.ts, D-97). Inline styles only. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 0 32px; padding: 0; list-style: none; }
+  .two { grid-template-columns: [start] 1fr 1fr [end]; }
+  .card { border: 1px solid #e4e5e1; padding: 16px; }
+  .span { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<main>
+<h1>Gitter</h1>
+<!-- Reported: seven in three columns. -->
+<ul id="orphan" class="grid"><li class="card">1</li><li class="card">2</li><li class="card">3</li><li class="card">4</li><li class="card">5</li><li class="card">6</li><li class="card">7</li></ul>
+<!-- Not reported: six in three, a last item spanning the row, two columns, a single row, a hidden grid. -->
+<ul id="full" class="grid"><li class="card">1</li><li class="card">2</li><li class="card">3</li><li class="card">4</li><li class="card">5</li><li class="card">6</li></ul>
+<ul id="spans" class="grid"><li class="card">1</li><li class="card">2</li><li class="card">3</li><li class="card">4</li><li class="card">5</li><li class="card">6</li><li class="card span">7</li></ul>
+<ul id="two" class="grid two"><li class="card">1</li><li class="card">2</li><li class="card">3</li></ul>
+<ul id="row" class="grid"><li class="card">1</li><li class="card">2</li></ul>
+<ul id="hidden" class="grid" style="display: none"><li class="card">1</li><li class="card">2</li><li class="card">3</li><li class="card">4</li></ul>
+</main>
+</body>
+</html>

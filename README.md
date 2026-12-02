@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.66.0
+pnpm add github:forspringai/ui#v0.67.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -913,6 +913,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.67 (D-97):** `ui-audit`'s `grid-orphan` (review): a grid of three or more columns whose last row holds one item (not one that spans the row). `chartSvg` (D-98): a small dip under zero keeps 0 as the lowest tick; with several series only the first carries its last value.
 **New in 0.66 (D-96):** `forspring-ui-check tokens`, below: the vars a product reads that nothing defines, and the colours it writes by hand.
 **New in 0.65 (D-95):** `ui-audit`'s `customer-words` (warning): Executor, connector and Danish forbindelse (any form) in what a customer reads (text, names, hints, title) are internal words; the customer word is Integration (brand/voice.md section 6). Code and an element marked `data-third-party-words` (another product's own labels) are not read.
 **New in 0.64 (D-94):** `ui-audit`'s `field-shape` (warning): every input, select and textarea that draws a box is one of ui's field sizes: height (a textarea's min-height), corner, border, type and inline padding, against the tokens. Use `field()`, `.field` or the shadcn slot, not a hand-built field.
