@@ -1,7 +1,7 @@
 // ui-audit's arguments. A usage error (an unknown flag, no URL) exits 64; a value that is the wrong
 // shape (a URL that is not http(s), a budget that is not a size, a product that does not exist)
 // exits 2 (suite-standards §6).
-import { DEFAULT_THEMES, DEFAULT_WIDTHS } from "./audit.js";
+import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from "./audit.js";
 export const USAGE = `ui-audit <url...> [options]
 
 Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/ui's tokens.
@@ -32,6 +32,9 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           depth links deep and 50 pages in all, so a new page linked from the product is audited
                           without editing a list. A link whose last path segment names an action (sign-out,
                           delete, approve, export, ...) or that has an action= parameter is never opened (D-87)
+  --crawl-parallel <n>    with --crawl, visit this many pages at once: 1 to 4, default 2 (one with --cookie-env, which
+                          paces its pages). Run every ui-audit, and every --crawl, through your host's heavy-job
+                          wrapper: each page opens a Chromium page and a crawl opens many
   --redlines <dir>        write the alignment red-line report to dir: index.html and a 2x crop of
                           each alignment finding, outlined in red, and each page as audited (light,
                           per width). Only a shared edge or a single-line shared baseline 2 px or
@@ -74,7 +77,7 @@ export function parseArgs(argv, products, env = {}) {
             const name = a.slice(2, eq === -1 ? undefined : eq);
             if (name === "marketing" || name === "rich-app")
                 return usage(`--${name} takes no value`);
-            if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "format", "redlines"].includes(name))
+            if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "crawl-parallel", "format", "redlines"].includes(name))
                 return usage(`unknown option --${name}`);
             const value = eq === -1 ? argv[++i] : a.slice(eq + 1);
             if (value === undefined || value.startsWith("--"))
@@ -177,13 +180,18 @@ export function parseArgs(argv, products, env = {}) {
     const crawlArg = flags.get("crawl");
     if (crawlArg !== undefined && (!/^\d+$/.test(crawlArg) || Number(crawlArg) < 1 || Number(crawlArg) > 5))
         return invalid("invalid_crawl", `--crawl takes a depth from 1 to 5, such as 2, not ${crawlArg}`);
+    const parArg = flags.get("crawl-parallel");
+    if (parArg !== undefined && (!/^\d+$/.test(parArg) || Number(parArg) < 1 || Number(parArg) > CRAWL_PARALLEL_MAX))
+        return invalid("invalid_crawl_parallel", `--crawl-parallel takes a number from 1 to ${CRAWL_PARALLEL_MAX}, such as 2, not ${parArg}`);
+    if (parArg !== undefined && crawlArg === undefined)
+        return usage("--crawl-parallel needs --crawl");
     const waitFor = flags.get("wait-for");
     if (waitFor !== undefined && !waitFor.trim())
         return invalid("invalid_wait_for", "--wait-for takes a CSS selector, such as main h1");
     const redlines = flags.get("redlines");
     if (redlines !== undefined && !redlines.trim())
         return invalid("invalid_redlines", "--redlines takes a directory, such as alignment-report");
-    return { opts: { urls, budgetJs, product, marketing, richApp, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
+    return { opts: { urls, budgetJs, product, marketing, richApp, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
 }
 /**
  * Takes the cookie, and each value in it, out of text about to be printed. Nothing the audit

@@ -1,6 +1,6 @@
 // --crawl (D-87): the action guard is pinned to the owner-audit list, and a link is followed only when it is safe to GET.
 import { describe, expect, test } from "vitest";
-import { ACTION_SEGMENT, CRAWL_CAP, crawlTargets } from "../src/audit/audit.ts";
+import { ACTION_SEGMENT, CRAWL_CAP, CRAWL_PARALLEL, CRAWL_PARALLEL_MAX, crawlTargets } from "../src/audit/audit.ts";
 import { parseArgs } from "../src/audit/args.ts";
 
 describe("crawl", () => {
@@ -36,5 +36,17 @@ describe("crawl", () => {
     expect((parseArgs(["https://a.example/", "--crawl", "2"], []) as { opts: { crawl?: number } }).opts.crawl).toBe(2);
     expect("refusal" in parseArgs(["https://a.example/", "--crawl", "0"], [])).toBe(true);
     expect("refusal" in parseArgs(["https://a.example/", "--crawl", "x"], [])).toBe(true);
+  });
+
+  test("--crawl-parallel takes 1 to 4 and needs --crawl", () => {
+    const ok = parseArgs(["https://a.example/", "--crawl", "1", "--crawl-parallel", "3"], []) as { opts: { crawlParallel?: number } };
+    expect(ok.opts.crawlParallel).toBe(3);
+    expect((parseArgs(["https://a.example/", "--crawl", "1"], []) as { opts: { crawlParallel?: number } }).opts.crawlParallel).toBeUndefined();
+    for (const bad of ["0", "5", "x"]) expect("refusal" in parseArgs(["https://a.example/", "--crawl", "1", "--crawl-parallel", bad], [])).toBe(true);
+    expect("refusal" in parseArgs(["https://a.example/", "--crawl-parallel", "2"], [])).toBe(true);
+  });
+
+  test("the defaults: two at a time, at most four", () => {
+    expect([CRAWL_PARALLEL, CRAWL_PARALLEL_MAX]).toEqual([2, 4]);
   });
 });

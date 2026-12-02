@@ -26,6 +26,8 @@ const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".c
 // Every product the demo can show (?product=), each audited with its own accent (--product).
 const PRODUCTS = tokens.products as readonly string[];
 
+/** /slow/<n>: pages that answer after 400 ms, counting how many are being answered at once (the crawl's concurrency). */
+const slow = { now: 0, max: 0 };
 let server: Server;
 let base: string;
 // The single-page app's API, on a port of its own (D-16).
@@ -71,6 +73,16 @@ beforeAll(async () => {
       const own = { "content-type": TYPES[".html"]!, "content-security-policy": "default-src 'self'; frame-ancestors 'self'" };
       res.writeHead(200, kind === "safe" ? consentHeaders(own) : kind === "framed" ? { ...own, "cache-control": "no-store" } : own);
       return void res.end(page);
+    } else if (path.startsWith("/slow/")) {
+      slow.now++;
+      slow.max = Math.max(slow.max, slow.now);
+      const n = Number(path.slice("/slow/".length));
+      const links = n === 0 ? [1, 2, 3, 4, 5, 6].map((i) => `<a href="/slow/${i}">Page ${i}</a>`).join(" ") : "";
+      return void setTimeout(() => {
+        slow.now--;
+        res.writeHead(200, { "content-type": TYPES[".html"]! });
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Slow ${n}</title></head><body><main><h1>Acme ${n}</h1>${links}</main></body></html>`);
+      }, 400);
     } else if (path.startsWith("/status/403/")) {
       // The document only: a stylesheet answered 403 would not apply.
       if (path.endsWith("/")) status = 403;
@@ -363,6 +375,21 @@ describe("the broken fixture", () => {
 // reads as the field above's, and weekday rows whose time inputs sit on two left edges. The same fields spaced by ui
 // (class-less, .form), by a gap of the product's own, and a one-row search form are green.
 describe("crawl", () => {
+  test("--crawl visits two pages at a time by default; --crawl-parallel changes it, up to four", async () => {
+    const one = { widths: [1280], themes: ["light" as const], crawl: 1 };
+    slow.max = 0;
+    const r = await audit(options([`${base}/slow/0`], one), browser);
+    expect(new Set(r.pages.map((p) => p.url)).size).toBe(7);
+    expect(slow.max).toBe(2);
+    slow.max = 0;
+    await audit(options([`${base}/slow/0`], { ...one, crawlParallel: 4 }), browser);
+    expect(slow.max).toBeGreaterThan(2);
+    expect(slow.max).toBeLessThanOrEqual(4);
+    slow.max = 0;
+    await audit(options([`${base}/slow/0`], { ...one, crawlParallel: 1 }), browser);
+    expect(slow.max).toBe(1);
+  }, 120_000);
+
   test("--crawl 1 audits the page and the same-host pages it links to, never an action path or another host; depth 2 reaches the next", async () => {
     const one = { widths: [1280], themes: ["light" as const] };
     const start = `${base}/test/fixtures/crawl/index.html`;
