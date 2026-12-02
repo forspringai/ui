@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.61.5
+pnpm add github:forspringai/ui#v0.62.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -744,6 +744,11 @@ code that loads ui's CSS. For both checks a path that does not exist, or a run t
 the output ends with `scanned N files`. Fix a finding by asking for a ui option, or moving the rule into ui. An
 exception goes in the same `.forspring-ui-allow.json` as org-lists (`{ file, rule, reason, tick }`; the rule is
 `reach-in`, `restyle` or `important`; each check ignores the other's entries); an entry without a tick fails the run.
+An entry may add `"selector"`: the selector text as a finding prints it (whitespace collapsed). It then covers that
+selector in that file and rule only, so a new finding in the same file is still a finding; without it the entry covers
+the whole file and rule. A selector entry that matches nothing is reported as unused. org-lists rejects a `selector` on
+its own entries. `--report` adds an `allowed` column: how many of each file's findings the allowlist covers (the raw
+counts stay).
 
 ## A customer's theme
 
@@ -881,6 +886,7 @@ from `@forspring/ui/audit` after it opens a state.
 **New in 0.58 (D-85):** `forspring-ui-check overrides`, below: a product's CSS that reaches into or restyles a ui component.
 **New in 0.57 (D-80):** `signInFailedPage()` and `signInRefusal()`: the sign-in failed words, once, for every suite-signin refusal, in Danish and English. `control-text-centre` allows 0.75 px (D-81), so the bar passes on macOS as on Linux.
 **New in 0.56 (D-79):** `.go` links are a 24 px target at every width; `--redlines` also saves each page as audited.
+**New in 0.62 (D-92):** an `overrides` allow entry may name one `selector`; `--report` shows an `allowed` column per file.
 **New in 0.60 (D-87):** `ui-audit`'s `form-rhythm` (error): in each visible form, stacked fields one `--rhythm-stack` apart, the actions one `--rhythm-stack` under the last field, a label one `--rhythm-field` above its own control and nearer it than the field above, and a column of controls across rows on one left edge. A form with a class gets ui's form rhythm only as `.form` or `.stack`. `ui-audit --crawl <depth>` also audits the same-host pages linked from the given ones (GET only, 50 at most, never an action path).
 **New in 0.55 (D-78):** `ui-audit`'s `button-shape` (warning): every button is one of the inventory's sizes; a page that leaves by script after load is a `page-load` error for that page, not a crashed run.
 **New in 0.54 (D-77):** `consentHeaders()` (`@forspring/ui/html`) for a consent page: `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`; `ui-audit`'s `consent-headers` fails a choice page without them.

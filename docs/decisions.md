@@ -2700,8 +2700,6 @@ dataspring.app).
   words at the start of the name. Tried on one page: "Sprog: Dansk (DA)" fails, "DA, Sprog: Dansk" passes. The name is
   now "DA, Sprog: Dansk" / "EN, Language: English", and the lang-switch fixture's test holds axe to it.
 
-
-
 ## D-89: a narrow bar chart names every short category (0.61.3, 2026-12-01)
 
 lead-brand, for Spring's rich answer mail: a mail chart is drawn at 360 px wide so its 12 px
@@ -2745,3 +2743,20 @@ lead-brand, from a review of Spring's rich answer mail (a weekly line chart at 3
 - **brand/charts.md section 3:** both rules in words.
 - **Tests:** whole kroner above 10.000, cents below, explicit decimals kept; the label clear of the line with a
   peak two points back and after a high week; no label where the only free place is far from the point.
+
+
+## D-92: an overrides allow entry may name one selector (0.62.0, 2026-12-02)
+
+lead-ui, cos GO (A step 2 of the overrides check, D-85). An allow entry matched by (file, rule), which for CSS is coarse: allowing
+one old rule in a file also allowed every new one in it, until the entry was removed.
+- **Entry:** `{ file, rule, reason, tick }` plus an optional `"selector"`: the selector text as the finding prints it, compared with
+  whitespace collapsed on both sides (`.a   .b` = `.a .b`; `.a>.b` is not `.a > .b`). With it the entry covers that selector in
+  that file and rule only; without it, the whole file and rule, as before. For an `important` finding the selector is the rule's
+  whole selector list. A selector must be a non-empty string, or the entry is a problem.
+- **Unused** is still per entry: a selector entry that matches nothing is reported (a rule removed or renamed), and no longer
+  hides behind another entry for the same file.
+- **org-lists** rejects a `selector` on its own entries (words, control, class have no selector) with a problem, and keeps
+  skipping the overrides entries, selector or not.
+- **`--report`** adds an `allowed` column per file (and `counts.allowed` in `--json`): how many of the file's findings the
+  allowlist covers. The raw counts stay, so the report still shows what the product has, and what is excused.
+- **Next (part 2):** each product's allow file with a tick per entry, and a CI stage that runs the check, one PR per product.

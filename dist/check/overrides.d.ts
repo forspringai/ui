@@ -6,16 +6,21 @@ export type OverrideFinding = {
     rule: OverrideRule;
     selector: string;
     property?: string;
+    /** On an allowed finding: every entry covering it names its selector, so a line about it can name it too. */
+    bySelector?: true;
 };
 export type OverrideAllow = {
     file: string;
     rule: OverrideRule;
     reason: string;
     tick: string;
+    selector?: string;
 };
 export type OverrideCounts = {
     rules: Record<OverrideRule, number>;
     files: Record<string, Record<OverrideRule, number>>;
+    /** How many of each file's findings the allowlist covers (the raw counts above stay). */
+    allowed: Record<string, number>;
 };
 export type OverrideResult = {
     ok: boolean;
