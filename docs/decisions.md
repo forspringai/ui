@@ -2968,4 +2968,6 @@ as in Google Workspace, Microsoft 365 and e-conomic; "Medlemmer" (Slack's word) 
   heading, tab, menu item, legend, table head or caption, an `aria-label` or `title` of up to 60 characters, and the document
   title. Running text is a sentence and is left to a person ("invitere folk" still reads as Danish; the product owners change
   it with the label).
+- **brand/voice.md section 6** also says "SpringML elements", never "ViewSpec" (the old Canonify-era name), in what Peter or
+  a customer reads (cos, 2 Dec).
 - **Test:** the customer-words fixture's "Folk" nav link is reported; "invitere folk" in a paragraph is not.

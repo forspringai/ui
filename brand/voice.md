@@ -245,6 +245,13 @@ an ads account, a booking system) is an **Integration** to a customer.
 - **The checks:** `ui-audit`'s `customer-words` (warning) reads every rendered page; Spring
   (`customer-words.test.ts`) and AppSpring (`integration-words.test.ts`) check their sources.
 
+### Words for what AppSpring's screens are made of
+
+- **SpringML elements** (Page, Section, Table, List, Stat, Chart, Form, Action and the rest: 62 of them) are what a
+  screen in AppSpring is built from. Never "ViewSpec" in anything Peter or a customer reads: it is the old Canonify-era
+  name that code still uses (`ViewSpec` in packages/canon). An org or file that carries the old name is named as it is
+  ("the ViewSpec Harness org"), as a name only.
+
 ### Words for who may do what
 
 Peter's access model (2026-11-19, coordinator/areas/ui/access-model-fable.md; ui D-50). Two ideas that
