@@ -52,11 +52,14 @@
     flex-direction: column;
   }
 
-  /* The data-kit guard (D-112). A region frame (AppSpring) marks its root [data-kit]. Every rule below that targets a bare element ends in
-     :where(:not([data-kit] *), [class]): a class-less element inside a kit takes none of ui's base styles, whatever it is (h1, p, input, button,
-     table...); an element with a class, ui's own or the author's, keeps them, as before. The :where() adds no specificity, so nothing moves on a
-     page with no [data-kit]. The token scopes, *, html, body (the inheritance a kit still receives) and the focus ring are not guarded. The
-     components layer is not touched. test/data-kit.test.ts keeps every new base element rule honest. */
+  /* The data-kit guard (D-112). A region frame (AppSpring) marks its root [data-kit]. Every rule in this layer that targets a bare element ends in
+     :where(:not([data-kit] *), [class]) (the * box-sizing reset too, its pseudo-elements guarded before the ::): a class-less element inside a kit
+     takes none of ui's base styles, whatever it is (h1, p, input, button, table...); an element with a class, ui's own or the author's, keeps them, as
+     before. The :where() adds no specificity, so nothing moves on a page with no [data-kit]. Not guarded here: the token scopes, html and body (the
+     inheritance a kit still receives; html, body keep a plain box-sizing line), the focus ring, and the reduced-motion rule at the end of this layer
+     (it respects the user's motion setting and must reach a kit too). In forspring.components the bare-element rules that name no ui class carry the
+     same guard (code, footer, main, th and td, input[type=file], the class-less button:has(...) rules, the phone's touch floor for class-less buttons
+     and fields); every other rule there is under a ui class and is untouched. test/data-kit.test.ts keeps every new bare-element rule honest in both layers. */
   h1:where(:not([data-kit] *), [class]),
   h2:where(:not([data-kit] *), [class]),
   h3:where(:not([data-kit] *), [class]) {
