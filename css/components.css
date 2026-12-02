@@ -121,12 +121,19 @@
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-button);
-    min-height: var(--control-height);
-    padding: var(--space-3) var(--space-5);
-    border: 1px solid var(--primary);
     background: var(--primary);
     color: var(--primary-foreground);
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* The button's box (D-109, as D-87 does for forms): its height, padding and border are ui's only on a class-less button and
+     on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
+     sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
+     keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action) {
+    min-height: var(--control-height);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--primary);
   }
 
   button:hover {
@@ -3719,8 +3726,9 @@
       min-inline-size: var(--control-touch);
     }
 
-    /* Small controls and the bar's grow to the touch floor; the default size is already there. */
-    :is(button, .button):not(.switch, .gsi),
+    /* Small controls and the bar's grow to the touch floor; the default size is already there. A product's own classed button
+       keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action), .button):not(.switch, .gsi),
     :is(input, select):not([type="checkbox"], [type="radio"]),
     .chip,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
