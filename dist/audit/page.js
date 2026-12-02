@@ -358,7 +358,10 @@ export function collect() {
         if (!onScreen(r))
             continue;
         const cs = getComputedStyle(el);
-        const bordered = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) >= 1 && cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none");
+        // a border on four sides, or one drawn as an inset ring (box-shadow: inset 0 0 0 1.5px) or an outline
+        const bordered = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) >= 1 && cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none") ||
+            /inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9]|0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px\s+inset/.test(cs.boxShadow.replace(/rgba?\([^)]*\)\s*/g, "")) ||
+            (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1);
         if (!isCheck && !(bordered && r.width >= 8 && r.width <= 32))
             continue;
         if (isCheck && el.matches('[role="switch"], .switch'))

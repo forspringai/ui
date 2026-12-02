@@ -374,16 +374,21 @@ export function findings(obs, sc, width, theme) {
                 note: "an action crowded or off centre in its header or toolbar band (D-108)",
             });
     }
-    for (const c of obs.controlPads ?? [])
-        if (c.horizontal >= 8 && c.vertical < c.horizontal / 2)
+    // control-padding, both ways: thin above and below (under half the side padding), or thin at the sides (under three
+    // quarters of the space above and below): a 44 px segment with 8 px sides reads as a tall narrow pill (D-108).
+    for (const c of obs.controlPads ?? []) {
+        const thinBlock = c.horizontal >= 8 && c.vertical < c.horizontal / 2;
+        const thinSides = c.vertical >= 8 && c.horizontal < c.vertical * 0.75;
+        if (thinBlock || thinSides)
             out.push({
                 rule: "control-padding",
                 severity: "warning",
                 selector: c.selector,
                 value: `${c.vertical}px above and below its text, ${c.horizontal}px to the side`,
-                expected: "at least half its side padding above and below its text: the control's own height from the tokens",
-                note: "a control with thin vertical padding reads squashed (D-108)",
+                expected: thinBlock ? "at least half its side padding above and below its text" : "side padding at least three quarters of the space above and below its text",
+                note: thinBlock ? "a control with thin vertical padding reads squashed (D-108)" : "a control taller than its sides allow reads as a narrow pill (D-108)",
             });
+    }
     let slop = 0;
     for (const b of obs.textBlocks ?? [])
         for (const h of findSlop(b.text, b.lang, 5)) {
