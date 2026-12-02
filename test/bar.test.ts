@@ -78,7 +78,7 @@ describe("the bar", () => {
 
   test("Danish first: the same bar in Danish", () => {
     const da = String(bar({ ...opts, lang: "da" }));
-    for (const w of ["Dine organisationer", "Administrer folk i Acme", "Acme har", "Alt for Acme hos Forspring", "Din Forspring-konto", "Agenter og nøgler i Acme", "administrator i Acme", "Log ud af Forspring", ", skift organisation"]) expect(da).toContain(w);
+    for (const w of ["Dine organisationer", "Administrer brugere i Acme", "Acme har", "Alt for Acme hos Forspring", "Din Forspring-konto", "Agenter og nøgler i Acme", "administrator i Acme", "Log ud af Forspring", ", skift organisation"]) expect(da).toContain(w);
   });
 
   test("shell() draws the same bar", () => {

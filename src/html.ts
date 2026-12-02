@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.74.0";
+export const VERSION = "0.75.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -322,7 +322,7 @@ const BAR = {
   da: {
     orgs: "Dine organisationer",
     switchOrg: "skift organisation",
-    people: (o: string) => `Administrer folk i ${o}`,
+    people: (o: string) => `Administrer brugere i ${o}`,
     products: "Produkter",
     has: (o: string) => `${o} har`,
     here: "her",

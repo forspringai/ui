@@ -245,6 +245,13 @@ an ads account, a booking system) is an **Integration** to a customer.
 - **The checks:** `ui-audit`'s `customer-words` (warning) reads every rendered page; Spring
   (`customer-words.test.ts`) and AppSpring (`integration-words.test.ts`) check their sources.
 
+### Words for what AppSpring's screens are made of
+
+- **SpringML elements** (Page, Section, Table, List, Stat, Chart, Form, Action and the rest: 62 of them) are what a
+  screen in AppSpring is built from. Never "ViewSpec" in anything Peter or a customer reads: it is the old Canonify-era
+  name that code still uses (`ViewSpec` in packages/canon). An org or file that carries the old name is named as it is
+  ("the ViewSpec Harness org"), as a name only.
+
 ### Words for who may do what
 
 Peter's access model (2026-11-19, coordinator/areas/ui/access-model-fable.md; ui D-50). Two ideas that
@@ -257,6 +264,7 @@ the Forspring account); a **role** is a job in the apps (set per org in AppSprin
 | role | rolle | A job the org names itself: Chef, Bookkeeper / Kok, Bogholder. |
 | product role | produktrolle | A fixed job in one Forspring product: Billing contact / Betalingskontakt. |
 | guest | gæst | An outside person who signs in to one app by an emailed link. Only on access screens, and always with its role: "Gæst: Leverandør" / "Guest: Supplier" (in a restaurant or hotel app a guest is also a diner in the data). |
+| people (the people in an organisation, a menu or page name) | brugere; one of them is a bruger | "Brugere" as in Google Workspace, Microsoft 365 and e-conomic. Never "Folk" (Peter, 2026-12-02), and never "Medlemmer" for the list: medlem is an access level. Running text says "brugere" too ("invitér brugere"). |
 | visitor | besøgende | Anyone using a public app or form, not signed in. |
 | Forspring staff | Forsprings medarbejdere | Our own people running the platform. Never shortened to "medarbejdere" (that reads as the customer's own staff), never "platform admin". |
 | agent | agent | Software acting for a person with a key; never more than that person. |

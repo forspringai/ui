@@ -2997,3 +2997,19 @@ with its code.
   `aria-label`, a select, a link whose name is its text, "Save" / "Submit form"), plus a hidden and an `aria-hidden` control, a
   role=tab, a combobox button, a text input, `&hellip;`, a one-letter icon, an `aria-hidden` monogram, an sr-only span, a switch with only an
   `aria-hidden` state word, and a `<wbr>` address; one mutation per behaviour.
+
+## D-107: Danish "Brugere", not "Folk"; customer-words warns on "folk" as a label (0.75.0, 2026-12-02)
+
+Peter (2 Dec, on the account's org menu): "Folk" does not work in a Danish UI. The people in an organisation are "Brugere",
+as in Google Workspace, Microsoft 365 and e-conomic; "Medlemmer" (Slack's word) clashes with our access level medlem.
+- **brand/voice.md section 6:** the word table has people -> brugere (one of them a bruger); the access levels stay ejer,
+  administrator, medlem, læser.
+- **ui's own words:** the bar's link to the account's people page says "Administrer brugere i <org>" (was "Administrer folk i");
+  the demo's table and account page say "Brugere og produkter". English is unchanged ("Manage people in <org>").
+- **customer-words:** on a Danish element, "folk" (folk, folket, folks) in a label is reported: a link, button, summary,
+  heading, tab, menu item, legend, table head or caption, an `aria-label` or `title` of up to 60 characters, and the document
+  title. Running text is a sentence and is left to a person ("invitere folk" still reads as Danish; the product owners change
+  it with the label).
+- **brand/voice.md section 6** also says "SpringML elements", never "ViewSpec" (the old Canonify-era name), in what Peter or
+  a customer reads (cos, 2 Dec).
+- **Test:** the customer-words fixture's "Folk" nav link is reported; "invitere folk" in a paragraph is not.
