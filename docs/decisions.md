@@ -3032,7 +3032,7 @@ is lead-ui's (D-109); these rules make each shape measurable on every page, the 
   three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
 - **Proof:** lead-ui's offline repro of the Salg page (coordinator/areas/ui/salg-states/repro): with ui's base, all three rules
   report the faults (the box 16x44, the header button 3.5/3.5, the segments 15/8); the kit alone, none. ui's demo and fixtures:
-  none. Fixture `test/fixtures/basics.html` holds each fault's shape and its fixed shape.
+  none. Fixture `test/fixtures/ui-basics.html` (named `basics.html` in 0.76.0 by mistake, see D-110) holds each fault's shape and its fixed shape.
 
 
 ## D-109: a button's box is ui's only on a class-less button and on ui's own classes (0.77.0, 2026-12-02)
@@ -3058,7 +3058,33 @@ every `button` `min-height: var(--control-height)`, padding and a border, and a 
   (ui-audit's target-size and button-shape report one that does not).
 - **Not changed:** the region frame sheet in AppSpring.
 
+## D-110: `--basics-error`, and `@forspring/ui/basics-measures` (0.78.0, 2026-12-02)
 
+cos: the UI basics checks (D-108) must stop the next app in its own CI, not only report in ui's. Warnings do not fail CI, most
+apps pin an older ui, and AppSpring, where the Salg faults were (Region code), runs no ui-audit at all.
+- **`--basics-error`:** ui-audit makes check-shape, row-action-centre, control-padding and line-clip errors, as `--palette-error` does for
+  palette. A product turns it on once its pages are clean; never with findings suppressed (cos: each finding a tick, fixed
+  first). Owners filed the bump and the flag as ticks (account, Spring, PulseSpring: forspring ywj; SiteSpring: hub 6xf;
+  DataSpring; FlowSpring 66w).
+- **`@forspring/ui/basics-measures`:** the three checks as plain DOM functions, `checkShape(root)`, `rowActionCentre(root,
+  minGap = 8)`, `controlPadding(root)`, `lineClip(root)` and `basicsMeasures(root)` (all four), each returning `BasicsFinding[]` ({ rule,
+  selector, message, expected, note, rect }). They import nothing and use only the DOM and getComputedStyle, so a product
+  bundles them into its own frame: AppSpring's region check at catalog.apply (lead-appspring), whose done is a re-apply of the
+  Salg kit as it was refused, and passing once fixed.
+- **One rule set:** ui-audit runs the same functions in the page (each is self-contained, sent as source); the inline copy in
+  the page collector is gone.
+- **Tests:** the fixture's eight findings become errors with the flag and the run is not ok; the export points at the built
+  file, which imports nothing and exposes the four functions.
+- **A fourth check, `line-clip`** (cos, from the Salg kit's own render): a box that clips its text (overflow hidden or clip, or
+  a line clamp) shows whole lines only. overflow clips at the padding box, so a 2-line clamp with 10 px of bottom padding showed
+  59 % of line 3 under a card title's divider. Read from the text's own line boxes: a line crossing the clip edge with 15 to
+  85 % inside is a finding. `clip` (D-42, an error) stays for text cut with no ellipsis or clamp; this is the deliberate cut
+  landing mid-line, and it has the same flag as the other three (`lineClip()` in basics-measures, in `basicsMeasures()`).
+- **A correction:** 0.76.0 wrote its fixture over `test/fixtures/basics.html`, D-42's page (the org switcher and a back link
+  over a section), so D-42's test ran on the wrong page since. D-42's page is back as it was; the UI basics fixture is
+  `test/fixtures/ui-basics.html`.
+- **A flaky test:** micro-browser's touch drag-select test (two CDP touch drags, 1.4 s alone) timed out at the default 5 s on
+  a loaded host in a pre-push hook; it now has 30 s, as the audit tests.
 
 
 ## D-111: a field's box, a section's margin and the .go link are ui's only on class-less elements and ui's own classes (0.79.0, 2026-12-02)

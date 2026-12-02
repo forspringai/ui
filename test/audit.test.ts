@@ -372,11 +372,20 @@ describe("ai-slop (D-100)", () => {
 // D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
 describe("UI basics (D-108)", () => {
   test("a stretched box, a crowded header action and a thin segment are reported; their fixed shapes are not", async () => {
-    const r = await audit(options([`${base}/test/fixtures/basics.html`], { widths: [1280], themes: ["light"] }), browser);
+    const r = await audit(options([`${base}/test/fixtures/ui-basics.html`], { widths: [1280], themes: ["light"] }), browser);
     const by = (rule: string) => all(r).filter((f) => f.rule === rule).map((f) => f.selector);
     expect(by("check-shape")).toEqual(["span#stretched", "button#ring"]);
     expect(by("row-action-centre")).toEqual(["button#tight-btn"]);
     expect(by("control-padding")).toEqual(["button#thin-on", "button#thin-off", "button#tall-on", "button#tall-off"]);
+    expect(by("line-clip")).toEqual(["h3#cut"]);
+  }, 60_000);
+
+  test("D-110: --basics-error makes the three errors, so CI fails on them", async () => {
+    const r = await audit(options([`${base}/test/fixtures/ui-basics.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    const basics = all(r).filter((f) => ["check-shape", "row-action-centre", "control-padding", "line-clip"].includes(f.rule));
+    expect(basics.length).toBe(8);
+    expect(new Set(basics.map((f) => f.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
   }, 60_000);
 });
 

@@ -1,5 +1,5 @@
 export type Severity = "error" | "warning" | "review";
-export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "label-in-name" | "grid-orphan" | "ai-slop" | "check-shape" | "row-action-centre" | "control-padding" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
+export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "label-in-name" | "grid-orphan" | "ai-slop" | "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
 export type Finding = {
     rule: Rule;
     severity: Severity;
@@ -39,6 +39,8 @@ export type AuditOptions = {
      * on a page audited in theme T passes only if it is a token colour of T.
      */
     paletteError?: boolean;
+    /** The UI basics findings (check-shape, row-action-centre, control-padding) are errors, not warnings (D-110). Off by default. */
+    basicsError?: boolean;
     /**
      * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps
      * anywhere between their two values (D-29). Off by default: consoles keep the two ladders.
