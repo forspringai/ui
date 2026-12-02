@@ -97,6 +97,12 @@ export type LangLinkObservation = {
     page: string;
     to: string;
 };
+/** A grid of 3+ columns whose last row holds one item (grid-orphan, D-97). */
+export type GridOrphanObservation = {
+    selector: string;
+    items: number;
+    columns: number;
+};
 /** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
 export type WordObservation = {
     selector: string;
@@ -118,6 +124,8 @@ export type Observations = {
     orgLists?: OrgListObservation[];
     /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
     langLinks?: LangLinkObservation[];
+    /** Grids whose last row holds a lone item (D-97). */
+    gridOrphans?: GridOrphanObservation[];
     /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
     words?: WordObservation[];
     /** Every button that draws a box, and the page's token values, for button-shape (D-78). */

@@ -328,6 +328,42 @@ export function collect() {
                 if (v)
                     wordsIn(el, v);
             }
+    // A lone item in a grid's last row (D-97): a grid of three or more columns, two or more rows of items, and a last row
+    // that holds one item spanning one column. It reads as left over (sitespring.app's seven cards in three columns, 1 Dec).
+    // Items: the grid's in-flow, rendered children. A last item that spans the row is a choice, not an orphan.
+    const gridOrphans = [];
+    for (const g of document.body.querySelectorAll("*")) {
+        const gs = getComputedStyle(g);
+        if (gs.display !== "grid" && gs.display !== "inline-grid")
+            continue;
+        if (!rendered(g) || !onScreen(g.getBoundingClientRect()))
+            continue;
+        const columns = gs.gridTemplateColumns.replace(/\[[^\]]*\]/g, " ").trim().split(/\s+(?![^(]*\))/).filter((t) => t && t !== "none").length;
+        if (columns < 3)
+            continue;
+        const items = [...g.children].filter((c) => {
+            const cs = getComputedStyle(c);
+            return rendered(c) && cs.position !== "absolute" && cs.position !== "fixed" && c.getBoundingClientRect().width > 1;
+        });
+        if (items.length <= columns)
+            continue;
+        const rows = new Map();
+        for (const c of items) {
+            const top = Math.round(c.getBoundingClientRect().top);
+            const key = [...rows.keys()].find((k) => Math.abs(k - top) <= 2) ?? top;
+            (rows.get(key) ?? rows.set(key, []).get(key)).push(c);
+        }
+        if (rows.size < 2)
+            continue;
+        const last = rows.get(Math.max(...rows.keys()));
+        if (last.length !== 1)
+            continue;
+        const lone = last[0].getBoundingClientRect().width;
+        const first = items[0].getBoundingClientRect().width;
+        if (lone > first * 1.5)
+            continue;
+        gridOrphans.push({ selector: selector(g), items: items.length, columns });
+    }
     const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
     // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
     // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
@@ -404,7 +440,7 @@ export function collect() {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, buttons, buttonTokens, fields };
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, gridOrphans, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

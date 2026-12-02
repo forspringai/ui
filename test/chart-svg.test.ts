@@ -290,6 +290,33 @@ describe("D-91: money decimals and the last value's place", () => {
   });
 });
 
+describe("D-98: a small dip under zero, and one last value on several series", () => {
+  const weeks = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2026, 7, 31 + i * 7)).toISOString().slice(0, 10));
+  const mail = { theme: "light", width: 360, height: 216, lang: "da" } as const;
+  const four: Chart = {
+    type: "line",
+    x: { key: "w", label: "Uge", type: "date" },
+    y: ["a", "b", "c", "d"].map((key, i) => ({ key, label: `Serie ${i + 1}`, type: "money" as const, unit: "kr." })),
+    rows: weeks.map((w, i) => ({ w, a: 1_000_000 + (i % 3) * 60_000, b: 190_000 + (i % 2) * 20_000, c: 30_000 + i * 400, d: i === 5 ? -6_358 : 12_000 })),
+  };
+
+  test("a dip under zero of at most 5 % of the top keeps 0 as the lowest tick", () => {
+    const svg = chartSvg(four, mail);
+    expect(svg).toContain(">0</text>");
+    expect(svg).not.toMatch(/>-\d/);
+    // a real negative part still gets its own ticks
+    const deep = chartSvg({ ...four, rows: four.rows.map((r, i) => ({ ...r, d: i === 5 ? -300_000 : 12_000 })) }, mail);
+    expect(deep).toMatch(/>-\d/);
+  });
+
+  test("only the first series carries its last value", () => {
+    const svg = chartSvg(four, mail);
+    const labels = svg.match(/font-size="11"[^>]*text-anchor="end"[^>]*>[^<]+</g) ?? [];
+    expect(labels.length).toBeLessThanOrEqual(1);
+    expect(svg).not.toContain(">34.800<");
+  });
+});
+
 test("colours are token values: the module holds no hex literal of its own", async () => {
   const src = await (await import("node:fs/promises")).readFile(new URL("../src/chart-svg.ts", import.meta.url), "utf8");
   expect(src.replace(/\/\/.*$/gm, "")).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/);
