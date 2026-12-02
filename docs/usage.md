@@ -400,6 +400,8 @@ A form is server-rendered, posts, and the server decides. The browser's checks a
 
 `ui-audit`'s `field-shape` (warning, D-94) holds every input, select and textarea to ui's field sizes (height, corner, border, type, inline padding): draw one with `field()` or `.field`, not by hand.
 
+`ui-audit`'s `customer-words` (warning, D-95) reports Executor, connector and Danish forbindelse in what a customer reads: say Integration (brand/voice.md section 6). Mark another product's own label (claude.ai's "Add custom connector") `data-third-party-words`.
+
 A form with a class gets ui's form rhythm only as `.form` or `.stack` (D-87): `ui-audit`'s `form-rhythm` (error) measures the gaps between stacked fields, to the actions, and from a label to its control; a grid of label-beside-control rows needs equal gaps between its rows.
 Run every `ui-audit`, and every `--crawl`, through your host's heavy-job wrapper: each page opens Chromium pages at two widths and two themes. A crawl visits two pages at a time (`--crawl-parallel <n>`, 1 to 4).
 `ui-audit --crawl <depth>` also audits the same-host pages a page links to; it never opens a path whose last segment matches `ACTION_SEGMENT` (sign-out, delete, approve, export, ...), exported from `@forspring/ui/audit`, or a link with an `action` parameter.

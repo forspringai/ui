@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrationer</title>
+<!-- For ui-audit's customer-words rule (test/audit.test.ts, D-95). Inline styles only. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Integrationer</h1>
+<!-- Reported: visible text, an attribute name, a placeholder. -->
+<p id="text">Shopify-connectoren er tilsluttet.</p>
+<p id="net">Tjek din forbindelse, og prøv igen.</p>
+<button id="named" type="button" aria-label="Fjern AI-forbindelser">Fjern</button>
+<p><input id="hint" type="text" placeholder="Executor-navn" aria-label="Navn" style="font: inherit; min-height: 44px"></p>
+<!-- Not reported: code, a third party's own label, a hidden element, a script. -->
+<p>Feltet hedder <code>connector_id</code>.</p>
+<p data-third-party-words>I Claude: vælg <strong>Add custom connector</strong>.</p>
+<p hidden>Executor kører.</p>
+<script>const executor = "connector";</script>
+<p>Shopify-integrationen henter ordrer hver nat.</p>
+</main>
+</body>
+</html>

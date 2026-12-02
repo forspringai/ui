@@ -60,6 +60,8 @@ export type OrgListObservation = { selector: string; orgs: number; kind: "links"
 
 /** A link to the page in another language that shows that language as a command ("EN" on a Danish page, D-88). */
 export type LangLinkObservation = { selector: string; text: string; page: string; to: string };
+/** An internal word a customer reads (customer-words, D-95): the element, the word as written, and the text around it. */
+export type WordObservation = { selector: string; word: string; context: string };
 
 export type Observations = {
   texts: TextObservation[];
@@ -76,6 +78,8 @@ export type Observations = {
   orgLists?: OrgListObservation[];
   /** Links that offer the other language as a bare code or name, outside the shared switcher (D-88). */
   langLinks?: LangLinkObservation[];
+  /** Internal words in what a customer reads: Executor, connector, Danish forbindelse (D-95). */
+  words?: WordObservation[];
   /** Every button that draws a box, and the page's token values, for button-shape (D-78). */
   buttons?: ButtonObservation[];
   buttonTokens?: ButtonTokens;
@@ -353,6 +357,39 @@ export function collect(): Observations {
       if (!stateIn(group)) langLinks.push({ selector: selector(a), text, page: pageLang, to });
     }
 
+  // Internal words a customer reads (D-95, Peter 2026-12-01): what connects a product to an outside system is an
+  // "Integration". Executor and connector (any form) and Danish forbindelse (any form or compound: forbindelsen,
+  // AI-forbindelser, forbindelsesadresse) are internal. Read: visible text, and the names and hints a reader meets
+  // (aria-label, title, placeholder, alt) and the document's title. Not read: code, kbd, samp, pre (identifiers and
+  // commands), and an element marked data-third-party-words, whose words are another product's own labels ("Add custom
+  // connector" in claude.ai). At most 20 per page.
+  const WORD = /\b(?:executor|connector)\p{L}*|forbindelse\p{L}*/giu;
+  const words: WordObservation[] = [];
+  const skipWords = (el: Element | null) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
+  const wordsIn = (el: Element, text: string) => {
+    for (const m of text.matchAll(WORD)) {
+      if (words.length >= 20) return;
+      const at = m.index ?? 0;
+      const context = text.slice(Math.max(0, at - 30), at + m[0].length + 30).replace(/\s+/g, " ").trim();
+      words.push({ selector: selector(el), word: m[0], context });
+    }
+  };
+  if (WORD.test(document.title)) wordsIn(document.documentElement, document.title);
+  WORD.lastIndex = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    const text = n.nodeValue ?? "";
+    if (!/\S/.test(text) || skipWords(el) || !el!.checkVisibility({ visibilityProperty: true })) continue;
+    wordsIn(el!, text);
+  }
+  for (const el of document.body.querySelectorAll("[aria-label], [title], [placeholder], img[alt], input[alt]"))
+    if (!skipWords(el) && !el.closest("[hidden], [aria-hidden=true]"))
+      for (const a of ["aria-label", "title", "placeholder", "alt"]) {
+        const v = el.getAttribute(a);
+        if (v) wordsIn(el, v);
+      }
+
   const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
   // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
   // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
@@ -422,7 +459,7 @@ export function collect(): Observations {
     });
   }
 
-  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, buttons, buttonTokens, fields };
+  return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, words, buttons, buttonTokens, fields };
 }
 
 // --- Layout: the spacing, alignment, popover and surface checks (D-41) ----------------------------
