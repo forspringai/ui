@@ -2941,7 +2941,7 @@ cos order. A person who drives a page by voice says the words on a control ("cli
 met this once, by hand, on the language switcher; axe's own rule for it is experimental and off in our run (audit.ts), so no rule
 held every control to it.
 - **Controls:** `button`, `a[href]`, `summary`, `input[type=button|submit|reset]`, and an element with the role button, link, tab,
-  menuitem, menuitemcheckbox, menuitemradio, option, switch, checkbox or radio. Not a `select` or a text field (their words are a
+  menuitem, menuitemcheckbox, menuitemradio, option, switch, checkbox or radio. Not a `select`, a text field or a combobox button (a shadcn Select trigger; their words are a
   value), not a hidden, `aria-hidden` or `inert` one.
 - **Visible text** is the rendered text (`innerText`, an input's value), whitespace collapsed. A text with no letter or digit, or
   one character ("x", "...", "i" in a circle), is an icon and is not read.

@@ -332,7 +332,7 @@ export function collect() {
                     wordsIn(el, v);
             }
     // Controls whose visible text is words (label-in-name, D-104, WCAG 2.5.3): button, a[href], summary, input[button|submit|
-    // reset] and the widget roles. A select and a text field show a value, not a label, and are skipped; so are hidden and
+    // reset] and the widget roles. A select, a text field and a combobox button show a value, not a label, and are skipped; so are hidden and
     // aria-hidden controls, and text with no letter or digit or a single character (an icon glyph: "×", "…"). Each one read
     // gets data-ui-audit-lin; audit.ts reads its computed name from Chromium's accessibility tree and removes the mark.
     const labelControls = [];
@@ -341,6 +341,9 @@ export function collect() {
         if (labelControls.length >= 300)
             break;
         if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[aria-hidden=true], [hidden], [inert]"))
+            continue;
+        // A combobox button (a shadcn Select trigger) shows its value, as a select does.
+        if (el.matches("[role=combobox]"))
             continue;
         const raw = el instanceof HTMLInputElement ? el.value : el.innerText;
         const text = (raw ?? "").replace(/\s+/g, " ").trim();
