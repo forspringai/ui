@@ -206,6 +206,7 @@ export async function scale(browser, opts, root = packageRoot()) {
         allowSpacing: opts.allowSpacing,
         rich: opts.richApp ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text } : undefined,
         layout: layoutScale(tokens.rhythm, tokens.space),
+        field: fieldScale(tokens),
     };
 }
 // --- Rules ---------------------------------------------------------------------------------------
@@ -294,6 +295,8 @@ export function findings(obs, sc, width) {
                 out.push({ rule: "target-primary", severity: "error", selector: t.selector, value: `${t.height}px tall`, expected: "at least 44px tall on a phone", note: "primary controls on phones (ui-standard §3)" });
     if (!sc.rich && obs.buttons && obs.buttonTokens)
         out.push(...buttonShapes(obs.buttons, obs.buttonTokens, width < PHONE_WIDTH));
+    if (!sc.rich && sc.field && obs.fields)
+        out.push(...fieldShapes(obs.fields, sc.field, width < PHONE_WIDTH));
     for (const g of obs.orgLists ?? [])
         out.push({
             rule: "own-org-list",
@@ -667,6 +670,57 @@ export function shapeMisses(b, s, t) {
     if (off(b.border, s.border))
         miss.push(`border ${b.border}px (${s.border})`);
     return miss;
+}
+/** The field sizes from the tokens; a token that is missing throws, naming it, so a token change cannot test old numbers. */
+export function fieldScale(t) {
+    const need = (v, name) => {
+        if (typeof v !== "number")
+            throw new Error(`tokens/geometry.json has no ${name}: field-shape reads it`);
+        return v;
+    };
+    return {
+        control: need(t.control["height"], "control.height"),
+        small: need(t.control["height-small"], "control.height-small"),
+        touch: need(t.control["touch"], "control.touch"),
+        radius: need(t.radius["input"], "radius.input"),
+        // The 1px hairline is a literal in components.css (not a token), like button-shape's.
+        border: 1,
+        padX: need(t.space["3"], "space.3"),
+        body: need(t.text.content["body"], "text.content.body"),
+        smallText: need(t.text.content["small"], "text.content.small"),
+        // components.css: textarea min-height is twice --space-16.
+        textarea: need(t.space["16"], "space.16") * 2,
+    };
+}
+export function fieldShapes(list, t, phone) {
+    const off = (a, e) => Math.abs(a - e) > 0.5;
+    const out = [];
+    const note = "use ui's field (field(), .field, or the shadcn slot), not a hand-built one";
+    for (const f of list) {
+        const add = (property, measured, expected) => out.push({ rule: "field-shape", severity: "warning", selector: f.selector, value: `${property} ${measured}`, expected, note });
+        if (f.kind === "textarea") {
+            if (f.height < t.textarea - 0.5)
+                add("min-height", `${f.height}px`, `at least ${t.textarea}px (twice --space-16)`);
+        }
+        else if (f.list) {
+            if (f.height < t.control - 0.5)
+                add("height", `${f.height}px`, `at least ${t.control}px (--control-height)`);
+        }
+        else {
+            const heights = phone ? [t.touch, t.control] : [t.control, t.small];
+            if (!heights.some((h) => !off(f.height, h)))
+                add("height", `${f.height}px`, `${[...new Set(heights)].join(" or ")}px (--control-height${phone ? "/--control-touch" : ", --control-height-small"})`);
+        }
+        if (off(f.radius, t.radius))
+            add("radius", `${f.radius}px`, `${t.radius}px (--radius-input)`);
+        if (off(f.border, t.border))
+            add("border", `${f.border}px`, `${t.border}px`);
+        if (off(f.font, t.body) && off(f.font, t.smallText))
+            add("font-size", `${f.font}px`, `${t.body}px (--text-content-body) or ${t.smallText}px (--text-content-small)`);
+        if (off(f.padX, t.padX))
+            add("padding-inline-start", `${f.padX}px`, `${t.padX}px (--space-3)`);
+    }
+    return out;
 }
 export function buttonShapes(list, t, phone) {
     const shapes = phone ? BUTTON_SHAPES.phone : BUTTON_SHAPES.desktop;

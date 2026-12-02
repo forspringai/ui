@@ -342,7 +342,33 @@ export function collect() {
         const r1 = (n) => Math.round(n * 10) / 10;
         buttons.push({ selector: selector(el), height: r1(r.height), width: r1(r.width), padY: r1(parseFloat(cs.paddingTop)), padX: r1(parseFloat(cs.paddingLeft)), radius: r1(Math.min(parseFloat(cs.borderTopLeftRadius), 999)), weight: cs.fontWeight, font: r1(parseFloat(cs.fontSize)), border: r1(border), lines });
     }
-    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, buttons, buttonTokens };
+    // field-shape: every text field that draws a box (a fill or a border). Not the choice controls, a range, a colour, a
+    // file or a hidden input (their own shapes), a slot's field (--rich-app holds those), or Google's button.
+    const fields = [];
+    for (const el of document.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea')) {
+        if (el.matches('[role="switch"], .switch') || el.closest(".gsi, [data-slot]") || !rendered(el))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (!onScreen(r) || r.width < 1)
+            continue;
+        const cs = getComputedStyle(el);
+        const border = parseFloat(cs.borderTopWidth);
+        if (border === 0 && parse(cs.backgroundColor)[3] === 0)
+            continue;
+        const r1 = (n) => Math.round(n * 10) / 10;
+        fields.push({
+            selector: selector(el),
+            kind: el.localName,
+            // A list box, and a date or time field (Chromium's inner editor is taller than the 44px box: 47.8px), are at least the default height.
+            list: (el instanceof HTMLSelectElement && (el.multiple || el.size > 1)) || (el instanceof HTMLInputElement && ["date", "time", "datetime-local", "month", "week"].includes(el.type)),
+            height: r1(r.height),
+            radius: r1(Math.min(parseFloat(cs.borderTopLeftRadius), 999)),
+            border: r1(border),
+            font: r1(parseFloat(cs.fontSize)),
+            padX: r1(parseFloat(cs.paddingInlineStart)),
+        });
+    }
+    return { texts, boxes, smallTargets, primaries, fonts, slots, orgLists, langLinks, buttons, buttonTokens, fields };
 }
 /**
  * The layout measurements (D-41), as collect(): one self-contained function sent to Chromium as

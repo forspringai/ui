@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>field-shape</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- Hand-built fields (invented: Acme) beside ui's own. The red ones: a 36 px input, a select with a 6 px corner, a 14 px
+     textarea. The green ones are ui's fields as ui draws them, and the kinds the rule leaves alone. -->
+</head>
+<body>
+<main>
+  <h1>Acme contact</h1>
+  <form class="form" action="#">
+    <div class="field"><label for="own-name">Name</label><input id="own-name" type="text" style="min-height: 0; height: 36px"></div>
+    <div class="field"><label for="own-topic">Topic</label><select id="own-topic" style="border-radius: 6px"><option>Billing</option><option>Support</option></select></div>
+    <div class="field"><label for="own-note">Note</label><textarea id="own-note" style="font-size: 14px"></textarea></div>
+  </form>
+
+  <form class="form" action="#" id="green">
+    <div class="field"><label for="ui-name">Name</label><input id="ui-name" type="text"></div>
+    <div class="field"><label for="ui-topic">Topic</label><select id="ui-topic"><option>Billing</option><option>Support</option></select></div>
+    <div class="field"><label for="ui-note">Note</label><textarea id="ui-note"></textarea></div>
+    <div class="field"><label for="ui-small">Search</label><input id="ui-small" class="small" type="search"></div>
+    <div class="field"><label for="ui-list">Pick</label><select id="ui-list" multiple size="3"><option>One</option><option>Two</option><option>Three</option></select></div>
+    <div class="field"><label for="ui-time">Opens</label><input id="ui-time" type="time" value="08:00"></div>
+    <label><input type="checkbox"> Remember me</label>
+    <input type="hidden" name="t" value="1">
+    <input type="range" aria-label="Volume">
+    <input type="file" aria-label="Attachment">
+  </form>
+</main>
+</body>
+</html>

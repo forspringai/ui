@@ -2770,3 +2770,20 @@ bounces in a row stop the run). Results stay in queue order. README and usage.md
 every `--crawl`, through its host's heavy-job wrapper.
 - **Test:** a local server answers 7 pages after 400 ms and counts the pages it is answering at once: 2 by default, 1 with
   `--crawl-parallel 1`, more than 2 and at most 4 with `--crawl-parallel 4`. The serial crawl of 0.60.0 gave 1.
+
+
+## D-94: ui-audit `field-shape` (warning) (0.64.0, 2026-12-02)
+
+Item D of the outtrue comparison (coordinator/areas/ui/outtrue-2026-12-01.md), cos GO: `button-shape` (D-78) holds every button to the inventory's sizes; nothing held a field.
+- **Rule:** every visible input, select and textarea that draws a box (a fill or a border) is one of ui's field sizes: height
+  (--control-height, or --control-height-small; on a phone --control-touch), corner (--radius-input), border (1px), type
+  (--text-content-body, or -small) and inline padding (--space-3). A textarea is held to its min-height (twice --space-16), a
+  list box and a date or time field to at least the default height (Chromium draws a time field 47.8px). One finding per
+  property: the element, the property, measured against expected. Severity warning, like `button-shape`.
+- **Tokens, never literals:** the sizes come from `tokens/geometry.json` through `fieldScale()`; a missing token throws, naming it.
+  The 1px border is the hairline `components.css` writes as a literal, as `button-shape`'s does.
+- **Left out:** checkbox, radio, hidden, range, colour, file and button-type inputs, the switch, Google's button, a slot's field
+  (`--rich-app` holds those), and a borderless transparent field (it draws no box).
+- **Proof:** a fixture with a hand-built 36px input, a 6px-radius select and a 14px textarea is red; ui's demo pages and the
+  theme preview are green at 380 and 1280, light and dark. SiteSpring's console (owner, review, platform, new) first found 96
+  on its weekday time inputs (47.8px), which made the time-field rule; it has none now.

@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
-import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, type AlignmentFinding, type PageShot, type RawAlignment, type Redline } from "./alignment.js";
@@ -139,6 +139,8 @@ type Scale = {
   rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
   /** The layout rules' thresholds (D-41); scale() always sets them. */
   layout?: LayoutScale;
+  /** The field sizes field-shape holds a text field to; scale() always sets them. */
+  field?: FieldScale;
 };
 
 const hexRgb = (hex: string): [number, number, number] => {
@@ -261,6 +263,7 @@ export async function scale(browser: Browser, opts: AuditOptions, root = package
     allowSpacing: opts.allowSpacing,
     rich: opts.richApp ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text } : undefined,
     layout: layoutScale(tokens.rhythm, tokens.space),
+    field: fieldScale(tokens),
   };
 }
 
@@ -345,6 +348,7 @@ export function findings(obs: Observations, sc: Scale, width: number): Finding[]
     for (const t of obs.primaries)
       if (t.height < 43.5) out.push({ rule: "target-primary", severity: "error", selector: t.selector, value: `${t.height}px tall`, expected: "at least 44px tall on a phone", note: "primary controls on phones (ui-standard §3)" });
   if (!sc.rich && obs.buttons && obs.buttonTokens) out.push(...buttonShapes(obs.buttons, obs.buttonTokens, width < PHONE_WIDTH));
+  if (!sc.rich && sc.field && obs.fields) out.push(...fieldShapes(obs.fields, sc.field, width < PHONE_WIDTH));
   for (const g of obs.orgLists ?? [])
     out.push({
       rule: "own-org-list",
@@ -716,6 +720,58 @@ export function shapeMisses(b: ButtonObservation, s: ButtonShape, t: ButtonToken
   if (s.weight !== undefined && b.weight !== s.weight) miss.push(`weight ${b.weight} (${s.weight})`);
   if (off(b.border, s.border)) miss.push(`border ${b.border}px (${s.border})`);
   return miss;
+}
+
+/**
+ * field-shape: every text field that draws a box (an input, select or textarea) is one of ui's field sizes, in the
+ * tokens of tokens/geometry.json, never literals: height (a textarea's min-height; a list box's, and a date or time field's, at least the default: Chromium draws the time field 47.8px),
+ * corner, border, type and inline padding. The size is the default (--control-height), the small (--control-height-small,
+ * a toolbar's, the bar's), or on a phone the touch floor. A rich app is held by its slots instead.
+ */
+export type FieldScale = { control: number; small: number; touch: number; radius: number; border: number; padX: number; body: number; smallText: number; textarea: number };
+
+/** The field sizes from the tokens; a token that is missing throws, naming it, so a token change cannot test old numbers. */
+export function fieldScale(t: Pick<Tokens, "radius" | "control" | "space" | "text">): FieldScale {
+  const need = (v: number | undefined, name: string): number => {
+    if (typeof v !== "number") throw new Error(`tokens/geometry.json has no ${name}: field-shape reads it`);
+    return v;
+  };
+  return {
+    control: need(t.control["height"], "control.height"),
+    small: need(t.control["height-small"], "control.height-small"),
+    touch: need(t.control["touch"], "control.touch"),
+    radius: need(t.radius["input"], "radius.input"),
+    // The 1px hairline is a literal in components.css (not a token), like button-shape's.
+    border: 1,
+    padX: need(t.space["3"], "space.3"),
+    body: need(t.text.content["body"], "text.content.body"),
+    smallText: need(t.text.content["small"], "text.content.small"),
+    // components.css: textarea min-height is twice --space-16.
+    textarea: need(t.space["16"], "space.16") * 2,
+  };
+}
+
+export function fieldShapes(list: readonly FieldObservation[], t: FieldScale, phone: boolean): Finding[] {
+  const off = (a: number, e: number) => Math.abs(a - e) > 0.5;
+  const out: Finding[] = [];
+  const note = "use ui's field (field(), .field, or the shadcn slot), not a hand-built one";
+  for (const f of list) {
+    const add = (property: string, measured: string, expected: string) =>
+      out.push({ rule: "field-shape", severity: "warning", selector: f.selector, value: `${property} ${measured}`, expected, note });
+    if (f.kind === "textarea") {
+      if (f.height < t.textarea - 0.5) add("min-height", `${f.height}px`, `at least ${t.textarea}px (twice --space-16)`);
+    } else if (f.list) {
+      if (f.height < t.control - 0.5) add("height", `${f.height}px`, `at least ${t.control}px (--control-height)`);
+    } else {
+      const heights = phone ? [t.touch, t.control] : [t.control, t.small];
+      if (!heights.some((h) => !off(f.height, h))) add("height", `${f.height}px`, `${[...new Set(heights)].join(" or ")}px (--control-height${phone ? "/--control-touch" : ", --control-height-small"})`);
+    }
+    if (off(f.radius, t.radius)) add("radius", `${f.radius}px`, `${t.radius}px (--radius-input)`);
+    if (off(f.border, t.border)) add("border", `${f.border}px`, `${t.border}px`);
+    if (off(f.font, t.body) && off(f.font, t.smallText)) add("font-size", `${f.font}px`, `${t.body}px (--text-content-body) or ${t.smallText}px (--text-content-small)`);
+    if (off(f.padX, t.padX)) add("padding-inline-start", `${f.padX}px`, `${t.padX}px (--space-3)`);
+  }
+  return out;
 }
 
 export function buttonShapes(list: readonly ButtonObservation[], t: ButtonTokens, phone: boolean): Finding[] {

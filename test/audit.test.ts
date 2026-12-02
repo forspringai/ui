@@ -400,6 +400,29 @@ describe("crawl", () => {
   }, 120_000);
 });
 
+describe("field-shape", () => {
+  const shapes = (r: AuditResult) => all(r).filter((f) => f.rule === "field-shape");
+
+  test("a hand-built 36px input, 6px-radius select and 14px textarea are warnings naming the element, property and numbers; ui's own fields are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/field-shape.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = shapes(r);
+    expect(f.every((x) => x.severity === "warning")).toBe(true);
+    expect(f.map((x) => `${x.selector.split(" > ").pop()} ${x.value}`).sort()).toEqual([
+      "input#own-name height 36px",
+      "select#own-topic radius 6px",
+      "textarea#own-note font-size 14px",
+    ]);
+    expect(f.find((x) => x.value === "height 36px")!.expected).toContain("44 or 32px");
+    expect(f[0]!.note).toBe("use ui's field (field(), .field, or the shadcn slot), not a hand-built one");
+  }, 60_000);
+
+  test("ui's own demo pages and the theme preview have no field-shape finding, at 380 and 1280, light and dark", async () => {
+    const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/theme-preview.html`, ...pages], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(shapes(r).map((f) => `${f.selector} @${f.width} ${f.theme}: ${f.value}`)).toEqual([]);
+  }, 240_000);
+});
+
 describe("form-rhythm", () => {
   const rhythm = (r: AuditResult) => all(r).filter((f) => f.rule === "form-rhythm");
 

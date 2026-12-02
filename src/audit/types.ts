@@ -31,6 +31,7 @@ export type Rule =
   | "lang-switch"
   | "consent-headers"
   | "button-shape"
+  | "field-shape"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
