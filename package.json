@@ -79,6 +79,10 @@
     "./fonts/*": "./fonts/*",
     "./brand/*": "./dist/brand/*",
     "./tokens/*.json": "./tokens/*.json",
+    "./slop": {
+      "types": "./dist/audit/slop.d.ts",
+      "default": "./dist/audit/slop.js"
+    },
     "./audit": {
       "types": "./dist/audit/audit.d.ts",
       "default": "./dist/audit/audit.js"

@@ -2906,3 +2906,16 @@ SiteSpring's page audit get it, with no second engine.
 - **customer-words (D-95):** the Danish idiom "i forbindelse med" ("in connection with") is not the thing an Integration is;
   it is common in legal text (a data processing agreement had 7 of them). It is no longer reported. Test: the fixture's
   "i forbindelse med leveringen" is not reported.
+
+## D-103: `@forspring/ui/slop`, the ai-slop rule on its own (0.71.0, 2026-12-02)
+
+lead-sitespring: SiteSpring's site audit does not run ui-audit (its own SEO and AEO checks and axe run in a container), so a
+ui bump alone shows no ai-slop on a customer's site. It reads each built page's text blocks in the Worker (HTMLRewriter, no
+browser) and needs the rule itself.
+- **Export:** `@forspring/ui/slop` is `dist/audit/slop.js` (`findSlop`, `SLOP_RULES`, the `SlopRule`, `SlopHit` and `SlopLang`
+  types). It imports nothing, so it runs in a Worker; ui-audit uses the same file.
+- **The blocks to read** (as ui-audit does, D-100): visible `p`, `li`, `h1` to `h6`, `td`, `th`, `blockquote`, `figcaption`,
+  `caption`, `dd`, `dt`, `summary`, `label`, `button` and `legend` that hold no such block; text inside code, `kbd`, `samp`,
+  `pre`, `script`, `style`, `template`, `noscript`, `[data-third-party-words]` and `[data-slop-ok]` left out; the language is
+  the nearest `lang`; whitespace collapsed, at most 2,000 characters; `findSlop(text, lang, 5)`, at most 30 per page.
+- **Test:** the export points at the built file, the file imports nothing, and importing it finds a Danish pattern.
