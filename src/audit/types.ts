@@ -41,6 +41,7 @@ export type Rule =
   | "control-padding"
   | "line-clip"
   | "kit-leak"
+  | "kit-class"
   | "bar-gap"
   | "control-wrap"
   | "alignment-shared-edge"
