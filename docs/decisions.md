@@ -3162,3 +3162,21 @@ a new element rule in ui without the guard, or a product's own sheet in ui's lay
   h1-h3 rules on the 6 headings, b/strong, the field box and the phone touch floor on the search input); on 0.80.0's, none.
 - **Tests:** a kit with two unguarded rules (reported), a guarded one, a reduced-motion rule, a classed h2 and a heading
   outside the kit (not); the marker on `<html>` with html and body rules (not) and an unguarded h2 (reported).
+
+
+## D-114: `signInButton()` and `signInAware()`, a sign-in link that knows (0.82.0, 2026-12-03)
+
+cos-approved (Peter 2 Dec); design in coordinator/areas/sitespring/signed-in-header-design-2026-12-02.md. Every product's session cookie is
+host-only, `SameSite=Lax` and `Secure`, and every promo site is the same origin or the same site as its app, so a credentialed `fetch` to
+the app's `/.well-known/forspring-session` carries the cookie and no redirect or cross-domain hint is needed.
+- **`signInButton({ product, lang, signInHref, sessionUrl })`** (suite.ts, next to `langSwitch`): a static, cacheable `<a class="sign-in">`,
+  "Log ind" / "Sign in", with `data-session` and `data-signed-in-label` ("Gå til SiteSpring" / "Go to SiteSpring"; `product: "forspring"` gives
+  "Din konto" / "Your account", for lead-brand to word). Every value escaped; no script in it.
+- **`signInAware(nonce?)`** and `SIGN_IN_AWARE_SCRIPT`: delivery as `connectScript()` / `CONNECT_SCRIPT` (an inline `<script nonce>`, or the
+  text as a file for a CSP with no inline script). For each `a[data-session]`: `fetch(url, { credentials: "include" })`, aborted after 2 s.
+  Only an ok answer with `signed_in === true` (strictly) and an `href` that is https and of the same origin as the session address changes
+  the link: text by `textContent`, then `href`. Anything else, false, a non-ok status, bad JSON, a timeout, a block, a foreign, http or
+  relative `href`, leaves "Log ind". Nothing else of the answer is read. A session address that is not https is not asked.
+- **Same origin, not same site:** `*.sites.sitespring.app` (customer sites) is the same site as app.sitespring.app; an exact origin match
+  keeps a sibling from steering the link.
+- **Tests:** `test/sign-in-aware.test.ts`, red first, `fetch`, `AbortController`, `setTimeout` and `URL` passed in at the boundary.

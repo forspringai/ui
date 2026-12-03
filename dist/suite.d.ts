@@ -48,3 +48,27 @@ export declare function langSwitch(o: {
     lang: SuiteLang;
     href: Readonly<Record<SuiteLang, string>>;
 }): string;
+/**
+ * The sign-in link a promo site shows (cos-approved, Peter 2 Dec): the same static, cacheable `<a>` as ever, "Log ind" /
+ * "Sign in", linking to the product's sign-in. `data-session` is the product app's session address
+ * (`/.well-known/forspring-session`); `data-signed-in-label` is what the link says when signInAware() has been told, by that
+ * address, that this browser is signed in: "Gå til <Product>" / "Go to <Product>", or for forspring.ai "Din konto" / "Your
+ * account" (lead-brand words it). With no script, or on any doubt, the link stays "Log ind". Every value is escaped.
+ */
+export declare function signInButton(o: {
+    product: SuiteProduct["key"] | "forspring";
+    lang: SuiteLang;
+    signInHref: string;
+    sessionUrl: string;
+}): string;
+/**
+ * signInAware()'s script, as text: serve it as a file of the site's own (a strict CSP allows no inline script), or bundle it.
+ * For each `a[data-session]` it asks that address with `fetch(url, { credentials: "include" })` and a 2 second timeout. Only
+ * when the answer is ok JSON with `signed_in === true` and an `href` that is https and of the same origin as the address does
+ * it set the link's text (textContent) to its `data-signed-in-label` and its href to that `href`. Anything else, an error, a
+ * timeout, a block, bad JSON, another origin, an http or relative href, leaves "Log ind" as it was. It reads nothing else of the
+ * answer. Same-origin is what keeps a customer site on a sibling subdomain from steering the link.
+ */
+export declare const SIGN_IN_AWARE_SCRIPT = "(() => {\n  document.querySelectorAll(\"a[data-session]\").forEach((a) => {\n    let session;\n    try {\n      session = new URL(a.getAttribute(\"data-session\"));\n    } catch (e) {\n      return;\n    }\n    if (session.protocol !== \"https:\") return;\n    const label = a.getAttribute(\"data-signed-in-label\");\n    const ctl = new AbortController();\n    const timer = setTimeout(() => ctl.abort(), 2000);\n    fetch(session.href, { credentials: \"include\", signal: ctl.signal })\n      .then((r) => (r.ok ? r.json() : null))\n      .then((d) => {\n        if (!d || d.signed_in !== true || typeof d.href !== \"string\" || !label) return;\n        const to = new URL(d.href);\n        if (to.protocol !== \"https:\" || to.origin !== session.origin) return;\n        a.textContent = label;\n        a.setAttribute(\"href\", to.href);\n      })\n      .catch(() => {})\n      .then(() => clearTimeout(timer));\n  });\n})();";
+/** SIGN_IN_AWARE_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. Put it once on the page. */
+export declare function signInAware(nonce?: string): string;

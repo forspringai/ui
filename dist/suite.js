@@ -58,3 +58,54 @@ export function langSwitch(o) {
         : `<li><a href="${esc(o.href[l])}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a></li>`);
     return `<details class="lang-switch"><summary aria-label="${o.lang.toUpperCase()}, ${LANG_WORD[o.lang]}: ${LANG_NAMES[o.lang]}">${svg(GLOBE)}<span aria-hidden="true">${o.lang.toUpperCase()}</span></summary><ul>${items.join("")}</ul></details>`;
 }
+/** The name in the signed-in label: a product's own; forspring.ai (no entry) says "Din konto" / "Your account". */
+const PRODUCT_NAMES = Object.fromEntries(SUITE.map((p) => [p.key, p.name]));
+/**
+ * The sign-in link a promo site shows (cos-approved, Peter 2 Dec): the same static, cacheable `<a>` as ever, "Log ind" /
+ * "Sign in", linking to the product's sign-in. `data-session` is the product app's session address
+ * (`/.well-known/forspring-session`); `data-signed-in-label` is what the link says when signInAware() has been told, by that
+ * address, that this browser is signed in: "Gå til <Product>" / "Go to <Product>", or for forspring.ai "Din konto" / "Your
+ * account" (lead-brand words it). With no script, or on any doubt, the link stays "Log ind". Every value is escaped.
+ */
+export function signInButton(o) {
+    const name = PRODUCT_NAMES[o.product];
+    const label = name === undefined ? (o.lang === "en" ? "Your account" : "Din konto") : `${o.lang === "en" ? "Go to" : "Gå til"} ${name}`;
+    return `<a class="sign-in" href="${esc(o.signInHref)}" data-session="${esc(o.sessionUrl)}" data-signed-in-label="${esc(label)}">${o.lang === "en" ? "Sign in" : "Log ind"}</a>`;
+}
+/**
+ * signInAware()'s script, as text: serve it as a file of the site's own (a strict CSP allows no inline script), or bundle it.
+ * For each `a[data-session]` it asks that address with `fetch(url, { credentials: "include" })` and a 2 second timeout. Only
+ * when the answer is ok JSON with `signed_in === true` and an `href` that is https and of the same origin as the address does
+ * it set the link's text (textContent) to its `data-signed-in-label` and its href to that `href`. Anything else, an error, a
+ * timeout, a block, bad JSON, another origin, an http or relative href, leaves "Log ind" as it was. It reads nothing else of the
+ * answer. Same-origin is what keeps a customer site on a sibling subdomain from steering the link.
+ */
+export const SIGN_IN_AWARE_SCRIPT = `(() => {
+  document.querySelectorAll("a[data-session]").forEach((a) => {
+    let session;
+    try {
+      session = new URL(a.getAttribute("data-session"));
+    } catch (e) {
+      return;
+    }
+    if (session.protocol !== "https:") return;
+    const label = a.getAttribute("data-signed-in-label");
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 2000);
+    fetch(session.href, { credentials: "include", signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || d.signed_in !== true || typeof d.href !== "string" || !label) return;
+        const to = new URL(d.href);
+        if (to.protocol !== "https:" || to.origin !== session.origin) return;
+        a.textContent = label;
+        a.setAttribute("href", to.href);
+      })
+      .catch(() => {})
+      .then(() => clearTimeout(timer));
+  });
+})();`;
+/** SIGN_IN_AWARE_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. Put it once on the page. */
+export function signInAware(nonce) {
+    return `<script${nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, "")}"` : ""}>${SIGN_IN_AWARE_SCRIPT}</script>`;
+}
