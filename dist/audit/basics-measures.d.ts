@@ -43,8 +43,8 @@ export declare function controlPadding(root?: ParentNode): BasicsFinding[];
 export declare function lineClip(root?: ParentNode): BasicsFinding[];
 /**
  * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
- * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
- * h1, th, p and input. Ui's own markup in a kit sits in a `data-ui` island and keeps its rules. One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-forspring-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
+ * h1, th, p and input. Ui's own markup in a kit sits in a `data-forspring-ui` island and keeps its rules. The nearest ancestor decides: a kit nested inside an island is checked again (the CSS guard cannot say "nearest", D-117's known limit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export declare function kitLeak(root?: ParentNode): BasicsFinding[];

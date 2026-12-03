@@ -11,7 +11,7 @@
   @layer forspring.base {
     h2 { font-family: Georgia, serif; }
     section { margin-top: 48px; }
-    p:where(:not([data-kit] *), [data-ui], [data-ui] *) { margin: 0 0 16px; }
+    p:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) { margin: 0 0 16px; }
     th { line-height: 18px; }
     h3 { font-weight: 800; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -25,7 +25,7 @@
 <div data-kit>
   <section><h2 id="bare-h2">Pipeline</h2><p>Fem aftaler i fasen.</p><h2 class="own">Lead</h2></section>
   <table><tr><th class="r">Sum</th></tr></table>
-  <div data-ui><h3 id="island-h3">ui's own</h3></div>
+  <div data-forspring-ui><h3 id="island-h3">ui's own</h3><div data-kit><h3 id="nested-h3" class="x">Nested kit</h3></div></div>
 </div>
 </main>
 </body>

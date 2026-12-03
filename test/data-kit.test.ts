@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
-const GUARD = ":where(:not([data-kit] *), [data-ui], [data-ui] *)";
+const GUARD = ":where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)";
 /** Bare-element parts in the components layer that are deliberately not guarded (none: a kit takes none of them). */
 const ALLOWED_UNGUARDED_COMPONENTS: string[] = [];
 const css = readFileSync(join(import.meta.dirname, "../dist/components.css"), "utf8");
@@ -103,7 +103,7 @@ describe("the data-kit guard (D-112)", () => {
   });
   test("the guard adds no specificity: it is a :where()", () => {
     expect(GUARD.startsWith(":where(")).toBe(true);
-    expect(css).not.toMatch(/:not\(\[data-kit\] \*\)(?!, \[data-ui\], \[data-ui\] \*\))/);
+    expect(css).not.toMatch(/:not\(\[data-kit\] \*\)(?!, \[data-forspring-ui\], \[data-forspring-ui\] \*\))/);
   });
   test("the components layer has no unguarded bare-element rule: a part whose subject is a bare element and that names no ui class is guarded", () => {
     const components = block(css, css.indexOf("@layer forspring.components {"));

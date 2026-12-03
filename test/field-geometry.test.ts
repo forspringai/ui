@@ -12,8 +12,8 @@ const list = (re: RegExp, what: string) => {
   expect(m, what).not.toBeNull();
   return new Set(m![1]!.split(",").map((c) => c.trim().replace(/^\./, "")).filter(Boolean));
 };
-const fieldList = list(/:is\(input, select, textarea\):where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{/, "the field box rule");
-const sectionList = list(/:is\(section\):where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{/, "the section rhythm rule");
+const fieldList = list(/:is\(input, select, textarea\):where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{/, "the field box rule");
+const sectionList = list(/:is\(section\):where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{/, "the section rhythm rule");
 
 const files = () => {
   const dir = join(root, "dist/demo");
@@ -41,7 +41,7 @@ describe("the field and section lists (D-111)", () => {
     expect(sectionList.has("card")).toBe(true);
   });
   test("a section's rhythm and the later-sibling rhythm name the same sections", () => {
-    const lists = [...css.matchAll(/section\)?(?::where\(\* ~ section\))?:where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{/g)].map((m) => m[1]);
+    const lists = [...css.matchAll(/section\)?(?::where\(\* ~ section\))?:where\(:not\(\[class\]\), ([^)]*)\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{/g)].map((m) => m[1]);
     expect(lists).toHaveLength(2);
     expect(lists[1]).toBe(lists[0]);
   });

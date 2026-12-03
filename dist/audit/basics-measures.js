@@ -253,8 +253,8 @@ export function lineClip(root = document) {
 }
 /**
  * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
- * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
- * h1, th, p and input. Ui's own markup in a kit sits in a `data-ui` island and keeps its rules. One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-forspring-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
+ * h1, th, p and input. Ui's own markup in a kit sits in a `data-forspring-ui` island and keeps its rules. The nearest ancestor decides: a kit nested inside an island is checked again (the CSS guard cannot say "nearest", D-117's known limit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export function kitLeak(root = document) {
@@ -275,7 +275,7 @@ export function kitLeak(root = document) {
         return parts.join(" > ");
     };
     // the document's own html, head and body carry the inheritance a kit still receives (D-112), wherever the marker sits
-    const bare = [...root.querySelectorAll("[data-kit] *")].filter((el) => !el.closest("[data-ui]") && !el.matches("html, head, head *, body, script, style, template, br, wbr"));
+    const bare = [...root.querySelectorAll("[data-kit] *")].filter((el) => el.closest("[data-kit],[data-forspring-ui]")?.hasAttribute("data-kit") && !el.matches("html, head, head *, body, script, style, template, br, wbr"));
     if (bare.length === 0)
         return [];
     // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports
@@ -323,8 +323,8 @@ export function kitLeak(root = document) {
         out.push({
             rule: "kit-leak",
             selector: path(first),
-            message: `ui's rule "${sel.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-ui] island`,
-            expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-ui], [data-ui] *) (D-117)",
+            message: `ui's rule "${sel.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-forspring-ui] island`,
+            expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
             note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
         });

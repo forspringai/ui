@@ -78,22 +78,22 @@ test("inputs, selects and buttons take their height from the control tokens", ()
     return code.slice(i, code.indexOf("}", i));
   };
   // D-109: the box is for a class-less button and ui's own classes, not for every button
-  expect(code).toMatch(/button:is\(:not\(\[class\]\), [^)]*\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{\s*min-height: var\(--control-height\);/);
-  expect(rule("  button:where(:not([data-kit] *), [data-ui], [data-ui] *)")).not.toContain("min-height");
+  expect(code).toMatch(/button:is\(:not\(\[class\]\), [^)]*\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{\s*min-height: var\(--control-height\);/);
+  expect(rule("  button:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)")).not.toContain("min-height");
   expect(rule("  .button")).toContain("min-height: var(--control-height);");
   // D-111: a field's box is for a class-less field and ui's .small, not for every input
-  expect(code).toMatch(/:is\(input, select, textarea\):where\(:not\(\[class\]\), \.small\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{\s*min-height: var\(--control-height\);/);
-  expect(rule("  input:where(:not([data-kit] *), [data-ui], [data-ui] *),\n  select:where(:not([data-kit] *), [data-ui], [data-ui] *),\n  textarea:where(:not([data-kit] *), [data-ui], [data-ui] *)")).not.toContain("min-height");
+  expect(code).toMatch(/:is\(input, select, textarea\):where\(:not\(\[class\]\), \.small\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{\s*min-height: var\(--control-height\);/);
+  expect(rule("  input:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)")).not.toContain("min-height");
   expect(rule("  :is(button, .button).small")).toContain("min-height: var(--control-height-small);");
   expect(rule("  :is(input, select).small")).toContain("min-height: var(--control-height-small);");
   expect(code).toContain("min-height: var(--control-touch);");
 });
 
 test("the select draws its chevron without an image request", () => {
-  const i = code.indexOf("  select:where(:not([data-kit] *), [data-ui], [data-ui] *) {");
+  const i = code.indexOf("  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {");
   const select = code.slice(i, code.indexOf("}", i));
   expect(select).toContain("appearance: none;");
-  expect(code).toMatch(/select:where\(:not\(\[class\]\), \.small\)(?::where\(:not\(\[data-kit\] \*\), \[data-ui\], \[data-ui\] \*\))? \{\s*padding-inline-end: var\(--space-8\);/);
+  expect(code).toMatch(/select:where\(:not\(\[class\]\), \.small\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{\s*padding-inline-end: var\(--space-8\);/);
   expect(select).toMatch(/linear-gradient\([^;]*var\(--muted-foreground\)/);
   expect(code).not.toMatch(/url\(/);
 });
