@@ -3204,7 +3204,6 @@ monogram, the org's name over its role) as a label on three lines, though nothin
   "Anmod om adgang" on three lines is still three; a name over a role is one.
 - **Test:** ui's org picker row with ui's CSS is not reported; the same row so narrow that its name wraps onto three lines is.
 
-
 ## D-117: ui's own markup in a kit is a `data-forspring-ui` island; the guard no longer lets any class in (0.85.0, 2026-12-03)
 
 D-112 guarded ui's element rules with `:where(:not([data-kit] *), [class])`: the `[class]` branch kept ui's base for ui's own classed markup in a kit, but ui cannot tell a kit class from a ui class, so a kit's classed elements still took it.
