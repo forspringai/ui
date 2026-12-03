@@ -436,6 +436,80 @@ describe("control-wrap (D-115)", () => {
   }, 60_000);
 });
 
+// D-119 (Peter, account /admin: "Filtrér" and "Nulstil" in one .actions row, the link's text at the top): a control and a link or words
+// in one flex row share a text centre line.
+describe("row-action-centre, the words of a row (D-119)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "row-action-centre");
+
+  test("ui's .actions rows (a plain link, a ghost link, words, a form, the inline span.actions) have their words on one centre line, at 1280 and 380; only the hand-made stretched row is reported", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-action-words.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(["1280 div#hand", "380 div#hand"]);
+    expect(f[0]!.severity).toBe("warning");
+    expect(f[0]!.value).toMatch(/px apart/);
+  }, 60_000);
+
+  test("--basics-error makes it an error", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-action-words.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).map((x) => x.severity)).toEqual(["error"]);
+  }, 60_000);
+
+  test("ui's own demo pages have no row-action-centre finding, at 380 and 1280, light and dark", async () => {
+    const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
+    const r = await audit(options([`${base}/dist/demo/index.html`, ...pages], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.selector} @${f.width} ${f.theme}: ${f.value}`)).toEqual([]);
+  }, 240_000);
+});
+
+// D-119: .cards, a handful of cards that each lead somewhere (lead-forspring's account Overblik).
+describe(".cards (D-119)", () => {
+  const geometry = async (width: number) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    try {
+      await page.goto(`${base}/test/fixtures/cards.html`);
+      return await page.evaluate(() => {
+        const cards = [...document.querySelectorAll("#grid > .card")].map((c) => c.getBoundingClientRect());
+        const perRow = new Set(cards.map((r) => Math.round(r.top))).size;
+        return {
+          rows: perRow,
+          firstRow: cards.filter((r) => Math.abs(r.top - cards[0]!.top) < 1).length,
+          widest: Math.max(...cards.map((r) => r.width)),
+          narrowest: Math.min(...cards.map((r) => r.width)),
+          secondMarginTop: getComputedStyle(document.querySelectorAll("#grid > .card")[1]!).marginTop,
+          gap: getComputedStyle(document.querySelector("#grid")!).columnGap,
+          scrollW: document.documentElement.scrollWidth,
+          innerW: window.innerWidth,
+        };
+      });
+    } finally {
+      await page.close();
+    }
+  };
+
+  test("at 1280 the five cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card", async () => {
+    const wide = await geometry(1280);
+    expect(wide.firstRow).toBeGreaterThanOrEqual(3);
+    expect(wide.secondMarginTop).toBe("0px");
+    expect(wide.gap).toBe("24px");
+    const narrow = await geometry(380);
+    expect(narrow.firstRow).toBe(1);
+    expect(narrow.rows).toBe(5);
+    expect(narrow.scrollW).toBeLessThanOrEqual(narrow.innerW);
+    expect(narrow.secondMarginTop).toBe("0px");
+  }, 60_000);
+
+  test("ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (five cards, four columns)", async () => {
+    const r = await audit(options([`${base}/test/fixtures/cards.html`], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
+    expect(all(r).filter((f) => f.severity === "error")).toEqual([]);
+    // grid-orphan advises (review, not an error) on five cards in four columns at 1280: the last row holds one. That is the
+    // rule doing its job on a count of five; a page with a fifth card chooses a count that fits, or accepts the advice (D-119).
+    expect(all(r).filter((f) => f.rule === "grid-orphan").map((f) => `${f.width} ${f.theme}: ${f.value}`)).toEqual([
+      "1280 light: 5 items in 4 columns: the last row holds one",
+      "1280 dark: 5 items in 4 columns: the last row holds one",
+    ]);
+  }, 120_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];

@@ -65,6 +65,11 @@ export function checkShape(root = document) {
  * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
  * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
  * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ * Also (D-119): in a flex row (a row direction, align-items not baseline) that holds a control (a button, .button, input,
+ * select or a form with one) AND a link or text, the first lines of their words sit on one centre line, within 1 px. A link
+ * stretched to its button's height (align-items: stretch) draws its words at the top of the stretched box, beside the
+ * button's centred words (account /admin "Filtrér" / "Nulstil"). A row whose plain text wraps onto more than one line is a
+ * layout of its own and is left out, as is an item with no words (an icon).
  */
 export function rowActionCentre(root = document, minGap = 8) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -122,6 +127,95 @@ export function rowActionCentre(root = document, minGap = 8) {
             expected: `centred in its band (the two within 2px), each at least ${minGap}px (--space-2)`,
             note: "an action crowded or off centre in its header or toolbar band (D-108)",
             rect: { x: r1(ar.x), y: r1(ar.y), width: r1(ar.width), height: r1(ar.height) },
+        });
+    }
+    // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
+    const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea';
+    const words = (node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const tops = [];
+        let first = null;
+        while (walker.nextNode()) {
+            const t = walker.currentNode;
+            if ((t.textContent ?? "").trim() === "")
+                continue;
+            const parent = t.parentElement;
+            if (parent && !parent.checkVisibility({ visibilityProperty: true }))
+                continue;
+            // words in a visually hidden box (a label read by a screen reader) are not drawn where their range says
+            let hidden = false;
+            for (let e = parent; e && e !== node && !hidden; e = e.parentElement) {
+                const b = e.getBoundingClientRect();
+                const st = getComputedStyle(e);
+                hidden = b.width <= 1.5 || b.height <= 1.5 || (st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+            }
+            if (hidden)
+                continue;
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            for (const q of range.getClientRects()) {
+                if (q.width <= 0 || q.height <= 0)
+                    continue;
+                if (!first)
+                    first = q;
+                if (!tops.some((y) => Math.abs(y - q.top) < 4))
+                    tops.push(q.top);
+            }
+        }
+        return first ? { rect: first, lines: tops.length } : null;
+    };
+    for (const row of root.querySelectorAll("*")) {
+        if (out.length >= 20)
+            break;
+        const cs = getComputedStyle(row);
+        if (!/flex/.test(cs.display) || !cs.flexDirection.startsWith("row") || /baseline/.test(cs.alignItems))
+            continue;
+        if (!row.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const items = [];
+        for (const n of row.childNodes) {
+            if (n.nodeType === 3) {
+                const w = (n.textContent ?? "").trim() === "" ? null : words(n);
+                if (w)
+                    items.push({ label: `"${(n.textContent ?? "").trim().slice(0, 20)}"`, control: false, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: w.rect.top, bottom: w.rect.bottom });
+                continue;
+            }
+            if (n.nodeType !== 1)
+                continue;
+            const el = n;
+            if (!el.checkVisibility({ visibilityProperty: true }))
+                continue;
+            const er = el.getBoundingClientRect();
+            if (er.width <= 1 || er.height <= 1)
+                continue;
+            const isControl = el.matches(CONTROL) || (el.matches("form") && el.querySelector(CONTROL) !== null);
+            // an item is a control, a link or a run of words; a container (a div, a nav, a paragraph) is a layout of its own
+            if (!isControl && !el.matches("a, span, small, strong, em, b, i"))
+                continue;
+            const w = words(isControl && el.matches("form") ? el.querySelector(CONTROL) : el);
+            if (!w)
+                continue;
+            items.push({ label: path(el).split(" > ").pop(), control: isControl, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: er.top, bottom: er.bottom });
+        }
+        if (items.length < 2 || !items.some((i) => i.control) || !items.some((i) => !i.control))
+            continue;
+        if (items.some((i) => !i.control && i.lines > 1))
+            continue;
+        // one flex line: the items' boxes share their height range (a row that wraps puts items on different lines)
+        if (Math.max(...items.map((i) => i.top)) >= Math.min(...items.map((i) => i.bottom)))
+            continue;
+        const lo = Math.min(...items.map((i) => i.centre));
+        const hi = Math.max(...items.map((i) => i.centre));
+        if (hi - lo <= 1)
+            continue;
+        const rr = row.getBoundingClientRect();
+        out.push({
+            rule: "row-action-centre",
+            selector: path(row),
+            message: `the first lines of its items' words are ${r1(hi - lo)}px apart: ${items.map((i) => `${i.label} ${r1(i.centre - rr.top)}px`).join(", ")} from the row's top`,
+            expected: "one centre line for the words of the controls, links and text of a row (within 1px): centre a stretched link's words (display: inline-flex; align-items: center)",
+            note: "a link stretched to the height of the button beside it draws its words at the top (Peter, account /admin 'Filtrér' / 'Nulstil', D-119)",
+            rect: { x: r1(rr.x), y: r1(rr.y), width: r1(rr.width), height: r1(rr.height) },
         });
     }
     return out;

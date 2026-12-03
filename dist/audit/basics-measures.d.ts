@@ -28,6 +28,11 @@ export declare function checkShape(root?: ParentNode): BasicsFinding[];
  * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
  * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
  * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ * Also (D-119): in a flex row (a row direction, align-items not baseline) that holds a control (a button, .button, input,
+ * select or a form with one) AND a link or text, the first lines of their words sit on one centre line, within 1 px. A link
+ * stretched to its button's height (align-items: stretch) draws its words at the top of the stretched box, beside the
+ * button's centred words (account /admin "Filtrér" / "Nulstil"). A row whose plain text wraps onto more than one line is a
+ * layout of its own and is left out, as is an item with no words (an icon).
  */
 export declare function rowActionCentre(root?: ParentNode, minGap?: number): BasicsFinding[];
 /**
