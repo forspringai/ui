@@ -1488,6 +1488,20 @@
     padding: var(--space-7);
   }
 
+  /* A handful of cards that each lead somewhere (a product picker, D-119): columns of at least 18rem, one column when the
+     container is narrower (min() with 100%, so a phone gets one and no sideways scroll). The gap is the flow step, the
+     space between a page's blocks, as the blocks in main (--rhythm-flow; the section step is for a page's sections). The
+     cards sit in the grid, so the flow margin of a card's own container never lands between them. */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    gap: var(--rhythm-flow);
+  }
+
+  .cards > .card {
+    margin: 0;
+  }
+
   .card h1 {
     font-size: var(--text-content-h1-min);
   }
@@ -1733,6 +1747,14 @@
 
   .actions > form {
     display: flex;
+  }
+
+  /* A plain link or words in an action row (D-119): the row stretches every item to the button's height, which would leave
+     the words at the top of the stretched box (account /admin, "Filtrér" and "Nulstil"). They stay stretched (the
+     whole box is the target) and centre their words. A .button link is a control and centres its own. */
+  .actions > :where(a:not(.button), span) {
+    display: inline-flex;
+    align-items: center;
   }
 
   .actions-end {
