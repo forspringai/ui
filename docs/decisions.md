@@ -3203,3 +3203,16 @@ monogram, the org's name over its role) as a label on three lines, though nothin
   bands of the whole control. aria-hidden decoration (the monogram, an icon) and a screen-reader-only label are not read.
   "Anmod om adgang" on three lines is still three; a name over a role is one.
 - **Test:** ui's org picker row with ui's CSS is not reported; the same row so narrow that its name wraps onto three lines is.
+
+
+## D-117: ui's own markup in a kit is a `data-ui` island; the guard no longer lets any class in (0.85.0, 2026-12-03)
+
+D-112 guarded ui's element rules with `:where(:not([data-kit] *), [class])`: the `[class]` branch kept ui's base for ui's own classed markup in a kit, but ui cannot tell a kit class from a ui class, so a kit's classed elements still took it.
+Measured on the real Salg frames (kw56-site-orgs): company_list `th.hide-s` and `th.r` (ui's th font rule: line-height 18.2px against normal, sort buttons 2 to 5px wider) and deal_record `p.rc-empty` (ui's p margin 0 0 16px against 13.5px).
+- **The guard** is now `:where(:not([data-kit] *), [data-ui], [data-ui] *)` everywhere D-112 applied it (the base element rules, the `*` reset before its pseudo-element, the components layer's bare-element rules). The stated gap of D-112 (an author's classed element still gets base) is closed. Exemptions are exactly D-112's.
+- **`data-ui`:** ui's own markup in a kit (the platform's region helpers, CALENDAR's `button ghost`, `section card`, `p muted`) sits in an island: an element with `data-ui` and everything inside it keeps ui's base. **What canonify must do:** the region helpers and the CALENDAR markup add `data-ui` on their roots, in the same PR as canonify's ui bump, so nothing moves before.
+- **kit-leak** (D-113, lead-brand's code; flagged for review) now checks every element inside `[data-kit]` that is not inside `[data-ui]`, classed or not, so it agrees with the guard; its fixtures keep passing and a classed kit `th.r` is a new red case.
+- **Tests:** `test/fixtures/data-kit.html` gains a kit `th.r`, `p.rc-empty`, `h2.x` and `button.ax-btn` (each must equal the kit with no ui stylesheet) and a `[data-ui]` island holding `button.ghost`, `section.card`, `p.muted`, `.small`, `a.go` (must equal the same markup outside any kit). Red on 0.84.0 (k-th took ui's rules), green now. `test/data-kit.test.ts` expects the new guard text.
+- **Salg frames** (local, `frame-diff.mjs` with the guard swapped in the frames' injected ui sheet: the sheet in the frames is an older build than main's, so only the guard text differs): 0.84.0 guard 380 differences (company_list th.hide-s 8, th.r 4, p.rc-empty 8 property diffs, and the button/svg/path line-height 36, the rest rect); with `data-ui` 240, all rect only, in company_record and deal_record: `aside.rc-side > .lbl` (9.45 against 18.84px) and the div, dt and dd rows that follow it and move with it; the cause is AppSpring's renderer `.lbl` (renderer.css:1731), lead-appspring's row I(b). company_list is 0.
+  Outputs: coordinator/areas/ui/salg-states/diff/after-frame-diff-main-0.84.0.json and after-frame-diff-data-ui-island.json.
+
