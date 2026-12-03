@@ -37,8 +37,20 @@ node dist/audit/cli.js "$demo/" "$demo/theme-preview.html" "$demo/buttons.html" 
   "$demo/pages/connect.en.html" "$demo/pages/org-picker.en.html" "$demo/pages/refused-role_too_low.en.html" \
   --budget-js 20kb --redlines "$site/alignment" >/dev/null || echo "alignment: the audit found errors; they are in the report"
 kill $server 2>/dev/null || true
+# The brand guide's pack (D-120): every product's brand files, the fonts with their licences, the tokens (CSS and DTCG JSON).
+pack=$(mktemp -d)
+guide=$(mktemp -d)
+trap 'kill $server 2>/dev/null || true; rm -rf "$site" "$pack" "$guide"' EXIT
+mkdir -p "$pack/forspring-brand/fonts" "$pack/forspring-brand/tokens"
+cp -R dist/brand "$pack/forspring-brand/brand"
+cp fonts/*.woff2 fonts/OFL-*.txt "$pack/forspring-brand/fonts/"
+cp dist/tokens.css dist/fonts.css "$pack/forspring-brand/"
+cp tokens/*.json "$pack/forspring-brand/tokens/"
+(cd "$pack" && python3 -m zipfile -c forspring-brand.zip forspring-brand)
+cp "$pack/forspring-brand.zip" "$site/dist/demo/brand/forspring-brand.zip"
 cat >"$site/_redirects" <<'EOF'
 / /dist/demo/theme-preview 302
+/brand /dist/demo/brand/ 302
 /theme-preview /dist/demo/theme-preview 302
 /components /dist/demo/ 302
 /buttons /dist/demo/buttons 302
@@ -63,3 +75,25 @@ EOF
 printf 'wrangler.jsonc\n' >"$site/.assetsignore"
 (cd "$site" && wrangler deploy --message "ui v${version}")
 echo "published ui v${version}: https://ui.appspring.app/theme-preview, red-lines at https://ui.appspring.app/alignment/"
+
+# The brand guide on its own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). The page links only relative paths, so its
+# folder is the site root here, with the files it links beside it. The custom domain adds that one hostname's record in the
+# forspring.ai zone; nothing else in the zone, and not forspring.ai's own site or Worker, is touched.
+cp dist/demo/brand/index.html "$pack/forspring-brand.zip" "$guide/"
+cp dist/tokens.css dist/fonts.css dist/components.css "$guide/"
+cp -R dist/brand "$guide/brand"
+mkdir -p "$guide/fonts" && cp fonts/*.woff2 "$guide/fonts/"
+cp "$site/_headers" "$guide/_headers"
+cat >"$guide/wrangler.jsonc" <<EOF
+{
+  "name": "forspring-brand",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": ".", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "brand.forspring.ai", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
+EOF
+printf 'wrangler.jsonc\n' >"$guide/.assetsignore"
+(cd "$guide" && wrangler deploy --message "brand guide, ui v${version}")
+echo "published the brand guide: https://brand.forspring.ai/ (and https://ui.appspring.app/brand)"
