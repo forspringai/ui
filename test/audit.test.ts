@@ -856,7 +856,7 @@ describe("the data-kit guard (D-112)", () => {
 
   test("ui's .button (and .button ghost, .button danger) look and measure the same inside a kit with no island as outside any kit", async () => {
     const ids = ["o-btn", "o-link", "o-danger"];
-    const read = (page: import("playwright").Page) => page.evaluate((list) => Object.fromEntries(list.map((id) => { const e = document.getElementById(id)!; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return [id, { font: `${cs.fontFamily}|${cs.fontSize}|${cs.fontWeight}|${cs.lineHeight}`, radius: cs.borderTopLeftRadius, h: r.height, w: r.width, pad: `${cs.paddingTop} ${cs.paddingLeft}`, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, bg: cs.backgroundColor, color: cs.color }]; })), ids);
+    const read = async (page: import("playwright").Page) => (await page.evaluate(() => document.fonts.ready.then(() => undefined)), page.evaluate((list) => Object.fromEntries(list.map((id) => { const e = document.getElementById(id)!; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return [id, { font: `${cs.fontFamily}|${cs.fontSize}|${cs.fontWeight}|${cs.lineHeight}`, radius: cs.borderTopLeftRadius, h: r.height, w: r.width, pad: `${cs.paddingTop} ${cs.paddingLeft}`, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, bg: cs.backgroundColor, color: cs.color }]; })), ids));
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     try {
       await page.goto(`${base}/test/fixtures/data-kit.html`);
