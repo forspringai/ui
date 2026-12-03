@@ -3180,3 +3180,17 @@ the app's `/.well-known/forspring-session` carries the cookie and no redirect or
 - **Same origin, not same site:** `*.sites.sitespring.app` (customer sites) is the same site as app.sitespring.app; an exact origin match
   keeps a sibling from steering the link.
 - **Tests:** `test/sign-in-aware.test.ts`, red first, `fetch`, `AbortController`, `setTimeout` and `URL` passed in at the boundary.
+
+## D-115: ui-audit `control-wrap`, a button's label on too many lines (0.83.0, 2026-12-03)
+
+cos (lead-sitespring's papercut): on a phone, sitespring.app's "Anmod om adgang" wraps onto three lines.
+- **Rule:** a pressable control's label stays on at most two lines, and a primary action's on one. Read from the label's own
+  line boxes. Controls: button, `[role=button]`, submit and button inputs, and a link that draws as a button (a fill of its own
+  or a border on four sides, and side padding; a plain text link is left out). Primary: marked so (`.primary`, shadcn's
+  `data-variant="default"`), drawn in the page's `--primary`, or a filled link (a call to action).
+- **Flags:** a warning; an error with `--basics-error` (D-110). `controlWrap(root)` in `@forspring/ui/basics-measures`, and in
+  `basicsMeasures(root)`.
+- **Proof:** sitespring.app at 380 px: the header's "Anmod om adgang" (a bordered link, 82 px wide) on 3 lines; the owner fixes
+  the instance.
+- **Test:** a label on three lines, a primary on two and a filled call-to-action link on two are reported; a secondary on two,
+  one-line buttons and a wrapping text link are not.

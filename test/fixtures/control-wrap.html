@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knapper der brydes</title>
+<!-- For ui-audit's control-wrap (test/audit.test.ts, D-115): a label on three lines, a primary action on two (reported); a
+     secondary on two and buttons on one line (not). The shape of sitespring.app's "Anmod om adgang" on a phone (3 Dec). -->
+<style>
+  :root { --primary: #2244ff; }
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  button { font: inherit; padding: 10px 12px; border: 1px solid #d8d9d4; border-radius: 6px; background: #ffffff; color: #14151a; margin: 0 0 16px; display: block; }
+  .filled { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+</style>
+</head>
+<body>
+<main>
+<button id="three" type="button" style="width: 86px">Anmod om adgang nu</button>
+<button id="primary-two" class="filled" type="button" style="width: 120px">Anmod om adgang</button>
+<button id="secondary-two" type="button" style="width: 120px">Anmod om adgang</button>
+<button id="one" class="filled" type="button">Anmod om adgang</button>
+<a id="cta" href="#" style="display: inline-block; width: 110px; padding: 14px 24px; background: #c2410c; color: #ffffff; border-radius: 8px; text-decoration: none; margin-bottom: 16px">Anmod om adgang</a>
+<p><a id="text-link" href="#" style="display: inline-block; width: 90px">Læs mere om priser og planer</a></p>
+</main>
+</body>
+</html>
