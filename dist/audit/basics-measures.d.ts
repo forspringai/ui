@@ -54,7 +54,8 @@ export declare function kitLeak(root?: ParentNode): BasicsFinding[];
  * "Anmod om adgang", 3 Dec) or a primary button on two reads as broken. A primary action: drawn in the page's --primary colour,
  * or marked so (`.primary`, a shadcn `data-variant="default"`), or a filled link. A link counts when it draws as a button (a fill of
  * its own or a border on four sides, and side padding), as a site's "Anmod om adgang" call to action does. Lines are read
- * from the label's own line boxes.
+ * from the label's own line boxes: the most lines any one run of text takes, so a row built of parts (a name over a role, ui's
+ * org picker) is not a wrap (D-116), and aria-hidden decoration (a monogram, an icon) is no text.
  */
 export declare function controlWrap(root?: ParentNode): BasicsFinding[];
 /** All six, in one list (what ui-audit runs, and what a product's check runs). */

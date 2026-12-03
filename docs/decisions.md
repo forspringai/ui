@@ -3194,3 +3194,12 @@ cos (lead-sitespring's papercut): on a phone, sitespring.app's "Anmod om adgang"
   the instance.
 - **Test:** a label on three lines, a primary on two and a filled call-to-action link on two are reported; a secondary on two,
   one-line buttons and a wrapping text link are not.
+
+## D-116: control-wrap counts how far a label wraps, not how many parts a row has (0.84.0, 2026-12-03)
+
+lead-sitespring, switching `--basics-error` on: control-wrap (D-115) reported ui's own org picker rows (`orgPicker()`, a
+monogram, the org's name over its role) as a label on three lines, though nothing wraps: the row is built of parts by design.
+- **Lines:** the most lines any one run of visible text takes (its line boxes, one line per band of vertical overlap), not the
+  bands of the whole control. aria-hidden decoration (the monogram, an icon) and a screen-reader-only label are not read.
+  "Anmod om adgang" on three lines is still three; a name over a role is one.
+- **Test:** ui's org picker row with ui's CSS is not reported; the same row so narrow that its name wraps onto three lines is.
