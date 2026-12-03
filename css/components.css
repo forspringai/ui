@@ -2143,8 +2143,8 @@
      the label in small caps in the tone colour, an action button in the tone. No coloured edge, on
      a notice or a card. Info is neutral (the muted surface and muted ink), never an accent tint: an
      accent can be red-ish (SiteSpring's terracotta, PulseSpring's magenta) and read as an error
-     (controller review of hen, 2026-10-10). The tint is 14% of the tone over the card in the light
-     theme and 9% in the dark one (14% takes the danger label to 4.29:1 on dark); test/notice.test.ts
+     (controller review of hen, 2026-10-10). The tint is 18% of the tone over the card in the light
+     theme (14% until D-118; the warmer Paper page needed it to stay apart) and 9% in the dark one (14% takes the danger label to 4.29:1 on dark); test/notice.test.ts
      holds the numbers. A transparent border keeps the box visible in forced-colours mode. */
   .notice {
     --_tone: var(--muted-foreground);
@@ -2163,17 +2163,17 @@
 
   .notice.success {
     --_tone: var(--success);
-    --_fill: light-dark(color-mix(in srgb, var(--success) 14%, var(--card)), color-mix(in srgb, var(--success) 9%, var(--card)));
+    --_fill: light-dark(color-mix(in srgb, var(--success) 18%, var(--card)), color-mix(in srgb, var(--success) 9%, var(--card)));
   }
 
   .notice.warning {
     --_tone: var(--warning);
-    --_fill: light-dark(color-mix(in srgb, var(--warning) 14%, var(--card)), color-mix(in srgb, var(--warning) 9%, var(--card)));
+    --_fill: light-dark(color-mix(in srgb, var(--warning) 18%, var(--card)), color-mix(in srgb, var(--warning) 9%, var(--card)));
   }
 
   .notice.error {
     --_tone: var(--danger);
-    --_fill: light-dark(color-mix(in srgb, var(--danger) 14%, var(--card)), color-mix(in srgb, var(--danger) 9%, var(--card)));
+    --_fill: light-dark(color-mix(in srgb, var(--danger) 18%, var(--card)), color-mix(in srgb, var(--danger) 9%, var(--card)));
   }
 
   /* The icon (or a signal's mark) in the tone, centred on the body's first line (D-69): the title's or

@@ -129,14 +129,16 @@ describe.each(MODES)("%s theme", (mode) => {
   });
 });
 
+// D-118 (palette v2): Forspring and Spring on Indigo; SiteSpring, DataSpring and AppSpring moved by the least that keeps
+// them 4.5:1 on the new soft surface and 10 apart from Indigo and the status colours.
 test("the D-90 accents, exactly, and Spring on Forspring's blue (hub D-101)", () => {
   const got = Object.fromEntries(m.products.map((p) => [p, m.product[p]!.primary]));
   expect(got).toEqual({
-    forspring: { light: "#2244ff", dark: "#6b83ff" },
-    spring: { light: "#2244ff", dark: "#6b83ff" },
-    sitespring: { light: "#b8442a", dark: "#e0714f" },
-    dataspring: { light: "#01767c", dark: "#2ba7ad" }, // #0b7a7f until 0.27.0 (D-41)
-    appspring: { light: "#5d2eb8", dark: "#b09af5" },
+    forspring: { light: "#3a4fd1", dark: "#7e9aff" },
+    spring: { light: "#3a4fd1", dark: "#7e9aff" },
+    sitespring: { light: "#b04616", dark: "#e0714f" },
+    dataspring: { light: "#047379", dark: "#2ba7ad" }, // #0b7a7f until 0.27.0 (D-41)
+    appspring: { light: "#6222b6", dark: "#c89af1" },
     pulsespring: { light: "#a3237a", dark: "#e06dba" },
     flowspring: { light: "#3d4900", dark: "#9fab02" },
   });

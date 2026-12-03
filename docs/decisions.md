@@ -3222,3 +3222,33 @@ Measured on the real Salg frames (kw56-site-orgs): company_list `th.hide-s` and 
 - **Salg frames, three runs** (16 frames, every element, local): the 0.84 guard `[class]`: 380 differences; the island guard: 240, all rect-only in the record frames; the island guard with AppSpring's `.lbl { text-box: cap alphabetic }` rule (the frames' injected head) removed: **0 on all 16 frames**. So the whole remainder was that one rule (lead-appspring's row I(b)); nothing else differs. Files: coordinator/areas/ui/salg-states/diff/after-frame-diff-{main-0.84.0,data-ui-island,island-no-lbl}.json, script frame-diff-swap.mjs (`DATA_UI=1 NO_LBL=1 OUT_TAG=...`).
 - **Rhythm rules (a gap D-112 also had):** the flow, stack, section, text-measure, back-link and actions rules (components.css "Rhythm", `main > * ~ *`, `form:not([class]) > ...`, `p > button + button`) had unguarded ELEMENT containers, so the children of a kit's own `main`, class-less `section`, class-less `form` or `p` got ui's margins (the Salg diff was 0 only because that kit has none). The element part of each container now carries the guard (`:where(:where(main, section:not([class])):where(<guard>), .card, .dialog-body)`); the ui-class part (`.card`, `.dialog-body`) is unchanged; `:where()` keeps specificity 0, so nothing outside a kit moves. Fixture: a kit `main`, `section` and `form` with three class-less children and two buttons, margins equal to the kit alone (red before). `test/data-kit.test.ts` now also requires every selector chain rooted in a bare or class-less element container (left of `>`, `+`, `~`, no ui class on the root or the subject) to carry the guard on that container: red on 24cb855 (7 chains), green now; it found no other unguarded chain.
 
+## D-118: palette v2: ten ramps, the roles drawn from them, Indigo for Forspring (0.86.0, 2026-12-03)
+
+Peter approved the palette concept (coordinator areas/brand/palette-concept-2026-12-02, after Volkan's ten-ramp palette):
+"let's do the proper switch". ui's tokens are the source of truth; products get it with a ui bump.
+- **Ramps:** `tokens/palette.json` `palette.ramp`: Paper, Stone, Slate, Graphite, Indigo, Sky, Coral, Amber, Sage and Crimson,
+  50-900, as read off the source. Private like the rest of the palette: products use roles.
+- **Light:** page Paper 50 #f3f1ec, card white, ink Graphite 900 #1f1e1c, body Graphite 800, muted text Slate 700 #4f5359
+  (Slate 600 is 4.47:1 on Paper), faint Graphite 600, hairline Stone 200, field border Stone 300. Soft is derived: Paper 50
+  with OKLab L 0.031 lower (#e9e7e0), the same step as before, so a customer tint still makes the same page.
+- **Dark:** page Graphite 900, ink Paper 50, body Graphite 200, muted Graphite 300, faint Graphite 400, lines Graphite 700/600.
+  Card #2a2927 is derived between Graphite 900 and 800: the concept's 800 card left Indigo 400 at 4.3:1. Soft #181715 is a
+  well under the page (OKLab L 0.035 lower), so every accent and text role keeps 4.5:1 on all three surfaces.
+- **Primary:** Forspring and Spring on Indigo 600 #3a4fd1 / Indigo 400 #7e9aff (white on 600: 6.5:1). Org forspring's
+  AppSpring theme already uses the same pair (3 Dec).
+- **Accents moved by the least that keeps the D-90/D-20 rules** (4.5:1 on page, card and soft; 10 apart from each other and the
+  status colours): SiteSpring light #b04616 (was #b8442a), DataSpring light #047379 (was #01767c), AppSpring #6222b6 / #c89af1
+  (was #5d2eb8 / #b09af5, 8.8 from Indigo). The product-accent redesign from the new ramps is a separate step, for Peter to pick.
+- **States:** success, warning and danger keep their tuned values, except dark danger #ff8497 (was #ff3d5a, 4.2:1 on the new
+  dark card). The ramps' Sage, Amber and Crimson collide with FlowSpring's moss, DataSpring's teal and SiteSpring's terracotta
+  under the 10-apart rule, so they move with the accent redesign. New role `--info`: Sky 700 #1e5780 / Sky 300 #8ec4f1.
+  The light warning strip gets its own token (`signal.strip`, #b77d0a): ink 4.5:1 on it and 3:1 off the warmer page.
+  Signal ok light #149844.
+- **Notices:** the light tint is 18% of the tone over the card (was 14%): at 14% success and warning sat 3.1-3.4 from the warm
+  page; FILL_APART is 4.
+- **Charts:** every slot moved by the least that keeps 3:1 on the new page and card, the band, and the colour-blind and
+  normal-vision separation (light: under 1.1 OKLab x100 per slot; dark: up to 4.0).
+- **Shadows:** light ink and dark ground are now the same Graphite 900, so the shadow is one value.
+- **Tests:** every existing contrast, notice, chart and theme rule passes unchanged in its thresholds; pinned values are updated
+  and say D-118. Brand templates use the new values (templates test: every hex is a token).
+
