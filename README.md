@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.84.0
+pnpm add github:forspringai/ui#v0.86.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.86 (D-118):** palette v2 (Peter, 3 Dec 2026): ten ramps (Paper, Stone, Slate, Graphite, Indigo, Sky, Coral, Amber, Sage, Crimson) in `tokens/palette.json`; the roles drawn from them (Paper canvas, white cards, Graphite ink, Slate muted text, Indigo primary for Forspring and Spring); a new `--info` role; SiteSpring, DataSpring and AppSpring accents, the dark danger and the chart slots moved by the least that keeps every contrast and colour-blind rule. A customer theme overrides as before.
 **New in 0.84 (D-116):** `control-wrap` counts how far a label wraps (the most lines one run of text takes), so a row built of parts, such as ui's org picker row, is not reported.
 **New in 0.83 (D-115):** `ui-audit`'s `control-wrap`: a button's label on more than two lines, or a primary action's on more than one; warning, error with `--basics-error`; `controlWrap()` in `@forspring/ui/basics-measures`.
 **New in 0.82 (D-114):** `signInButton()` and `signInAware()` in `@forspring/ui/suite`: a static "Log ind" / "Sign in" link that, after load, asks its product app's session address and, only on a clear `signed_in: true` with a same-origin https `href`, becomes "Gå til <Product>" / "Go to <Product>". Any doubt leaves "Log ind".

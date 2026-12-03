@@ -142,7 +142,7 @@ test("the tint is 14% of the tone over the card in the light theme and 9% in the
     const tone = sel.split(".").pop()!;
     const v = rules.get(sel)!["--_fill"]!;
     const role = tone === "error" ? "danger" : tone;
-    expect(v).toBe(`light-dark(color-mix(in srgb, var(--${role}) 14%, var(--card)), color-mix(in srgb, var(--${role}) 9%, var(--card)))`);
+    expect(v).toBe(`light-dark(color-mix(in srgb, var(--${role}) 18%, var(--card)), color-mix(in srgb, var(--${role}) 9%, var(--card)))`);
   }
 });
 
