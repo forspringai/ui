@@ -117,6 +117,52 @@ describe("the data-kit guard (D-112)", () => {
     expect(unguarded).toEqual(ALLOWED_UNGUARDED_COMPONENTS);
     expect(parts_.filter((p) => p.includes(GUARD)).length).toBeGreaterThan(15);
   });
+  test("every selector part whose CONTAINER compound (left of a >, + or ~) is a bare or class-less element carries the guard on that compound, in both layers", () => {
+    const tokens = (part: string) => {
+      const out: string[] = [];
+      let depth = 0;
+      let cur = "";
+      for (const c of part) {
+        if ("([".includes(c)) depth++;
+        if (")]".includes(c)) depth--;
+        if (depth === 0 && /\s/.test(c)) {
+          if (cur) out.push(cur);
+          cur = "";
+        } else cur += c;
+      }
+      if (cur) out.push(cur);
+      return out;
+    };
+    const isComb = (t: string) => t === ">" || t === "+" || t === "~";
+    const tagsIn = (compound: string) => {
+      let flat = compound.replace(/\[[^\]]*\]/g, "").replace(/:[a-z-]+/g, "").replace(/\.[\w-]+|#[\w-]+/g, "");
+      flat = flat.replace(/[()*,~+>]/g, " ");
+      return flat.split(/\s+/).filter((w) => /^[a-z][a-z0-9]*$/.test(w) && !["html", "body"].includes(w));
+    };
+    const everything = [...selectors(baseRules), ...selectors(block(css, css.indexOf("@layer forspring.components {")))].flatMap(parts);
+    // depth-0 view of a compound: the contents of (), [] blanked, so a class inside :where(.card) or :not([class]) does not count as the compound's own
+    const own = (c: string) => {
+      let depth = 0;
+      let flat = "";
+      for (const ch of c) {
+        if ("([".includes(ch)) depth++;
+        else if (")]".includes(ch)) depth--;
+        else if (depth === 0) flat += ch;
+      }
+      return flat;
+    };
+    const missing: string[] = [];
+    for (const part of everything) {
+      const t = tokens(part);
+      // the chain's ROOT container: a bare or class-less element (or a :where() list of them) followed by > + or ~, with no ui class on it and none on the subject
+      // (a rule under a ui class, or one that styles a ui-classed element, is the class's business: kit-class reports a kit that wears it)
+      if (t.length < 3 || !isComb(t[1]!)) continue;
+      const root = t[0]!;
+      if (tagsIn(root).length === 0 || /[.#]/.test(own(root)) || /[.#]/.test(own(t[t.length - 1]!))) continue;
+      if (!root.includes(GUARD)) missing.push(root + "  (in " + part.slice(0, 80) + ")");
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
   test("a guard sits before a pseudo-element, never after it", () => {
     expect(css).toContain('input[type="file"]' + GUARD + "::file-selector-button");
     expect(css).not.toMatch(/::[\w-]+:where\(:not\(\[data-kit\]/);

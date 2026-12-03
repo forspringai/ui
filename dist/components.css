@@ -1448,35 +1448,35 @@
      (an inline form, a button beside a link) and add nothing to a container's own gap. Hidden
      inputs, scripts and templates do not count as the block before; a dialog and a popover keep
      the browser's own margins, which centre them. */
-  :where(main, section:not([class]), .card, .dialog-body) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
+  :where(:where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
     margin-block-start: var(--rhythm-flow);
   }
 
-  :where(form:not([class])) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
+  :where(form:not([class]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
     margin-block-start: var(--rhythm-stack);
   }
 
   /* Text keeps its own measure: paragraph to paragraph is the paragraph's margin, and a heading or a
      label binds to what follows by its own (h2 the field step, h1 the stack step). */
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class])) > :where(p, ul:not([class]), ol:not([class]), blockquote) + :where(p, ul:not([class]), ol:not([class]), blockquote),
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class])) > :where(h1, h2, h3, h4, .crumbs, .kicker, .back, .std-label, legend, label) + :where(*) {
+  :where(:where(main, section:not([class]), form:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(p, ul:not([class]), ol:not([class]), blockquote) + :where(p, ul:not([class]), ol:not([class]), blockquote),
+  :where(:where(main, section:not([class]), form:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(h1, h2, h3, h4, .crumbs, .kicker, .back, .std-label, legend, label) + :where(*) {
     margin-block-start: 0;
   }
 
   /* A page's sections stand the section step apart. */
-  :where(main, section:not([class])) > :where(* ~ section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > :where(* ~ section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
     margin-block-start: var(--rhythm-section);
   }
 
   /* A back link binds to what follows by its own margin, a section too. It is inline-block, so its
      margin never collapses: with the section step on top it made 72px (off-scale, D-42). */
-  :where(main, section:not([class])) > :where(.back) + :where(section) {
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > :where(.back) + :where(section) {
     margin-block-start: 0;
   }
 
   /* Two controls side by side in a flow (a Save and a Cancel with no row around them) keep the
      actions gap; in a row of its own (.actions, .toolbar) the row's gap does it instead. */
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class]), p) > :where(button, .button, input:not([type="hidden"]), select) + :where(button, .button) {
+  :where(:where(main, section:not([class]), form:not([class]), p):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(button, .button, input:not([type="hidden"]), select) + :where(button, .button) {
     margin-inline-start: var(--rhythm-actions);
   }
 

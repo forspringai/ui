@@ -866,6 +866,20 @@ describe("the data-kit guard (D-112)", () => {
     }
   }, 60_000);
 
+  test("a kit's own main, class-less section and form: the children's margins (the rhythm rules) equal the same markup with no ui stylesheet", async () => {
+    const ids = ["r-m1", "r-m2", "r-m3", "r-mb1", "r-mb2", "r-s1", "r-s2", "r-s3", "r-sb1", "r-sb2", "r-f1", "r-f2", "r-f3", "r-fb1", "r-fb2"];
+    const read = (page: import("playwright").Page) => page.evaluate((list) => Object.fromEntries(list.map((id) => { const cs = getComputedStyle(document.getElementById(id)!); const fs = parseFloat(cs.fontSize); return [id, [cs.marginTop, cs.marginInlineStart].map((v) => `${Math.round((parseFloat(v) / fs) * 100) / 100}em`)]; })), ids);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/data-kit.html`);
+      const withUi = await read(page);
+      await page.setContent((await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(/<link[^>]*>/g, ""));
+      expect(withUi).toEqual(await read(page));
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   test("ui's .button (and .button ghost, .button danger) look and measure the same inside a kit with no island as outside any kit", async () => {
     const ids = ["o-btn", "o-link", "o-danger"];
     const read = async (page: import("playwright").Page) => (await page.evaluate(() => document.fonts.ready.then(() => undefined)), page.evaluate((list) => Object.fromEntries(list.map((id) => { const e = document.getElementById(id)!; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return [id, { font: `${cs.fontFamily}|${cs.fontSize}|${cs.fontWeight}|${cs.lineHeight}`, radius: cs.borderTopLeftRadius, h: r.height, w: r.width, pad: `${cs.paddingTop} ${cs.paddingLeft}`, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, bg: cs.backgroundColor, color: cs.color }]; })), ids));
