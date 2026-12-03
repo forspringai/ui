@@ -402,6 +402,18 @@ describe("kit-leak (D-113)", () => {
     ]);
   }, 60_000);
 
+  test("D-117: a kit's .button and .card outside an island are one kit-class advisory per class (review, even with --basics-error), naming the rule and layer, and no kit-leak; the same markup in an island gives nothing", async () => {
+    for (const basicsError of [false, true]) {
+      const r = await audit(options([`${base}/test/fixtures/kit-class.html`], { widths: [1280], themes: ["light"], ...(basicsError ? { basicsError: true } : {}) }), browser);
+      const found = all(r).filter((f) => f.rule === "kit-class" || f.rule === "kit-leak");
+      expect(found.map((f) => [f.rule, f.severity, f.selector, f.value])).toEqual([
+        ["kit-class", "review", "button#k-btn", `uses ui's class .button outside a data-forspring-ui island (ui's rule ".button", layer forspring.components), 2 elements`],
+        ["kit-class", "review", "div#k-card", `uses ui's class .card outside a data-forspring-ui island (ui's rule ".card", layer forspring.components), 1 element`],
+      ]);
+      expect(found[0]!.expected).toContain("rename it");
+    }
+  }, 60_000);
+
   test("with the marker on <html> (a region frame), html, head and body are not kit elements; an unguarded h2 still leaks", async () => {
     const r = await audit(options([`${base}/test/fixtures/kit-leak-html.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "kit-leak");

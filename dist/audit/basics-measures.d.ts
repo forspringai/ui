@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -15,6 +15,8 @@ export type BasicsFinding = {
         width: number;
         height: number;
     };
+    /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
+    advisory?: boolean;
 };
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset

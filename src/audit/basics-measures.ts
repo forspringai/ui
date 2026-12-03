@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,6 +17,8 @@ export type BasicsFinding = {
   /** Why it matters, for a reader of the report. */
   note: string;
   rect: { x: number; y: number; width: number; height: number };
+  /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
+  advisory?: boolean;
 };
 
 /**
@@ -266,12 +268,12 @@ export function kitLeak(root: ParentNode = document): BasicsFinding[] {
   const bare = [...root.querySelectorAll("[data-kit] *")].filter((el) => el.closest("[data-kit],[data-forspring-ui]")?.hasAttribute("data-kit") && !el.matches("html, head, head *, body, script, style, template, br, wbr"));
   if (bare.length === 0) return [];
   // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports
-  const rules: string[] = [];
+  const rules: { sel: string; layer: string }[] = [];
   const walk = (list: CSSRuleList, layer: string) => {
     for (const r of [...list]) {
       if (r instanceof CSSLayerBlockRule) walk(r.cssRules, layer ? `${layer}.${r.name}` : r.name);
       else if (r instanceof CSSStyleRule) {
-        if (layer === "forspring.base" || layer === "forspring.components") rules.push(r.selectorText);
+        if (layer === "forspring.base" || layer === "forspring.components") rules.push({ sel: r.selectorText, layer });
         if (r.cssRules?.length) walk(r.cssRules, layer);
       } else if (r instanceof CSSMediaRule && /prefers-reduced-motion/.test(r.conditionText)) {
         // the user's motion setting reaches every element, a kit's too (D-112): not a leak
@@ -286,23 +288,80 @@ export function kitLeak(root: ParentNode = document): BasicsFinding[] {
     }
   }
   const out: BasicsFinding[] = [];
-  for (const sel of new Set(rules)) {
-    if (out.length >= 20) break;
-    let hits: Element[] = [];
-    try {
-      hits = bare.filter((el) => el.matches(sel));
-    } catch {
-      continue; // a selector with a pseudo-element or one this browser does not know
+  // Each selector part is read by its rightmost compound (after the last combinator, parentheses and brackets blanked): one that names a ui class is a CLASS rule
+  // (kit-class, advisory: the kit may use ui's class on purpose or share its name by chance); one that names none is an ELEMENT rule, the kind that carries the guard (kit-leak).
+  const splitTop = (sel: string) => {
+    const out2: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const c of sel) {
+      if ("([".includes(c)) depth++;
+      if (")]".includes(c)) depth--;
+      if (c === "," && depth === 0) {
+        out2.push(cur.trim());
+        cur = "";
+      } else cur += c;
     }
-    if (hits.length === 0) continue;
-    const first = hits[0]!;
+    out2.push(cur.trim());
+    return out2.filter(Boolean);
+  };
+  const subjectOf = (part: string) => {
+    let depth = 0;
+    let flat = "";
+    for (const c of part) {
+      if ("([".includes(c)) depth++;
+      else if (")]".includes(c)) depth--;
+      else if (depth === 0) flat = " >+~".includes(c) ? "" : flat + c;
+    }
+    return flat;
+  };
+  const leakSeen = new Set<string>();
+  const classHits = new Map<string, { els: Set<Element>; part: string; layer: string }>();
+  for (const { sel, layer } of rules) {
+    for (const part of splitTop(sel)) {
+      const classes = [...subjectOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]!);
+      let hits: Element[] = [];
+      try {
+        hits = bare.filter((el) => el.matches(part));
+      } catch {
+        continue; // a selector with a pseudo-element or one this browser does not know
+      }
+      if (hits.length === 0) continue;
+      if (classes.length) {
+        for (const c of classes) {
+          const e = classHits.get(c) ?? { els: new Set<Element>(), part, layer };
+          for (const h of hits) e.els.add(h);
+          classHits.set(c, e);
+        }
+        continue;
+      }
+      if (leakSeen.has(part) || out.length >= 20) continue;
+      leakSeen.add(part);
+      const first = hits[0]!;
+      const r = first.getBoundingClientRect();
+      out.push({
+        rule: "kit-leak",
+        selector: path(first),
+        message: `ui's rule "${part.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-forspring-ui] island`,
+        expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
+        note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
+        rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      });
+    }
+  }
+  for (const [c, e] of classHits) {
+    // only elements that really wear the class
+    const wearing = [...e.els].filter((el) => el.classList.contains(c));
+    if (wearing.length === 0) continue;
+    const first = wearing[0]!;
     const r = first.getBoundingClientRect();
     out.push({
-      rule: "kit-leak",
+      rule: "kit-class",
+      advisory: true,
       selector: path(first),
-      message: `ui's rule "${sel.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-forspring-ui] island`,
-      expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
-      note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
+      message: `uses ui's class .${c} outside a data-forspring-ui island (ui's rule "${e.part.replace(/\s+/g, " ").slice(0, 100)}", layer ${e.layer}), ${wearing.length} element${wearing.length === 1 ? "" : "s"}`,
+      expected: "if it is the kit's own class, rename it; if it is ui's, wrap the markup in a data-forspring-ui island",
+      note: "ui cannot tell a kit's own class from its own by name (D-117; the .go collision was one)",
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
     });
   }
