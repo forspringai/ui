@@ -415,6 +415,11 @@ describe("control-wrap (D-115)", () => {
     expect(found.map((f) => f.selector)).toEqual(["button#three", "button#primary-two", "a#cta"]);
     expect(found[1]!.value).toContain("a primary action");
   }, 60_000);
+
+  test("D-116: ui's org picker row (a monogram, a name over a role) is two parts, not a wrap; a name that wraps onto three lines is", async () => {
+    const r = await audit(options([`${base}/test/fixtures/control-wrap-rows.html`], { widths: [1280], themes: ["light"] }), browser);
+    expect(all(r).filter((f) => f.rule === "control-wrap").map((f) => f.selector)).toEqual(["button#narrow"]);
+  }, 60_000);
 });
 
 describe("the broken fixture", () => {

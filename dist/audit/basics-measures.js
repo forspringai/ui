@@ -337,7 +337,8 @@ export function kitLeak(root = document) {
  * "Anmod om adgang", 3 Dec) or a primary button on two reads as broken. A primary action: drawn in the page's --primary colour,
  * or marked so (`.primary`, a shadcn `data-variant="default"`), or a filled link. A link counts when it draws as a button (a fill of
  * its own or a border on four sides, and side padding), as a site's "Anmod om adgang" call to action does. Lines are read
- * from the label's own line boxes.
+ * from the label's own line boxes: the most lines any one run of text takes, so a row built of parts (a name over a role, ui's
+ * org picker) is not a wrap (D-116), and aria-hidden decoration (a monogram, an icon) is no text.
  */
 export function controlWrap(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -389,18 +390,22 @@ export function controlWrap(root = document) {
             continue;
         let lines = 1;
         if (!(c instanceof HTMLInputElement)) {
-            // the visible text's own line boxes (not a screen-reader-only label, not an icon), one line per band of vertical overlap
-            const bands = [];
+            // how far the label WRAPS: the most lines any one run of visible text takes (its line boxes, one line per band of
+            // vertical overlap). A row built of parts (a name over a role, D-116) is not a wrap; a monogram or an icon
+            // (aria-hidden) and a screen-reader-only label are not text a reader sees wrapping.
             const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
             for (let n = tw.nextNode(); n; n = tw.nextNode()) {
                 const parent = n.parentElement;
                 if (!parent || !/\S/.test(n.nodeValue ?? ""))
                     continue;
+                if (parent.closest('[aria-hidden="true"]') || parent.matches(".visually-hidden, .sr-only"))
+                    continue;
                 const pr = parent.getBoundingClientRect();
-                if (pr.width <= 1 || pr.height <= 1 || parent.matches(".visually-hidden, .sr-only"))
+                if (pr.width <= 1 || pr.height <= 1)
                     continue;
                 const range = document.createRange();
                 range.selectNodeContents(n);
+                const bands = [];
                 for (const x of range.getClientRects()) {
                     if (x.width <= 0 || x.height <= 0)
                         continue;
@@ -413,8 +418,8 @@ export function controlWrap(root = document) {
                     else
                         bands.push({ top: x.top, bottom: x.bottom });
                 }
+                lines = Math.max(lines, bands.length);
             }
-            lines = Math.max(1, bands.length);
         }
         const cs = getComputedStyle(c);
         // primary: marked so, drawn in --primary, or a filled link (a call to action like "Anmod om adgang")
