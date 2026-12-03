@@ -356,13 +356,30 @@ export function controlWrap(root: ParentNode = document): BasicsFinding[] {
     if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2) continue;
     const cr = c.getBoundingClientRect();
     if (cr.width <= 1 || cr.height <= 1) continue;
+    if (c.matches(".icon-only")) continue;
     let lines = 1;
     if (!(c instanceof HTMLInputElement)) {
-      const range = document.createRange();
-      range.selectNodeContents(c);
-      const tops: number[] = [];
-      for (const x of range.getClientRects()) if (x.width > 0 && x.height > 0 && !tops.some((t) => Math.abs(t - x.top) < 3)) tops.push(x.top);
-      lines = Math.max(1, tops.length);
+      // the visible text's own line boxes (not a screen-reader-only label, not an icon), one line per band of vertical overlap
+      const bands: { top: number; bottom: number }[] = [];
+      const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const parent = n.parentElement;
+        if (!parent || !/\S/.test(n.nodeValue ?? "")) continue;
+        const pr = parent.getBoundingClientRect();
+        if (pr.width <= 1 || pr.height <= 1 || parent.matches(".visually-hidden, .sr-only")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const x of range.getClientRects()) {
+          if (x.width <= 0 || x.height <= 0) continue;
+          const mid = (x.top + x.bottom) / 2;
+          const band = bands.find((b) => mid >= b.top && mid <= b.bottom);
+          if (band) {
+            band.top = Math.min(band.top, x.top);
+            band.bottom = Math.max(band.bottom, x.bottom);
+          } else bands.push({ top: x.top, bottom: x.bottom });
+        }
+      }
+      lines = Math.max(1, bands.length);
     }
     const cs = getComputedStyle(c);
     // primary: marked so, drawn in --primary, or a filled link (a call to action like "Anmod om adgang")
