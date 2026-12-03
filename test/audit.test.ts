@@ -498,11 +498,15 @@ describe(".cards (D-119)", () => {
     expect(narrow.secondMarginTop).toBe("0px");
   }, 60_000);
 
-  test("ui-audit on the cards page: no error; grid-orphan's advice, if any, is recorded", async () => {
+  test("ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (five cards, four columns)", async () => {
     const r = await audit(options([`${base}/test/fixtures/cards.html`], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
     expect(all(r).filter((f) => f.severity === "error")).toEqual([]);
-    const orphan = all(r).filter((f) => f.rule === "grid-orphan").map((f) => `${f.width} ${f.theme}: ${f.value}`);
-    console.log("grid-orphan on cards.html:", JSON.stringify(orphan));
+    // grid-orphan advises (review, not an error) on five cards in four columns at 1280: the last row holds one. That is the
+    // rule doing its job on a count of five; a page with a fifth card chooses a count that fits, or accepts the advice (D-119).
+    expect(all(r).filter((f) => f.rule === "grid-orphan").map((f) => `${f.width} ${f.theme}: ${f.value}`)).toEqual([
+      "1280 light: 5 items in 4 columns: the last row holds one",
+      "1280 dark: 5 items in 4 columns: the last row holds one",
+    ]);
   }, 120_000);
 });
 
