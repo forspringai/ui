@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.82.0
+pnpm add github:forspringai/ui#v0.83.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.83 (D-115):** `ui-audit`'s `control-wrap`: a button's label on more than two lines, or a primary action's on more than one; warning, error with `--basics-error`; `controlWrap()` in `@forspring/ui/basics-measures`.
 **New in 0.82 (D-114):** `signInButton()` and `signInAware()` in `@forspring/ui/suite`: a static "Log ind" / "Sign in" link that, after load, asks its product app's session address and, only on a clear `signed_in: true` with a same-origin https `href`, becomes "Gå til <Product>" / "Go to <Product>". Any doubt leaves "Log ind".
 **New in 0.81 (D-113):** `ui-audit`'s `kit-leak`: a ui element rule reaching a class-less element inside an app's own kit (`[data-kit]`, D-112); warning, an error with `--basics-error`; also `kitLeak()` in `@forspring/ui/basics-measures`.
 **New in 0.80 (D-112):** the data-kit guard. A region frame (AppSpring) marks its root `data-kit`; every element-level rule in `forspring.base` now ends in `:where(:not([data-kit] *), [class])`, so a class-less element inside a kit (an `h1`, `p`, `input`, `button`, `table`...) takes none of ui's base styles, while an element with a class, ui's own included, keeps them. No `data-kit`, no change (the `:where()` adds no specificity; `dist/demo` is byte-identical). The body's type and colour still flow in; ui's classes in the components layer are untouched, and its bare-element rules (`code`, `footer`, `main`, `th`/`td`, `input[type=file]`, the phone's touch floor...) carry the guard too. An author's own classed element in a kit still gets base's look (its box is scoped by D-109 and D-111); only class-less elements are stripped. `test/data-kit.test.ts` fails when a new base rule on a bare element lacks the guard.

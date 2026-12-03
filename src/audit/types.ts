@@ -41,6 +41,7 @@ export type Rule =
   | "control-padding"
   | "line-clip"
   | "kit-leak"
+  | "control-wrap"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

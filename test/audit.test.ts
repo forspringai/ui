@@ -407,6 +407,16 @@ describe("kit-leak (D-113)", () => {
   }, 60_000);
 });
 
+// D-115 (cos, 3 Dec, sitespring.app's "Anmod om adgang" on a phone): a button label wrapping onto many lines.
+describe("control-wrap (D-115)", () => {
+  test("a label on three lines, a primary action on two and a filled call-to-action link on two are reported; a secondary on two, one-line buttons and a wrapping text link are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/control-wrap.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "control-wrap");
+    expect(found.map((f) => f.selector)).toEqual(["button#three", "button#primary-two", "a#cta"]);
+    expect(found[1]!.value).toContain("a primary action");
+  }, 60_000);
+});
+
 describe("the broken fixture", () => {
   let r: AuditResult;
   let found: (Finding & { width: number; theme: string })[];

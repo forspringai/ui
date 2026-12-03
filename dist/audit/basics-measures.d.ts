@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -49,5 +49,13 @@ export declare function lineClip(root?: ParentNode): BasicsFinding[];
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export declare function kitLeak(root?: ParentNode): BasicsFinding[];
-/** All five, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * control-wrap: a button's label stays on one or two lines; a primary action's on one. A label on three lines (a phone's
+ * "Anmod om adgang", 3 Dec) or a primary button on two reads as broken. A primary action: drawn in the page's --primary colour,
+ * or marked so (`.primary`, a shadcn `data-variant="default"`), or a filled link. A link counts when it draws as a button (a fill of
+ * its own or a border on four sides, and side padding), as a site's "Anmod om adgang" call to action does. Lines are read
+ * from the label's own line boxes.
+ */
+export declare function controlWrap(root?: ParentNode): BasicsFinding[];
+/** All six, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];

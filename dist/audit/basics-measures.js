@@ -332,7 +332,108 @@ export function kitLeak(root = document) {
     }
     return out;
 }
-/** All five, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * control-wrap: a button's label stays on one or two lines; a primary action's on one. A label on three lines (a phone's
+ * "Anmod om adgang", 3 Dec) or a primary button on two reads as broken. A primary action: drawn in the page's --primary colour,
+ * or marked so (`.primary`, a shadcn `data-variant="default"`), or a filled link. A link counts when it draws as a button (a fill of
+ * its own or a border on four sides, and side padding), as a site's "Anmod om adgang" call to action does. Lines are read
+ * from the label's own line boxes.
+ */
+export function controlWrap(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    // the page's --primary as a computed colour, to compare backgrounds with
+    let primary = "";
+    const probe = document.createElement("span");
+    probe.style.color = "var(--primary)";
+    document.body.appendChild(probe);
+    if (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== "")
+        primary = getComputedStyle(probe).color;
+    probe.remove();
+    const out = [];
+    const opaque = (c) => c !== "" && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+    for (const c of root.querySelectorAll('button, a[href], [role="button"], input[type="submit"], input[type="button"]')) {
+        if (out.length >= 20)
+            break;
+        if (!c.checkVisibility({ visibilityProperty: true }))
+            continue;
+        // a link counts when it draws as a button: a fill of its own, or a border on four sides, and side padding
+        const ls = getComputedStyle(c);
+        const filledLink = c.matches("a") && opaque(ls.backgroundColor) && ls.backgroundColor !== getComputedStyle(c.parentElement ?? c).backgroundColor;
+        if (c.matches("a") && !c.matches(".button, .btn")) {
+            const boxed = ["top", "right", "bottom", "left"].every((s) => parseFloat(ls.getPropertyValue(`border-${s}-width`)) >= 1);
+            if (!((filledLink || boxed) && parseFloat(ls.paddingLeft) >= 8))
+                continue;
+        }
+        const text = (c instanceof HTMLInputElement ? c.value : (c.textContent ?? "")).replace(/\s+/g, " ").trim();
+        if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2)
+            continue;
+        const cr = c.getBoundingClientRect();
+        if (cr.width <= 1 || cr.height <= 1)
+            continue;
+        if (c.matches(".icon-only"))
+            continue;
+        let lines = 1;
+        if (!(c instanceof HTMLInputElement)) {
+            // the visible text's own line boxes (not a screen-reader-only label, not an icon), one line per band of vertical overlap
+            const bands = [];
+            const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+            for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+                const parent = n.parentElement;
+                if (!parent || !/\S/.test(n.nodeValue ?? ""))
+                    continue;
+                const pr = parent.getBoundingClientRect();
+                if (pr.width <= 1 || pr.height <= 1 || parent.matches(".visually-hidden, .sr-only"))
+                    continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                for (const x of range.getClientRects()) {
+                    if (x.width <= 0 || x.height <= 0)
+                        continue;
+                    const mid = (x.top + x.bottom) / 2;
+                    const band = bands.find((b) => mid >= b.top && mid <= b.bottom);
+                    if (band) {
+                        band.top = Math.min(band.top, x.top);
+                        band.bottom = Math.max(band.bottom, x.bottom);
+                    }
+                    else
+                        bands.push({ top: x.top, bottom: x.bottom });
+                }
+            }
+            lines = Math.max(1, bands.length);
+        }
+        const cs = getComputedStyle(c);
+        // primary: marked so, drawn in --primary, or a filled link (a call to action like "Anmod om adgang")
+        const isPrimary = c.matches('.primary, [data-variant="default"]') || (primary !== "" && cs.backgroundColor === primary) || filledLink;
+        const limit = isPrimary ? 1 : 2;
+        if (lines <= limit)
+            continue;
+        out.push({
+            rule: "control-wrap",
+            selector: path(c),
+            message: `"${text.slice(0, 40)}" on ${lines} lines${isPrimary ? ", a primary action" : ""} (${r1(cr.width)}px wide)`,
+            expected: isPrimary ? "a primary action's label on one line: a shorter label, or the button the row's width on a phone" : "a button's label on at most two lines: a shorter label, or room for it",
+            note: "a label wrapping onto many lines reads as a broken button (D-115)",
+            rect: { x: r1(cr.x), y: r1(cr.y), width: r1(cr.width), height: r1(cr.height) },
+        });
+    }
+    return out;
+}
+/** All six, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
-    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root)];
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root)];
 }
