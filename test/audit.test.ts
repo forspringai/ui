@@ -391,19 +391,33 @@ describe("UI basics (D-108)", () => {
 
 // D-113 (D-112's guard): ui's element rules reach no class-less element inside an app's own kit ([data-kit]).
 describe("kit-leak (D-113)", () => {
-  test("an unguarded base rule reaching a class-less kit element is reported, once per rule; a guarded rule, a classed element and the page outside are not", async () => {
+  test("an unguarded base rule reaching a class-less kit element is reported, once per rule; a classed kit th is too; a guarded rule, a [data-forspring-ui] island and the page outside are not", async () => {
     const r = await audit(options([`${base}/test/fixtures/kit-leak.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "kit-leak");
     expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([
-      ["warning", "h2#bare-h2", `ui's rule "h2" reaches 1 class-less element in a kit`],
-      ["warning", "main > div > section", `ui's rule "section" reaches 1 class-less element in a kit`],
+      ["warning", "h2#bare-h2", `ui's rule "h2" reaches 2 kit elements (classed or not) outside a [data-forspring-ui] island`],
+      ["warning", "main > div > section", `ui's rule "section" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`],
+      ["warning", "tbody > tr > th.r", `ui's rule "th" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`],
+      ["warning", "h3#nested-h3", `ui's rule "h3" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`],
     ]);
+  }, 60_000);
+
+  test("D-117: a kit's .button and .card outside an island are one kit-class advisory per class (review, even with --basics-error), naming the rule and layer, and no kit-leak; the same markup in an island gives nothing", async () => {
+    for (const basicsError of [false, true]) {
+      const r = await audit(options([`${base}/test/fixtures/kit-class.html`], { widths: [1280], themes: ["light"], ...(basicsError ? { basicsError: true } : {}) }), browser);
+      const found = all(r).filter((f) => f.rule === "kit-class" || f.rule === "kit-leak");
+      expect(found.map((f) => [f.rule, f.severity, f.selector, f.value])).toEqual([
+        ["kit-class", "review", "button#k-btn", `uses ui's class .button outside a data-forspring-ui island (ui's rule ".button", layer forspring.components), 2 elements`],
+        ["kit-class", "review", "div#k-card", `uses ui's class .card outside a data-forspring-ui island (ui's rule ".card", layer forspring.components), 1 element`],
+      ]);
+      expect(found[0]!.expected).toContain("rename it");
+    }
   }, 60_000);
 
   test("with the marker on <html> (a region frame), html, head and body are not kit elements; an unguarded h2 still leaks", async () => {
     const r = await audit(options([`${base}/test/fixtures/kit-leak-html.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "kit-leak");
-    expect(found.map((f) => [f.selector, f.value])).toEqual([["h2#bare", `ui's rule "h2" reaches 1 class-less element in a kit`]]);
+    expect(found.map((f) => [f.selector, f.value])).toEqual([["h2#bare", `ui's rule "h2" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`]]);
   }, 60_000);
 });
 
@@ -817,16 +831,16 @@ describe("field geometry (D-111)", () => {
   }, 60_000);
 });
 
-// D-112: a class-less element inside a [data-kit] root takes no ui base style (geometry, weight, background, radius, borders); an element with a class, ui's own
+// D-117: the guard lets only a [data-forspring-ui] island keep ui; classed kit elements are stripped too. // D-112: a class-less element inside a [data-kit] root takes no ui base style (geometry, weight, background, radius, borders); an element with a class, ui's own
 // included, keeps it. Compared with the same markup and no ui stylesheet. The body's type and colour still flow in (inheritance is not touched).
 describe("the data-kit guard (D-112)", () => {
   const PROPS = ["marginTop", "marginBottom", "paddingTop", "paddingLeft", "minHeight", "borderTopWidth", "display", "fontWeight", "backgroundColor", "borderTopLeftRadius", "borderCollapse", "textDecorationLine"] as const;
-  const CLASSLESS = ["k-h1", "k-h2", "k-p", "k-section", "k-input", "k-button", "k-table", "k-td", "k-a", "k-label"];
+  const CLASSLESS = ["k-h1", "k-h2", "k-p", "k-section", "k-input", "k-button", "k-table", "k-td", "k-a", "k-label", "k-th", "k-rc", "k-x", "k-ax"];
   const measure = (page: import("playwright").Page, ids: string[]) =>
     // margins in em: the browser's own margins are em-based and the font size is inherited from the body (the one thing a kit still takes from ui)
     page.evaluate(([list, props]) => Object.fromEntries((list as string[]).map((id) => { const cs = getComputedStyle(document.getElementById(id)!); const fs = parseFloat(cs.fontSize); const o = Object.fromEntries((props as string[]).map((p) => [p, cs[p as keyof CSSStyleDeclaration] as string])); for (const m of ["marginTop", "marginBottom"]) o[m] = `${Math.round((parseFloat(o[m]!) / fs) * 100) / 100}em`; return [id, o]; })), [ids, [...PROPS] as string[]] as [string[], string[]]);
 
-  test("class-less elements in a data-kit root equal the same markup with no ui stylesheet; the ui-classed ones keep ui", async () => {
+  test("class-less elements in a data-kit root equal the same markup with no ui stylesheet; the author-classed ones too; a [data-forspring-ui] island keeps ui", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     try {
       await page.goto(`${base}/test/fixtures/data-kit.html`);
@@ -841,6 +855,42 @@ describe("the data-kit guard (D-112)", () => {
       expect(classed["u-card"]!.marginTop).not.toBe("0em");
       expect(classed["u-go"]!.minHeight).toBe("24px");
       expect(classed["u-muted"]!.marginBottom).not.toBe(bare["k-p"]!.marginBottom);
+      // the island equals the same markup outside any kit
+      const html2 = (await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(" data-kit>", ">");
+      await page.route("**/__nokit2.html", (r) => r.fulfill({ contentType: "text/html", body: html2 }));
+      await page.goto(`${base}/__nokit2.html`);
+      const outside = await measure(page, ["u-ghost", "u-small", "u-card", "u-muted", "u-go"]);
+      expect(classed).toEqual(outside);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  test("a kit's own main, class-less section and form: the children's margins (the rhythm rules) equal the same markup with no ui stylesheet", async () => {
+    const ids = ["r-m1", "r-m2", "r-m3", "r-mb1", "r-mb2", "r-s1", "r-s2", "r-s3", "r-sb1", "r-sb2", "r-f1", "r-f2", "r-f3", "r-fb1", "r-fb2"];
+    const read = (page: import("playwright").Page) => page.evaluate((list) => Object.fromEntries(list.map((id) => { const cs = getComputedStyle(document.getElementById(id)!); const fs = parseFloat(cs.fontSize); return [id, [cs.marginTop, cs.marginInlineStart].map((v) => `${Math.round((parseFloat(v) / fs) * 100) / 100}em`)]; })), ids);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/data-kit.html`);
+      const withUi = await read(page);
+      await page.setContent((await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(/<link[^>]*>/g, ""));
+      expect(withUi).toEqual(await read(page));
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  test("ui's .button (and .button ghost, .button danger) look and measure the same inside a kit with no island as outside any kit", async () => {
+    const ids = ["o-btn", "o-link", "o-danger"];
+    const read = async (page: import("playwright").Page) => (await page.evaluate(() => document.fonts.ready.then(() => undefined)), page.evaluate((list) => Object.fromEntries(list.map((id) => { const e = document.getElementById(id)!; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return [id, { font: `${cs.fontFamily}|${cs.fontSize}|${cs.fontWeight}|${cs.lineHeight}`, radius: cs.borderTopLeftRadius, h: r.height, w: r.width, pad: `${cs.paddingTop} ${cs.paddingLeft}`, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, bg: cs.backgroundColor, color: cs.color }]; })), ids));
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    try {
+      await page.goto(`${base}/test/fixtures/data-kit.html`);
+      const inKit = await read(page);
+      const html = (await (await fetch(`${base}/test/fixtures/data-kit.html`)).text()).replace(" data-kit>", ">");
+      await page.route("**/__nokit3.html", (r) => r.fulfill({ contentType: "text/html", body: html }));
+      await page.goto(`${base}/__nokit3.html`);
+      expect(inKit).toEqual(await read(page));
     } finally {
       await page.close();
     }

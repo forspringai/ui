@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kit-class (D-117)</title>
+<!-- For ui-audit's kit-class advisory. A stand-in for ui's two layers: element rules guarded, class rules as ui writes them. A kit's button.button and div.card outside an island
+     give kit-class (and no kit-leak); the same markup inside a data-forspring-ui island gives nothing. -->
+<style>
+  @layer forspring.base, forspring.components;
+  @layer forspring.base {
+    p:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) { margin: 0 0 16px; }
+  }
+  @layer forspring.components {
+    .button { padding: 12px 20px; }
+    .card { padding: 24px; }
+    .tag { font-size: 12px; }
+  }
+  .kit-card { border: 1px solid #ccc; }
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 15px/24px Arial, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+<div data-kit>
+  <button id="k-btn" type="button" class="button">Kit button</button>
+  <button id="k-btn2" type="button" class="button">Another</button>
+  <div id="k-card" class="card kit-card">Kit card</div>
+  <p>A guarded paragraph.</p>
+  <div data-forspring-ui><button id="i-btn" type="button" class="button">On purpose</button><span class="tag">ui's</span></div>
+</div>
+</main>
+</body>
+</html>

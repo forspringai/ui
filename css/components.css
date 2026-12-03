@@ -24,9 +24,9 @@
 
   /* The box-sizing reset is a base rule like any other (D-112): a class-less element in a [data-kit] root takes none of it; the kit sets its own. The
      pseudo-elements follow their element. (The reduced-motion rule below is the one * rule left unguarded: it respects the user's setting and must reach kits too.) */
-  *:where(:not([data-kit] *), [class]),
-  *:where(:not([data-kit] *), [class])::before,
-  *:where(:not([data-kit] *), [class])::after {
+  *:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  *:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::before,
+  *:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
     box-sizing: border-box;
   }
 
@@ -53,22 +53,22 @@
   }
 
   /* The data-kit guard (D-112). A region frame (AppSpring) marks its root [data-kit]. Every rule in this layer that targets a bare element ends in
-     :where(:not([data-kit] *), [class]) (the * box-sizing reset too, its pseudo-elements guarded before the ::): a class-less element inside a kit
+     :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (the * box-sizing reset too, its pseudo-elements guarded before the ::): a class-less element inside a kit
      takes none of ui's base styles, whatever it is (h1, p, input, button, table...); an element with a class, ui's own or the author's, keeps them, as
      before. The :where() adds no specificity, so nothing moves on a page with no [data-kit]. Not guarded here: the token scopes, html and body (the
      inheritance a kit still receives; html, body keep a plain box-sizing line), the focus ring, and the reduced-motion rule at the end of this layer
      (it respects the user's motion setting and must reach a kit too). In forspring.components the bare-element rules that name no ui class carry the
      same guard (code, footer, main, th and td, input[type=file], the class-less button:has(...) rules, the phone's touch floor for class-less buttons
      and fields); every other rule there is under a ui class and is untouched. test/data-kit.test.ts keeps every new bare-element rule honest in both layers. */
-  h1:where(:not([data-kit] *), [class]),
-  h2:where(:not([data-kit] *), [class]),
-  h3:where(:not([data-kit] *), [class]) {
+  h1:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  h2:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  h3:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
     margin: 0;
     text-wrap: balance;
   }
 
-  h1:where(:not([data-kit] *), [class]) {
+  h1:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 800 clamp(var(--text-content-h1-min), 4.4vw, var(--text-content-h1))/var(--leading-content-h1) var(--font-display);
     letter-spacing: -0.02em;
     /* The condensed face's space is narrow and the tracking takes more from it: words run together
@@ -77,41 +77,41 @@
     margin-bottom: var(--rhythm-stack);
   }
 
-  h2:where(:not([data-kit] *), [class]) {
+  h2:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 800 var(--text-content-h2)/var(--leading-content-h2) var(--font-display);
     letter-spacing: -0.01em;
     word-spacing: 0.08em;
     margin-bottom: var(--rhythm-field);
   }
 
-  h3:where(:not([data-kit] *), [class]) {
+  h3:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 600 var(--text-content-h3)/var(--leading-content-h3) var(--font-sans);
     margin-bottom: var(--rhythm-field);
   }
 
-  p:where(:not([data-kit] *), [class]) {
+  p:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin: 0 0 var(--rhythm-stack);
   }
 
-  b:where(:not([data-kit] *), [class]),
-  strong:where(:not([data-kit] *), [class]) {
+  b:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  strong:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
     font-weight: 600;
   }
 
   /* A section's rhythm (D-111, as D-87 and D-109): ui's only on a class-less section and on the sections ui draws (its classes). A product's own
      classed section (a CRM's lane) sits where its own CSS puts it; a 48px margin here was an empty band under its toolbar. */
-  :is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region):where(:not([data-kit] *), [class]) {
+  :is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-top: var(--rhythm-section);
   }
 
-  a:where(:not([data-kit] *), [class]) {
+  a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
   }
 
-  a:hover:where(:not([data-kit] *), [class]) {
+  a:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_hover);
   }
 
@@ -125,7 +125,7 @@
     outline-offset: 2px;
   }
 
-  label:where(:not([data-kit] *), [class]) {
+  label:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
   }
 
@@ -135,7 +135,7 @@
      row of them shares a baseline. Small controls and the bar's are --control-height-small, 32px. */
 
   /* A bare button is the primary action, as in the account. */
-  button:where(:not([data-kit] *), [class]) {
+  button:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-button);
@@ -148,21 +148,21 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [class]) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
   }
 
-  button:hover:where(:not([data-kit] *), [class]) {
+  button:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--_hover);
     border-color: var(--_hover);
     color: var(--primary-foreground);
   }
 
-  input:where(:not([data-kit] *), [class]),
-  select:where(:not([data-kit] *), [class]),
-  textarea:where(:not([data-kit] *), [class]) {
+  input:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 400 var(--text-content-body)/var(--_control-line) var(--font-sans);
     border-radius: var(--radius-input);
     background: var(--card);
@@ -175,18 +175,18 @@
      class (.small; test/field-geometry.test.ts keeps the list). A product's own classed field (a CRM's borderless search input) sets its own
      box; ui's 12px of padding pushed its text 10px right. Type, radius, colour and the focus ring stay for every field. Zero extra
      specificity, so the select and list-box rules below still win over it. */
-  :is(input, select, textarea):where(:not([class]), .small):where(:not([data-kit] *), [class]) {
+  :is(input, select, textarea):where(:not([class]), .small):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3);
     border: 1px solid var(--input);
   }
 
-  textarea:where(:not([data-kit] *), [class]) {
+  textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     line-height: var(--space-5);
     resize: vertical;
   }
 
-  textarea:where(:not([class]), .small):where(:not([data-kit] *), [class]) {
+  textarea:where(:not([class]), .small):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: calc(var(--space-16) * 2);
   }
 
@@ -195,7 +195,7 @@
      5px tile, make the caret: no url() or data: image, so a page with img-src 'self' needs nothing
      more. The stops are a pixel soft on each side, which antialiases the strokes. appearance: none
      keeps the native control: keyboard, the phone's picker, the option list in the system's theme. */
-  select:where(:not([data-kit] *), [class]) {
+  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     appearance: none;
     background-image:
       linear-gradient(45deg, transparent calc(50% - 1.25px), var(--muted-foreground) calc(50% - 0.5px), var(--muted-foreground) calc(50% + 0.5px), transparent calc(50% + 1.25px)),
@@ -209,29 +209,29 @@
     cursor: pointer;
   }
 
-  select:dir(rtl):where(:not([data-kit] *), [class]) {
+  select:dir(rtl):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background-position:
       left var(--space-3) center,
       left calc(var(--space-3) + 5px) center;
   }
 
-  select:where(:not([class]), .small):where(:not([data-kit] *), [class]) {
+  select:where(:not([class]), .small):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     padding-inline-end: var(--space-8);
   }
 
   /* A list box shows its options, so it needs no chevron or room for one. */
-  select:is([multiple], [size]:not([size="1"])):where(:not([data-kit] *), [class]) {
+  select:is([multiple], [size]:not([size="1"])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background-image: none;
     cursor: default;
   }
 
-  select:where(:not([class]), .small):is([multiple], [size]:not([size="1"])):where(:not([data-kit] *), [class]) {
+  select:where(:not([class]), .small):is([multiple], [size]:not([size="1"])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     padding-inline-end: var(--space-3);
   }
 
-  input:disabled:where(:not([data-kit] *), [class]),
-  select:disabled:where(:not([data-kit] *), [class]),
-  textarea:disabled:where(:not([data-kit] *), [class]) {
+  input:disabled:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  select:disabled:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  textarea:disabled:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background-color: var(--muted);
     color: var(--muted-foreground);
     border-color: var(--border);
@@ -240,8 +240,8 @@
 
 
 
-  input[type="checkbox"]:where(:not([data-kit] *), [class]),
-  input[type="radio"]:where(:not([data-kit] *), [class]) {
+  input[type="checkbox"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  input[type="radio"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     width: 18px;
     height: 18px;
     min-height: 0;
@@ -251,13 +251,13 @@
     flex: none;
   }
 
-  input[aria-invalid="true"]:where(:not([data-kit] *), [class]),
-  select[aria-invalid="true"]:where(:not([data-kit] *), [class]),
-  textarea[aria-invalid="true"]:where(:not([data-kit] *), [class]) {
+  input[aria-invalid="true"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  select[aria-invalid="true"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  textarea[aria-invalid="true"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-color: var(--danger);
   }
 
-  fieldset:where(:not([data-kit] *), [class]) {
+  fieldset:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border: 0;
     padding: 0;
     margin: 0;
@@ -266,7 +266,7 @@
     flex-wrap: wrap;
   }
 
-  legend:where(:not([data-kit] *), [class]) {
+  legend:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     padding: 0;
     margin-bottom: var(--space-2);
     font-size: var(--text-chrome-body);
@@ -274,7 +274,7 @@
     color: var(--foreground);
   }
 
-  fieldset label:where(:not([data-kit] *), [class]) {
+  fieldset label:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -282,24 +282,24 @@
     min-height: var(--space-6);
   }
 
-  table:where(:not([data-kit] *), [class]) {
+  table:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     width: 100%;
     border-collapse: collapse;
   }
 
-  th:where(:not([data-kit] *), [class]),
-  td:where(:not([data-kit] *), [class]) {
+  th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     text-align: left;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
 
-  tr:last-child td:where(:not([data-kit] *), [class]) {
+  tr:last-child td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-bottom: 0;
   }
 
-  th:where(:not([data-kit] *), [class]) {
+  th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 600 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
     background: var(--muted);
@@ -307,11 +307,11 @@
   }
 
   /* The row a link pointed at: the muted surface, no edge rule (D-46: no inline-start active bar). */
-  tr:target td:where(:not([data-kit] *), [class]) {
+  tr:target td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--muted);
   }
 
-  main:where(:not([data-kit] *), [class]) {
+  main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     flex: 1;
     padding-block: var(--space-11) var(--space-16);
   }
@@ -981,7 +981,7 @@
     color: var(--muted-foreground);
   }
 
-  code:where(:not([data-kit] *), [class]) {
+  code:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font-family: var(--font-mono);
     font-size: var(--text-content-small);
     overflow-wrap: anywhere;
@@ -1333,7 +1333,7 @@
 
   /* --- Footer --------------------------------------------------------------------------------- */
 
-  footer:where(:not([data-kit] *), [class]) {
+  footer:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
     font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
@@ -1358,11 +1358,11 @@
     padding-block: var(--space-5) var(--space-7);
   }
 
-  footer a:where(:not([data-kit] *), [class]) {
+  footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--muted-foreground);
   }
 
-  footer a:hover:where(:not([data-kit] *), [class]) {
+  footer a:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
   }
 
@@ -1446,35 +1446,35 @@
      (an inline form, a button beside a link) and add nothing to a container's own gap. Hidden
      inputs, scripts and templates do not count as the block before; a dialog and a popover keep
      the browser's own margins, which centre them. */
-  :where(main, section:not([class]), .card, .dialog-body) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
+  :where(:where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
     margin-block-start: var(--rhythm-flow);
   }
 
-  :where(form:not([class])) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
+  :where(form:not([class]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)) > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
     margin-block-start: var(--rhythm-stack);
   }
 
   /* Text keeps its own measure: paragraph to paragraph is the paragraph's margin, and a heading or a
      label binds to what follows by its own (h2 the field step, h1 the stack step). */
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class])) > :where(p, ul:not([class]), ol:not([class]), blockquote) + :where(p, ul:not([class]), ol:not([class]), blockquote),
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class])) > :where(h1, h2, h3, h4, .crumbs, .kicker, .back, .std-label, legend, label) + :where(*) {
+  :where(:where(main, section:not([class]), form:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(p, ul:not([class]), ol:not([class]), blockquote) + :where(p, ul:not([class]), ol:not([class]), blockquote),
+  :where(:where(main, section:not([class]), form:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(h1, h2, h3, h4, .crumbs, .kicker, .back, .std-label, legend, label) + :where(*) {
     margin-block-start: 0;
   }
 
   /* A page's sections stand the section step apart. */
-  :where(main, section:not([class])) > :where(* ~ section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > :where(* ~ section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
     margin-block-start: var(--rhythm-section);
   }
 
   /* A back link binds to what follows by its own margin, a section too. It is inline-block, so its
      margin never collapses: with the section step on top it made 72px (off-scale, D-42). */
-  :where(main, section:not([class])) > :where(.back) + :where(section) {
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > :where(.back) + :where(section) {
     margin-block-start: 0;
   }
 
   /* Two controls side by side in a flow (a Save and a Cancel with no row around them) keep the
      actions gap; in a row of its own (.actions, .toolbar) the row's gap does it instead. */
-  :where(main, section:not([class]), .card, .dialog-body, form:not([class]), p) > :where(button, .button, input:not([type="hidden"]), select) + :where(button, .button) {
+  :where(:where(main, section:not([class]), form:not([class]), p):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .card, .dialog-body) > :where(button, .button, input:not([type="hidden"]), select) + :where(button, .button) {
     margin-inline-start: var(--rhythm-actions);
   }
 
@@ -1547,6 +1547,8 @@
   /* --- Buttons -------------------------------------------------------------------------------- */
 
   .button {
+    /* the class carries its own box-sizing: inside a kit with no island the * reset does not reach it (D-117), and min-height 44px in content-box made a 70px link */
+    box-sizing: border-box;
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-button);
@@ -1584,11 +1586,11 @@
 
   /* A file input's button is a ghost button, not the browser's grey one (D-65): the field keeps the
      control height, the button sits inside it and the file's name follows. */
-  input[type="file"]:where(:not([data-kit] *), [class]) {
+  input[type="file"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     padding: var(--space-1);
   }
 
-  input[type="file"]:where(:not([data-kit] *), [class])::file-selector-button {
+  input[type="file"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::file-selector-button {
     font: 600 var(--text-content-small)/var(--_control-line-small) var(--font-sans);
     cursor: pointer;
     border: 1px solid var(--input);
@@ -1600,7 +1602,7 @@
     margin-inline-end: var(--space-3);
   }
 
-  input[type="file"]:where(:not([data-kit] *), [class])::file-selector-button:hover {
+  input[type="file"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::file-selector-button:hover {
     border-color: var(--foreground);
   }
 
@@ -1693,8 +1695,8 @@
     width: 100%;
   }
 
-  :is(button, .button):disabled:where(:not([data-kit] *), [class]),
-  :is(button, .button)[aria-disabled="true"]:where(:not([data-kit] *), [class]) {
+  :is(button, .button):disabled:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  :is(button, .button)[aria-disabled="true"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     cursor: not-allowed;
     opacity: 0.55;
   }
@@ -1866,7 +1868,7 @@
     text-decoration-color: currentColor;
   }
 
-  th[aria-sort]:where(:not([data-kit] *), [class]) {
+  th[aria-sort]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
   }
 
@@ -2717,7 +2719,7 @@
 
   /* A button with an icon lays the icon and the label out in a row with the link button's gap. A
      visually hidden label is out of the flow, so an icon alone stays centred. */
-  button:has(> .icon):where(:not([data-kit] *), [class]) {
+  button:has(> .icon):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2840,7 +2842,7 @@
     animation: forspring-spin var(--motion-duration-pulse) linear infinite;
   }
 
-  button:has(> .spinner):where(:not([data-kit] *), [class]) {
+  button:has(> .spinner):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2940,7 +2942,7 @@
     user-select: none;
   }
 
-  tr:has(td.select input:checked) td:where(:not([data-kit] *), [class]) {
+  tr:has(td.select input:checked) td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--muted);
   }
 
@@ -3579,7 +3581,7 @@
       padding-inline: var(--space-4);
     }
 
-    main:where(:not([data-kit] *), [class]) {
+    main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       padding-block: var(--space-7) var(--space-12);
     }
 
@@ -3618,8 +3620,8 @@
       min-width: 8rem;
     }
 
-    th:where(:not([data-kit] *), [class]),
-    td:where(:not([data-kit] *), [class]) {
+    th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+    td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       padding: var(--space-2) var(--space-3);
     }
 
@@ -3629,7 +3631,7 @@
     }
 
     /* A footer's links get a 24px target where fingers are used (.go has one everywhere, D-79). */
-    footer a:where(:not([data-kit] *), [class]) {
+    footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       display: inline-flex;
       align-items: center;
       min-height: var(--space-6);
@@ -3763,8 +3765,8 @@
 
     /* Small controls and the bar's grow to the touch floor; the default size is already there. A product's own classed button
        keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [class]), .button):not(.switch, .gsi),
-    :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [class]),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button):not(.switch, .gsi),
+    :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .chip,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     .switcher > summary {
