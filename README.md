@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.84.0
+pnpm add github:forspringai/ui#v0.87.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.87 (D-119):** `ui-audit`'s `bar-gap` (warning, error with `--basics-error`): more than `--space-6` (24 px) plus 1 px of empty page between the app bar and the first content, read in the page and in its frames (AppSpring's 24 px shell padding + 24 px flow margin = 48 px before the region frame's first ink). Names the element that ends the band and the margins and paddings that make it. `barProbe()` and `barGapFindings()` are exported from `@forspring/ui/basics-measures`.
 **New in 0.84 (D-116):** `control-wrap` counts how far a label wraps (the most lines one run of text takes), so a row built of parts, such as ui's org picker row, is not reported.
 **New in 0.83 (D-115):** `ui-audit`'s `control-wrap`: a button's label on more than two lines, or a primary action's on more than one; warning, error with `--basics-error`; `controlWrap()` in `@forspring/ui/basics-measures`.
 **New in 0.82 (D-114):** `signInButton()` and `signInAware()` in `@forspring/ui/suite`: a static "Log ind" / "Sign in" link that, after load, asks its product app's session address and, only on a clear `signed_in: true` with a same-origin https `href`, becomes "Gå til <Product>" / "Go to <Product>". Any doubt leaves "Log ind".

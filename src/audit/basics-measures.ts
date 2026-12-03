@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap" | "bar-gap";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -405,4 +405,164 @@ export function controlWrap(root: ParentNode = document): BasicsFinding[] {
 /** All six, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root)];
+}
+
+/** What bar-gap reads in one document (the page or one frame): see barProbe(). */
+export type BarProbe = {
+  /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
+  inFrame: boolean;
+  vw: number;
+  /** The value of --space-6 in px (24 when the page does not define it). */
+  space6: number;
+  bar: { bottom: number; path: string } | null;
+  /** Per sampled column: the y (document coordinates) and path of the first ink at or below the start, and the margins and paddings that make the way to it. */
+  cols: { y: number; path: string; chain: string[] }[];
+  /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
+  frames: { index: number; x: number; y: number; width: number; height: number; path: string; chain: string[] }[];
+};
+
+/**
+ * bar-gap (D-119): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
+ * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
+ * `header` / `[role=banner]` at the viewport's top; none in a frame), and for five columns across the width the first INK below it:
+ * an element with visible text, an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the
+ * colour behind it. Fixed overlays, hidden and zero-size elements do not count. ui-audit runs it in the page and in each direct
+ * frame (Playwright evaluates in the frame, so a sandboxed region frame is read too); barGapFindings() combines the answers.
+ */
+export function barProbe(): BarProbe {
+  const d = document;
+  const inFrame = window.self !== window.top;
+  const vw = d.documentElement.clientWidth;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const label = (e: Element) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.classList.length ? "." + e.classList[0] : "");
+  const probe = d.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;width:var(--space-6)";
+  d.body.appendChild(probe);
+  const sp6 = probe.getBoundingClientRect().width;
+  probe.remove();
+  const space6 = sp6 > 0 ? sp6 : 24;
+  const rgba = (c: string) => {
+    const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
+    return { r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m.length > 3 ? m[3]! : 1 };
+  };
+  const shown = (e: Element) => {
+    const cs = getComputedStyle(e);
+    if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return false;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    if (r.width <= 1 && r.height <= 1) return false;
+    if (cs.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)/.test(cs.clipPath)) return false;
+    return true;
+  };
+  const fixed = (e: Element) => {
+    for (let n: Element | null = e; n && n !== d.documentElement; n = n.parentElement) if (getComputedStyle(n).position === "fixed") return true;
+    return false;
+  };
+  // the app bar
+  let bar: Element | null = null;
+  if (!inFrame) {
+    const cands = [...d.querySelectorAll("header.bar, header, [role=banner]")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return shown(e) && r.top <= 1 && r.top >= -1 && r.width >= vw * 0.9 && r.height < 200;
+    });
+    bar = cands.find((e) => e.matches("header.bar")) ?? cands.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0] ?? null;
+  }
+  const start = bar ? bar.getBoundingClientRect().bottom + scrollY : 0;
+  const barInfo = bar ? { bottom: r1(start), path: label(bar) } : null;
+  const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => f * vw);
+  const cols = xs.map(() => ({ y: Infinity, path: "", chain: [] as string[] }));
+  const chainOf = (e: Element) => {
+    const out: string[] = [];
+    for (let n: Element | null = e; n && n !== d.documentElement && n !== d.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const mt = parseFloat(cs.marginTop);
+      const pt = parseFloat(cs.paddingTop);
+      if (mt > 0.5) out.unshift(`${label(n)} margin-top ${r1(mt)}px`);
+      if (pt > 0.5) out.unshift(`${label(n)} padding-top ${r1(pt)}px`);
+    }
+    return out;
+  };
+  const pathOf = (e: Element) => {
+    const parts: string[] = [];
+    for (let n: Element | null = e; n && n !== d.documentElement && parts.length < 3; n = n.parentElement) {
+      parts.unshift(label(n));
+      if (n.id) break;
+    }
+    return parts.join(" > ");
+  };
+  // the colour behind an element: the nearest ancestor with a background, else the canvas (html or body, else white)
+  const behind = (e: Element) => {
+    for (let n = e.parentElement; n; n = n.parentElement) {
+      if (n === d.body || n === d.documentElement) break;
+      const c = rgba(getComputedStyle(n).backgroundColor);
+      if (c.a > 0) return c;
+    }
+    for (const n of [d.body, d.documentElement]) {
+      const c = rgba(getComputedStyle(n).backgroundColor);
+      if (c.a > 0) return c;
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  };
+  const frames: BarProbe["frames"] = [];
+  const iframes = [...d.querySelectorAll("iframe")];
+  // A frame is an opaque island on the page: its own html and body backgrounds are paint (the colour behind the frame is the page's, unknown here), so in a frame
+  // any background counts and html and body are candidates. A page's html and body paint the canvas: not ink.
+  const all = [...(inFrame ? [d.documentElement, d.body] : []), ...d.body.querySelectorAll("*")].slice(0, 5000);
+  for (const e of all) {
+    if (e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.tagName === "TEMPLATE") continue;
+    if (bar && (e === bar || bar.contains(e))) continue;
+    if (!shown(e) || fixed(e)) continue;
+    const r = e.getBoundingClientRect();
+    const top = r.top + scrollY;
+    if (e.tagName === "IFRAME") frames.push({ index: iframes.indexOf(e as HTMLIFrameElement), x: r1(r.left), y: r1(top), width: r1(r.width), height: r1(r.height), path: pathOf(e), chain: chainOf(e) });
+    if (top < start - 0.5 || top >= start + 2000) continue; // began behind the bar (a wrapper), or far below
+    const cs = getComputedStyle(e);
+    let ink = false;
+    if (/^(IMG|SVG|CANVAS|VIDEO|PICTURE)$/i.test(e.tagName)) ink = true;
+    else if ([...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue ?? "")) && rgba(cs.color).a > 0) ink = true;
+    else if (["Top", "Right", "Bottom", "Left"].some((sd) => parseFloat(cs.getPropertyValue(`border-${sd.toLowerCase()}-width`)) > 0 && cs.getPropertyValue(`border-${sd.toLowerCase()}-style`) !== "none" && rgba(cs.getPropertyValue(`border-${sd.toLowerCase()}-color`)).a > 0)) ink = true;
+    else if (cs.boxShadow !== "none") ink = true;
+    else {
+      const bg = rgba(cs.backgroundColor);
+      const bh = inFrame ? { r: -999, g: -999, b: -999, a: 0 } : behind(e);
+      if (bg.a > 0 && (Math.abs(bg.r - bh.r) > 1 || Math.abs(bg.g - bh.g) > 1 || Math.abs(bg.b - bh.b) > 1 || bg.a < 0.99)) ink = true;
+    }
+    if (!ink) continue;
+    xs.forEach((x, i) => {
+      if (r.left <= x && x <= r.right && top < cols[i]!.y) cols[i] = { y: r1(top), path: pathOf(e), chain: chainOf(e) };
+    });
+  }
+  return { inFrame, vw, space6, bar: barInfo, cols, frames };
+}
+
+/**
+ * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
+ * the bar's bottom to a first ink, and reports a band larger than --space-6 plus 1 px, naming the element that ends it and the chain of
+ * margins and paddings between (D-119).
+ */
+export function barGapFindings(main: BarProbe, frames: { index: number; probe: BarProbe }[]): BasicsFinding[] {
+  if (!main.bar) return [];
+  let best = { y: Infinity, path: "", chain: [] as string[] };
+  for (const c of main.cols) if (c.y < best.y) best = c;
+  for (const f of frames) {
+    const box = main.frames.find((x) => x.index === f.index);
+    if (!box) continue;
+    for (const c of f.probe.cols) {
+      const y = box.y + c.y;
+      if (y < best.y) best = { y, path: `${box.path} > ${c.path || "(frame)"}`, chain: [...box.chain, ...(c.chain.length ? ["(in the frame)", ...c.chain] : [])] };
+    }
+  }
+  if (!Number.isFinite(best.y)) return [];
+  const band = Math.round((best.y - main.bar.bottom) * 10) / 10;
+  if (band <= main.space6 + 1) return [];
+  return [
+    {
+      rule: "bar-gap",
+      selector: best.path,
+      message: `${band} px of empty page under the app bar before the first content (allowed: space-6 = ${main.space6}): the first content is ${best.path}; the gap is made by ${best.chain.length ? best.chain.join(", ") : "no margin or padding on the way (check the bar's own height)"}`,
+      expected: `at most space-6 (${main.space6} px) between the app bar and the first content`,
+      note: "an app's own shell or flow spacing stacked under ui's bar reads as dead space (AppSpring 3 Dec: 24 shell padding + 24 flow margin); D-119",
+      rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
+    },
+  ];
 }

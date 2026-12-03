@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -1257,6 +1257,24 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
         const inPage = (f) => page.evaluate(f);
         const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+        // bar-gap (D-119): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
+        const mainProbe = await page.evaluate(barProbe);
+        if (mainProbe.bar) {
+            const framesProbed = [];
+            for (const f of page.frames()) {
+                if (f.parentFrame() !== page.mainFrame())
+                    continue;
+                try {
+                    const handle = await f.frameElement();
+                    const index = await handle.evaluate((e) => [...document.querySelectorAll("iframe")].indexOf(e));
+                    framesProbed.push({ index, probe: await f.evaluate(barProbe) });
+                }
+                catch {
+                    // a frame that went away, or one that cannot be read
+                }
+            }
+            basics.push(...barGapFindings(mainProbe, framesProbed));
+        }
         found.push(...basicsFindings(basics, sc.basicsError === true));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });

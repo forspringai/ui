@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bar-gap (a page title at 24)</title>
+<!-- For ui-audit's bar-gap rule (test/audit.test.ts, D-119). Inline styles only; the bar is ui's header.bar shape. -->
+<style>
+  body { margin: 0; background: #f6f6f4; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  header.bar { height: 56px; border-bottom: 1px solid #e4e5e1; background: #ffffff; box-sizing: content-box; padding: 0 16px; display: flex; align-items: center; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  h1 { margin: 0; }
+  .sp { padding: 24px 16px 0; }
+  .region { margin-top: 0; }
+  iframe { display: block; width: 100%; height: 300px; border: 0; }
+</style>
+</head>
+<body>
+<header class="bar"><span>Acme app</span></header>
+<div class="sp"><h1 id="title">Acme pipeline</h1><p>Five deals.</p></div>
+</body>
+</html>

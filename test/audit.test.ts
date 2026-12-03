@@ -407,6 +407,31 @@ describe("kit-leak (D-113)", () => {
   }, 60_000);
 });
 
+// D-119 (cos order, 3 Dec): about 48 px of empty page under the app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin, the
+// first ink inside a region iframe). ui-audit reads the band from the bar's bottom to the first ink, in the page and in its frames.
+describe("bar-gap (D-119)", () => {
+  const run = async (name: string, width: number) => {
+    const r = await audit(options([`${base}/test/fixtures/${name}.html`], { widths: [width], themes: ["light"] }), browser);
+    return all(r).filter((f) => f.rule === "bar-gap");
+  };
+  test.each([1280, 380])("at %i px: 48 px (24 + 24, ink in an iframe) is reported with its chain; 24 px, a title at 24, a 48 px tinted band and a page with no bar are not", async (w) => {
+    const red = await run("bar-gap-48", w);
+    expect(red).toHaveLength(1);
+    expect(red[0]!.severity).toBe("warning");
+    expect(red[0]!.value).toContain("48 px of empty page under the app bar before the first content (allowed: space-6 = 24)");
+    expect(red[0]!.value).toContain("iframe#frame");
+    expect(red[0]!.value).toContain("div.sp padding-top 24px");
+    expect(red[0]!.value).toContain("div#region margin-top 24px");
+    const fixedToast = await run("bar-gap-fixed", w);
+    expect(fixedToast.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
+    for (const name of ["bar-gap-24", "bar-gap-title", "bar-gap-tint", "bar-gap-none"]) expect(await run(name, w), name).toEqual([]);
+  }, 60_000);
+  test("with --basics-error the finding is an error", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-gap-48.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(all(r).filter((f) => f.rule === "bar-gap").map((f) => f.severity)).toEqual(["error"]);
+  }, 60_000);
+});
+
 // D-115 (cos, 3 Dec, sitespring.app's "Anmod om adgang" on a phone): a button label wrapping onto many lines.
 describe("control-wrap (D-115)", () => {
   test("a label on three lines, a primary action on two and a filled call-to-action link on two are reported; a secondary on two, one-line buttons and a wrapping text link are not", async () => {

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bar-gap (the AppSpring shape: 24 + 24)</title>
+<!-- For ui-audit's bar-gap rule (test/audit.test.ts, D-119). Inline styles only; the bar is ui's header.bar shape. -->
+<style>
+  body { margin: 0; background: #f6f6f4; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  header.bar { height: 56px; border-bottom: 1px solid #e4e5e1; background: #ffffff; box-sizing: content-box; padding: 0 16px; display: flex; align-items: center; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  h1 { margin: 0; }
+  .sp { padding: 24px 16px 0; }
+  .region { margin-top: 24px; }
+  iframe { display: block; width: 100%; height: 300px; border: 0; }
+</style>
+</head>
+<body>
+<header class="bar"><span>Acme app</span></header>
+<div class="sp"><h1 class="visually-hidden">Home</h1><div class="region" id="region"><iframe id="frame" title="region" srcdoc="<html><body style='margin:0'><div style='background:#ffffff;height:300px;padding:10px'>Frame content</div></body></html>"></iframe></div></div>
+</body>
+</html>
