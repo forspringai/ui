@@ -227,6 +227,10 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   check a reason from another service with `isRefusal()` before you trust it. `fix` is the person's
   words and never names a command; where an agent has its own way out (`auth login`, `--org`), it is
   in `agent`, and **`agentFix()`** joins the two for an API, CLI or MCP answer. A page shows `fix` alone.
+- **A sign-in link that knows you are signed in (D-114):** `signInButton({ product, lang, signInHref, sessionUrl })` (from `@forspring/ui/suite`) is a static
+  "Log ind" / "Sign in" link carrying `data-session` and its signed-in label; `signInAware(nonce?)` writes the one script that, on a clear
+  `signed_in: true` with a same-origin https `href` from the session address, turns it into "Gå til <Product>". Any doubt leaves "Log ind".
+  A strict CSP serves `SIGN_IN_AWARE_SCRIPT` as a file.
 - **A sign-in that failed** (D-80): suite-signin's callback (or its start) refuses with a reason and draws
   nothing. Answer it with **`signInFailedPage({ lang, reason, retryHref, detail, ref })`**, spread into
   `shell()`, never with words of your own.
