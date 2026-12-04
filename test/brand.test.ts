@@ -49,7 +49,7 @@ describe.each(PRODUCTS)("the bar in %s", (p) => {
 test("Forspring's own pages (product unset) get the ink doll: --mark is foreground at :root", () => {
   const css = readFileSync(join(root, "dist/tokens.css"), "utf8");
   expect(css).toMatch(new RegExp(`:root \\{[^}]*--mark: light-dark\\(${ink.light}, ${ink.dark}\\);`));
-  expect(ink).toEqual({ light: "#14151a", dark: "#ededea" });
+  expect(ink).toEqual({ light: "#1f1e1c", dark: "#f3f1ec" });
   const components = readFileSync(join(root, "css/components.css"), "utf8");
   expect(components).toMatch(/\.brand \.mark \.fill \{\s*fill: var\(--mark\);/);
   expect(components).toMatch(/\.brand \.mark \.coil \{\s*stroke: var\(--mark\);/);

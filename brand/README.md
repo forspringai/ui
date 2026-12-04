@@ -26,7 +26,7 @@ the doll, in each product's colour, with the wordmark always in ink (hub D-101).
 - **One mark, the doll** (head and coil). Only its colour changes. Never redraw, stretch, outline,
   rotate or add to it, and never swap in generic AI imagery (circuits, robots, sparkles).
 - **A product's doll is its accent** from `tokens/accent.json`, light and dark (section 4).
-- **Forspring's doll is ink**, `#14151A`, and paper `#EDEDEA` on dark grounds (`role.mark` in
+- **Forspring's doll is ink**, `#1F1E1C`, and paper `#F3F1EC` on dark grounds (`role.mark` in
   `tokens/role.light.json` and `tokens/role.dark.json`): the colourless parent, while the products are in
   colour.
 - **Spring's doll is the blue**, its Slack avatar. **BrainSpring uses Spring's blue doll**; it is part of
@@ -76,20 +76,22 @@ The PNGs are the light variant. On a dark ground use the SVG, which switches by 
 
 ### The family palette
 
-One palette for every product, from forspring.ai (`tokens/palette.json`). Products use the roles, never
-the raw names (`--background`, not `--paper`).
+One palette for every product, palette v2 (D-118, Peter 3 Dec 2026): ten ramps, Paper, Stone, Slate, Graphite, Indigo,
+Sky, Coral, Amber, Sage and Crimson, 50-900 (`tokens/palette.json` `palette.ramp`), and the roles drawn from them.
+Products use the roles, never the raw names (`--background`, not `--paper`). `test/brand-readme.test.ts` holds
+every value in this section's tables to the tokens.
 
 | Palette | Role | Light | Dark | Use |
 |---|---|---|---|---|
-| paper | `background` | `#F6F6F4` | `#111215` | The page ground, a step under the card so panes read as panes (D-41) |
-| soft | `muted` | `#ECECE7` | `#212227` | A quiet inset on the card: table heads, hover rows, disabled fields |
-| card | `card` | `#FFFFFF` | `#1A1B1F` | Panes on the page: the bar, the sidebar, cards, dialogs, fields, popovers |
-| ink | `foreground` | `#14151A` | `#EDEDEA` | Headings, strong text, the wordmark, Forspring's doll |
-| body | `body-foreground` | `#3C3E46` | `#C8C9CE` | Running text |
-| muted | `muted-foreground` | `#5B5E68` | `#9D9FA8` | Secondary text |
-| faint | (no role yet) | `#6A6D76` | `#8B8E97` | Tertiary text, still 4.5:1 on paper |
-| line | `border` | `#E4E5E1` | `#2C2E34` | Hairlines between things, and the edge of a pane |
-| line-strong | `input` | `#C6C8C2` | `#42454D` | Field borders, ghost buttons, tags |
+| paper | `background` | `#F3F1EC` | `#1F1E1C` | The page ground, a step under the card so panes read as panes (D-41) |
+| soft | `muted` | `#E9E7E0` | `#181715` | A quiet inset on the card: table heads, hover rows, disabled fields |
+| card | `card` | `#FFFFFF` | `#2A2927` | Panes on the page: the bar, the sidebar, cards, dialogs, fields, popovers |
+| ink | `foreground` | `#1F1E1C` | `#F3F1EC` | Headings, strong text, the wordmark, Forspring's doll |
+| body | `body-foreground` | `#3B3A38` | `#D9D7D4` | Running text |
+| muted | `muted-foreground` | `#4F5359` | `#BFBDBB` | Secondary text |
+| faint | (no role yet) | `#6D6C69` | `#A3A19F` | Tertiary text, still 4.5:1 on paper |
+| line | `border` | `#DAD6CD` | `#535250` | Hairlines between things, and the edge of a pane |
+| line-strong | `input` | `#C1BDB5` | `#6D6C69` | Field borders, ghost buttons, tags |
 
 ### Product accents
 
@@ -97,15 +99,16 @@ One accent per product, the only value that varies between products (`tokens/acc
 
 | Product | Light | Dark |
 |---|---|---|
-| Forspring and the account (buttons, links, focus; the doll is ink) | `#2244FF` | `#6B83FF` |
-| Spring (and BrainSpring) | `#2244FF` | `#6B83FF` |
-| SiteSpring, terracotta | `#B8442A` | `#E0714F` |
-| DataSpring, deep teal | `#01767C` | `#2BA7AD` |
-| AppSpring, violet | `#5D2EB8` | `#B09AF5` |
+| Forspring and the account (buttons, links, focus; the doll is ink) | `#3A4FD1` | `#7E9AFF` |
+| Spring (and BrainSpring) | `#3A4FD1` | `#7E9AFF` |
+| SiteSpring, terracotta | `#B04616` | `#E0714F` |
+| DataSpring, deep teal | `#047379` | `#2BA7AD` |
+| AppSpring, violet | `#6222B6` | `#C89AF1` |
 | PulseSpring, magenta | `#A3237A` | `#E06DBA` |
 | FlowSpring, moss (hub D-120, ui D-43) | `#3D4900` | `#9FAB02` |
 
-DataSpring's light teal was `#0B7C82` until 0.10.1 (ui D-20). AppSpring's accent was plum (`#7B3F8C`)
+Until 0.86 (before D-118 in 0.87): Forspring and Spring `#2244FF` / `#6B83FF`, SiteSpring `#B8442A`, DataSpring `#01767C`, AppSpring
+`#5D2EB8` / `#B09AF5`. DataSpring's light teal was `#0B7C82` until 0.10.1 (ui D-20). AppSpring's accent was plum (`#7B3F8C`)
 until 2026-11-11 (hub D-116, ui D-21, amending hub D-90 and D-101), because plum sat 8.8 from
 PulseSpring's magenta.
 
@@ -113,8 +116,8 @@ PulseSpring's magenta.
   tint alone (hub D-120). Moss sits 10 or more from every status and signal in both themes, but a
   green-yellow hue is the one a bare dot would blur with success.
 
-- **One accent per product, one blue for the suite.** Spring shares Forspring's blue; the older
-  forspring.ai blue is retired.
+- **One accent per product, one Indigo for the suite.** Spring shares Forspring's Indigo (palette v2, D-118); the
+  earlier blues (`#2244FF`, and forspring.ai's older one) are retired.
 - **In the lockup, colour lives in the mark only.** In the chrome the accent is the primary action,
   links and the focus ring (`primary` and `ring`); everything else is the family palette.
 - **The accent is for one thing per view:** the action or the key word. Never decoration.
@@ -131,11 +134,13 @@ PulseSpring's magenta.
 |---|---|---|---|
 | `success` | `#26700F` | `#62D162` | An outcome went well |
 | `warning` | `#7A5200` | `#F2C14E` | Something needs care |
-| `danger` (`destructive`) | `#9B1020` | `#FF3D5A` | An error or a destructive action |
-| `signal-ok`, a dot | `#199B46` | `#3DD06A` | A monitored thing is up |
+| `danger` (`destructive`) | `#9B1020` | `#FF8497` | An error or a destructive action |
+| `info` | `#1E5780` | `#8EC4F1` | Neutral information (D-118) |
+| `signal-ok`, a dot | `#149844` | `#3DD06A` | A monitored thing is up |
 | `signal-warn`, a triangle | `#B87503` | `#F5B830` | Late or degraded |
 | `signal-down`, a diamond | `#EE0A32` | `#FF2D3F` | Down, needs action now |
 | `signal-off`, a hollow ring | `#7D808A` | `#7C7F88` | Paused, new or not judged |
+| `strip-warn`, the platform's loud strip | `#B77D0A` | `#F5B830` | An unusual truth, such as viewing as another role (D-48) |
 
 Values from `tokens/status.json` and `tokens/signal.json` (ui D-3, D-13; hub D-95).
 
