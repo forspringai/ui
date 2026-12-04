@@ -1,3 +1,4 @@
+import type { Page } from "playwright";
 export type Rgba = [number, number, number, number];
 export type TextObservation = {
     selector: string;
@@ -290,3 +291,13 @@ export declare function collectLayout(): LayoutObservations;
  * (the screens bench's) can do the same.
  */
 export declare function collectPopovers(): PopoverObservation[];
+/**
+ * framesInView: runs one self-contained function in each DIRECT frame of the page (Playwright's frame.evaluate, so a sandboxed region
+ * frame, which the page itself cannot read, is read too) and returns its answer with the frame's place among the document's iframes
+ * (the index barProbe's `frames` boxes carry). A frame that went away or cannot be read is left out. Shared by every rule that must
+ * look inside a region frame (bar-gap, D-121).
+ */
+export declare function framesInView<T>(page: Page, fn: () => T): Promise<{
+    index: number;
+    result: Awaited<T>;
+}[]>;
