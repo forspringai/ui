@@ -3295,6 +3295,41 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
   package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
 
+## D-123: productMark(); the brand guide keeps the team's references out and its host on https (0.89.0, 2026-12-04)
+
+- **productMark()** (cos, for the account's Overblik as in Anders' proposal; lead-forspring's spec): the doll in the product's
+  `--mark` on a tile of the same colour at 14% alpha (a token at an alpha, as the palette rule asks; on a card, a 14% tint). 40 px with a 20 px doll above a product's name in a card; `small`,
+  24 px, inline in a row ("Tilføj et produkt"); `off`, a grey tile and doll (`--muted`, `--muted-foreground`), for a product the
+  org has not switched on. The tile takes the input's radius (8 px), softer than a button's 3 px, as it is not a control. It is
+  decoration beside the name (`aria-hidden`); with `label` it is an image with that name. Any product key ui knows; an unknown
+  one throws. Test: the doll is 3:1 or more on its tile for every product in both themes, and the grey doll on the grey tile
+  (WCAG 1.4.11); the markup. The demo shows six product cards in `.cards` and two "add" rows (visual baselines `product-marks-*`).
+- **The guide's public text** (cos, from Peter's review of the guide, 4 Dec): the voice and the rules were rendered from their
+  Markdown sources with the team's references in them (decision numbers, file names, "hub", ticks, section numbers, names).
+  `publicText()` in `demo/brand-guide.ts` joins each wrapped paragraph onto one line, cuts a parenthesis or a ", from <file>,"
+  that only cites one, keeps a link's words when it points into a source file, drops a sentence that still names one (a table
+  row whole), and drops what the cuts leave as a fragment. The sources keep everything. Test: the page's text has no `D-<n>`,
+  `.md`, "hub ", tick, "section <n>" or name; publicText's cases. A redesign of the guide follows; this is the quick fix.
+- **The Markdown renderer** looped for ever on a list that opens with an indented item (what a cut parent leaves). Such an item
+  now opens the list, items at its indent are siblings, deeper ones nest, and the loop always moves on. Test.
+- **brand.forspring.ai on https:** the `forspring-brand` Worker now has a script that runs before the files
+  (`scripts/brand-worker.ts`): http -> 301 to the same path on https; on brand.forspring.ai an https answer carries
+  `Strict-Transport-Security: max-age=31536000`, without includeSubDomains, since the other forspring.ai hosts are not ours to pin;
+  for the same reason this is not the zone's "Always Use HTTPS". The deploy config names no route: the custom domain is attached
+  to the Worker in Cloudflare, so a deploy leaves it alone and the deploy token never needs the zone. Test: the Worker's three cases.
+- **`/brand/`** on ui.appspring.app was a 404 while `/brand` redirected; both redirect now.
+
+- **The alignment measurer, one local line:** the vendored measure.js (D-66) samples an SVG path 4 times per unit of its own
+  length, not per screen pixel. The doll is drawn in a 368-unit viewBox, so a 20 px doll in a tile (which the measurer checks as
+  a control, rightly: is the doll centred in it?) took about 10,000 `getPointAtLength` calls per path, and the demo's page of
+  product marks took minutes per width and theme. The count is now 4 per screen pixel, at most 512 (`LOCAL (ui D-123)` in the
+  file; its test pins that one line). The demo audit: 38 s again.
+- **The theme preview's phone frame** has a 1 px border and a border-box, and `fit()` set its height to the content's, so the
+  frame scrolled by 2 px (seen once the demo's last section changed). The height now holds the borders.
+- **The palette check and product scopes:** a page audited as one product (`--product`) passes only that product's accent, but a
+  product mark shows another product's colour on purpose, inside its own `data-product`. A box inside a `[data-product]` scope
+  below the page's own (html, body) is now checked against every product's palette of the theme; everything else as before.
+
 ## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.91.0, 2026-12-04)
 
 cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px of empty page under the app bar before the app starts. Measured on AppSpring (coordinator/areas/ui/header-gap): 24 shell padding (`.sp`) + 24 flow margin (`.region`), and the first ink is inside a region iframe. lead-appspring fixes the shell; this rule keeps any product from doing it again.

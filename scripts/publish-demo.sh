@@ -51,6 +51,7 @@ cp "$pack/forspring-brand.zip" "$site/dist/demo/brand/forspring-brand.zip"
 cat >"$site/_redirects" <<'EOF'
 / /dist/demo/theme-preview 302
 /brand /dist/demo/brand/ 302
+/brand/ /dist/demo/brand/ 302
 /theme-preview /dist/demo/theme-preview 302
 /components /dist/demo/ 302
 /buttons /dist/demo/buttons 302
@@ -84,16 +85,20 @@ cp dist/tokens.css dist/fonts.css dist/components.css "$guide/"
 cp -R dist/brand "$guide/brand"
 mkdir -p "$guide/fonts" && cp fonts/*.woff2 "$guide/fonts/"
 cp "$site/_headers" "$guide/_headers"
+# The Worker (D-123) runs first: http -> https, and HSTS on brand.forspring.ai. The custom domain brand.forspring.ai is attached
+# to this Worker in Cloudflare (4 Dec 2026); the config names no route, so a deploy leaves it as it is and never asks the zone
+# (the deploy token has no zone access, by design).
+cp scripts/brand-worker.ts "$guide/worker.ts"
 cat >"$guide/wrangler.jsonc" <<EOF
 {
   "name": "forspring-brand",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": ".", "not_found_handling": "404-page" },
-  "routes": [{ "pattern": "brand.forspring.ai", "custom_domain": true }],
+  "main": "worker.ts",
+  "assets": { "directory": ".", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true },
   "workers_dev": false,
   "preview_urls": false
 }
 EOF
-printf 'wrangler.jsonc\n' >"$guide/.assetsignore"
+printf 'wrangler.jsonc\nworker.ts\n' >"$guide/.assetsignore"
 (cd "$guide" && wrangler deploy --message "brand guide, ui v${version}")
 echo "published the brand guide: https://brand.forspring.ai/ (and https://ui.appspring.app/brand)"

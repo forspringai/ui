@@ -273,7 +273,8 @@ export async function scale(browser, opts, root = packageRoot()) {
         radii: [0, ...Object.values(tokens.radius)],
         ...(await (async () => {
             const p = await palettes(browser, tokens, root, opts.product);
-            return { palette: [...p.light, ...p.dark], palettes: p };
+            const suite = opts.product ? await palettes(browser, tokens, root) : p;
+            return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite };
         })()),
         ...(opts.paletteError ? { paletteError: true } : {}),
         ...(opts.basicsError ? { basicsError: true } : {}),
@@ -358,7 +359,9 @@ export function findings(obs, sc, width, theme) {
                 out.push({ rule: "spacing", severity: "error", selector: b.selector, value: v, expected: "a multiple of 4px" + (sc.allowSpacing.length ? ` or ${sc.allowSpacing.join(", ")} (--allow-spacing)` : ""), note: props.join(", ") });
             for (const c of b.colours) {
                 // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
-                const colours = (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
+                // A box inside a product scope of its own (a product mark, D-123) may wear that product's colour: the suite's palette.
+                const own = b.scoped && theme && sc.suitePalettes ? sc.suitePalettes[theme] : undefined;
+                const colours = own ?? (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
                 if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2))
                     continue;
                 out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });

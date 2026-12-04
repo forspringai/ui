@@ -38,6 +38,17 @@ export declare function fontFaces(base: string, opts?: {
 export declare const googleFontFace: (base: string) => string;
 export declare const MARK_VIEWBOX = "-184 -160 368 368";
 export declare const mark: () => Html;
+/**
+ * A product's mark on a tile (D-123): the doll in the product's colour on a soft tint of it, for a card or a row that names a
+ * product (the account's Overblik, the suite's product cards). 40 px with a 20 px doll; `small` is the 24 px inline size; `off`
+ * greys it, for a product the org has not switched on. It is decoration beside the product's name (aria-hidden); with `label`
+ * it stands alone as an image with that name.
+ */
+export declare function productMark(product: Product, o?: {
+    small?: boolean;
+    off?: boolean;
+    label?: string;
+}): Html;
 /** The doll's paths alone, classes fill and coil, for the brand files. */
 export declare const MARK_PATHS: string;
 /**

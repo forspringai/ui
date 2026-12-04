@@ -44,6 +44,7 @@ const SECTIONS: Record<string, string> = {
   "Knapper og mærker": "buttons",
   "Værktøjslinje": "toolbar",
   "Lister": "lists",
+  "Produktmærker": "product-marks",
   "Tabeller": "tables",
   "Tabel med mange rækker": "table-at-scale",
   "Formular": "form",

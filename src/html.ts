@@ -147,6 +147,19 @@ const MARK_SVG = `<svg class="mark" viewBox="${MARK_VIEWBOX}" width="28" height=
 
 export const mark = (): Html => raw(MARK_SVG);
 
+/**
+ * A product's mark on a tile (D-123): the doll in the product's colour on a soft tint of it, for a card or a row that names a
+ * product (the account's Overblik, the suite's product cards). 40 px with a 20 px doll; `small` is the 24 px inline size; `off`
+ * greys it, for a product the org has not switched on. It is decoration beside the product's name (aria-hidden); with `label`
+ * it stands alone as an image with that name.
+ */
+export function productMark(product: Product, o: { small?: boolean; off?: boolean; label?: string } = {}): Html {
+  if (!Object.hasOwn(PRODUCT_NAMES, product)) throw new Error(`productMark: no product named ${JSON.stringify(product)}`);
+  const cls = ["product-mark", o.small ? "small" : "", o.off ? "off" : ""].filter(Boolean).join(" ");
+  const a11y = o.label ? html` role="img" aria-label="${o.label}"` : raw(` aria-hidden="true"`);
+  return html`<span class="${cls}" data-product="${product}"${a11y}>${mark()}</span>`;
+}
+
 /** The doll's paths alone, classes fill and coil, for the brand files. */
 export const MARK_PATHS = MARK_SVG.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
 
