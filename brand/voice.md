@@ -17,17 +17,21 @@ gone (hub D-115). Forspring delivers results, not licences.
 
 ## 1. Who we sound like
 
-Four traits, each taken from the letter.
+Four traits, each taken from the letter, each with a line we would not write.
 
 **People who built businesses and like helping others grow theirs.** Which means: we write to someone
 running a company, as people who have run one, and we talk about their business before ours.
 
 > "We loved building our own businesses, and since then we have loved helping others grow theirs."
 
+Not: "Our platform helps enterprises transform their operations at scale."
+
 **Direct.** Which means: the point comes first, in a short sentence, and then we stop. Two words can be a
 sentence.
 
 > "That time is over." ... "Not anymore."
+
+Not: "In today's fast-paced digital landscape, it's important to note that businesses need to stay ahead of the curve."
 
 **Honest about the problem.** Which means: we describe the reader's situation the way they would, concretely,
 with no scare words and no flattery.
@@ -35,10 +39,14 @@ with no scare words and no flattery.
 > "Most companies run on a patchwork of software that doesn't fit together, and on manual processes that are
 > slow, error-prone and expensive in staff time."
 
+Not: "Your business is falling behind and losing money every single day."
+
 **Accountable for the result.** Which means: we say what we will deliver and own it. We never hand over a tool
 and leave the customer to make it work.
 
 > "We believe we should deliver results, and get paid for them."
+
+Not: "Here is a powerful tool. The rest is up to you."
 
 The voice stays the same everywhere; the tone moves with the place. A site page can take its time and be warm.
 Product chrome is brief (section 6).
@@ -118,6 +126,10 @@ is part of Forspring (hub D-115 item 4), and may say more for partners and techn
   them, never invent one. Never frame the price as a licence, a seat or a per-user subscription. "Get paid for
   results" is our stance; what it means for pricing is still open (vision.md, "Paid for results"), so copy
   does not promise a pricing model offer.md has not settled.
+- **No machine text for people.** Text a person reads (a mail, a Slack message, a PDF, a card, a notice, a product
+  screen) never shows raw JSON, a record's id (`flw_01...`, `msg_...`, `audit_event_id`), a hash or a command line. Say
+  the result in plain words: "The flow ran and sent 12 mails", not `{"status":"ok","sent":12}`. `ui-audit`'s
+  `machine-text` (part of `ai-slop`) flags them on a rendered page; code examples in `code` or `pre` are left alone.
 - **One call to action per page,** said the same way everywhere it appears (README section 10).
 - **No machine cadence** (ui D-100; `ui-audit`'s `ai-slop`, a warning, reads every rendered page in the block's
   language). The patterns readers now take for generated copy:
@@ -150,33 +162,26 @@ for word.
    - After: "Our people, who understand your business, build it for you from our own suite of agentic building
      blocks. You don't buy the Lego blocks; you buy the castle."
    - Why: the customer buys what we build, not a headcount of agents.
-3. **The hiring levels** (hub `docs/business-model.md`, D-12: Praktikant, Studentermedhjælper, Deltid,
-   Fuldtid)
-   - Before: "More AI employees are then hired at one of four levels, each with a setup fee and a monthly
-     price."
-   - After: "Spring is the AI colleague in your company's Slack that does the work, using what your company
-     knows." ... "Forspring sets it up, one business area at a time."
-   - Why: one colleague, set up area by area; no hiring and no levels.
-4. **Spring's baseline prompt** (spring `apps/harness/src/baseline.ts`)
+3. **Spring's baseline prompt** (spring `apps/harness/src/baseline.ts`)
    - Before: "a small Danish AI implementation company"
    - After: "Forspring is a Danish company that delivers results, not licences."
    - Why: the company is defined by results, not by the technology (Words: avoid "AI implementation
      company").
-5. **SiteSpring's site** (sitespring `apps/web/src/pages/index.astro`, being changed under hub tick 0yz)
+4. **SiteSpring's site** (sitespring `apps/web/src/pages/index.astro`, being changed under hub tick 0yz)
    - Before: "An agent-native CMS. Your agent writes real Astro source, builds it, previews it and deploys it
      to the edge. No visual editor, no page builder, no primitives."
    - After: "SiteSpring runs a company's website: fast, found in search, and kept up to date by agents."
    - Why: customers buy a website, not a CMS (D-86).
-6. **DataSpring's spec** (dataspring `docs/MCP_CLI_SPEC.md`)
+5. **DataSpring's spec** (dataspring `docs/MCP_CLI_SPEC.md`)
    - Before: "DataSpring is an LLM-native business intelligence platform."
    - After: "DataSpring gives a company one true set of numbers, drawn from the systems it already runs."
    - Why: the true picture is the result; "BI" and the model behind it stay out of customer copy.
-7. **AppSpring's plan** (hub `docs/appspring-plan.md`)
+6. **AppSpring's plan** (hub `docs/appspring-plan.md`)
    - Before: "The system of record for the agentic era"
    - After: "AppSpring is the building blocks for a company's own internal tools, on one system of record that
      people and agents share."
    - Why: says what a company gets; "the agentic era" is not the headline (vision.md, hub D-115).
-8. **The Company Brain** (hub `docs/company-brain.md`)
+7. **The Company Brain** (hub `docs/company-brain.md`)
    - Before: "The Brain is sold through Spring and the AI employees"
    - After: "BrainSpring keeps what the company knows in one place: the facts, the way work is done, and who
      may see what."

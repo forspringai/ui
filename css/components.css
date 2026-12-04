@@ -105,6 +105,12 @@
     margin-top: var(--rhythm-section);
   }
 
+  /* The first section of a page or of a section has nothing above it to be 48px from: its margin is not a gap, and under the app bar it would stack on the
+     page's top gap (--page-top-gap, D-121; the connect page drew 72). */
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > section:first-child:where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
+    margin-top: 0;
+  }
+
   a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
@@ -313,7 +319,7 @@
 
   main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     flex: 1;
-    padding-block: var(--space-11) var(--space-16);
+    padding-block: var(--page-top-gap, var(--space-6)) var(--space-16);
   }
 
   /* Not guarded by the data-kit guard (D-112): this respects the user's motion setting and must reach a kit's elements too.
@@ -1061,7 +1067,7 @@
   .menu-side {
     position: sticky;
     top: var(--space-4);
-    margin-block: var(--space-11) var(--space-8);
+    margin-block: var(--page-top-gap, var(--space-6)) var(--space-8);
     padding: var(--space-4) var(--space-2);
     background: var(--card);
     border: 1px solid var(--border);
@@ -1500,6 +1506,59 @@
 
   .cards > .card {
     margin: 0;
+  }
+
+  /* A product's mark on a tile (D-123, productMark()): the doll in the product's --mark on the same colour at 14% alpha (a token at
+     an alpha, as the palette rule asks; over a card it is a 14% tint), so
+     each product reads by its colour at a glance (the account's Overblik). The tile is the input's radius, softer than a
+     button's, as it is not a control. The doll keeps half the tile, as the brand's clear space asks. `off` greys tile and doll:
+     a product the org has not switched on. */
+  .product-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-input);
+    background: color-mix(in srgb, var(--mark) 14%, transparent);
+  }
+
+  .product-mark .mark {
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+
+  .product-mark .mark .fill {
+    fill: var(--mark);
+  }
+
+  .product-mark .mark .coil {
+    stroke: var(--mark);
+  }
+
+  /* Inline beside a name (a row of products to add): centred on the line's middle, one word space from the name. */
+  .product-mark.small {
+    width: var(--space-6);
+    height: var(--space-6);
+    border-radius: var(--radius-button);
+    vertical-align: middle;
+  }
+
+  .product-mark.small .mark {
+    width: var(--space-3);
+    height: var(--space-3);
+  }
+
+  .product-mark.off {
+    background: var(--muted);
+  }
+
+  .product-mark.off .mark .fill {
+    fill: var(--muted-foreground);
+  }
+
+  .product-mark.off .mark .coil {
+    stroke: var(--muted-foreground);
   }
 
   .card h1 {
@@ -3604,7 +3663,7 @@
     }
 
     main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-      padding-block: var(--space-7) var(--space-12);
+      padding-block: var(--page-top-gap, var(--space-6)) var(--space-12);
     }
 
     .who {

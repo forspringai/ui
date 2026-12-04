@@ -2,10 +2,11 @@
 // hold, links only files the package ships (relative, so it works on any host), never links a private repository, and
 // names no customer (the guide is public).
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
-import { brandGuidePage } from "../demo/brand-guide.ts";
+import { brandGuidePage, publicText } from "../demo/brand-guide.ts";
+import { markdown } from "../demo/markdown.ts";
 import { MODES, model } from "../src/emit.ts";
 import { findHits } from "../scripts/name-guard.ts";
 
@@ -48,4 +49,53 @@ test.skipIf(!process.env.UI_NAME_GUARD)("no customer name on the page (the name 
 
 test("the voice section draws its tables as tables, not as text", () => {
   expect(page).not.toMatch(/<p>\|/);
+});
+
+// D-123: the page is public, so the team's references stay in the sources (cos's brief, 4 Dec 2026): no decision number, file
+// name, "hub", tick, section number or person's name in the page's text.
+test("no internal reference in the page's text", () => {
+  const text = page.replace(/<(style|script|svg)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ");
+  for (const re of [/\bD-\d+/, /\.md\b/, /\bhub /i, /\btick [a-z0-9]{3}\b/, /\b[Ss]ection \d/, /\bPeter\b/, /\bAnders\b/, /\blead-[a-z]+/, /\bcos\b/])
+    expect(text.match(re)?.[0], String(re)).toBeUndefined();
+});
+
+test("publicText keeps the rule and drops the reference", () => {
+  expect(publicText("Never redraw it (hub D-101).")).toBe("Never redraw it.");
+  expect(publicText("What to avoid is in vision.md's\n[Words](../docs/vision.md#words) table.")).toBe("What to avoid is in the Words table.");
+  expect(publicText("The one line, from vision.md, word for word:")).toBe("The one line word for word:");
+  expect(publicText("Keep it short. The letter changes only with Peter.")).toBe("Keep it short.");
+  expect(publicText("- See docs/offer.md for prices.\n- Plain words.")).toBe("- Plain words.");
+  expect(publicText("| a | b |\n| --- | --- |\n| x | tick abc |\n| y | z |")).toBe("| a | b |\n| --- | --- |\n| y | z |");
+  expect(publicText("[Primer](https://primer.style)")).toBe("[Primer](https://primer.style)");
+});
+
+test("markdown: a list that opens with an indented item (its parent cut) renders and ends", () => {
+  expect(markdown("Match these:\n  - one\n  - two", { prefix: "t" })).toBe("<p>Match these:</p>\n<ul><li>one</li><li>two</li></ul>");
+});
+
+// D-124: the redesign draws its voice from brand/voice.md: four traits, each with a line we say and a line we don't.
+test("the voice section has the four traits, each with a 'we say' and a 'we don't say'", () => {
+  expect(page.match(/class="bg-trait"/g)).toHaveLength(4);
+  const traits = page.slice(page.indexOf('class="bg-traits"'), page.indexOf("</ul>", page.indexOf('class="bg-traits"')));
+  expect(traits.match(/class="bg-verdict bg-yes">We say</g)).toHaveLength(4);
+  expect(traits.match(/class="bg-verdict bg-no">We don(?:'|&#39;)t say</g)).toHaveLength(4);
+});
+
+test("the hero carries the brand idea word for word from the voice", () => {
+  const voice = readFileSync(join(root, "brand/voice.md"), "utf8");
+  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/.exec(voice)![1]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim();
+  expect(page).toContain(idea.replace(/'/g, "&#39;"));
+});
+
+test("before and after never quotes a price model (cos, 4 Dec 2026)", () => {
+  const pairs = page.slice(page.indexOf('class="bg-pairs"'), page.indexOf("</ul>", page.indexOf('class="bg-pairs"')));
+  expect(pairs.match(/class="bg-pair"/g)).toHaveLength(4);
+  expect(pairs).not.toMatch(/\b(?:price|fee|level)s?\b/i);
+});
+
+// cos (4 Dec 2026): the guide is public, so no price model and no price anywhere on it, the folded full texts included.
+test("no price model and no price anywhere on the page", () => {
+  const text = page.replace(/<(style|script|svg)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ");
+  expect(text).not.toMatch(/setup fee|monthly price|one of four levels|praktikant|studentermedhjælper|oprettelsesgebyr/i);
+  expect(text).not.toMatch(/\d[\d.,]*\s?(?:kr\.?|DKK|EUR|€|\$)(?![\w])/);
 });

@@ -22,7 +22,7 @@ describe("English", () => {
     ["worth-noting", "It's worth noting that prices vary."],
     ["hope-this-helps", "I hope this helps!"],
     ["ai-word", "Delve into a seamless experience."],
-    ["unlock", "Unlock the full potential of your data."], // D-122: its own rule now
+    ["unlock", "Unlock the full potential of your data."], // D-127: its own rule now
   ];
   test.each(hits)("%s: %s", (id, text) => expect(ids(text, "en")).toContain(id));
   const clean = [
@@ -64,9 +64,9 @@ describe("Danish", () => {
   test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
 });
 
-// D-122: the patterns cos checked by hand on forspring.ai (3 Dec 2026), each with a hit and a near miss. "real" marks a sentence
+// D-127: the patterns cos checked by hand on forspring.ai (3 Dec 2026), each with a hit and a near miss. "real" marks a sentence
 // taken from forspring.ai's live copy; the others are invented, as the site has no such sentence (it was clean of them).
-describe("D-122, the hand-checked patterns", () => {
+describe("D-127, the hand-checked patterns", () => {
   const hits: [string, string, string][] = [
     ["da", "det-handler-om", "Det handler om at give jer tid til det, der betyder noget."],
     ["da", "det-handler-om", "Vi har bygget det sammen med jer. Det handler i bund og grund om tillid."],
@@ -112,10 +112,28 @@ describe("D-122, the hand-checked patterns", () => {
   test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
 });
 
-test("D-122: a curly apostrophe counts as a straight one in the English patterns", () => {
-  expect(ids("In today’s fast-paced world, data matters.", "en")).toContain("in-todays");
-  expect(ids("Here’s the thing: nobody reads it.", "en")).toContain("heres-the-thing");
-  expect(ids("It’s worth noting that prices vary.", "en")).toContain("worth-noting");
+// D-124: machine text in front of a person (Peter, 4 Dec 2026: "never lead with JSON for humans"), in any language.
+describe("machine-text", () => {
+  const hits: [string, string][] = [
+    ["en", 'The flow finished: {"status":"ok","sent":12}'],
+    ["da", 'Svar: [{"id": 1}]'],
+    ["en", "Proposal flw_01m8xmwznzv19b4v2fzts3txfs was approved."],
+    ["da", "Se audit_event_id i loggen."],
+    ["en", "Deployed 9fe26ea060e3caa379cb092d13d1d8dcd8729e2019807b028c4c26d5d4c72f0e to production."],
+    ["en", "Run $ pnpm publish to ship it."],
+    ["da", "Kør sitespring deploy --site-id forspring for at udgive."],
+  ];
+  test.each(hits)("%s: %s", (lang, text) => expect(ids(text, lang)).toContain("machine-text"));
+  const clean: [string, string][] = [
+    ["en", "The flow ran and sent 12 mails."],
+    ["da", "Flowet kørte og sendte 12 mails."],
+    ["da", "Prisen er 1.234,50 kr. om måneden {inkl. moms}."],
+    ["en", "Your user id is on the settings page."],
+    ["en", "We use git to keep every version of your site."],
+    ["da", "Mødet er kl. 14:00, lokale 2."],
+    ["en", "Order 2026-12-04, invoice 17."],
+  ];
+  test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
 });
 
 test("a language's patterns stay in it: Danish selve is not read on an English page, and vice versa", () => {

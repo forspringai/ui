@@ -31,6 +31,8 @@ export type Model = {
   control: Record<string, number>;
   // fixed widths of the page frame (D-38): the menu column
   layout: Record<string, number>;
+  // where an app page's first line starts under the app bar (D-121)
+  page: Record<string, number>;
   // the named vertical gaps (D-41), each a step of the space scale
   rhythm: Record<string, number>;
   text: Record<string, Record<string, number>>;
@@ -120,6 +122,7 @@ export function model(dir: string): Model {
     space: record("space"),
     control: record("control"),
     layout: record("layout"),
+    page: record("page"),
     rhythm: record("rhythm"),
     text: Object.fromEntries(ladders.map((ladder) => [ladder, record(`text.${ladder}`)])),
     leading: leading as Model["leading"],
@@ -164,6 +167,7 @@ function geometry(m: Model): string[] {
     ...Object.entries(m.space).map(([k, v]) => `--space-${k}: ${v}px;`),
     ...Object.entries(m.control).map(([k, v]) => `--control-${k}: ${v}px;`),
     ...Object.entries(m.layout).map(([k, v]) => `--layout-${k}: ${v}px;`),
+    ...Object.entries(m.page).map(([k, v]) => `--page-${k}: ${v}px;`),
     ...Object.entries(m.rhythm).map(([k, v]) => `--rhythm-${k}: ${v}px;`),
     ...Object.entries(m.text).flatMap(([ladder, steps]) => Object.entries(steps).map(([k, v]) => `--text-${ladder}-${k}: ${v}px;`)),
     `--leading-solid: ${m.leading.solid};`,
@@ -263,6 +267,7 @@ function values(m: Model) {
     space: m.space,
     control: m.control,
     layout: m.layout,
+    page: m.page,
     rhythm: m.rhythm,
     text: m.text,
     leading: m.leading,
@@ -316,6 +321,8 @@ export declare const space: Deep<${JSON.stringify(v.space)}>;
 export declare const control: Deep<${JSON.stringify(v.control)}>;
 /** Fixed widths of the page frame in px (D-38): menu, the sidebar's column. */
 export declare const layout: Deep<${JSON.stringify(v.layout)}>;
+/** Page frame vertical start in px (D-121): top-gap, the empty band between the app bar and an app page's first line (the --page-top-gap token). */
+export declare const page: Deep<${JSON.stringify(v.page)}>;
 /** The named vertical gaps in px (D-41): field (label to control), help (control to hint), stack (between fields), flow (between blocks), section, actions (inside a button row). */
 export declare const rhythm: Deep<${JSON.stringify(v.rhythm)}>;
 /** Font sizes in px: chrome (dense UI), content (pages) and marketing (landing pages, D-22). */
