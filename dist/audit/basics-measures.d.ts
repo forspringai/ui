@@ -71,8 +71,10 @@ export type BarProbe = {
     /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
     inFrame: boolean;
     vw: number;
-    /** The value of --space-6 in px (24 when the page does not define it). */
-    space6: number;
+    /** The page's --page-top-gap in px (D-121; --space-6, else 24, when the page does not define it). */
+    gap: number;
+    /** A narrow card page (main.narrow keeps its own larger top, 72 px): exempt from the rule. */
+    narrow: boolean;
     bar: {
         bottom: number;
         path: string;
@@ -105,7 +107,7 @@ export type BarProbe = {
 export declare function barProbe(): BarProbe;
 /**
  * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
- * the bar's bottom to a first ink, and reports a band larger than --space-6 plus 1 px, naming the element that ends it and the chain of
+ * the bar's bottom to a first ink, and reports a band larger than --page-top-gap (space-6, 24 px) plus 1 px; a narrow card page (main.narrow) is exempt, naming the element that ends it and the chain of
  * margins and paddings between (D-121).
  */
 export declare function barGapFindings(main: BarProbe, frames: {

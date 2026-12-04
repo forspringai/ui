@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { collect, collectLayout, collectPopovers } from "./page.js";
+import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
 import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1259,22 +1259,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
         // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
         const mainProbe = await page.evaluate(barProbe);
-        if (mainProbe.bar) {
-            const framesProbed = [];
-            for (const f of page.frames()) {
-                if (f.parentFrame() !== page.mainFrame())
-                    continue;
-                try {
-                    const handle = await f.frameElement();
-                    const index = await handle.evaluate((e) => [...document.querySelectorAll("iframe")].indexOf(e));
-                    framesProbed.push({ index, probe: await f.evaluate(barProbe) });
-                }
-                catch {
-                    // a frame that went away, or one that cannot be read
-                }
-            }
-            basics.push(...barGapFindings(mainProbe, framesProbed));
-        }
+        if (mainProbe.bar)
+            basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
         found.push(...basicsFindings(basics, sc.basicsError === true));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });

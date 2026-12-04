@@ -132,11 +132,19 @@ export function rowActionCentre(root = document, minGap = 8) {
     // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
     const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea';
     const words = (node) => {
-        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        // a bare text node is its own words: a tree walker visits only a node's descendants, so it is read as a Range on the node itself
+        const texts = [];
+        if (node.nodeType === 3)
+            texts.push(node);
+        else {
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode())
+                texts.push(walker.currentNode);
+        }
+        const stop = node.nodeType === 3 ? node.parentElement : node;
         const tops = [];
         let first = null;
-        while (walker.nextNode()) {
-            const t = walker.currentNode;
+        for (const t of texts) {
             if ((t.textContent ?? "").trim() === "")
                 continue;
             const parent = t.parentElement;
@@ -144,7 +152,7 @@ export function rowActionCentre(root = document, minGap = 8) {
                 continue;
             // words in a visually hidden box (a label read by a screen reader) are not drawn where their range says
             let hidden = false;
-            for (let e = parent; e && e !== node && !hidden; e = e.parentElement) {
+            for (let e = parent; e && e !== stop && !hidden; e = e.parentElement) {
                 const b = e.getBoundingClientRect();
                 const st = getComputedStyle(e);
                 hidden = b.width <= 1.5 || b.height <= 1.5 || (st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
@@ -400,7 +408,7 @@ export function kitLeak(root = document) {
         }
     }
     const out = [];
-    // Each selector part is read by its rightmost compound (after the last combinator, parentheses and brackets blanked): one that names a ui class is a CLASS rule
+    // Each selector part is read in every compound (parentheses and brackets blanked): one that names a ui class anywhere is a CLASS rule
     // (kit-class, advisory: the kit may use ui's class on purpose or share its name by chance); one that names none is an ELEMENT rule, the kind that carries the guard (kit-leak).
     const splitTop = (sel) => {
         const out2 = [];
@@ -421,7 +429,8 @@ export function kitLeak(root = document) {
         out2.push(cur.trim());
         return out2.filter(Boolean);
     };
-    const subjectOf = (part) => {
+    // The selector with its parentheses and brackets blanked, every compound kept: a ui class in ANY compound makes the rule a class rule (".notice > p" is one, not a leak).
+    const flatOf = (part) => {
         let depth = 0;
         let flat = "";
         for (const c of part) {
@@ -430,7 +439,7 @@ export function kitLeak(root = document) {
             else if (")]".includes(c))
                 depth--;
             else if (depth === 0)
-                flat = " >+~".includes(c) ? "" : flat + c;
+                flat += c;
         }
         return flat;
     };
@@ -438,7 +447,7 @@ export function kitLeak(root = document) {
     const classHits = new Map();
     for (const { sel, layer } of rules) {
         for (const part of splitTop(sel)) {
-            const classes = [...subjectOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]);
+            const classes = [...flatOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]);
             let hits = [];
             try {
                 hits = bare.filter((el) => el.matches(part));
@@ -473,8 +482,8 @@ export function kitLeak(root = document) {
         }
     }
     for (const [c, e] of classHits) {
-        // only elements that really wear the class
-        const wearing = [...e.els].filter((el) => el.classList.contains(c));
+        // the elements that wear the class: a hit itself, or the nearest ancestor of a hit that wears it (".notice > p" reaches the p; the .notice is the kit's), inside the kit
+        const wearing = [...new Set([...e.els].map((el) => el.closest("." + CSS.escape(c))).filter((w) => w !== null && w.closest("[data-kit]") !== null))];
         if (wearing.length === 0)
             continue;
         const first = wearing[0];
@@ -616,11 +625,12 @@ export function barProbe() {
     const r1 = (n) => Math.round(n * 10) / 10;
     const label = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.classList.length ? "." + e.classList[0] : "");
     const probe = d.createElement("div");
-    probe.style.cssText = "position:absolute;visibility:hidden;width:var(--space-6)";
+    probe.style.cssText = "position:absolute;visibility:hidden;width:var(--page-top-gap, var(--space-6))";
     d.body.appendChild(probe);
-    const sp6 = probe.getBoundingClientRect().width;
+    const gapPx = probe.getBoundingClientRect().width;
     probe.remove();
-    const space6 = sp6 > 0 ? sp6 : 24;
+    const gap = gapPx > 0 ? gapPx : 24;
+    const narrow = !inFrame && !!d.querySelector("main.narrow");
     const rgba = (c) => {
         const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
         return { r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m.length > 3 ? m[3] : 1 };
@@ -736,15 +746,15 @@ export function barProbe() {
                 cols[i] = { y: r1(top), path: pathOf(e), chain: chainOf(e) };
         });
     }
-    return { inFrame, vw, space6, bar: barInfo, cols, frames };
+    return { inFrame, vw, gap, narrow, bar: barInfo, cols, frames };
 }
 /**
  * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
- * the bar's bottom to a first ink, and reports a band larger than --space-6 plus 1 px, naming the element that ends it and the chain of
+ * the bar's bottom to a first ink, and reports a band larger than --page-top-gap (space-6, 24 px) plus 1 px; a narrow card page (main.narrow) is exempt, naming the element that ends it and the chain of
  * margins and paddings between (D-121).
  */
 export function barGapFindings(main, frames) {
-    if (!main.bar)
+    if (!main.bar || main.narrow)
         return [];
     let best = { y: Infinity, path: "", chain: [] };
     for (const c of main.cols)
@@ -763,14 +773,14 @@ export function barGapFindings(main, frames) {
     if (!Number.isFinite(best.y))
         return [];
     const band = Math.round((best.y - main.bar.bottom) * 10) / 10;
-    if (band <= main.space6 + 1)
+    if (band <= main.gap + 1)
         return [];
     return [
         {
             rule: "bar-gap",
             selector: best.path,
-            message: `${band} px of empty page under the app bar before the first content (allowed: space-6 = ${main.space6}): the first content is ${best.path}; the gap is made by ${best.chain.length ? best.chain.join(", ") : "no margin or padding on the way (check the bar's own height)"}`,
-            expected: `at most space-6 (${main.space6} px) between the app bar and the first content`,
+            message: `${band} px of empty page under the app bar before the first content (allowed: --page-top-gap = ${main.gap}): the first content is ${best.path}; the gap is made by ${best.chain.length ? best.chain.join(", ") : "no margin or padding on the way (check the bar's own height)"}`,
+            expected: `at most --page-top-gap (${main.gap} px) between the app bar and the first content`,
             note: "an app's own shell or flow spacing stacked under ui's bar reads as dead space (AppSpring 3 Dec: 24 shell padding + 24 flow margin); D-121",
             rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
         },

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-action-centre: bare text beside a button</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- A flex row of a button and BARE text (a text node, no element around it). The text is an anonymous flex item: stretched, it draws its words at
+     the top beside the button's centred words (#bare). #bare-centred is the same row with align-items: center. Invented names (Acme). -->
+<style>
+  .row { display: flex; gap: 8px; margin: 0 0 24px; }
+  #bare { align-items: stretch; }
+  #bare-centred { align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme filters</h1>
+  <div class="row" id="bare"><button type="button">Filter</button>Nothing selected</div>
+  <div class="row" id="bare-centred"><button type="button">Filter</button>Nothing selected</div>
+</main>
+</body>
+</html>

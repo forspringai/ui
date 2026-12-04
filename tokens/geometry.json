@@ -146,6 +146,14 @@
       "$description": "The sidebar menu's column (13.5rem at the 16px root)."
     }
   },
+  "page": {
+    "$description": "Where an app page starts under the app bar (D-121). One token for every page under a bar, at every width: ui's main, the account, AppSpring's shell (.sp) and a console read it as var(--page-top-gap). A narrow card page (main.narrow) keeps its own larger top and is exempt; marketing is out of scope. ui-audit's bar-gap reads it.",
+    "top-gap": {
+      "$type": "dimension",
+      "$value": "{space.6}",
+      "$description": "The empty band between the app bar and the first line of the page: space-6, 24px."
+    }
+  },
   "rhythm": {
     "$description": "Vertical rhythm (D-41): the named gaps between the things on a page, each a step of the space scale. components.css spaces bare forms, main, cards, panels and dialog bodies on them, so markup with no class comes out right; ui-audit's stack-rhythm and control-gap rules read them.",
     "field": {
