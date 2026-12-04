@@ -158,7 +158,10 @@ export type Observations = {
     /** Every text field that draws a box, for field-shape. */
     fields?: FieldObservation[];
 };
-export declare function collect(): Observations;
+export declare function collect(slop: {
+    block: string;
+    skip: string;
+}): Observations;
 /** A border box in page coordinates (viewport ones for popovers), px. */
 export type Box = {
     x: number;

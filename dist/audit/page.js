@@ -2,7 +2,7 @@
 // What the audit measures inside the page. collect() runs in Chromium through page.evaluate, so it
 // is one self-contained function: Playwright sends its source text, and nothing it calls may live
 // outside it. It returns measurements, not verdicts; audit.ts holds the rules and the token values.
-export function collect() {
+export function collect(slop) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -312,7 +312,7 @@ export function collect() {
         const d = el.closest("details:not([open])");
         return !!d && d.checkVisibility({ visibilityProperty: true });
     };
-    const skipWords = (el) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
+    const skipWords = (el) => !el || !!el.closest(slop.skip);
     const wordsIn = (el, text) => {
         for (const m of text.matchAll(WORD)) {
             if (words.length >= 20)
@@ -447,11 +447,11 @@ export function collect() {
             continue;
         gridOrphans.push({ selector: selector(g), items: items.length, columns });
     }
-    // Blocks of text for ai-slop (D-100): each visible paragraph, list item, heading, cell, quote, caption, summary, label and
+    // Blocks of text for ai-slop (D-100, D-128): each visible paragraph, list item, heading, cell (a td, th or an element with a table role), quote, caption, summary, label and
     // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
     // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
     const textBlocks = [];
-    const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
+    const BLOCK = slop.block;
     for (const b of document.body.querySelectorAll(BLOCK)) {
         if (textBlocks.length >= 400)
             break;

@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.94.0
+pnpm add github:forspringai/ui#v0.96.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.96 (D-128):** `ui-audit`'s `ai-slop` reads copy that sits directly in an element with a table role: `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` count as blocks like `td` and `th` (a comparison row built of spans was never read). `@forspring/ui/slop` exports the two selectors the audit reads with, `SLOP_BLOCK_SELECTOR` and `SLOP_SKIP_SELECTOR`, so SiteSpring imports them instead of copying them.
 **New in 0.94 (D-127):** `@forspring/ui/slop` takes the patterns cos checked by hand: Danish `det-handler-om` (a sentence that opens "Det handler om"), `kort-sagt`, `nemt-og-enkelt`, `loefte` ("løfte jeres forretning", never the physical sense), `skræddersy*` in all forms; English `isnt-just`, `unlock` (unlock growth, value, insights), `empower` (not "empowered to/by").
 **New in 0.93 (D-125):** `ui-audit`'s `viewport-spacing`: a margin or padding (any side) in vh, vw, vmin, vmax or their s, l, d forms, also inside calc(), clamp(), min() or max() or through a custom property, on an in-flow block, read from the style sheets and style attributes, in the page and in its frames: spacing that changes with the window (a CRM kit's greeting, `margin: 7vh 0 18px`). Names the element, the property, its px and the declared unit; the fix is a `--space` token (`var(--space-4)`, `var(--space-6)` ...). Warning, error with `--basics-error`; `viewportSpacing(root)` in `@forspring/ui/basics-measures`. A hero sized with `height`/`min-height` in vh is not reported. ui's `main.narrow` top is now a fixed 72 px, `calc(var(--space-16) + var(--space-2))` (was `max(var(--space-11), 8vh)`: 48 px at a 600 px tall window, 72 at 900, 86 at 1080). `ai-slop`'s `not-x-but-y` gives two contrast sentences in a row a hit each (it gave one spanning both).
 **New in 0.92.2 (D-122):** `validateTheme`'s suggested fixes converge also when a tint fix would push a passing colour under its floor: a refused tint's fix now keeps every accent, state and chart colour that passes on the file's own tint above its contrast floor on the new page and soft surface. Accepted themes and refusals are unchanged; only the suggested tint value can differ.
