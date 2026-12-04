@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -15,6 +15,8 @@ export type BasicsFinding = {
         width: number;
         height: number;
     };
+    /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
+    advisory?: boolean;
 };
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset
@@ -26,6 +28,11 @@ export declare function checkShape(root?: ParentNode): BasicsFinding[];
  * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
  * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
  * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ * Also (D-119): in a flex row (a row direction, align-items not baseline) that holds a control (a button, .button, input,
+ * select or a form with one) AND a link or text, the first lines of their words sit on one centre line, within 1 px. A link
+ * stretched to its button's height (align-items: stretch) draws its words at the top of the stretched box, beside the
+ * button's centred words (account /admin "Filtrér" / "Nulstil"). A row whose plain text wraps onto more than one line is a
+ * layout of its own and is left out, as is an item with no words (an icon).
  */
 export declare function rowActionCentre(root?: ParentNode, minGap?: number): BasicsFinding[];
 /**
@@ -43,9 +50,8 @@ export declare function controlPadding(root?: ParentNode): BasicsFinding[];
 export declare function lineClip(root?: ParentNode): BasicsFinding[];
 /**
  * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
- * (the `forspring.base` and `forspring.components` layers) reach no CLASS-LESS element: the kit draws its own bare h1, section
- * and input (D-112, ui guards them with `:where(:not([data-kit] *), [class])`). A classed element keeps ui's rules by design
- * (ui's own classes work inside a kit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-forspring-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
+ * h1, th, p and input. Ui's own markup in a kit sits in a `data-forspring-ui` island and keeps its rules. The nearest ancestor decides: a kit nested inside an island is checked again (the CSS guard cannot say "nearest", D-117's known limit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export declare function kitLeak(root?: ParentNode): BasicsFinding[];

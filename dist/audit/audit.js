@@ -298,7 +298,7 @@ const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
 /** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
 export function basicsFindings(list, asErrors) {
-    return list.map((b) => ({ rule: b.rule, severity: asErrors ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+    return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
 }
 export function findings(obs, sc, width, theme) {
     const out = [];

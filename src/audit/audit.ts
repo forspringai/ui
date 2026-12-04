@@ -359,7 +359,7 @@ const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 
 
 /** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
 export function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[] {
-  return list.map((b) => ({ rule: b.rule, severity: asErrors ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+  return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
 }
 
 export function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[] {

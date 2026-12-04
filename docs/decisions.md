@@ -3204,7 +3204,78 @@ monogram, the org's name over its role) as a label on three lines, though nothin
   "Anmod om adgang" on three lines is still three; a name over a role is one.
 - **Test:** ui's org picker row with ui's CSS is not reported; the same row so narrow that its name wraps onto three lines is.
 
-## D-120: the brand guide, generated from this package and published on its own host (0.88.0, 2026-12-03)
+## D-117: ui's own markup in a kit is a `data-forspring-ui` island; the guard no longer lets any class in (0.85.0, 2026-12-03)
+
+D-112 guarded ui's element rules with `:where(:not([data-kit] *), [class])`: the `[class]` branch kept ui's base for ui's own classed markup in a kit, but ui cannot tell a kit class from a ui class, so a kit's classed elements still took it.
+Measured on the real Salg frames (kw56-site-orgs): company_list `th.hide-s` and `th.r` (ui's th font rule: line-height 18.2px against normal, sort buttons 2 to 5px wider) and deal_record `p.rc-empty` (ui's p margin 0 0 16px against 13.5px).
+- **The guard** is now `:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)` everywhere D-112 applied it (the base element rules, the `*` reset before its pseudo-element, the components layer's bare-element rules). The stated gap of D-112 (an author's classed element still gets base) is closed. Exemptions are exactly D-112's.
+- **`data-forspring-ui`:** ui's own markup in a kit (the platform's region helpers, CALENDAR's `button ghost`, `section card`, `p muted`) sits in an island: an element with `data-forspring-ui` and everything inside it keeps ui's base. **What canonify must do:** the region helpers and the CALENDAR markup add `data-forspring-ui` on their roots, in the same PR as canonify's ui bump, so nothing moves before.
+- **kit-leak** (D-113, lead-brand's code; flagged for review) now checks every element inside `[data-kit]` that is not inside `[data-forspring-ui]`, classed or not, so it agrees with the guard; its fixtures keep passing and a classed kit `th.r` is a new red case.
+- **Tests:** `test/fixtures/data-kit.html` gains a kit `th.r`, `p.rc-empty`, `h2.x` and `button.ax-btn` (each must equal the kit with no ui stylesheet) and a `[data-forspring-ui]` island holding `button.ghost`, `section.card`, `p.muted`, `.small`, `a.go` (must equal the same markup outside any kit). Red on 0.84.0 (k-th took ui's rules), green now. `test/data-kit.test.ts` expects the new guard text.
+- **Salg frames** (local, `frame-diff.mjs` with the guard swapped in the frames' injected ui sheet: the sheet in the frames is an older build than main's, so only the guard text differs): 0.84.0 guard 380 differences (company_list th.hide-s 8, th.r 4, p.rc-empty 8 property diffs, and the button/svg/path line-height 36, the rest rect); with `data-forspring-ui` 240, all rect only, in company_record and deal_record: `aside.rc-side > .lbl` (9.45 against 18.84px) and the div, dt and dd rows that follow it and move with it; the cause is AppSpring's renderer `.lbl` (renderer.css:1731), lead-appspring's row I(b). company_list is 0.
+  Outputs: coordinator/areas/ui/salg-states/diff/after-frame-diff-main-0.84.0.json and after-frame-diff-data-ui-island.json.
+- **Marker name (lead-brand review):** `data-forspring-ui`, namespaced, so a kit author's own `data-ui` cannot switch ui on.
+- **Known limit, nesting:** `[data-forspring-ui] *` also reaches an own-look kit nested inside an island (`:where` cannot say "nearest ancestor"). kit-leak uses the nearest ancestor (`el.closest('[data-kit],[data-forspring-ui]')` is a `[data-kit]`), so such an element is reported, not silent (fixture: island > nested `[data-kit]` > classed h3, red).
+- **`.button` without an island:** an own-look kit using ui's `.button` (`.button ghost`, `.button danger`) with no marker must look and measure as outside any kit. It was red: the `*` box-sizing reset no longer reaches the link in a kit, so `min-height: 44px` in content-box made `a.button` 70px. Fixed in the class: `.button` carries `box-sizing: border-box` (fixture and test). Not covered: a class-less `input` inside ui's `.field` wrapper in a kit with no island loses base (the field wrapper is ui markup and belongs in an island; ui's class carries no input rules to fix).
+- **kit-class (advisory):** kit-leak is split. (a) `kit-leak` (error with `--basics-error`) reports only ELEMENT-level rules, those whose rightmost compound names no ui class (the rules that carry the guard), reaching a kit element outside an island, classed or not. (b) A new `kit-class` finding, always review (even with `--basics-error`, since ui cannot tell intent by name): a kit element outside an island wears a class that ui's rules use. One finding per class with the count; the message names the ui rule's selector and its layer (`forspring.base` or `forspring.components`): "if it is the kit's own class, rename it; if it is ui's, wrap the markup in an island". Fixtures: a kit `button.button` and `div.card` give kit-class and no kit-leak; the same markup in a `data-forspring-ui` island gives neither.
+- **Salg frames, three runs** (16 frames, every element, local): the 0.84 guard `[class]`: 380 differences; the island guard: 240, all rect-only in the record frames; the island guard with AppSpring's `.lbl { text-box: cap alphabetic }` rule (the frames' injected head) removed: **0 on all 16 frames**. So the whole remainder was that one rule (lead-appspring's row I(b)); nothing else differs. Files: coordinator/areas/ui/salg-states/diff/after-frame-diff-{main-0.84.0,data-ui-island,island-no-lbl}.json, script frame-diff-swap.mjs (`DATA_UI=1 NO_LBL=1 OUT_TAG=...`).
+- **Rhythm rules (a gap D-112 also had):** the flow, stack, section, text-measure, back-link and actions rules (components.css "Rhythm", `main > * ~ *`, `form:not([class]) > ...`, `p > button + button`) had unguarded ELEMENT containers, so the children of a kit's own `main`, class-less `section`, class-less `form` or `p` got ui's margins (the Salg diff was 0 only because that kit has none). The element part of each container now carries the guard (`:where(:where(main, section:not([class])):where(<guard>), .card, .dialog-body)`); the ui-class part (`.card`, `.dialog-body`) is unchanged; `:where()` keeps specificity 0, so nothing outside a kit moves. Fixture: a kit `main`, `section` and `form` with three class-less children and two buttons, margins equal to the kit alone (red before). `test/data-kit.test.ts` now also requires every selector chain rooted in a bare or class-less element container (left of `>`, `+`, `~`, no ui class on the root or the subject) to carry the guard on that container: red on 24cb855 (7 chains), green now; it found no other unguarded chain.
+
+## D-119: .actions centres a link or words; .cards; row-action-centre counts the words of a row (0.86.0, 2026-12-03)
+
+Peter, twice (account /admin, 3 Dec): "Filtrér" (a button) and "Nulstil" (a link) in one `.actions` row, the link's text at the top. Cause:
+`.actions {display: flex; align-items: stretch}` stretches the `<a>` to the button's height, and an inline link draws its words at the top of
+its box. Account's markup is `<div class="actions"><button type="submit">Filtrér</button><a href="...">Nulstil</a></div>`.
+- **Fix, at the component:** `.actions > :where(a:not(.button), span) {display: inline-flex; align-items: center}`. The link or the words stay
+  stretched (the whole box is the target, the phone's 44 px floor included) and their words are centred. A `.button` link, a form and a
+  button already centre their own. A class rule under `.actions`, so the data-kit guard is not involved.
+- **Rule, extended (lead-brand: no new rule):** `row-action-centre` also reports, in a flex row (a row direction, align-items not baseline)
+  that holds a control (button, .button, input, select, or a form with one) and a link or words (an `a`, `span`, `small`, `strong`, `em`,
+  `b`, `i`, or a text node), the first lines of their words more than 1 px apart. A row that wraps onto more than one flex line, a
+  plain item with more than one line, an item with no words, a container (a div, a nav, a paragraph) as an item, and words in a
+  visually hidden box are left out. Warning by default, error with `--basics-error`, as before.
+- **Proof, red first:** `test/fixtures/row-action-words.html`: five `.actions` rows (a plain link, a `.button ghost` link, words, a form with a
+  button, the inline `span.actions`) and one hand-made stretched row. On main the rule reports the link row, the words row and the stretched
+  row at 1280 and at 380; after the fix only the hand-made row. ui's own demo pages (six pages, 380 and 1280, light and dark) have no finding.
+  A first version without the flex-line, hidden-words and item-kind limits flagged 12 places on the demo (wrapped rows at 380, a visually
+  hidden label, a paragraph with a bottom margin beside a button): the rule was narrowed, not the demo.
+- **`.cards`:** a handful of cards that each lead somewhere (a product picker): `display: grid`, `repeat(auto-fill, minmax(min(18rem, 100%), 1fr))`,
+  gap `--rhythm-flow` (the step between a page's blocks, as the blocks in main; `--rhythm-section` is for a page's sections), and `.cards > .card`
+  with no margin. `min()` with 100% gives one column on a phone with no sideways scroll. Test: five product cards, three or more to a row at
+  1280, one column at 380, no margin on the second card. grid-orphan advises on this fixture (five cards in four columns at 1280: the last row
+  holds one); the rule is unchanged, the test records the advice.
+
+## D-118: palette v2: ten ramps, the roles drawn from them, Indigo for Forspring (0.87.0, 2026-12-04)
+
+Peter approved the palette concept (coordinator areas/brand/palette-concept-2026-12-02, after Volkan's ten-ramp palette):
+"let's do the proper switch". ui's tokens are the source of truth; products get it with a ui bump.
+- **Ramps:** `tokens/palette.json` `palette.ramp`: Paper, Stone, Slate, Graphite, Indigo, Sky, Coral, Amber, Sage and Crimson,
+  50-900, as read off the source. Private like the rest of the palette: products use roles.
+- **Light:** page Paper 50 #f3f1ec, card white, ink Graphite 900 #1f1e1c, body Graphite 800, muted text Slate 700 #4f5359
+  (Slate 600 is 4.47:1 on Paper), faint Graphite 600, hairline Stone 200, field border Stone 300. Soft is derived: Paper 50
+  with OKLab L 0.031 lower (#e9e7e0), the same step as before, so a customer tint still makes the same page.
+- **Dark:** page Graphite 900, ink Paper 50, body Graphite 200, muted Graphite 300, faint Graphite 400, lines Graphite 700/600.
+  Card #2a2927 is derived between Graphite 900 and 800: the concept's 800 card left Indigo 400 at 4.3:1. Soft #181715 is a
+  well under the page (OKLab L 0.035 lower), so every accent and text role keeps 4.5:1 on all three surfaces.
+- **Primary:** Forspring and Spring on Indigo 600 #3a4fd1 / Indigo 400 #7e9aff (white on 600: 6.5:1). Org forspring's
+  AppSpring theme already uses the same pair (3 Dec).
+- **Accents moved by the least that keeps the D-90/D-20 rules** (4.5:1 on page, card and soft; 10 apart from each other and the
+  status colours): SiteSpring light #b04616 (was #b8442a), DataSpring light #047379 (was #01767c), AppSpring #6222b6 / #c89af1
+  (was #5d2eb8 / #b09af5, 8.8 from Indigo). The product-accent redesign from the new ramps is a separate step, for Peter to pick.
+- **States:** success, warning and danger keep their tuned values, except dark danger #ff8497 (was #ff3d5a, 4.2:1 on the new
+  dark card). The ramps' Sage, Amber and Crimson collide with FlowSpring's moss, DataSpring's teal and SiteSpring's terracotta
+  under the 10-apart rule, so they move with the accent redesign. New role `--info`: Sky 700 #1e5780 / Sky 300 #8ec4f1.
+  The light warning strip gets its own token (`signal.strip`, #b77d0a): ink 4.5:1 on it and 3:1 off the warmer page.
+  Signal ok light #149844.
+- **Notices:** the light tint is 18% of the tone over the card (was 14%): at 14% success and warning sat 3.1-3.4 from the warm
+  page; FILL_APART is 4.
+- **Charts:** every slot moved by the least that keeps 3:1 on the new page and card, the band, and the colour-blind and
+  normal-vision separation (light: under 1.1 OKLab x100 per slot; dark: up to 4.0).
+- **Shadows:** light ink and dark ground are now the same Graphite 900, so the shadow is one value.
+- **Tests:** every existing contrast, notice, chart and theme rule passes unchanged in its thresholds; pinned values are updated
+  and say D-118. Brand templates use the new values (templates test: every hex is a token).
+
+## D-120: the brand guide, generated from this package and published on its own host (0.88.0, 2026-12-04)
 
 Peter: "we should have an official canonical brand guide that we share instead of colour tables and notes (they should be
 contained in that)". cos: one guide, generated from the source of truth, at a stable public address, with an asset pack.

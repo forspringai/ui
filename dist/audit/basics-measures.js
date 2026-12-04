@@ -65,6 +65,11 @@ export function checkShape(root = document) {
  * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
  * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
  * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ * Also (D-119): in a flex row (a row direction, align-items not baseline) that holds a control (a button, .button, input,
+ * select or a form with one) AND a link or text, the first lines of their words sit on one centre line, within 1 px. A link
+ * stretched to its button's height (align-items: stretch) draws its words at the top of the stretched box, beside the
+ * button's centred words (account /admin "Filtrér" / "Nulstil"). A row whose plain text wraps onto more than one line is a
+ * layout of its own and is left out, as is an item with no words (an icon).
  */
 export function rowActionCentre(root = document, minGap = 8) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -122,6 +127,95 @@ export function rowActionCentre(root = document, minGap = 8) {
             expected: `centred in its band (the two within 2px), each at least ${minGap}px (--space-2)`,
             note: "an action crowded or off centre in its header or toolbar band (D-108)",
             rect: { x: r1(ar.x), y: r1(ar.y), width: r1(ar.width), height: r1(ar.height) },
+        });
+    }
+    // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
+    const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea';
+    const words = (node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const tops = [];
+        let first = null;
+        while (walker.nextNode()) {
+            const t = walker.currentNode;
+            if ((t.textContent ?? "").trim() === "")
+                continue;
+            const parent = t.parentElement;
+            if (parent && !parent.checkVisibility({ visibilityProperty: true }))
+                continue;
+            // words in a visually hidden box (a label read by a screen reader) are not drawn where their range says
+            let hidden = false;
+            for (let e = parent; e && e !== node && !hidden; e = e.parentElement) {
+                const b = e.getBoundingClientRect();
+                const st = getComputedStyle(e);
+                hidden = b.width <= 1.5 || b.height <= 1.5 || (st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+            }
+            if (hidden)
+                continue;
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            for (const q of range.getClientRects()) {
+                if (q.width <= 0 || q.height <= 0)
+                    continue;
+                if (!first)
+                    first = q;
+                if (!tops.some((y) => Math.abs(y - q.top) < 4))
+                    tops.push(q.top);
+            }
+        }
+        return first ? { rect: first, lines: tops.length } : null;
+    };
+    for (const row of root.querySelectorAll("*")) {
+        if (out.length >= 20)
+            break;
+        const cs = getComputedStyle(row);
+        if (!/flex/.test(cs.display) || !cs.flexDirection.startsWith("row") || /baseline/.test(cs.alignItems))
+            continue;
+        if (!row.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const items = [];
+        for (const n of row.childNodes) {
+            if (n.nodeType === 3) {
+                const w = (n.textContent ?? "").trim() === "" ? null : words(n);
+                if (w)
+                    items.push({ label: `"${(n.textContent ?? "").trim().slice(0, 20)}"`, control: false, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: w.rect.top, bottom: w.rect.bottom });
+                continue;
+            }
+            if (n.nodeType !== 1)
+                continue;
+            const el = n;
+            if (!el.checkVisibility({ visibilityProperty: true }))
+                continue;
+            const er = el.getBoundingClientRect();
+            if (er.width <= 1 || er.height <= 1)
+                continue;
+            const isControl = el.matches(CONTROL) || (el.matches("form") && el.querySelector(CONTROL) !== null);
+            // an item is a control, a link or a run of words; a container (a div, a nav, a paragraph) is a layout of its own
+            if (!isControl && !el.matches("a, span, small, strong, em, b, i"))
+                continue;
+            const w = words(isControl && el.matches("form") ? el.querySelector(CONTROL) : el);
+            if (!w)
+                continue;
+            items.push({ label: path(el).split(" > ").pop(), control: isControl, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: er.top, bottom: er.bottom });
+        }
+        if (items.length < 2 || !items.some((i) => i.control) || !items.some((i) => !i.control))
+            continue;
+        if (items.some((i) => !i.control && i.lines > 1))
+            continue;
+        // one flex line: the items' boxes share their height range (a row that wraps puts items on different lines)
+        if (Math.max(...items.map((i) => i.top)) >= Math.min(...items.map((i) => i.bottom)))
+            continue;
+        const lo = Math.min(...items.map((i) => i.centre));
+        const hi = Math.max(...items.map((i) => i.centre));
+        if (hi - lo <= 1)
+            continue;
+        const rr = row.getBoundingClientRect();
+        out.push({
+            rule: "row-action-centre",
+            selector: path(row),
+            message: `the first lines of its items' words are ${r1(hi - lo)}px apart: ${items.map((i) => `${i.label} ${r1(i.centre - rr.top)}px`).join(", ")} from the row's top`,
+            expected: "one centre line for the words of the controls, links and text of a row (within 1px): centre a stretched link's words (display: inline-flex; align-items: center)",
+            note: "a link stretched to the height of the button beside it draws its words at the top (Peter, account /admin 'Filtrér' / 'Nulstil', D-119)",
+            rect: { x: r1(rr.x), y: r1(rr.y), width: r1(rr.width), height: r1(rr.height) },
         });
     }
     return out;
@@ -253,9 +347,8 @@ export function lineClip(root = document) {
 }
 /**
  * kit-leak: inside a frame of an app's own kit (an element marked `data-kit`, as AppSpring marks a region), ui's element rules
- * (the `forspring.base` and `forspring.components` layers) reach no CLASS-LESS element: the kit draws its own bare h1, section
- * and input (D-112, ui guards them with `:where(:not([data-kit] *), [class])`). A classed element keeps ui's rules by design
- * (ui's own classes work inside a kit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
+ * (the `forspring.base` and `forspring.components` layers) reach no element of the kit, classed or not, outside a `[data-forspring-ui]` island (D-117; D-112 spared classed elements): the kit draws its own
+ * h1, th, p and input. Ui's own markup in a kit sits in a `data-forspring-ui` island and keeps its rules. The nearest ancestor decides: a kit nested inside an island is checked again (the CSS guard cannot say "nearest", D-117's known limit). One finding per leaking rule, naming the rule and how many kit elements it reaches.
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export function kitLeak(root = document) {
@@ -276,7 +369,7 @@ export function kitLeak(root = document) {
         return parts.join(" > ");
     };
     // the document's own html, head and body carry the inheritance a kit still receives (D-112), wherever the marker sits
-    const bare = [...root.querySelectorAll("[data-kit] *:not([class])")].filter((el) => !el.matches("html, head, head *, body, script, style, template, br, wbr"));
+    const bare = [...root.querySelectorAll("[data-kit] *")].filter((el) => el.closest("[data-kit],[data-forspring-ui]")?.hasAttribute("data-kit") && !el.matches("html, head, head *, body, script, style, template, br, wbr"));
     if (bare.length === 0)
         return [];
     // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports
@@ -287,7 +380,7 @@ export function kitLeak(root = document) {
                 walk(r.cssRules, layer ? `${layer}.${r.name}` : r.name);
             else if (r instanceof CSSStyleRule) {
                 if (layer === "forspring.base" || layer === "forspring.components")
-                    rules.push(r.selectorText);
+                    rules.push({ sel: r.selectorText, layer });
                 if (r.cssRules?.length)
                     walk(r.cssRules, layer);
             }
@@ -307,26 +400,92 @@ export function kitLeak(root = document) {
         }
     }
     const out = [];
-    for (const sel of new Set(rules)) {
-        if (out.length >= 20)
-            break;
-        let hits = [];
-        try {
-            hits = bare.filter((el) => el.matches(sel));
+    // Each selector part is read by its rightmost compound (after the last combinator, parentheses and brackets blanked): one that names a ui class is a CLASS rule
+    // (kit-class, advisory: the kit may use ui's class on purpose or share its name by chance); one that names none is an ELEMENT rule, the kind that carries the guard (kit-leak).
+    const splitTop = (sel) => {
+        const out2 = [];
+        let depth = 0;
+        let cur = "";
+        for (const c of sel) {
+            if ("([".includes(c))
+                depth++;
+            if (")]".includes(c))
+                depth--;
+            if (c === "," && depth === 0) {
+                out2.push(cur.trim());
+                cur = "";
+            }
+            else
+                cur += c;
         }
-        catch {
-            continue; // a selector with a pseudo-element or one this browser does not know
+        out2.push(cur.trim());
+        return out2.filter(Boolean);
+    };
+    const subjectOf = (part) => {
+        let depth = 0;
+        let flat = "";
+        for (const c of part) {
+            if ("([".includes(c))
+                depth++;
+            else if (")]".includes(c))
+                depth--;
+            else if (depth === 0)
+                flat = " >+~".includes(c) ? "" : flat + c;
         }
-        if (hits.length === 0)
+        return flat;
+    };
+    const leakSeen = new Set();
+    const classHits = new Map();
+    for (const { sel, layer } of rules) {
+        for (const part of splitTop(sel)) {
+            const classes = [...subjectOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]);
+            let hits = [];
+            try {
+                hits = bare.filter((el) => el.matches(part));
+            }
+            catch {
+                continue; // a selector with a pseudo-element or one this browser does not know
+            }
+            if (hits.length === 0)
+                continue;
+            if (classes.length) {
+                for (const c of classes) {
+                    const e = classHits.get(c) ?? { els: new Set(), part, layer };
+                    for (const h of hits)
+                        e.els.add(h);
+                    classHits.set(c, e);
+                }
+                continue;
+            }
+            if (leakSeen.has(part) || out.length >= 20)
+                continue;
+            leakSeen.add(part);
+            const first = hits[0];
+            const r = first.getBoundingClientRect();
+            out.push({
+                rule: "kit-leak",
+                selector: path(first),
+                message: `ui's rule "${part.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-forspring-ui] island`,
+                expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
+                note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
+                rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            });
+        }
+    }
+    for (const [c, e] of classHits) {
+        // only elements that really wear the class
+        const wearing = [...e.els].filter((el) => el.classList.contains(c));
+        if (wearing.length === 0)
             continue;
-        const first = hits[0];
+        const first = wearing[0];
         const r = first.getBoundingClientRect();
         out.push({
-            rule: "kit-leak",
+            rule: "kit-class",
+            advisory: true,
             selector: path(first),
-            message: `ui's rule "${sel.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} class-less element${hits.length === 1 ? "" : "s"} in a kit`,
-            expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [class]) (D-112)",
-            note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
+            message: `uses ui's class .${c} outside a data-forspring-ui island (ui's rule "${e.part.replace(/\s+/g, " ").slice(0, 100)}", layer ${e.layer}), ${wearing.length} element${wearing.length === 1 ? "" : "s"}`,
+            expected: "if it is the kit's own class, rename it; if it is ui's, wrap the markup in a data-forspring-ui island",
+            note: "ui cannot tell a kit's own class from its own by name (D-117; the .go collision was one)",
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
         });
     }
