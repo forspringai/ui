@@ -3295,3 +3295,27 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
   package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
 
+## D-122: the slop patterns checked by hand become rules (0.89.0, 2026-12-04)
+
+cos (3 Dec 2026), on Peter's question "shouldn't your knowledge about slop patterns be embedded in the slop checker?": any slop pattern an
+agent checks by hand goes into `@forspring/ui/slop` as a rule with tests; no side scans. The brief listed nine Danish and four English
+patterns; five were already rules, so this adds what was missing:
+- **Already rules:** "ikke bare/kun/blot … men" (`ikke-x-men-y`), "i en verden hvor" (`i-en-verden`), "sømløs" and "game changer" (`ai-ord`),
+  "seamless(ly)" (`ai-word`).
+- **New, Danish:** `det-handler-om`: "Det handler (i bund og grund) om" opening a sentence; mid-sentence "handler om" is plain Danish
+  ("7 handler om levering"). `kort-sagt`. `nemt-og-enkelt`: two of nemt, let, enkelt, hurtigt, simpelt (also bekvemt, smertefrit,
+  ubesværet) joined by "og"; "let og vejer to kilo" is not one. `loefte`: løfte + a possessive + forretning, virksomhed, salg, brand and
+  the like, or "løfte … til et nyt niveau"; the noun ("løftet i aftalen") and the physical verb ("løfter kassen") are left alone. The old
+  `ai-ord` entry "løfte din/jeres forretning til" is folded into it. `skræddersy` in every form (skræddersyr, skræddersyet, ...), in `ai-ord`.
+- **New, English:** `isnt-just` ("isn't / is not / it's not just"; "just below" and "justified" are not). `unlock` with a figurative
+  object (growth, value, insights, potential, ...); "unlock the door / your phone" is not one; replaces the narrower `ai-word` entry.
+  `empower` in every form except "empowered to" and "empowered by" (a mandate, as in a contract); replaces the narrower `ai-word` entry.
+- **Curly apostrophes:** the English patterns with an apostrophe ("today's", "here's", "it's worth noting", ...) read ’ as well as '.
+  Published copy is typeset with ’, so these patterns missed it before.
+- **Not a rule:** a list of three ("X, Y og Z."). The hand scan found 11 such sentences on forspring.ai, all plain Danish.
+- **Not done:** a model read of tone, as a second, informational layer. The phrase rules stay the gate; a model layer would need a cost
+  cap and a separate decision.
+- **Tests:** `test/slop.test.ts` D-122: a hit and a near miss for each pattern. Sentences from forspring.ai's live copy are marked "real";
+  the site had no instance of most of the new patterns, so those hits are invented. Hits on live forspring.ai (75 pages, 4 Dec, before
+  any rewrite): 0 for every new rule; one for `ai-ord` ("Skræddersyet", a comparison page).
+
