@@ -90,12 +90,12 @@ export type BarProbe = {
         bottom: number;
         path: string;
     } | null;
-    /** Per sampled column: the y (document coordinates) and path of the first ink at or below the start, and the margins and paddings that make the way to it. */
-    cols: {
+    /** The first ink at or below the start (the smallest top over every ink-bearing element, 0.94.1): its y (document coordinates), path, and the margins and paddings that make the way to it; null when there is none. */
+    first: {
         y: number;
         path: string;
         chain: string[];
-    }[];
+    } | null;
     /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
     frames: {
         index: number;
@@ -110,10 +110,15 @@ export type BarProbe = {
 /**
  * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
  * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
- * `header` / `[role=banner]` at the viewport's top; none in a frame), and for five columns across the width the first INK below it:
- * an element with visible text, an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the
- * colour behind it. Fixed overlays, hidden and zero-size elements do not count. ui-audit runs it in the page and in each direct
- * frame (Playwright evaluates in the frame, so a sandboxed region frame is read too); barGapFindings() combines the answers.
+ * `header` / `[role=banner]` at the viewport's top; none in a frame), and the first INK below it: the smallest top over EVERY
+ * ink-bearing element on the page (0.94.1: no sampled columns, so a short breadcrumb line or a short left heading counts wherever
+ * it sits). Ink: an element with visible text in its own text nodes (an inline one from the top of its line, half the leading above
+ * its glyph box), an img, svg, canvas, video, picture, input, button, select, textarea or hr, a visible border, an outer box-shadow, or
+ * a background different from the colour behind it. The bar and what is inside it, fixed and absolutely positioned elements (overlays)
+ * and what is inside them, display none, visibility hidden, opacity 0, visually-hidden (clipped) and zero-size elements, and elements
+ * off the page sideways do not count. One pass over the elements, reads only (the one write, the gap probe, comes first), so the
+ * browser lays the page out once. ui-audit runs it in the page and in each direct frame (Playwright evaluates in the frame, so a
+ * sandboxed region frame is read too); barGapFindings() combines the answers.
  */
 export declare function barProbe(): BarProbe;
 /**

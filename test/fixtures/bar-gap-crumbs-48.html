@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bar-gap (short crumbs at 48 in a 920 px main)</title>
+<!-- For ui-audit's bar-gap rule (test/audit.test.ts, D-121). Inline styles only; the bar is ui's header.bar shape. A true gap: the short breadcrumb line sits 48 px under the bar, the h1 further down. -->
+<style>
+  body { margin: 0; background: #f6f6f4; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  header.bar { height: 56px; border-bottom: 1px solid #e4e5e1; background: #ffffff; box-sizing: content-box; padding: 0 16px; display: flex; align-items: center; }
+  main.wrap { max-width: 920px; margin: 0 auto; padding: 48px 16px 0; }
+  nav.crumbs a { color: #14151a; }
+  nav.crumbs span { color: #5c5f66; }
+  .block-head { display: flex; align-items: baseline; }
+  h1, h2 { margin: 0; }
+  h1 { font-size: 28px; line-height: 36px; margin-top: 36px; }
+  h2 { font-size: 20px; line-height: 28px; }
+  ul { margin: 32px 0 0; padding: 0 0 0 20px; }
+</style>
+</head>
+<body>
+<header class="bar"><span>Acme app</span></header>
+<main class="wrap" id="main"><nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a> <span>/</span> <a href="#">Sites</a></nav><h1 id="site-name">Globex site</h1><p>Three pages.</p></main>
+</body>
+</html>

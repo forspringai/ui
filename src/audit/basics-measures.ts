@@ -711,8 +711,8 @@ export type BarProbe = {
   /** A narrow card page (main.narrow keeps its own larger top, 72 px): exempt from the rule. */
   narrow: boolean;
   bar: { bottom: number; path: string } | null;
-  /** Per sampled column: the y (document coordinates) and path of the first ink at or below the start, and the margins and paddings that make the way to it. */
-  cols: { y: number; path: string; chain: string[] }[];
+  /** The first ink at or below the start (the smallest top over every ink-bearing element, 0.94.1): its y (document coordinates), path, and the margins and paddings that make the way to it; null when there is none. */
+  first: { y: number; path: string; chain: string[] } | null;
   /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
   frames: { index: number; x: number; y: number; width: number; height: number; path: string; chain: string[] }[];
 };
@@ -720,10 +720,15 @@ export type BarProbe = {
 /**
  * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
  * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
- * `header` / `[role=banner]` at the viewport's top; none in a frame), and for five columns across the width the first INK below it:
- * an element with visible text, an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the
- * colour behind it. Fixed overlays, hidden and zero-size elements do not count. ui-audit runs it in the page and in each direct
- * frame (Playwright evaluates in the frame, so a sandboxed region frame is read too); barGapFindings() combines the answers.
+ * `header` / `[role=banner]` at the viewport's top; none in a frame), and the first INK below it: the smallest top over EVERY
+ * ink-bearing element on the page (0.94.1: no sampled columns, so a short breadcrumb line or a short left heading counts wherever
+ * it sits). Ink: an element with visible text in its own text nodes (an inline one from the top of its line, half the leading above
+ * its glyph box), an img, svg, canvas, video, picture, input, button, select, textarea or hr, a visible border, an outer box-shadow, or
+ * a background different from the colour behind it. The bar and what is inside it, fixed and absolutely positioned elements (overlays)
+ * and what is inside them, display none, visibility hidden, opacity 0, visually-hidden (clipped) and zero-size elements, and elements
+ * off the page sideways do not count. One pass over the elements, reads only (the one write, the gap probe, comes first), so the
+ * browser lays the page out once. ui-audit runs it in the page and in each direct frame (Playwright evaluates in the frame, so a
+ * sandboxed region frame is read too); barGapFindings() combines the answers.
  */
 export function barProbe(): BarProbe {
   const d = document;
@@ -751,10 +756,6 @@ export function barProbe(): BarProbe {
     if (cs.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)/.test(cs.clipPath)) return false;
     return true;
   };
-  const fixed = (e: Element) => {
-    for (let n: Element | null = e; n && n !== d.documentElement; n = n.parentElement) if (getComputedStyle(n).position === "fixed") return true;
-    return false;
-  };
   // the app bar
   let bar: Element | null = null;
   if (!inFrame) {
@@ -766,8 +767,6 @@ export function barProbe(): BarProbe {
   }
   const start = bar ? bar.getBoundingClientRect().bottom + scrollY : 0;
   const barInfo = bar ? { bottom: r1(start), path: label(bar) } : null;
-  const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => f * vw);
-  const cols = xs.map(() => ({ y: Infinity, path: "", chain: [] as string[] }));
   const chainOf = (e: Element) => {
     const out: string[] = [];
     for (let n: Element | null = e; n && n !== d.documentElement && n !== d.body; n = n.parentElement) {
@@ -805,31 +804,57 @@ export function barProbe(): BarProbe {
   // A frame is an opaque island on the page: its own html and body backgrounds are paint (the colour behind the frame is the page's, unknown here), so in a frame
   // any background counts and html and body are candidates. A page's html and body paint the canvas: not ink.
   const all = [...(inFrame ? [d.documentElement, d.body] : []), ...d.body.querySelectorAll("*")].slice(0, 5000);
+  // Why an element (and so everything inside it) cannot be first ink: 1 hidden (display none, opacity 0, visually-hidden clip, the bar, script),
+  // 2 fixed, 4 absolutely positioned. querySelectorAll is document order, so a parent's verdict is known before its children's (one pass, no walks up).
+  const off = new Map<Element, number>();
+  const SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/;
+  const REPLACED = /^(IMG|SVG|CANVAS|VIDEO|PICTURE|INPUT|BUTTON|SELECT|TEXTAREA|HR)$/;
+  let best: { y: number; el: Element } | null = null;
   for (const e of all) {
-    if (e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.tagName === "TEMPLATE") continue;
-    if (bar && (e === bar || bar.contains(e))) continue;
-    if (!shown(e) || fixed(e)) continue;
-    const r = e.getBoundingClientRect();
-    const top = r.top + scrollY;
-    if (e.tagName === "IFRAME") frames.push({ index: iframes.indexOf(e as HTMLIFrameElement), x: r1(r.left), y: r1(top), width: r1(r.width), height: r1(r.height), path: pathOf(e), chain: chainOf(e) });
-    if (top < start - 0.5 || top >= start + 2000) continue; // began behind the bar (a wrapper), or far below
-    const cs = getComputedStyle(e);
-    let ink = false;
-    if (/^(IMG|SVG|CANVAS|VIDEO|PICTURE)$/i.test(e.tagName)) ink = true;
-    else if ([...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue ?? "")) && rgba(cs.color).a > 0) ink = true;
-    else if (["Top", "Right", "Bottom", "Left"].some((sd) => parseFloat(cs.getPropertyValue(`border-${sd.toLowerCase()}-width`)) > 0 && cs.getPropertyValue(`border-${sd.toLowerCase()}-style`) !== "none" && rgba(cs.getPropertyValue(`border-${sd.toLowerCase()}-color`)).a > 0)) ink = true;
-    else if (cs.boxShadow !== "none") ink = true;
-    else {
-      const bg = rgba(cs.backgroundColor);
-      const bh = inFrame ? { r: -999, g: -999, b: -999, a: 0 } : behind(e);
-      if (bg.a > 0 && (Math.abs(bg.r - bh.r) > 1 || Math.abs(bg.g - bh.g) > 1 || Math.abs(bg.b - bh.b) > 1 || bg.a < 0.99)) ink = true;
+    const tag = e.tagName.toUpperCase();
+    let mask = e.parentElement ? (off.get(e.parentElement) ?? 0) : 0;
+    if (mask & 1 || SKIP.test(tag) || e === bar) {
+      off.set(e, mask | 1);
+      continue;
     }
-    if (!ink) continue;
-    xs.forEach((x, i) => {
-      if (r.left <= x && x <= r.right && top < cols[i]!.y) cols[i] = { y: r1(top), path: pathOf(e), chain: chainOf(e) };
-    });
+    const cs = getComputedStyle(e);
+    if (cs.display === "none" || cs.opacity === "0" || cs.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)/.test(cs.clipPath)) mask |= 1;
+    else if (cs.position === "fixed") mask |= 2;
+    else if (cs.position === "absolute") mask |= 4;
+    off.set(e, mask);
+    if (mask & 1 || cs.visibility === "hidden") continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1)) continue;
+    const top = r.top + scrollY;
+    // a region frame may sit absolutely in its slot: only a fixed one (an overlay) is left out
+    if (tag === "IFRAME" && !(mask & 2)) frames.push({ index: iframes.indexOf(e as HTMLIFrameElement), x: r1(r.left), y: r1(top), width: r1(r.width), height: r1(r.height), path: pathOf(e), chain: chainOf(e) });
+    if (mask) continue;
+    if (top < start - 0.5 || top >= start + 2000) continue; // began behind the bar (a wrapper), or far below
+    if (r.right <= 0 || r.left >= vw) continue; // off the page sideways
+    const text = rgba(cs.color).a > 0 && [...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue ?? ""));
+    // An inline element's box is its glyph box; its line starts half the leading higher (where a block's own text line starts). Chromium
+    // puts the whole px of the half-leading above the glyph box (15/20 Arial: box 17 high, 1 px above, not 1.5), hence the floor.
+    let y = top;
+    if (text && cs.display === "inline") {
+      const lh = parseFloat(cs.lineHeight);
+      const fr = e.getClientRects()[0];
+      if (fr && lh > fr.height) y = Math.max(start, fr.top + scrollY - Math.floor((lh - fr.height) / 2));
+    }
+    if (best && y >= best.y) continue;
+    let ink = text || REPLACED.test(tag);
+    if (!ink) ink = ["top", "right", "bottom", "left"].some((sd) => parseFloat(cs.getPropertyValue(`border-${sd}-width`)) > 0 && cs.getPropertyValue(`border-${sd}-style`) !== "none" && rgba(cs.getPropertyValue(`border-${sd}-color`)).a > 0);
+    if (!ink) ink = cs.boxShadow !== "none" && cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/\binset\b/.test(s));
+    if (!ink) {
+      const bg = rgba(cs.backgroundColor);
+      if (bg.a > 0) {
+        const bh = inFrame ? { r: -999, g: -999, b: -999, a: 0 } : behind(e);
+        ink = Math.abs(bg.r - bh.r) > 1 || Math.abs(bg.g - bh.g) > 1 || Math.abs(bg.b - bh.b) > 1 || bg.a < 0.99;
+      }
+    }
+    if (ink) best = { y, el: e };
   }
-  return { inFrame, vw, gap, narrow, bar: barInfo, cols, frames };
+  const first = best ? { y: r1(best.y), path: pathOf(best.el), chain: chainOf(best.el) } : null;
+  return { inFrame, vw, gap, narrow, bar: barInfo, first, frames };
 }
 
 /**
@@ -839,15 +864,13 @@ export function barProbe(): BarProbe {
  */
 export function barGapFindings(main: BarProbe, frames: { index: number; probe: BarProbe }[]): BasicsFinding[] {
   if (!main.bar || main.narrow) return [];
-  let best = { y: Infinity, path: "", chain: [] as string[] };
-  for (const c of main.cols) if (c.y < best.y) best = c;
+  let best = main.first ?? { y: Infinity, path: "", chain: [] as string[] };
   for (const f of frames) {
     const box = main.frames.find((x) => x.index === f.index);
-    if (!box) continue;
-    for (const c of f.probe.cols) {
-      const y = box.y + c.y;
-      if (y < best.y) best = { y, path: `${box.path} > ${c.path || "(frame)"}`, chain: [...box.chain, ...(c.chain.length ? ["(in the frame)", ...c.chain] : [])] };
-    }
+    const c = f.probe.first;
+    if (!box || !c) continue;
+    const y = box.y + c.y;
+    if (y < best.y) best = { y, path: `${box.path} > ${c.path || "(frame)"}`, chain: [...box.chain, ...(c.chain.length ? ["(in the frame)", ...c.chain] : [])] };
   }
   if (!Number.isFinite(best.y)) return [];
   const band = Math.round((best.y - main.bar.bottom) * 10) / 10;
