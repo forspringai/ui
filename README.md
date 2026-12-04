@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.95.1
+pnpm add github:forspringai/ui#v0.95.2
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -903,6 +903,9 @@ Warnings never refuse:
   that.
 - `theme.state.close` and `theme.chart.close`: two states, or two neighbouring chart slots, that may
   read as one, in normal vision or under simulated colour-vision deficiency.
+- `theme.accent.tint_fix`, `theme.state.tint_fix` and `theme.chart.tint_fix`: a colour with no problem on the
+  file's tint that the tint's suggested fix would move under its floor (no tint at that hue keeps it), with a
+  colour in `fix` that passes on both, so taking every suggested fix gives an accepted theme.
 
 A state's soft fill has no check: at the notice shares the ink keeps 4.5:1 on it for every hue.
 
@@ -924,6 +927,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.95.2 (D-122):** `validateTheme`'s suggested fixes converge also when no tint at the hue both passes and keeps another colour passing: a colour with no problem on the file's tint that the tint's fix moves under its floor now gets a warning with a fix that passes on both (`theme.accent.tint_fix`, `theme.state.tint_fix`, `theme.chart.tint_fix`, new warning codes). Refusals and accepted themes are unchanged.
 **New in 0.95.1 (D-121):** `ui-audit`'s `bar-gap` takes the first content as the topmost ink-bearing element anywhere on the page (and in its frames), not the first ink in five sampled columns: a short breadcrumb line or a short left heading at 24 px under the bar in a centred 920 px `main` is no longer passed over for the h1 or list below it (a false report). The message, the limit and the narrow-page exemption are unchanged; `BarProbe`'s `cols` is now `first`.
 **New in 0.95 (D-126):** `alignment-shared-baseline` no longer lists `list()` rows (a name over its meta line beside the action): the re-measure leaves out a child of more than one line, measures each flex line of a wrapping row on its own, and now runs on review findings too. Two single-line texts of two sizes 2 px or more off one baseline still fail.
 **New in 0.94 (D-127):** `@forspring/ui/slop` takes the patterns cos checked by hand: Danish `det-handler-om` (a sentence that opens "Det handler om"), `kort-sagt`, `nemt-og-enkelt`, `loefte` ("løfte jeres forretning", never the physical sense), `skræddersy*` in all forms; English `isnt-just`, `unlock` (unlock growth, value, insights), `empower` (not "empowered to/by").

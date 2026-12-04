@@ -3552,3 +3552,14 @@ page a short left `h2` was passed over for the list below it. A sampled measure 
   `lang-switch.html` (a fixture for another rule), whose "99 px ... main > p > a" at 1280 goes: its second `header` starts at the bar's
   bottom with a globe icon at the left edge, which no column reached, the same false report. On a 6000-element page the probe takes
   43 to 47 ms against 69 to 79 ms before.
+
+### D-122, 0.95.2 (2026-12-04): a colour the tint's fix has to move gets a fix of its own
+
+A random run of the theme oracle (L8 "fixes converge", seed -609047880, from a worker's test:ci on 0.95.1) found a file where
+writing every suggested fix still left a refusal: tint `#befaf9` is refused (`theme.tint.page_delineation`), and the bare state
+`open` `#e66100` passes 3:1 on the file's own soft surface. No tint at that hue both clears the panes and keeps the state at 3:1,
+so the 0.92.2 rule fell back to the plain nearest tint `#bdf9f8`, which puts the state at 2.97:1, and the state had no fix. Now a
+colour (accent, state or chart, in either theme) with no problem on the file's tint that fails on the tint fix's surfaces gets a
+warning, `theme.accent.tint_fix`, `theme.state.tint_fix` or `theme.chart.tint_fix`, whose `fix` passes on both, so taking every
+suggested fix gives an accepted theme. These are new warning codes (warnings never refuse); refusals and accepted themes are
+unchanged. The case is a constructed history in `test/theme.oracle.test.ts`.
