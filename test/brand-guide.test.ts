@@ -92,3 +92,10 @@ test("before and after never quotes a price model (cos, 4 Dec 2026)", () => {
   expect(pairs.match(/class="bg-pair"/g)).toHaveLength(4);
   expect(pairs).not.toMatch(/\b(?:price|fee|level)s?\b/i);
 });
+
+// cos (4 Dec 2026): the guide is public, so no price model and no price anywhere on it, the folded full texts included.
+test("no price model and no price anywhere on the page", () => {
+  const text = page.replace(/<(style|script|svg)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ");
+  expect(text).not.toMatch(/setup fee|monthly price|one of four levels|praktikant|studentermedhjælper|oprettelsesgebyr/i);
+  expect(text).not.toMatch(/\d[\d.,]*\s?(?:kr\.?|DKK|EUR|€|\$)(?![\w])/);
+});
