@@ -3329,3 +3329,41 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **The palette check and product scopes:** a page audited as one product (`--product`) passes only that product's accent, but a
   product mark shows another product's colour on purpose, inside its own `data-product`. A box inside a `[data-product]` scope
   below the page's own (html, body) is now checked against every product's palette of the theme; everything else as before.
+
+## D-124: the brand guide, redesigned (0.92.0, 2026-12-04)
+
+Peter, on the 0.88 guide: "Frankly not overwhelmed with the design quality of that site. Kinda ironic for a brand page." It read as
+the team's documents on a page: dense tables in one long column, the brand small and in tables. cos's brief: each section opens with
+a big picture, then the rule in a sentence or two, then the detail; it should look like the best public brand guides and, above all,
+like Forspring.
+- **Still generated:** every value comes from the package as before (tokens, the doll from `mark()`, the components from
+  `src/html.ts`, the words from `brand/voice.md` and `brand/README.md`); colours are CSS variables, so a light and a dark panel side
+  by side are one piece of markup under `data-theme`. New: `demo/brand-visual.ts` (hero, mark, colour) and `demo/brand-sections.ts`
+  (type, components, voice, downloads).
+- **Layout:** ui's own menu as the side navigation (sticky on a wide screen, folded under "Sections" on a phone); no new layout code.
+- **Hero:** the Spring doll large on Graphite, the brand's one line taken word for word from the voice, the pack's download. On a
+  dark page the panel takes the card step, so it stands off the page.
+- **The mark:** the lockup on Paper and Graphite; every product's doll on both; the clear space drawn (a quarter of the doll's
+  height) and the doll at 64, 32, 24 and 16 px; six do's and don'ts rendered for real (stretched, recoloured with a status colour,
+  outlined, on a busy picture), each with its verdict in words and colour.
+- **Colour:** Paper, Graphite and Indigo as grounds; the ten ramps as continuous strips with their steps below; each role as a card
+  with its light and dark value, an "Aa" in it and WCAG badges (AAA, AA, AA large) computed from the tokens; product accents with
+  `productMark()`; the eight chart slots on a small stacked chart, light and dark. A value copies itself when pressed (one small
+  script, with a live region).
+- **Type:** the three families as specimens, the content ladder at its real sizes with a Danish line from the voice, the weights.
+- **Components:** one small screen (a form in a card, a notice, buttons, tags) in both themes, and the button rule as a picture:
+  square is a button, a pill is a tag.
+- **Voice:** the four traits as cards, each with "we say" (the founders' letter) and "we don't say". The second is new in
+  `brand/voice.md`: one `Not:` line under each trait, so the guide still copies nothing by hand. Before and after pairs, the rules for
+  words (each rule's bold lead and first sentence), and the voice and brand rules in full, folded.
+- **Downloads:** the brand pack, and cards for logos and dolls, tokens, fonts and components. A one-page PDF (in the brief) is not
+  made yet.
+- **Audited:** the guide is a public brand page, so it is audited on the marketing ladder (`--marketing`). Its quotes of what we don't
+  write are marked `data-slop-ok`, and the folded full texts `data-third-party-words` as well (they quote the words they forbid).
+  ui-audit's palette check now lets a box inside a nested `[data-theme]` (a dark panel on a light page) wear either theme's colours,
+  as D-123 did for a nested product scope. Test: the guide passes the audit at 1280 and 380 px, light and dark, with only review
+  notes (`test/audit.test.ts`); the voice's four traits each have both lines; the hero's line is the voice's, word for word.
+
+- **One radius for every box** (Peter: the side menu's card and the hero panel had different corners): every box on the guide (the
+  hero, panels, cards, tiles, chips) takes `--radius-card`, the menu card's own. Only a control (the copy buttons) keeps the
+  button's radius. A lint rule against mixed box radii on one page comes from lead-ui.

@@ -2,7 +2,7 @@
 // hold, links only files the package ships (relative, so it works on any host), never links a private repository, and
 // names no customer (the guide is public).
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { brandGuidePage, publicText } from "../demo/brand-guide.ts";
@@ -71,4 +71,18 @@ test("publicText keeps the rule and drops the reference", () => {
 
 test("markdown: a list that opens with an indented item (its parent cut) renders and ends", () => {
   expect(markdown("Match these:\n  - one\n  - two", { prefix: "t" })).toBe("<p>Match these:</p>\n<ul><li>one</li><li>two</li></ul>");
+});
+
+// D-124: the redesign draws its voice from brand/voice.md: four traits, each with a line we say and a line we don't.
+test("the voice section has the four traits, each with a 'we say' and a 'we don't say'", () => {
+  expect(page.match(/class="bg-trait"/g)).toHaveLength(4);
+  const traits = page.slice(page.indexOf('class="bg-traits"'), page.indexOf("</ul>", page.indexOf('class="bg-traits"')));
+  expect(traits.match(/class="bg-verdict bg-yes">We say</g)).toHaveLength(4);
+  expect(traits.match(/class="bg-verdict bg-no">We don(?:'|&#39;)t say</g)).toHaveLength(4);
+});
+
+test("the hero carries the brand idea word for word from the voice", () => {
+  const voice = readFileSync(join(root, "brand/voice.md"), "utf8");
+  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/.exec(voice)![1]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim();
+  expect(page).toContain(idea.replace(/'/g, "&#39;"));
 });

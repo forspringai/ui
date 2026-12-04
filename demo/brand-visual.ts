@@ -36,7 +36,7 @@ const badge = (r: number) => {
 
 /** A colour value that copies itself when pressed (the page's one script does it, and says so to a screen reader). */
 const hex = (value: string, label?: string) =>
-  html`<button type="button" class="bg-hex" data-copy="${value}" aria-label="${`Copy ${label ? `${label} ` : ""}${value}`}">${value}</button>`;
+  html`<button type="button" class="bg-hex" data-copy="${value}" aria-label="${`${value}, ${label ? `${label}, ` : ""}copy`}">${value}</button>`;
 
 // --- The hero ---------------------------------------------------------------------------------------------------------
 
@@ -46,7 +46,7 @@ export function hero(idea: string, version: string): Html {
 <p class="bg-kicker">Brand guide · v${version}</p>
 <h1 id="bg-title">Forspring</h1>
 <p class="bg-idea">${idea}</p>
-<p class="bg-hero-actions"><a class="button" href="forspring-brand.zip" download>Download the brand pack</a><a class="bg-hero-link" href="#bg-mark">The mark</a><a class="bg-hero-link" href="#bg-colour">Colour</a></p>
+<p class="bg-hero-actions"><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></p>
 </div>
 <div class="bg-hero-doll">${mark()}</div>
 </section>`;
@@ -142,16 +142,20 @@ export function colourSection(m: Model, ramps: Ramps): Html {
       ["Graphite", "background", "dark"],
       ["Indigo", "primary", "light"],
     ] as const
-  ).map(([name, role, mode]) => html`<div class="bg-ground" style="${raw(`background:${c(role, mode)}`)}" data-on="${contrast(c(role, mode), "#ffffff") > contrast(c(role, mode), c("foreground", "light")) ? "dark" : "light"}"><span class="bg-ground-name">${name}</span>${hex(c(role, mode), name)}</div>`)}</div>`;
+  ).map(([name, role, mode]) => {
+    // the words on a ground: ink or Paper, whichever stands off it (the page's theme does not decide it)
+    const bg = c(role, mode);
+    const ink = [c("foreground", "light"), c("foreground", "dark")].sort((a, b) => contrast(bg, b) - contrast(bg, a))[0]!;
+    return html`<div class="bg-ground" style="${raw(`background:${bg};color:${ink}`)}"><span class="bg-ground-name">${name}</span>${hex(bg, name)}</div>`;
+  })}</div>`;
 
   const strips = html`<div class="bg-ramps">${names.map((n) => {
     const steps = Object.keys(ramps[n]!).filter((k) => !k.startsWith("$"));
     const title = n[0]!.toUpperCase() + n.slice(1);
-    return html`<div class="bg-ramp"><p class="bg-ramp-name">${title}</p><div class="bg-strip">${steps.map((s) => {
+    return html`<div class="bg-ramp"><p class="bg-ramp-name">${title}</p><ol class="bg-strip" aria-label="${`${title}, 50 to 900`}">${steps.map((s) => {
       const v = ramps[n]![s]!.$value!.hex;
-      const ink = contrast(v, "#ffffff") >= contrast(v, "#1f1e1c") ? "#ffffff" : "#1f1e1c";
-      return html`<button type="button" class="bg-step" data-copy="${v}" style="${raw(`background:${v};color:${ink}`)}" aria-label="${`Copy ${title} ${s}, ${v}`}" title="${`${title} ${s} ${v}`}"><span>${s}</span></button>`;
-    })}</div></div>`;
+      return html`<li class="bg-step" style="${raw(`background:${v}`)}" title="${`${title} ${s} ${v}`}"><span class="visually-hidden">${s} ${v}</span></li>`;
+    })}</ol><p class="bg-steps" aria-hidden="true">${steps.map((s) => html`<span>${s}</span>`)}</p></div>`;
   })}</div>`;
 
   const roleCards = html`<ul class="bg-roles">${ROLES.filter((r) => m.colors[r.role]).map(
@@ -178,7 +182,7 @@ export function colourSection(m: Model, ramps: Ramps): Html {
 of its own, and nothing else is coloured.</p>
 
 <h3>The ramps</h3>
-<p>Ten ramps, 50 to 900. Every role below is a step of one of them. Press a step to copy its value.</p>
+<p>Ten ramps, 50 to 900. Every role below is a step of one of them; point at a step for its value.</p>
 ${strips}
 
 <h3>The roles, light and dark</h3>
@@ -249,22 +253,23 @@ document.addEventListener("click", function (e) {
 </script>`;
 
 export const VISUAL_STYLE = `
-.bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-12) var(--space-10);margin-block-end:var(--space-16)}
-.bg-hero h1{font:900 clamp(3rem,7vw,5.5rem)/1 var(--font-display);letter-spacing:-0.02em;margin:0 0 var(--space-5)}
+.bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-12) var(--space-10);margin-block-end:var(--space-16)}
+.bg-hero h1{font:900 clamp(var(--text-marketing-h1-min),7vw,var(--text-marketing-h1))/1 var(--font-display);letter-spacing:-0.02em;margin:0 0 var(--space-5)}
 .bg-kicker{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--muted-foreground);margin:0 0 var(--space-3);text-transform:uppercase;letter-spacing:.08em}
-.bg-idea{font-size:clamp(1.125rem,2vw,1.375rem);line-height:1.45;color:var(--body-foreground);max-width:36ch;margin:0 0 var(--space-8)}
+.bg-idea{font-size:var(--text-marketing-lede);line-height:1.45;color:var(--body-foreground);max-width:36ch;margin:0 0 var(--space-8)}
 .bg-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-5);margin:0}
-.bg-hero-link{color:var(--foreground);font-weight:600}
 .bg-hero-text{min-width:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bg-hero{background:var(--card)}}
+:root[data-theme="dark"] .bg-hero{background:var(--card)}
 .bg-hero-doll{display:grid;place-items:center}
 .bg-hero-doll .mark{width:min(100%,16rem);height:auto}
 .bg-hero .mark .fill,.bg-doll .mark .fill,.bg-size-doll .mark .fill{fill:var(--mark)}
 .bg-hero .mark .coil,.bg-doll .mark .coil,.bg-size-doll .mark .coil{stroke:var(--mark)}
 .bg-section{margin-block-end:var(--space-16)}
-.bg-section>h2{font:900 clamp(2rem,4vw,2.75rem)/1.05 var(--font-display);letter-spacing:-0.01em;margin:0 0 var(--space-6)}
+.bg-section>h2{font:900 clamp(var(--text-marketing-h2-min),4vw,var(--text-marketing-h2))/1.05 var(--font-display);letter-spacing:-0.01em;margin:0 0 var(--space-6)}
 .bg-section h3{font:900 var(--text-content-h2)/1.1 var(--font-display);margin:var(--space-12) 0 var(--space-4)}
-.bg-rule{font-size:1.25rem;line-height:1.5;max-width:52ch;color:var(--foreground);margin:var(--space-6) 0 0}
-.bg-stage{border-radius:var(--radius-panel);overflow:hidden;border:1px solid var(--border)}
+.bg-rule{font-size:var(--text-marketing-lede);line-height:1.5;max-width:52ch;color:var(--foreground);margin:var(--space-6) 0 0}
+.bg-stage{border-radius:var(--radius-card);overflow:hidden;border:1px solid var(--border)}
 .bg-lockups{display:grid;grid-template-columns:1fr 1fr;margin:0}
 .bg-lockup{display:grid;place-items:center;background:var(--background);padding:var(--space-12) var(--space-6)}
 .bg-lockup img{width:min(100%,20rem);height:auto}
@@ -302,26 +307,26 @@ export const VISUAL_STYLE = `
 .bg-busy{background:repeating-conic-gradient(var(--chart-2) 0 25%,var(--chart-4) 0 50%) 0 0/24px 24px}
 .bg-grounds{display:grid;grid-template-columns:2fr 2fr 1fr;min-height:14rem}
 .bg-ground{display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-1);padding:var(--space-6)}
-.bg-ground[data-on="light"]{color:var(--foreground)}
-.bg-ground[data-on="dark"]{color:#fff}
 .bg-ground-name{font:900 var(--text-content-h2)/1 var(--font-display)}
 .bg-ground .bg-hex{color:inherit}
-.bg-hex{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--body-foreground);background:none;border:0;padding:var(--space-1) 0;min-height:0;cursor:copy;text-align:left}
+.bg-hex{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--body-foreground);background:none;border:0;border-radius:var(--radius-button);padding:0 var(--space-3);margin-inline-start:calc(-1 * var(--space-3));min-height:var(--space-11);display:inline-flex;align-items:center;cursor:copy;text-align:left}
 .bg-hex:hover{text-decoration:underline}
-.bg-hex[data-copied]::after,.bg-step[data-copied]::after{content:" copied";font-family:var(--font-sans)}
+.bg-hex[data-copied]::after{content:" copied";font-family:var(--font-sans)}
 .bg-ramps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(20rem,100%),1fr));gap:var(--space-4) var(--space-6)}
 .bg-ramp-name{margin:0 0 var(--space-1);font-weight:600}
 .bg-strip{display:flex;border-radius:var(--radius-card);overflow:hidden;border:1px solid var(--border)}
-.bg-step{flex:1;min-width:0;height:3rem;border:0;padding:0 0 var(--space-1);border-radius:0;display:flex;align-items:flex-end;justify-content:center;cursor:copy;font:400 10px/1 var(--font-mono)}
-.bg-step:focus-visible{outline-offset:-3px}
-.bg-roles,.bg-accents{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr));gap:var(--space-4)}
+.bg-strip{list-style:none;padding:0;margin:0}
+.bg-step{flex:1;min-width:0;height:var(--space-12)}
+.bg-steps{display:flex;margin:var(--space-1) 0 0;font:400 var(--text-chrome-label)/1.3 var(--font-mono);color:var(--muted-foreground)}
+.bg-steps span{flex:1;text-align:center;min-width:0}
+.bg-roles,.bg-accents{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr));gap:var(--space-4)}
 .bg-role,.bg-accent-card{border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;background:var(--card)}
 .bg-role p{margin:0;padding:var(--space-3) var(--space-4) var(--space-4);font-size:.9375rem;color:var(--body-foreground)}
 .bg-role p strong{color:var(--foreground)}
 .bg-role-pair{display:grid;grid-template-columns:1fr 1fr}
 .bg-role-half{background:var(--background);padding:var(--space-4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);min-width:0}
-.bg-aa{font:900 2.5rem/1 var(--font-display)}
-.bg-chip{display:block;width:100%;height:2.5rem;border-radius:var(--radius-input);border:1px solid var(--border)}
+.bg-aa{font:900 var(--text-content-h1)/1 var(--font-display)}
+.bg-chip{display:block;width:100%;height:2.5rem;border-radius:var(--radius-card);border:1px solid var(--border)}
 .bg-badge{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--body-foreground)}
 .bg-badge b{font-family:var(--font-sans);font-weight:700}
 .bg-badge[data-tone="pass"] b{color:var(--success)}
@@ -333,9 +338,9 @@ export const VISUAL_STYLE = `
 .bg-chart svg{display:block;width:100%;height:auto}
 .bg-chart-label{font:400 10px var(--font-mono);fill:var(--muted-foreground)}
 .bg-chart figcaption{font-weight:600;margin:var(--space-2) 0}
-.bg-legend{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 var(--space-3)}
+.bg-legend{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2) var(--space-3)}
 .bg-legend li{display:flex;align-items:center;gap:var(--space-2);font:400 var(--text-chrome-meta)/1.3 var(--font-mono)}
-.bg-key{width:.75rem;height:.75rem;border-radius:2px;flex:none}
+.bg-key{width:var(--space-3);height:var(--space-3);border-radius:var(--radius-card);flex:none}
 @media (max-width:720px){
 .bg-hero{grid-template-columns:1fr;padding:var(--space-8) var(--space-5)}
 .bg-hero-doll{order:-1}.bg-hero-doll .mark{width:7rem}

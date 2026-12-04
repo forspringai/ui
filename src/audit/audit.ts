@@ -421,7 +421,13 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       for (const c of b.colours) {
         // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
         // A box inside a product scope of its own (a product mark, D-123) may wear that product's colour: the suite's palette.
-        const own = b.scoped && theme && sc.suitePalettes ? sc.suitePalettes[theme] : undefined;
+        const own = b.themed
+          ? sc.suitePalettes
+            ? [...sc.suitePalettes.light, ...sc.suitePalettes.dark]
+            : sc.palette // a box in a theme scope of its own (D-124): either theme's colours
+          : b.scoped && theme && sc.suitePalettes
+            ? sc.suitePalettes[theme]
+            : undefined;
         const colours = own ?? (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
         if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2)) continue;
         out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });

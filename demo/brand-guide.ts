@@ -10,9 +10,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { model } from "../src/emit.ts";
-import { button, html, notice, raw, shell, tag, type Html } from "../src/html.ts";
+import { html, raw, shell, type Html } from "../src/html.ts";
+import { componentsSection, downloadsSection, SECTIONS_STYLE, typeSection, voiceSection } from "./brand-sections.ts";
 import { colourSection, COPY_SCRIPT, hero, markSection, VISUAL_STYLE } from "./brand-visual.ts";
-import { markdown } from "./markdown.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -56,40 +56,14 @@ export function publicText(src: string): string {
 }
 const json = (p: string) => JSON.parse(read(p));
 
-function type(): Html {
-  const g = json("tokens/geometry.json");
-  const fam = (k: string) => (g.font[k].$value as string[]).join(", ");
-  return html`<ul class="bg-type">
-<li style="font-family:var(--font-display);font-weight:800;font-size:2rem;line-height:1.1">Archivo Condensed · overskrifter og ordmærket</li>
-<li style="font-family:var(--font-sans);font-size:1.0625rem">Archivo · brødtekst, der skal kunne læses i lang tid uden at trætte øjet.</li>
-<li style="font-family:var(--font-mono);font-size:0.875rem">Space Mono · labels, meta og kode</li>
-</ul>
-<div class="table-wrap" tabindex="0"><table><caption>Families with fallbacks (self-hosted, never a font CDN)</caption><thead><tr><th scope="col">Token</th><th scope="col">Family</th><th scope="col">For</th></tr></thead>
-<tbody>${["display", "sans", "mono"].map((k) => html`<tr><th scope="row"><code>--font-${k}</code></th><td>${fam(k)}</td><td>${g.font[k].$description ?? ""}</td></tr>`)}</tbody></table></div>`;
-}
-
-function components(): Html {
-  const b = (o: Parameters<typeof button>[0]) => button({ type: "button", ...o });
-  return html`<p><strong>The square button is THE look</strong> (radius <code>--radius-button</code>, 44px tall). Pills are for tags and
-chips only, never for a button. One look per role on a page: one primary, one secondary, one destructive style.</p>
-<div class="bg-row">${b({ label: "Gem" })}${b({ label: "Annuller", variant: "ghost" })}${b({ label: "Slet", variant: "danger" })}</div>
-<div class="bg-row">${tag("Kladde")}${tag("Aktiv", "success")}${tag("Afventer", "warning")}${tag("Spærret", "danger")}</div>
-${notice({ tone: "success", text: "Ændringerne er gemt." })}
-${notice({ tone: "warning", text: "Siden er udgivet, men 2 billeder mangler en alternativ tekst." })}
-${notice({ tone: "error", text: "Mailen kunne ikke sendes. Prøv igen om lidt." })}
-<p>Dialogs fit the screen: the body scrolls and the actions stay in view; a long form pairs short fields in two columns.
-Every component is in <a href="https://ui.appspring.app/components">the component gallery</a>, with its measurements on <a href="https://ui.appspring.app/buttons">the buttons page</a>.</p>`;
-}
-
 function section(id: string, title: string, body: Html | string): Html {
   return html`<section class="bg-section" aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${typeof body === "string" ? raw(body) : body}</section>`;
 }
 
 const STYLE = `<style>
-.bg-type{list-style:none;padding:0}.bg-type li{margin-block-end:var(--space-3)}
-.bg-row{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-block-end:var(--space-4)}
 .bg-doc{max-width:72ch}
 ${VISUAL_STYLE}
+${SECTIONS_STYLE}
 </style>`;
 
 export function brandGuidePage(): string {
@@ -103,7 +77,6 @@ export function brandGuidePage(): string {
     ["bg-type", "Type"],
     ["bg-components", "Components"],
     ["bg-voice", "Voice and words"],
-    ["bg-rules", "The rules in full"],
     ["bg-download", "Downloads"],
   ];
   // The brand idea is the voice's "one line", word for word (the first quote after its heading).
@@ -111,17 +84,10 @@ export function brandGuidePage(): string {
   const body = html`${hero(idea, version)}
 ${section("bg-mark", "The mark", markSection())}
 ${section("bg-colour", "Colour", colourSection(m, json("tokens/palette.json").palette.ramp))}
-${section("bg-type", "Type", type())}
-${section("bg-components", "Components", components())}
-${section("bg-voice", "Voice and words", `<div class="bg-doc">${markdown(publicText(voice.replace(/^# .*\n/, "")), { prefix: "voice", shift: 1 })}</div>`)}
-${section("bg-rules", "The rules in full", `<div class="bg-doc">${markdown(publicText(readme.replace(/^# .*\n/, "")), { prefix: "rules", shift: 1 })}</div>`)}
-${section(
-  "bg-download",
-  "Downloads",
-  html`<p><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></p>
-<p>The pack holds every product's doll, logo and icons (SVG and PNG), the fonts with their licences (SIL OFL), and the tokens as CSS and as
-design-token JSON. The same files are in the <a href="https://github.com/forspringai/ui">@forspring/ui repository</a>.</p>`,
-)}`;
+${section("bg-type", "Type", typeSection(json("tokens/geometry.json"), voice))}
+${section("bg-components", "Components", componentsSection())}
+${section("bg-voice", "Voice and words", voiceSection(voice, readme))}
+${section("bg-download", "Downloads", downloadsSection())}`;
   return (
     String(
       shell({

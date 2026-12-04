@@ -31,6 +31,8 @@ export type BoxObservation = {
   colours: { prop: string; rgba: Rgba }[];
   /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
   scoped?: boolean;
+  /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+  themed?: boolean;
 };
 
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
@@ -229,10 +231,12 @@ export function collect(): Observations {
       if (fg[3] > 0) colours.push({ prop: "color", rgba: fg });
     }
     const scope = el.closest("[data-product]");
+    const themeScope = el.closest("[data-theme]");
     boxes.push({
       selector: selector(el),
       gsi,
       ...(scope && scope !== document.documentElement && scope !== document.body ? { scoped: true } : {}),
+      ...(themeScope && themeScope !== document.documentElement && themeScope !== document.body ? { themed: true } : {}),
       radii: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius],
       spacing,
       colours,
