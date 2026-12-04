@@ -3354,3 +3354,61 @@ lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slo
   converge); accepted themes and refusals are unchanged. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev
   dependency.
 
+## D-124: the brand guide, redesigned (0.91.0, 2026-12-04)
+
+Peter, on the 0.88 guide: "Frankly not overwhelmed with the design quality of that site. Kinda ironic for a brand page." It read as
+the team's documents on a page: dense tables in one long column, the brand small and in tables. cos's brief: each section opens with
+a big picture, then the rule in a sentence or two, then the detail; it should look like the best public brand guides and, above all,
+like Forspring.
+- **Still generated:** every value comes from the package as before (tokens, the doll from `mark()`, the components from
+  `src/html.ts`, the words from `brand/voice.md` and `brand/README.md`); colours are CSS variables, so a light and a dark panel side
+  by side are one piece of markup under `data-theme`. New: `demo/brand-visual.ts` (hero, mark, colour) and `demo/brand-sections.ts`
+  (type, components, voice, downloads).
+- **Layout:** ui's own menu as the side navigation (sticky on a wide screen, folded under "Sections" on a phone); no new layout code.
+- **Hero:** the Spring doll large on Graphite, the brand's one line taken word for word from the voice, the pack's download. On a
+  dark page the panel takes the card step, so it stands off the page.
+- **The mark:** the lockup on Paper and Graphite; every product's doll on both; the clear space drawn (a quarter of the doll's
+  height) and the doll at 64, 32, 24 and 16 px; six do's and don'ts rendered for real (stretched, recoloured with a status colour,
+  outlined, on a busy picture), each with its verdict in words and colour.
+- **Colour:** Paper, Graphite and Indigo as grounds; the ten ramps as continuous strips with their steps below; each role as a card
+  with its light and dark value, an "Aa" in it and WCAG badges (AAA, AA, AA large) computed from the tokens; product accents with
+  `productMark()`; the eight chart slots on a small stacked chart, light and dark. A value copies itself when pressed (one small
+  script, with a live region).
+- **Type:** the three families as specimens, the content ladder at its real sizes with a Danish line from the voice, the weights.
+- **Components:** one small screen (a form in a card, a notice, buttons, tags) in both themes, and the button rule as a picture:
+  square is a button, a pill is a tag.
+- **Voice:** the four traits as cards, each with "we say" (the founders' letter) and "we don't say". The second is new in
+  `brand/voice.md`: one `Not:` line under each trait, so the guide still copies nothing by hand. Before and after pairs, the rules for
+  words (each rule's bold lead and first sentence), and the voice and brand rules in full, folded.
+- **Downloads:** the brand pack, and cards for logos and dolls, tokens, fonts and components. A one-page PDF (in the brief) is not
+  made yet.
+- **Audited:** the guide is a public brand page, so it is audited on the marketing ladder (`--marketing`). Its quotes of what we don't
+  write are marked `data-slop-ok`, and the folded full texts `data-third-party-words` as well (they quote the words they forbid).
+  ui-audit's palette check now lets a box inside a nested `[data-theme]` (a dark panel on a light page) wear either theme's colours,
+  as D-123 did for a nested product scope. Test: the guide passes the audit at 1280 and 380 px, light and dark, with only review
+  notes (`test/audit.test.ts`); the voice's four traits each have both lines; the hero's line is the voice's, word for word.
+
+- **One radius for every box** (Peter: the side menu's card and the hero panel had different corners): every box on the guide (the
+  hero, panels, cards, tiles, chips) takes `--radius-card`, the menu card's own. Only a control (the copy buttons) keeps the
+  button's radius. A lint rule against mixed box radii on one page comes from lead-ui.
+- **No machine text for people** (Peter, 4 Dec 2026: "never lead with JSON for humans. Fix globally."): a rule for words in
+  `brand/voice.md` (a mail, a Slack message, a PDF, a card, a notice or a product screen never shows raw JSON, a record's id, an id
+  field, a hash or a command line; say the result in plain words), which the guide's word rules show, and a slop rule of any
+  language, `machine-text`: a JSON object or an array of objects, a prefixed id with a digit (`flw_01...`), an `..._id` field, a hex
+  hash of 32 or more, a shell prompt, or a known CLI with a flag. Like every slop rule it reads rendered text outside code, pre, kbd
+  and samp, as a warning (`--basics-error` does not change it). Test: hits and near misses in both languages (`test/slop.test.ts`).
+
+## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.92.0, 2026-12-04)
+
+cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px of empty page under the app bar before the app starts. Measured on AppSpring (coordinator/areas/ui/header-gap): 24 shell padding (`.sp`) + 24 flow margin (`.region`), and the first ink is inside a region iframe. lead-appspring fixes the shell; this rule keeps any product from doing it again.
+- **The bar:** ui's `header.bar`, else the widest `header` or `[role=banner]` whose top is at the viewport's top and whose width is at least 90 % of it. No bar, no finding. In a frame there is no bar to look for.
+- **Ink:** the first element below the bar's bottom, per five columns (10, 30, 50, 70, 90 % of the width), that has visible text (the text's block), an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the colour behind it (a full-width tint is content). Position:fixed (any ancestor), hidden, zero-size and visually hidden elements do not count, nor does an element that begins above the bar's bottom (a wrapper). The smallest distance wins.
+- **Limit:** `--page-top-gap` read from the page (a probe element with `var(--page-top-gap, var(--space-6))`, 24 when undefined) plus 1 px. A band over it is a warning, an error with `--basics-error`. The message names the element that ends the band and the margins and paddings on the way (`div.sp padding-top 24px, div.region margin-top 24px`).
+- **Frames (the way chosen):** `barProbe()` runs in the page and in each DIRECT frame (Playwright's `frame.evaluate`, so a sandboxed region frame, which a page cannot read, is read too); `barGapFindings(main, frames)` maps a frame's ink to page coordinates through its iframe's box and takes the smallest distance. In a frame the html and body backgrounds are paint (the frame is an opaque island whose host colour is unknown), so any background counts: a transparent frame with a background equal to the page would read as ink; rare, noted. Nested frames are not followed.
+- **The token (Peter, via t23, 3 Dec):** ONE token, `--page-top-gap` = `{space.6}` = 24 px (`tokens/geometry.json` group `page`; `tokens.css`, `tokens.js` `page`, `tokens.d.ts`), for every app page under a bar at ALL widths. ui's `main` padding-top reads it (was `--space-11`, 44, and `--space-7` on a phone), as does the sidebar's top margin; AppSpring's `.sp` already reads `var(--page-top-gap, var(--space-6))`, so only ui's default matters. A narrow card page (`main.narrow`, padding-top `max(--space-11, 8vh)`, about 72) keeps its own top and is exempt from the rule; marketing is out of scope. ui's first section in a `main` or section no longer carries the 48 px section margin (it stacked on the gap: the demo's connect page drew 72 px); a section after another keeps it.
+- **Shared helper:** `framesInView(page, fn)` in `src/audit/page.ts` runs one function in each direct frame and returns its answer with the iframe's index; bar-gap uses it (lead-brand's control-consistency reuses it).
+- **kit-class, any compound (lead-brand review note on D-117):** `kit-leak` and `kit-class` read a selector part by every compound, not only the last: a ui class anywhere in it makes the rule a class rule (advisory), so `.notice > p` in a kit is a kit-class on the kit's `.notice`, not a kit-leak on its `p`.
+- **row-action-centre counts a bare text node (D-119 follow-up):** the words of a text node directly in the flex row were never read (a tree walker visits only descendants, so `words(node)` on a text node returned null); they are now measured with a Range on the node itself. Fixture `row-action-bare.html`: a stretched row of a button and bare text is reported, the same row centred is not (red before the fix).
+- **Exports:** `barProbe`, `barGapFindings` and `BarProbe` in `@forspring/ui/basics-measures` (usage.md), the same two callers as the other basics.
+- **Tests:** `test/fixtures/bar-gap-*.html`, at 1280 and 380: the AppSpring shape (57 px bar, `.sp` padding 24, a visually hidden h1, a `margin-top: 24` block holding an iframe with its ink at its top) is 48 and red, with the chain in the message; 24 total, a title at 24, a 48 px tinted band, no bar, a page whose `--page-top-gap` is 40 with a 40 band, and a narrow card page at 72 are green; ui's old main at 44 is red; a fixed toast beside the bar does not hide a 48 px band (red). Red first: the same tests fail on the code without the rule (log scratchpad/bgap/red.log), green with it (green.log). Five mutants die (frames not searched, tint not ink, threshold, fixed overlays counted, text not ink).
+- **On the measured AppSpring page** (coordinator/areas/ui/header-gap, sales-home 1280 and 380; the saved page lacks its /assets/client.css, so the shell rules of table.md were rebuilt on top of ui's dist, the frames are the real ones): band **48 px** at both widths, bar bottom 57 and 49, chain `div.sp padding-top 24px, div.region margin-top 24px`.

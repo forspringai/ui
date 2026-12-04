@@ -3,6 +3,8 @@
 // is one self-contained function: Playwright sends its source text, and nothing it calls may live
 // outside it. It returns measurements, not verdicts; audit.ts holds the rules and the token values.
 
+import type { Page } from "playwright";
+
 export type Rgba = [number, number, number, number];
 
 export type TextObservation = {
@@ -31,6 +33,8 @@ export type BoxObservation = {
   colours: { prop: string; rgba: Rgba }[];
   /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
   scoped?: boolean;
+  /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+  themed?: boolean;
 };
 
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
@@ -229,10 +233,12 @@ export function collect(): Observations {
       if (fg[3] > 0) colours.push({ prop: "color", rgba: fg });
     }
     const scope = el.closest("[data-product]");
+    const themeScope = el.closest("[data-theme]");
     boxes.push({
       selector: selector(el),
       gsi,
       ...(scope && scope !== document.documentElement && scope !== document.body ? { scoped: true } : {}),
+      ...(themeScope && themeScope !== document.documentElement && themeScope !== document.body ? { themed: true } : {}),
       radii: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius],
       spacing,
       colours,
@@ -1209,4 +1215,25 @@ export function collectPopovers(): PopoverObservation[] {
       });
   };
   return panels2.map(([p, t]) => ({ selector: selector(p), trigger: t ? selector(t) : null, box: box(p.getBoundingClientRect()), triggerBox: t ? box(t.getBoundingClientRect()) : null, viewport: vp, rows: rowsOf(p) }));
+}
+
+/**
+ * framesInView: runs one self-contained function in each DIRECT frame of the page (Playwright's frame.evaluate, so a sandboxed region
+ * frame, which the page itself cannot read, is read too) and returns its answer with the frame's place among the document's iframes
+ * (the index barProbe's `frames` boxes carry). A frame that went away or cannot be read is left out. Shared by every rule that must
+ * look inside a region frame (bar-gap, D-121).
+ */
+export async function framesInView<T>(page: Page, fn: () => T): Promise<{ index: number; result: Awaited<T> }[]> {
+  const out: { index: number; result: Awaited<T> }[] = [];
+  for (const f of page.frames()) {
+    if (f.parentFrame() !== page.mainFrame()) continue;
+    try {
+      const handle = await f.frameElement();
+      const index = await handle.evaluate((e) => [...document.querySelectorAll("iframe")].indexOf(e as HTMLIFrameElement));
+      out.push({ index, result: (await f.evaluate(fn)) as Awaited<T> });
+    } catch {
+      // a frame that went away, or one that cannot be read
+    }
+  }
+  return out;
 }

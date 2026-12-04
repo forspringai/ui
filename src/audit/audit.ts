@@ -9,8 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
-import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
+import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -421,7 +421,13 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
       for (const c of b.colours) {
         // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
         // A box inside a product scope of its own (a product mark, D-123) may wear that product's colour: the suite's palette.
-        const own = b.scoped && theme && sc.suitePalettes ? sc.suitePalettes[theme] : undefined;
+        const own = b.themed
+          ? sc.suitePalettes
+            ? [...sc.suitePalettes.light, ...sc.suitePalettes.dark]
+            : sc.palette // a box in a theme scope of its own (D-124): either theme's colours
+          : b.scoped && theme && sc.suitePalettes
+            ? sc.suitePalettes[theme]
+            : undefined;
         const colours = own ?? (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
         if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2)) continue;
         out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });
@@ -1296,6 +1302,9 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
     const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+    // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
+    const mainProbe = await page.evaluate(barProbe);
+    if (mainProbe.bar) basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
     found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));
 

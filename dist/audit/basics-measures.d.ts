@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -66,3 +66,51 @@ export declare function kitLeak(root?: ParentNode): BasicsFinding[];
 export declare function controlWrap(root?: ParentNode): BasicsFinding[];
 /** All six, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
+/** What bar-gap reads in one document (the page or one frame): see barProbe(). */
+export type BarProbe = {
+    /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
+    inFrame: boolean;
+    vw: number;
+    /** The page's --page-top-gap in px (D-121; --space-6, else 24, when the page does not define it). */
+    gap: number;
+    /** A narrow card page (main.narrow keeps its own larger top, 72 px): exempt from the rule. */
+    narrow: boolean;
+    bar: {
+        bottom: number;
+        path: string;
+    } | null;
+    /** Per sampled column: the y (document coordinates) and path of the first ink at or below the start, and the margins and paddings that make the way to it. */
+    cols: {
+        y: number;
+        path: string;
+        chain: string[];
+    }[];
+    /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
+    frames: {
+        index: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        path: string;
+        chain: string[];
+    }[];
+};
+/**
+ * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
+ * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
+ * `header` / `[role=banner]` at the viewport's top; none in a frame), and for five columns across the width the first INK below it:
+ * an element with visible text, an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the
+ * colour behind it. Fixed overlays, hidden and zero-size elements do not count. ui-audit runs it in the page and in each direct
+ * frame (Playwright evaluates in the frame, so a sandboxed region frame is read too); barGapFindings() combines the answers.
+ */
+export declare function barProbe(): BarProbe;
+/**
+ * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
+ * the bar's bottom to a first ink, and reports a band larger than --page-top-gap (space-6, 24 px) plus 1 px; a narrow card page (main.narrow) is exempt, naming the element that ends it and the chain of
+ * margins and paddings between (D-121).
+ */
+export declare function barGapFindings(main: BarProbe, frames: {
+    index: number;
+    probe: BarProbe;
+}[]): BasicsFinding[];

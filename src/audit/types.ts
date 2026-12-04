@@ -42,6 +42,7 @@ export type Rule =
   | "line-clip"
   | "kit-leak"
   | "kit-class"
+  | "bar-gap"
   | "control-wrap"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
