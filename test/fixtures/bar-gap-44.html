@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bar-gap main at 44 (ui before D-121)</title>
+<!-- For ui-audit's bar-gap rule (test/audit.test.ts, D-121). Inline styles only; the bar is ui's header.bar shape. -->
+<style>
+  main { padding: 44px 16px 0; }
+  body { margin: 0; background: #f6f6f4; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  header.bar { height: 56px; border-bottom: 1px solid #e4e5e1; background: #ffffff; box-sizing: content-box; padding: 0 16px; display: flex; align-items: center; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  h1 { margin: 0; }
+  .sp { padding: 24px 16px 0; }
+  .region { margin-top: 0; }
+  iframe { display: block; width: 100%; height: 300px; border: 0; }
+</style>
+</head>
+<body>
+<header class="bar"><span>Acme app</span></header>
+<main><h1>Acme pipeline</h1><p>ui's main before D-121: 44 px under the bar, 20 over the limit.</p></main>
+</body>
+</html>

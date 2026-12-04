@@ -3396,6 +3396,39 @@ like Forspring.
   hash of 32 or more, a shell prompt, or a known CLI with a flag. Like every slop rule it reads rendered text outside code, pre, kbd
   and samp, as a warning (`--basics-error` does not change it). Test: hits and near misses in both languages (`test/slop.test.ts`).
 
+## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.92.0, 2026-12-04)
+
+cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px of empty page under the app bar before the app starts. Measured on AppSpring (coordinator/areas/ui/header-gap): 24 shell padding (`.sp`) + 24 flow margin (`.region`), and the first ink is inside a region iframe. lead-appspring fixes the shell; this rule keeps any product from doing it again.
+- **The bar:** ui's `header.bar`, else the widest `header` or `[role=banner]` whose top is at the viewport's top and whose width is at least 90 % of it. No bar, no finding. In a frame there is no bar to look for.
+- **Ink:** the first element below the bar's bottom, per five columns (10, 30, 50, 70, 90 % of the width), that has visible text (the text's block), an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the colour behind it (a full-width tint is content). Position:fixed (any ancestor), hidden, zero-size and visually hidden elements do not count, nor does an element that begins above the bar's bottom (a wrapper). The smallest distance wins.
+- **Limit:** `--page-top-gap` read from the page (a probe element with `var(--page-top-gap, var(--space-6))`, 24 when undefined) plus 1 px. A band over it is a warning, an error with `--basics-error`. The message names the element that ends the band and the margins and paddings on the way (`div.sp padding-top 24px, div.region margin-top 24px`).
+- **Frames (the way chosen):** `barProbe()` runs in the page and in each DIRECT frame (Playwright's `frame.evaluate`, so a sandboxed region frame, which a page cannot read, is read too); `barGapFindings(main, frames)` maps a frame's ink to page coordinates through its iframe's box and takes the smallest distance. In a frame the html and body backgrounds are paint (the frame is an opaque island whose host colour is unknown), so any background counts: a transparent frame with a background equal to the page would read as ink; rare, noted. Nested frames are not followed.
+- **The token (Peter, via t23, 3 Dec):** ONE token, `--page-top-gap` = `{space.6}` = 24 px (`tokens/geometry.json` group `page`; `tokens.css`, `tokens.js` `page`, `tokens.d.ts`), for every app page under a bar at ALL widths. ui's `main` padding-top reads it (was `--space-11`, 44, and `--space-7` on a phone), as does the sidebar's top margin; AppSpring's `.sp` already reads `var(--page-top-gap, var(--space-6))`, so only ui's default matters. A narrow card page (`main.narrow`, padding-top `max(--space-11, 8vh)`, about 72) keeps its own top and is exempt from the rule; marketing is out of scope. ui's first section in a `main` or section no longer carries the 48 px section margin (it stacked on the gap: the demo's connect page drew 72 px); a section after another keeps it.
+- **Shared helper:** `framesInView(page, fn)` in `src/audit/page.ts` runs one function in each direct frame and returns its answer with the iframe's index; bar-gap uses it (lead-brand's control-consistency reuses it).
+- **kit-class, any compound (lead-brand review note on D-117):** `kit-leak` and `kit-class` read a selector part by every compound, not only the last: a ui class anywhere in it makes the rule a class rule (advisory), so `.notice > p` in a kit is a kit-class on the kit's `.notice`, not a kit-leak on its `p`.
+- **row-action-centre counts a bare text node (D-119 follow-up):** the words of a text node directly in the flex row were never read (a tree walker visits only descendants, so `words(node)` on a text node returned null); they are now measured with a Range on the node itself. Fixture `row-action-bare.html`: a stretched row of a button and bare text is reported, the same row centred is not (red before the fix).
+- **Exports:** `barProbe`, `barGapFindings` and `BarProbe` in `@forspring/ui/basics-measures` (usage.md), the same two callers as the other basics.
+- **Tests:** `test/fixtures/bar-gap-*.html`, at 1280 and 380: the AppSpring shape (57 px bar, `.sp` padding 24, a visually hidden h1, a `margin-top: 24` block holding an iframe with its ink at its top) is 48 and red, with the chain in the message; 24 total, a title at 24, a 48 px tinted band, no bar, a page whose `--page-top-gap` is 40 with a 40 band, and a narrow card page at 72 are green; ui's old main at 44 is red; a fixed toast beside the bar does not hide a 48 px band (red). Red first: the same tests fail on the code without the rule (log scratchpad/bgap/red.log), green with it (green.log). Five mutants die (frames not searched, tint not ink, threshold, fixed overlays counted, text not ink).
+- **On the measured AppSpring page** (coordinator/areas/ui/header-gap, sales-home 1280 and 380; the saved page lacks its /assets/client.css, so the shell rules of table.md were rebuilt on top of ui's dist, the frames are the real ones): band **48 px** at both widths, bar bottom 57 and 49, chain `div.sp padding-top 24px, div.region margin-top 24px`.
+
+### D-124, 0.92.1 (2026-12-04): no price model on the brand guide
+
+cos, after the 0.91 guide went live: the folded "rules in full" still quoted the retired price model ("The hiring levels": AI
+employees hired at one of four levels, each with a setup fee and a monthly price). The guide is public. The example is gone from
+`brand/voice.md` section 4 (the list renumbered), the type specimen's mono line no longer shows an amount in kroner, and
+`test/brand-guide.test.ts` fails on the price model's words or on any amount in a currency anywhere in the page's text, the folded
+full texts included.
+
+### D-122, 0.92.2 (2026-12-04): a tint's fix keeps the theme's passing colours passing
+
+A random run of the theme oracle (L8 "fixes converge", seed -1087669541, from a reviewer's test:ci on 0.92.0) found a file where
+writing every suggested fix still left a refusal: tint `#b2fdf9` is refused (`theme.tint.page_delineation`) with the fix `#b1fcf8`,
+and chart-1 `#14a469`, which passes 3:1 on the file's own tinted page and so gets no fix, falls just under 3:1 on the page the fixed
+tint makes. A refused tint's fix is now the nearest tint that passes its own rule and keeps every accent (4.5:1), state and chart
+colour (3:1) the file gives that passes on the file's own tint above its floor on the new page and soft surface; if no tint at that
+hue keeps them all, the plain nearest fix is suggested as before. Accepted themes and refusals are unchanged; only the suggested
+tint value can differ. The case is a constructed history in `test/theme.oracle.test.ts`.
+
 ## D-125: ui-audit `viewport-spacing`, spacing that changes with the window (0.93.0, 2026-12-04)
 
 cos, from a CRM kit frame: the greeting `h1.greet {font-size: 28px; font-weight: 600; margin: 7vh 0 18px}` (and `.hello {margin: 8vh 0 18px}`)
@@ -3408,7 +3441,7 @@ scale (D-14); a gap that grows and shrinks with the window is wrong, whatever th
   value, set on a probe beside the element, gives the element's computed px (a vh rule another rule overrides is not reported).
   In-flow: not display none or contents, not position absolute or fixed, not the html or body root, not `.visually-hidden` or
   `.sr-only`; a pseudo-element is not an element. One finding per element and property. Run in the page and in each of its
-  direct frames (an AppSpring region frame is a sandboxed iframe: Playwright reads it, `framesInView`, the same helper D-121 adds).
+  direct frames (an AppSpring region frame is a sandboxed iframe: Playwright reads it, `framesInView`, the helper D-121 added in 0.92.0).
 - **Not the rule:** height and min-height in vh (a hero or full-bleed section that sizes itself), fluid type (`clamp(..., 4vw, ...)`,
   D-29), width and max-width in vw, gap. Nothing else is exempt.
 - **Finding:** names the element, the property, its px at this window and the declared unit and text

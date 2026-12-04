@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>kit-class (D-117)</title>
 <!-- For ui-audit's kit-class advisory. A stand-in for ui's two layers: element rules guarded, class rules as ui writes them. A kit's button.button and div.card outside an island
-     give kit-class (and no kit-leak); the same markup inside a data-forspring-ui island gives nothing. -->
+     give kit-class (and no kit-leak), and so does a kit's div.notice holding a p, which ui's ".notice > p" reaches (the class is in any compound of the selector, not only the last); the same markup inside a data-forspring-ui island gives nothing. -->
 <style>
   @layer forspring.base, forspring.components;
   @layer forspring.base {
@@ -15,6 +15,7 @@
     .button { padding: 12px 20px; }
     .card { padding: 24px; }
     .tag { font-size: 12px; }
+    .notice > p { margin: 0; }
   }
   .kit-card { border: 1px solid #ccc; }
   body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 15px/24px Arial, sans-serif; }
@@ -27,6 +28,7 @@
   <button id="k-btn2" type="button" class="button">Another</button>
   <div id="k-card" class="card kit-card">Kit card</div>
   <p>A guarded paragraph.</p>
+  <div id="k-notice" class="notice"><p>A paragraph under ui's .notice: a class in the rule's first compound, an element at its end.</p></div>
   <div data-forspring-ui><button id="i-btn" type="button" class="button">On purpose</button><span class="tag">ui's</span></div>
 </div>
 </main>

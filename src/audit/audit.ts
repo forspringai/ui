@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1302,6 +1302,9 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
     const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+    // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
+    const mainProbe = await page.evaluate(barProbe);
+    if (mainProbe.bar) basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
     // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
     basics.push(...(await inPage(viewportSpacing)));
     for (const f of await framesInView(page, viewportSpacing)) {

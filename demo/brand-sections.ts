@@ -41,7 +41,7 @@ export function typeSection(g: Geometry, voice: string): Html {
 <figure class="bg-specimen"><p class="bg-specimen-aa">Aa</p><figcaption><strong>Archivo</strong> · 100 to 900 · running text and the interface</figcaption>
 <p class="bg-danish" lang="da">${danish}</p></figure>
 <figure class="bg-specimen"><p class="bg-specimen-aa bg-mono">Aa</p><figcaption><strong>Space Mono</strong> · 400 · labels, meta, figures and code</figcaption>
-<p class="bg-mono bg-mono-sample">STATUS · 2026-12-04 · #3A4FD1 · 1.234,50 kr.</p></figure>
+<p class="bg-mono bg-mono-sample">STATUS · 2026-12-04 · #3A4FD1 · 12.480 rækker</p></figure>
 </div>
 <p class="bg-rule">Three families, all self-hosted. Archivo Condensed for what you read first, Archivo for what you read for a while,
 Space Mono for what you look up.</p>

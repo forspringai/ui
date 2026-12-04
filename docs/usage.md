@@ -376,6 +376,7 @@ markup React draws later works too.
 The defaults carry the rhythm, so markup with no class comes out right (D-41). Don't add margins of
 your own between blocks; if a screen needs a different gap, it is a token and a decision first.
 
+- **The page's top gap (D-121):** `--page-top-gap` (24 px) is the empty band between the app bar and an app page's first line, at every width. ui's `main` reads it; a product that draws its own shell under the bar (AppSpring's `.sp`, a console) reads `var(--page-top-gap, var(--space-6))` and adds no flow margin on top of it. A narrow card page (`main.narrow`) keeps its own top.
 - **The rhythm tokens:** `--rhythm-field` (a label to its control), `--rhythm-help` (a control to its
   hint or error), `--rhythm-stack` (between fields, and the parts of a form), `--rhythm-flow` (between
   blocks in `main`, a section, a card or a dialog body), `--rhythm-section` (between a page's
@@ -413,7 +414,7 @@ A form is server-rendered, posts, and the server decides. The browser's checks a
 
 `ui-audit`'s `ai-slop` (warning, D-100) points at phrases that read as machine-written copy, in English and Danish (brand/voice.md section 3). Rewrite them; mark a quote or a deliberate line `data-slop-ok`.
 
-`ui-audit`'s UI basics (D-108, D-110): `check-shape`, `row-action-centre`, `control-padding`, `line-clip`, `viewport-spacing` (a margin or padding in vh, vw or another viewport unit: use a `--space` token, D-125), warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`.
+`ui-audit`'s UI basics (D-108, D-110): `check-shape`, `row-action-centre`, `control-padding`, `line-clip`, `viewport-spacing` (a margin or padding in vh, vw or another viewport unit: use a `--space` token, D-125), warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`. `bar-gap` (D-121) reports more than `--page-top-gap` (24 px) plus 1 px of empty page between the app bar and the first content (page and frames); a product that runs the basics in its own frame imports `barProbe` and `barGapFindings` from `@forspring/ui/basics-measures` (probe the page and each direct frame, then combine).
 
 `ui-audit`'s `label-in-name` (warning, D-106, WCAG 2.5.3) checks that a control's accessible name holds the words it shows, and starts with them: an `aria-label` that replaces a visible label must begin with that label ("Gem, send formularen" for a button that shows "Gem"). A control that shows only an icon is not checked.
 
