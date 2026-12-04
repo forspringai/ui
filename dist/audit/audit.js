@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, viewportSpacing } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -1270,6 +1270,19 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         const mainProbe = await page.evaluate(barProbe);
         if (mainProbe.bar)
             basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
+        // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
+        basics.push(...(await inPage(viewportSpacing)));
+        for (const f of await framesInView(page, viewportSpacing)) {
+            if (f.result.length === 0)
+                continue;
+            const at = await page.evaluate((i) => {
+                const el = document.querySelectorAll("iframe")[i];
+                if (!el)
+                    return "iframe";
+                return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+            }, f.index);
+            basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+        }
         found.push(...basicsFindings(basics, sc.basicsError === true));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });

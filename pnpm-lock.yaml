@@ -16,7 +16,7 @@ importers:
         specifier: 2.6.2
         version: 2.6.2
       '@tanstack/oracles':
-        specifier: ^0.0.1
+        specifier: 0.0.1
         version: 0.0.1(fast-check@4.11.0)(vitest@5.0.3(@types/node@24.19.1)(vite@8.3.4(@types/node@24.19.1)))
       '@types/node':
         specifier: 24.19.1
@@ -28,7 +28,7 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.0)
       fast-check:
-        specifier: ^4.11.0
+        specifier: 4.11.0
         version: 4.11.0
       playwright:
         specifier: 1.64.0

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1305,6 +1305,17 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
     const mainProbe = await page.evaluate(barProbe);
     if (mainProbe.bar) basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
+    // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
+    basics.push(...(await inPage(viewportSpacing)));
+    for (const f of await framesInView(page, viewportSpacing)) {
+      if (f.result.length === 0) continue;
+      const at = await page.evaluate((i) => {
+        const el = document.querySelectorAll("iframe")[i];
+        if (!el) return "iframe";
+        return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+      }, f.index);
+      basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+    }
     found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));
 

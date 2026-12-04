@@ -9,5 +9,5 @@ test("the export points at the built file, which imports nothing (it runs in a f
   const built = readFileSync(new URL("../dist/audit/basics-measures.js", import.meta.url), "utf8");
   expect(built).not.toMatch(/^\s*import\b|\brequire\(|\bimport\(/m);
   const mod = (await import("../dist/audit/basics-measures.js")) as unknown as Record<string, unknown>;
-  for (const f of ["checkShape", "rowActionCentre", "controlPadding", "lineClip", "kitLeak", "controlWrap", "basicsMeasures"]) expect(typeof mod[f]).toBe("function");
+  for (const f of ["checkShape", "rowActionCentre", "controlPadding", "lineClip", "kitLeak", "controlWrap", "viewportSpacing", "basicsMeasures"]) expect(typeof mod[f]).toBe("function");
 });

@@ -476,6 +476,38 @@ describe("control-wrap (D-115)", () => {
   }, 60_000);
 });
 
+// D-125 (cos, a CRM kit frame: `.greet{margin:7vh 0 18px}` on an h1): spacing that changes with the window. A margin or padding in a
+// viewport unit on an in-flow block, read from the style sheets and style attributes (the computed value is always px).
+describe("viewport-spacing (D-125)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "viewport-spacing");
+
+  test("the greeting, the hello block, a clamp() in a layer, a style attribute, a custom property holding vh, a vw margin under @supports and the greeting in a region frame are reported, each naming the property, its px and the declared unit; a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ["warning", "h1#greet", `margin-top is 81px at this window, declared in vh: "9vh" (rule ".greet")`],
+      ["warning", "div#hello", `margin-top is 72px at this window, declared in vh: "8vh" (rule ".hello")`],
+      ["warning", "p#lede", `padding-bottom is 27px at this window, declared in vh: "clamp(8px, 3vh, 40px)" (rule ".lede")`],
+      ["warning", "section#inline", `padding-top is 45px at this window, declared in vh: "5vh" (style attribute)`],
+      ["warning", "div#intro", `margin-top is 54px at this window, declared in vh: "var(--gap-hero)" = "6vh" (rule ".intro")`],
+      ["warning", "p#aside", `margin-inline-start is 25.6px at this window, declared in vw: "2vw" (rule ".aside-note")`],
+      ["warning", "iframe#region > h1#frame-greet", `margin-top is 28px at this window, declared in vh: "7vh" (rule ".greet")`],
+    ]);
+    expect(f[0]!.expected).toBe("use a --space token (var(--space-4), var(--space-6) ...)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the same greeting and hello block on --space tokens, on the page and in the frame, give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
+});
+
 // D-119 (Peter, account /admin: "Filtrér" and "Nulstil" in one .actions row, the link's text at the top): a control and a link or words
 // in one flex row share a text centre line.
 describe("row-action-centre, the words of a row (D-119)", () => {

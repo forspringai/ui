@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -64,7 +64,18 @@ export declare function kitLeak(root?: ParentNode): BasicsFinding[];
  * org picker) is not a wrap (D-116), and aria-hidden decoration (a monogram, an icon) is no text.
  */
 export declare function controlWrap(root?: ParentNode): BasicsFinding[];
-/** All six, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * viewport-spacing: a margin or padding (any side, physical or logical) declared in a viewport unit (vh, vw, vi, vb, vmin, vmax and
+ * their s, l and d forms), alone or inside calc(), clamp(), min() or max(), or through a custom property that holds one, on an in-flow
+ * block: spacing that changes with the window (a CRM kit's greeting, `margin: 7vh 0 18px`, 4 Dec). The computed value is always px, so
+ * the unit is read from the source: every style rule of the page's readable sheets (through @media, @layer, @supports, @import and
+ * nesting) and every style attribute. Only the declaration in force counts (the same value set on a probe beside the element gives the
+ * element's computed px), so a rule another rule overrides is not reported. Left out: display none or contents, position absolute or
+ * fixed, the html and body roots, a visually hidden box, pseudo-elements, and height or min-height in vh (a hero that sizes itself).
+ * One finding per element and property. Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
+/** All seven, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
