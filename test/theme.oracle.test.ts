@@ -575,6 +575,9 @@ oracleProperty({
       // A random run (seed -1087669541): the tint is refused (too light for the panes) and its fix, a hair darker, moves the
       // page under a chart slot that passed on the file's own page to 2.99:1. The slot had no error, so no fix of its own.
       { name: "a tint fix that would break a passing chart", enters: ["refused tint, another colour passing"], build: (h: History): History => ({ ...h, accent: null, tint: { light: [178, 253, 249], dark: null }, states: [], charts: [{ light: 0x14a469, dark: null }] }) },
+      // A random run on 0.95.1 (seed -609047880): no tint at #befaf9's hue both clears the panes and keeps the bare state
+      // #e66100 at 3:1 on the soft surface, so the tint's fix has to move the state under 3:1 and the state needs a fix too.
+      { name: "a tint fix that has to break a passing state", enters: ["refused tint, another colour passing"], build: (h: History): History => ({ ...h, accent: null, tint: { light: [190, 250, 249], dark: null }, states: [{ key: "open", light: 0xe66100, dark: null }], charts: [] }) },
     ],
   },
   resolve: fileWithBare,
