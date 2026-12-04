@@ -183,11 +183,12 @@ test("shadows: ink in light and the ground in dark at 25%, as --_shadow, and nev
     expect(m.shadow[level]!.light).toMatch(new RegExp(`rgb\\(${rgb(m.colors.foreground!.light)} / 0\\.25\\)$`));
     expect(m.shadow[level]!.dark).toMatch(new RegExp(`rgb\\(${rgb(m.colors.background!.dark)} / 0\\.25\\)$`));
   }
-  expect(m.shadow.raised!.light).toBe("0px 1px 2px 0px rgb(20 21 26 / 0.25)");
-  expect(m.shadow.overlay!.light).toBe(`0px ${m.space["1"]}px ${m.space["4"]}px 0px rgb(20 21 26 / 0.25)`);
+  expect(m.shadow.raised!.light).toBe("0px 1px 2px 0px rgb(31 30 28 / 0.25)");
+  expect(m.shadow.overlay!.light).toBe(`0px ${m.space["1"]}px ${m.space["4"]}px 0px rgb(31 30 28 / 0.25)`);
   const out = build(dir);
-  expect(out["tokens.css"]).toContain("--shadow-overlay: 0px 4px 16px 0px light-dark(rgb(20 21 26 / 0.25), rgb(17 18 21 / 0.25));");
-  expect(out["theme.css"]).toContain("--shadow-raised: 0px 1px 2px 0px light-dark(");
+  // Since D-118 the light ink and the dark ground are the same Graphite 900, so the build writes one value, not a light-dark() pair.
+  expect(out["tokens.css"]).toContain("--shadow-overlay: 0px 4px 16px 0px rgb(31 30 28 / 0.25);");
+  expect(out["theme.css"]).toContain("--shadow-raised: 0px 1px 2px 0px rgb(31 30 28 / 0.25);");
 });
 
 describe("the reader refuses what is not DTCG", () => {

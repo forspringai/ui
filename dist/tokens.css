@@ -2,51 +2,52 @@
 
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f6f6f4, #111215);
-  --foreground: light-dark(#14151a, #ededea);
-  --mark: light-dark(#14151a, #ededea);
-  --body-foreground: light-dark(#3c3e46, #c8c9ce);
-  --card: light-dark(#ffffff, #1a1b1f);
-  --card-foreground: light-dark(#14151a, #ededea);
-  --popover: light-dark(#ffffff, #1a1b1f);
-  --popover-foreground: light-dark(#14151a, #ededea);
-  --muted: light-dark(#ecece7, #212227);
-  --muted-foreground: light-dark(#5b5e68, #9d9fa8);
-  --secondary: light-dark(#ecece7, #212227);
-  --secondary-foreground: light-dark(#14151a, #ededea);
-  --accent: light-dark(#ecece7, #212227);
-  --accent-foreground: light-dark(#14151a, #ededea);
-  --border: light-dark(#e4e5e1, #2c2e34);
-  --input: light-dark(#c6c8c2, #42454d);
-  --primary: light-dark(#2244ff, #6b83ff);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#2244ff, #6b83ff);
+  --background: light-dark(#f3f1ec, #1f1e1c);
+  --foreground: light-dark(#1f1e1c, #f3f1ec);
+  --mark: light-dark(#1f1e1c, #f3f1ec);
+  --body-foreground: light-dark(#3b3a38, #d9d7d4);
+  --card: light-dark(#ffffff, #2a2927);
+  --card-foreground: light-dark(#1f1e1c, #f3f1ec);
+  --popover: light-dark(#ffffff, #2a2927);
+  --popover-foreground: light-dark(#1f1e1c, #f3f1ec);
+  --muted: light-dark(#e9e7e0, #181715);
+  --muted-foreground: light-dark(#4f5359, #bfbdbb);
+  --secondary: light-dark(#e9e7e0, #181715);
+  --secondary-foreground: light-dark(#1f1e1c, #f3f1ec);
+  --accent: light-dark(#e9e7e0, #181715);
+  --accent-foreground: light-dark(#1f1e1c, #f3f1ec);
+  --border: light-dark(#dad6cd, #535250);
+  --input: light-dark(#c1bdb5, #6d6c69);
+  --primary: light-dark(#3a4fd1, #7e9aff);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#3a4fd1, #7e9aff);
   --success: light-dark(#26700f, #62d162);
   --warning: light-dark(#7a5200, #f2c14e);
-  --danger: light-dark(#9b1020, #ff3d5a);
-  --destructive: light-dark(#9b1020, #ff3d5a);
-  --signal-ok: light-dark(#199b46, #3dd06a);
+  --info: light-dark(#1e5780, #8ec4f1);
+  --danger: light-dark(#9b1020, #ff8497);
+  --destructive: light-dark(#9b1020, #ff8497);
+  --signal-ok: light-dark(#149844, #3dd06a);
   --signal-warn: light-dark(#b87503, #f5b830);
   --signal-down: light-dark(#ee0a32, #ff2d3f);
   --signal-off: light-dark(#7d808a, #7c7f88);
-  --strip-warn: light-dark(#b87503, #f5b830);
-  --strip-warn-foreground: light-dark(#14151a, #1a1b1f);
-  --chart-1: light-dark(#6a87f0, #295fd4);
-  --chart-2: light-dark(#e9661a, #a25834);
-  --chart-3: light-dark(#0da26b, #3ca368);
-  --chart-4: light-dark(#aa821e, #b5820c);
-  --chart-5: light-dark(#d666a9, #955080);
-  --chart-6: light-dark(#5f7630, #5a7323);
-  --chart-7: light-dark(#975ad1, #824aca);
-  --chart-8: light-dark(#3097b3, #077fa8);
-  --chart-1-tint: light-dark(#e1e7fc, #1d2943);
-  --chart-2-tint: light-dark(#fbe0d1, #352723);
-  --chart-3-tint: light-dark(#cfece1, #21362e);
-  --chart-4-tint: light-dark(#eee6d2, #39301b);
-  --chart-5-tint: light-dark(#f7e0ee, #332632);
-  --chart-6-tint: light-dark(#dfe4d6, #272d20);
-  --chart-7-tint: light-dark(#eadef6, #2f2441);
-  --chart-8-tint: light-dark(#d6eaf0, #162f3a);
+  --strip-warn: light-dark(#b77d0a, #f5b830);
+  --strip-warn-foreground: light-dark(#1f1e1c, #2a2927);
+  --chart-1: light-dark(#6a84ef, #316be5);
+  --chart-2: light-dark(#e76214, #aa5e37);
+  --chart-3: light-dark(#1b9e68, #32a56d);
+  --chart-4: light-dark(#aa811c, #b58807);
+  --chart-5: light-dark(#d364a8, #9c5d8d);
+  --chart-6: light-dark(#5f742d, #607b2a);
+  --chart-7: light-dark(#9857cf, #8b55d6);
+  --chart-8: light-dark(#3096b3, #0b7fa5);
+  --chart-1-tint: light-dark(#e1e6fc, #2b364d);
+  --chart-2-tint: light-dark(#fae0d0, #44342a);
+  --chart-3-tint: light-dark(#d1ece1, #2c4235);
+  --chart-4-tint: light-dark(#eee6d2, #463c21);
+  --chart-5-tint: light-dark(#f6e0ee, #41333b);
+  --chart-6-tint: light-dark(#dfe3d5, #353928);
+  --chart-7-tint: light-dark(#eaddf5, #3d324a);
+  --chart-8-tint: light-dark(#d6eaf0, #243a40);
   --radius-button: 3px;
   --radius-card: 6px;
   --radius-input: 8px;
@@ -122,8 +123,8 @@
   --motion-duration-pulse: 1.4s;
   --motion-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-raised: 0px 1px 2px 0px light-dark(rgb(20 21 26 / 0.25), rgb(17 18 21 / 0.25));
-  --shadow-overlay: 0px 4px 16px 0px light-dark(rgb(20 21 26 / 0.25), rgb(17 18 21 / 0.25));
+  --shadow-raised: 0px 1px 2px 0px rgb(31 30 28 / 0.25);
+  --shadow-overlay: 0px 4px 16px 0px rgb(31 30 28 / 0.25);
 }
 
 /* An explicit theme (the person's choice, or an MCP host's) wins over the system setting. */
@@ -147,50 +148,50 @@
 
 /* One accent per product (hub D-90). Unset means Forspring. */
 [data-product="forspring"] {
-  --primary: light-dark(#2244ff, #6b83ff);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#2244ff, #6b83ff);
-  --mark: light-dark(#14151a, #ededea);
+  --primary: light-dark(#3a4fd1, #7e9aff);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#3a4fd1, #7e9aff);
+  --mark: light-dark(#1f1e1c, #f3f1ec);
 }
 
 [data-product="spring"] {
-  --primary: light-dark(#2244ff, #6b83ff);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#2244ff, #6b83ff);
-  --mark: light-dark(#2244ff, #6b83ff);
+  --primary: light-dark(#3a4fd1, #7e9aff);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#3a4fd1, #7e9aff);
+  --mark: light-dark(#3a4fd1, #7e9aff);
 }
 
 [data-product="sitespring"] {
-  --primary: light-dark(#b8442a, #e0714f);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#b8442a, #e0714f);
-  --mark: light-dark(#b8442a, #e0714f);
+  --primary: light-dark(#b04616, #e0714f);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#b04616, #e0714f);
+  --mark: light-dark(#b04616, #e0714f);
 }
 
 [data-product="dataspring"] {
-  --primary: light-dark(#01767c, #2ba7ad);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#01767c, #2ba7ad);
-  --mark: light-dark(#01767c, #2ba7ad);
+  --primary: light-dark(#047379, #2ba7ad);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#047379, #2ba7ad);
+  --mark: light-dark(#047379, #2ba7ad);
 }
 
 [data-product="appspring"] {
-  --primary: light-dark(#5d2eb8, #b09af5);
-  --primary-foreground: light-dark(#ffffff, #111215);
-  --ring: light-dark(#5d2eb8, #b09af5);
-  --mark: light-dark(#5d2eb8, #b09af5);
+  --primary: light-dark(#6222b6, #c89af1);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#6222b6, #c89af1);
+  --mark: light-dark(#6222b6, #c89af1);
 }
 
 [data-product="flowspring"] {
   --primary: light-dark(#3d4900, #9fab02);
-  --primary-foreground: light-dark(#ffffff, #111215);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
   --ring: light-dark(#3d4900, #9fab02);
   --mark: light-dark(#3d4900, #9fab02);
 }
 
 [data-product="pulsespring"] {
   --primary: light-dark(#a3237a, #e06dba);
-  --primary-foreground: light-dark(#ffffff, #111215);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
   --ring: light-dark(#a3237a, #e06dba);
   --mark: light-dark(#a3237a, #e06dba);
 }

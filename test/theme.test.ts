@@ -169,7 +169,7 @@ const CASES: { code: Code; path: string; file: unknown }[] = [
   { code: "theme.chart.mark_contrast", path: "brand.charts.0.light", file: { level: "brand", brand: { charts: [{ light: "#f0f0a0" }] } } },
   { code: "theme.tint.text_contrast", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#b0b8c8" } } } },
   { code: "theme.tint.text_contrast", path: "brand.tint.dark", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#e7efe9", dark: "#d0e0ff" } } } },
-  { code: "theme.tint.mark_contrast", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#dcebe0" } } } },
+  { code: "theme.tint.mark_contrast", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#d5e7da" } } } },
   // lg7: a near-white tint makes a near-white page, and panes lose the grey-page delineation (ui D-41).
   { code: "theme.tint.page_delineation", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#eef6f0" } } } },
   { code: "theme.logo.alt_missing", path: "brand.logo.alt", file: { level: "brand", brand: { accent: { light: "#0f5132" }, logo: { light: "logo.svg", alt: "  " } } } },
@@ -261,13 +261,13 @@ describe("the CSS", () => {
       "/* A customer's theme (@forspring/ui customerTheme, ui D-34): values on the roles, never geometry. */
       [data-theme-org="acme"] {
         --primary: light-dark(#0f5132, #5f9c78);
-        --primary-foreground: light-dark(#ffffff, #111215);
+        --primary-foreground: light-dark(#ffffff, #1f1e1c);
         --ring: light-dark(#0f5132, #5f9c78);
         --mark: light-dark(#0f5132, #5f9c78);
-        --background: light-dark(#f1f9f3, #0e1410);
-        --muted: light-dark(#e7efe9, #1e2420);
-        --secondary: light-dark(#e7efe9, #1e2420);
-        --accent: light-dark(#e7efe9, #1e2420);
+        --background: light-dark(#f1f9f3, #1a201c);
+        --muted: light-dark(#e7efe9, #131915);
+        --secondary: light-dark(#e7efe9, #131915);
+        --accent: light-dark(#e7efe9, #131915);
         --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
         --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
         --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
