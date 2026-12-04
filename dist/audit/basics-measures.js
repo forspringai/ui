@@ -789,7 +789,7 @@ export function basicsMeasures(root = document) {
  * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
  * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
  * `header` / `[role=banner]` at the viewport's top; none in a frame), and the first INK below it: the smallest top over EVERY
- * ink-bearing element on the page (0.94.1: no sampled columns, so a short breadcrumb line or a short left heading counts wherever
+ * ink-bearing element on the page (0.95.1: no sampled columns, so a short breadcrumb line or a short left heading counts wherever
  * it sits). Ink: an element with visible text in its own text nodes (an inline one from the top of its line, half the leading above
  * its glyph box), an img, svg, canvas, video, picture, input, button, select, textarea or hr, a visible border, an outer box-shadow, or
  * a background different from the colour behind it. The bar and what is inside it, fixed and absolutely positioned elements (overlays)

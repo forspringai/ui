@@ -455,7 +455,7 @@ describe("bar-gap (D-121)", () => {
     expect(fixedToast.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
     for (const name of ["bar-gap-24", "bar-gap-title", "bar-gap-tint", "bar-gap-none", "bar-gap-token", "bar-gap-narrow"]) expect(await run(name, w), name).toEqual([]);
   }, 60_000);
-  // 0.94.1 (lead-sitespring): the first ink is the smallest top over every ink-bearing element, not five sampled columns. A short breadcrumb line or
+  // 0.95.1 (lead-sitespring): the first ink is the smallest top over every ink-bearing element, not five sampled columns. A short breadcrumb line or
   // a short left h2 at the left edge of a 920 px main (centred at 1280) fell between the columns, so the h1 or list further down was taken as the first ink.
   test.each([1280, 380])("at %i px: short crumbs or a short h2 at 24 px in a 920 px main are not reported; short crumbs at 48 px are, naming the crumbs", async (w) => {
     for (const name of ["bar-gap-crumbs", "bar-gap-heading"]) expect(await run(name, w), name).toEqual([]);
@@ -934,6 +934,50 @@ describe("alignment red-lines (D-66)", () => {
     expect(html).toContain("The pages as audited");
     const jpeg = readFileSync(join(dir, "page-1.jpg"));
     expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8]);
+  });
+});
+
+// D-126: ui's list() rows (account's audit, 4 Dec). A name over its meta line, centred beside the action, has no first
+// baseline in common with it; a link that wraps onto a flex line of its own is not in one row with the name. Neither is a
+// finding, not even for review. Two single-line plain texts of two sizes, top-aligned, stay an error.
+describe("shared baseline on ui's list rows (D-126)", () => {
+  let r: AuditResult;
+  let dir: string;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "ui-list-baseline-"));
+    // --redlines keeps the review findings too: the account runs with it.
+    r = await audit(options([`${base}/test/fixtures/list-baseline.html`], { widths: [1280, 380], themes: ["light"], redlines: dir }), browser);
+  }, 90_000);
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const baseline = () => all(r).filter((f) => f.rule === "alignment-shared-baseline").map((f) => `${f.width} ${f.severity} ${/[a-z]+#[\w-]+/.exec(f.selector)?.[0]}`);
+
+  test("the fixture is the case: at 1280 every row is one flex line; at 380 the two-line rows keep their action beside a taller block, and #wrap-action's link wraps onto a line of its own", async () => {
+    const lines = async (width: number) => {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      try {
+        await page.goto(`${base}/test/fixtures/list-baseline.html`);
+        await page.evaluate(() => document.fonts.ready);
+        return await page.evaluate(() =>
+          Object.fromEntries([...document.querySelectorAll("ul.list > li")].map((li) => {
+            const [a, b] = [...li.children].map((k) => k.getBoundingClientRect());
+            return [li.parentElement!.id, b!.top >= a!.bottom ? "wrapped" : "one line"];
+          })),
+        );
+      } finally {
+        await page.close();
+      }
+    };
+    const rows = ["tagged", "terms", "session", "plain-action", "wrap-action", "one-line"];
+    expect(await lines(1280)).toEqual(Object.fromEntries(rows.map((id) => [id, "one line"])));
+    expect(await lines(380)).toEqual(Object.fromEntries(rows.map((id) => [id, id === "wrap-action" ? "wrapped" : "one line"])));
+  }, 60_000);
+
+  test("a name over its meta line beside the action (a form's button, a plain link), a link wrapped onto its own line, and a one-line row: no finding", () => {
+    expect(baseline().filter((s) => s.includes("ul"))).toEqual([]);
+  });
+
+  test("two single-line plain texts of two sizes, top-aligned, stay an error at both widths", () => {
+    expect(baseline()).toEqual(["1280 error div#misaligned", "380 error div#misaligned"]);
   });
 });
 

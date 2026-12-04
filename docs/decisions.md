@@ -3492,7 +3492,38 @@ patterns; five were already rules, so this adds what was missing:
   moves from `ai-ord` to `loefte`, the skræddersy forms are listed, and each new rule has entries. Two full oracle runs, random seeds,
   green.
 
-### D-121, 0.94.1 (2026-12-04): the first ink is measured over every ink-bearing element, not five columns
+## D-126: shared-baseline measures one flex line, and not a block of two lines (0.95.0, 2026-12-04)
+
+account's audit (lead-forspring, 4 Dec) listed every row of ui's `list([{name, meta, action}])` as `alignment-shared-baseline`
+for review: "Text at 11, 14px in one row with baselines 22.4px apart" at 1280 and 57 to 69 px at 380, on the Overblik's terms
+rows, the sessions list, invitations and "Tilføj produkt". Measured on the same markup (`test/fixtures/list-baseline.html`):
+measure.js takes the first text of each child of a flex row. `ul.list li` is `display: flex; align-items: center; flex-wrap:
+wrap`, so it measured the first line of span.grow (the name, `<br>`, the meta line) against the action centred beside the
+whole block: the distance is about half the block. At 380 the block narrows (`.grow`'s min-width is 8rem on a phone) and takes
+more lines, so the action, still on the same flex line, sits further from the first line: 57.3 px on the terms row, as account
+measured. No text in those rows is off a baseline it should share.
+- **The re-measure (`plainBaselineSpread`) leaves out a child holding more than one line of text** (its text rects sit on more
+  than one line box: a `<br>`, or text that wraps). A block of lines centred beside a one-line sibling has no first baseline in
+  common with it.
+- **It measures each flex line on its own.** Children are grouped by the line they sit on (their boxes overlap vertically), so
+  a link that wraps onto a line of its own (#wrap-action at 380) is not held to the name above it.
+- **It now runs on every shared-baseline finding, not only on errors.** The account's findings were review (the spread was more
+  than half the smaller size, which D-66 calls two lines), and review findings never passed the re-measure, so neither the
+  D-66 control rule nor the two above reached them. A finding whose re-measure leaves no two plain texts of two sizes on one
+  line is dropped; one that is left stays as measure.js graded it (an error from 2 px stays an error, under 2 px it is review
+  as before; a review finding is never raised to an error).
+- **Still flagged:** two single-line plain texts of two sizes in one row with baselines 2 px or more apart (#misaligned: 14 and
+  11 px, top-aligned, 3 px apart: an error at 1280 and 380), and `test/fixtures/alignment.html`'s #baseline, as before.
+- **What else changed in the repo's own pages** (every `test/fixtures/*.html`, the demo index, buttons, theme preview and
+  seven demo pages; light, 1280 and 380, with `--redlines`): seven review findings drop, all of a kind D-66's queue already
+  called "not a fault, still reported for a person", and all by the third point (the control and wordmark rules now reach
+  review findings): the undo toast's words beside its Undo and Dismiss buttons (buttons page at 1280 and 380, demo index at
+  380), and the bar at 380, where it wraps and the wordmark sits beside the switchers' labels (demo index, connect,
+  delete-site, refused-product_off). No error changes: `alignment.html`'s #baseline stays an error at both widths.
+- **Not changed:** the vendored measure.js (D-66, unchanged under its licence); the rule's text and thresholds.
+- **Not in this release:** a long .tag in a list() name overflows .grow at 380 px (tick olx).
+
+### D-121, 0.95.1 (2026-12-04): the first ink is measured over every ink-bearing element, not five columns
 
 lead-sitespring, a real false report: at 1280 px with `main.wrap` 920 px wide and centred, a short breadcrumb line (`nav.crumbs`) at
 exactly bar bottom + 24 (bar bottom 65, crumbs top 89) fell between the five sampled columns (10, 30, 50, 70, 90 % of the width), so
