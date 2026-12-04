@@ -448,6 +448,21 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
     const fixed = make(surfaces(mode, fixedTints[mode] ?? null))[key];
     return (hex: string) => !!own(hex) && !!fixed(hex);
   };
+  // The other colours the file gives, read quietly (their own checks below report their problems), with the floor each
+  // keeps on the page and, for the accent and states, the soft surface. A tint's fix keeps every one of them that passes
+  // on the file's own tint, so taking the tint's fix never refuses a colour that had no fix of its own.
+  const quiet: Sink = { errors: [], warnings: [] };
+  const others = (mode: Mode) => {
+    const out: { hex: string; floor: number; soft: boolean }[] = [];
+    const add = (c: { light: string | null; dark: string | null | undefined } | null, floor: number, soft: boolean) => {
+      const hex = c?.[mode];
+      if (hex) out.push({ hex, floor, soft });
+    };
+    if (isObj(brand.accent)) add(pair(brand.accent, "", quiet), AA, true);
+    if (isObj(brand.states)) for (const [key, v] of Object.entries(brand.states).slice(0, MAX_STATES)) if (STATE_KEY.test(key)) add(colorOrPair(v, "", quiet), NON_TEXT, true);
+    if (Array.isArray(brand.charts) && brand.charts.length <= MAX_CHARTS) for (const v of brand.charts) add(colorOrPair(v, "", quiet), NON_TEXT, false);
+    return out.map((o) => ({ ...o, lum: luminance(o.hex) }));
+  };
   if (tint?.light) {
     for (const mode of MODES) {
       const path = `brand.tint.${mode}`;
@@ -464,7 +479,15 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
       } else {
         const rule = tintRule(mode);
         const f = rule.findings(hex);
-        const fix = f.text.length || f.marks.length || f.delineation !== null ? nearestPassing(hex, rule.passes) : null;
+        const ground = (t: string) => ({ page: luminance(tintedPage(t, mode)), soft: luminance(t) });
+        const holds = (o: { lum: number; floor: number; soft: boolean }, g: { page: number; soft: number }) => ratio(o.lum, g.page) >= o.floor && (!o.soft || ratio(o.lum, g.soft) >= o.floor);
+        const own = ground(hex);
+        const kept = others(mode).filter((o) => holds(o, own));
+        const keeps = (t: string) => {
+          const g = ground(t);
+          return kept.every((o) => holds(o, g));
+        };
+        const fix = f.text.length || f.marks.length || f.delineation !== null ? (nearestPassing(hex, (t) => rule.passes(t) && keeps(t)) ?? nearestPassing(hex, rule.passes)) : null;
         const withFix = fix ? { fix } : {};
         tintFix = fix;
         if (f.text.length) {

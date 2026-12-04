@@ -3419,3 +3419,12 @@ employees hired at one of four levels, each with a setup fee and a monthly price
 `test/brand-guide.test.ts` fails on the price model's words or on any amount in a currency anywhere in the page's text, the folded
 full texts included.
 
+### D-122, 0.92.2 (2026-12-04): a tint's fix keeps the theme's passing colours passing
+
+A random run of the theme oracle (L8 "fixes converge", seed -1087669541, from a reviewer's test:ci on 0.92.0) found a file where
+writing every suggested fix still left a refusal: tint `#b2fdf9` is refused (`theme.tint.page_delineation`) with the fix `#b1fcf8`,
+and chart-1 `#14a469`, which passes 3:1 on the file's own tinted page and so gets no fix, falls just under 3:1 on the page the fixed
+tint makes. A refused tint's fix is now the nearest tint that passes its own rule and keeps every accent (4.5:1), state and chart
+colour (3:1) the file gives that passes on the file's own tint above its floor on the new page and soft surface; if no tint at that
+hue keeps them all, the plain nearest fix is suggested as before. Accepted themes and refusals are unchanged; only the suggested
+tint value can differ. The case is a constructed history in `test/theme.oracle.test.ts`.
