@@ -3462,6 +3462,36 @@ scale (D-14); a gap that grows and shrinks with the window is wrong, whatever th
   each get their own hit instead of one hit spanning both; a random run of the slop oracle (S1) found it (seeds 666211844 and
   -2086328402), and it is now a constructed history there.
 
+## D-127: the slop patterns checked by hand become rules (0.94.0, 2026-12-04)
+
+cos (3 Dec 2026), on Peter's question "shouldn't your knowledge about slop patterns be embedded in the slop checker?": any slop pattern an
+agent checks by hand goes into `@forspring/ui/slop` as a rule with tests; no side scans. The brief listed nine Danish and four English
+patterns; five were already rules, so this adds what was missing:
+- **Already rules:** "ikke bare/kun/blot … men" (`ikke-x-men-y`), "i en verden hvor" (`i-en-verden`), "sømløs" and "game changer" (`ai-ord`),
+  "seamless(ly)" (`ai-word`).
+- **New, Danish:** `det-handler-om`: "Det handler (i bund og grund) om" opening a sentence; mid-sentence "handler om" is plain Danish
+  ("7 handler om levering"). `kort-sagt`. `nemt-og-enkelt`: two of nemt, let, enkelt, hurtigt, simpelt (also bekvemt, smertefrit,
+  ubesværet) joined by "og"; "let og vejer to kilo" is not one. `loefte`: løfte + a possessive + forretning, virksomhed, salg, brand and
+  the like, or "løfte … til et nyt niveau"; the noun ("løftet i aftalen") and the physical verb ("løfter kassen") are left alone. The old
+  `ai-ord` entry "løfte din/jeres forretning til" is folded into it. `skræddersy` in every form (skræddersyr, skræddersyet, ...), in `ai-ord`.
+- **New, English:** `isnt-just` ("isn't / is not / it's not just"; "just below" and "justified" are not). `unlock` with a figurative
+  object (growth, value, insights, potential, ...); "unlock the door / your phone" is not one; replaces the narrower `ai-word` entry.
+  `empower` in every form except "empowered to" and "empowered by" (a mandate, as in a contract); replaces the narrower `ai-word` entry.
+- **Apostrophes and word boundaries** came with 0.90 (D-122: ’ as well as ', a boundary in any script); these rules use them.
+- **Not a rule:** a list of three ("X, Y og Z."). The hand scan found 11 such sentences on forspring.ai, all plain Danish.
+- **Not done:** a model read of tone, as a second, informational layer. The phrase rules stay the gate; a model layer would need a cost
+  cap and a separate decision.
+- **Tests:** `test/slop.test.ts` D-122: a hit and a near miss for each pattern. Sentences from forspring.ai's live copy are marked "real";
+  the site had no instance of most of the new patterns, so those hits are invented. Hits on live forspring.ai (75 pages, 4 Dec, before
+  any rewrite): 0 for every new rule; one for `ai-ord` ("Skræddersyet", a comparison page).
+
+- **One hit per entry, with the oracle (D-122's S1, S2, S4):** a new rule never reports what an older one already does:
+  `isnt-just` leaves "It's / This is / That's not just X, it's Y" to `not-x-but-y`, and `det-handler-om` leaves the second half of
+  "Det handler ikke om X. Det handler om Y" to `handler-ikke-om` (also when a letter is glued to its first word). The oracle's catalog
+  (`test/slop.oracle.test.ts`) follows: the unlock and empower phrases move from `ai-word` to their own rules, "løfte ... til"
+  moves from `ai-ord` to `loefte`, the skræddersy forms are listed, and each new rule has entries. Two full oracle runs, random seeds,
+  green.
+
 ## D-126: shared-baseline measures one flex line, and not a block of two lines (0.95.0, 2026-12-04)
 
 account's audit (lead-forspring, 4 Dec) listed every row of ui's `list([{name, meta, action}])` as `alignment-shared-baseline`

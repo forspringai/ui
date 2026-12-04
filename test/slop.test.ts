@@ -22,7 +22,7 @@ describe("English", () => {
     ["worth-noting", "It's worth noting that prices vary."],
     ["hope-this-helps", "I hope this helps!"],
     ["ai-word", "Delve into a seamless experience."],
-    ["ai-word", "Unlock the full potential of your data."],
+    ["unlock", "Unlock the full potential of your data."], // D-127: its own rule now
   ];
   test.each(hits)("%s: %s", (id, text) => expect(ids(text, "en")).toContain(id));
   const clean = [
@@ -62,6 +62,54 @@ describe("Danish", () => {
     "Selvfølgelig kan du skrive til os.",
   ];
   test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
+});
+
+// D-127: the patterns cos checked by hand on forspring.ai (3 Dec 2026), each with a hit and a near miss. "real" marks a sentence
+// taken from forspring.ai's live copy; the others are invented, as the site has no such sentence (it was clean of them).
+describe("D-127, the hand-checked patterns", () => {
+  const hits: [string, string, string][] = [
+    ["da", "det-handler-om", "Det handler om at give jer tid til det, der betyder noget."],
+    ["da", "det-handler-om", "Vi har bygget det sammen med jer. Det handler i bund og grund om tillid."],
+    ["da", "kort-sagt", "Kort sagt: I får mere tid."],
+    ["da", "nemt-og-enkelt", "Det er nemt og enkelt at komme i gang."],
+    ["da", "nemt-og-enkelt", "Hurtigt og nemt, uden besvær."],
+    ["da", "loefte", "Vi løfter jeres forretning med AI."],
+    ["da", "loefte", "Løft jeres salg til et nyt niveau."],
+    ["da", "ai-ord", "Skræddersyet integration fra 10.000 kr."], // real (forspring.ai, a comparison page)
+    ["da", "ai-ord", "Vi skræddersyr løsningen til jer."],
+    ["da", "ai-ord", "En sømløs overgang."],
+    ["da", "ai-ord", "Det er en game changer for små virksomheder."],
+    ["da", "i-en-verden", "I en verden hvor alt går hurtigt, skal I kunne svare."],
+    ["da", "ikke-x-men-y", "Det er ikke kun et værktøj, men en kollega."],
+    ["en", "isnt-just", "Spring isn't just a chatbot."],
+    ["en", "isnt-just", "Spring isn’t just a chatbot."],
+    ["en", "isnt-just", "This is not just another dashboard."],
+    ["en", "unlock", "Unlock new growth with your data."],
+    ["en", "unlock", "Unlocking the hidden value in your numbers."],
+    ["en", "empower", "We empower your team with AI."],
+    ["en", "empower", "Empowered teams ship faster."],
+    ["en", "ai-word", "A seamless handover."],
+    ["en", "ai-word", "Seamlessly connected."],
+  ];
+  test.each(hits)("%s %s: %s", (lang, id, text) => expect(ids(text, lang)).toContain(id));
+  const clean: [string, string][] = [
+    ["da", "7 handler om levering, 3 om faktura og 1 er en klage."], // real (forspring.ai, an integration page)
+    ["da", "Mødet handler om budgettet."],
+    ["da", "Spørg, hvis du er i tvivl om, hvad det handler om."],
+    ["da", "Hun har sagt op med kort varsel."],
+    ["da", "Pakken er let og vejer to kilo."],
+    ["da", "Løftet skrevet ind i jeres aftale"], // real (forspring.ai: the training promise, a noun)
+    ["da", "Vi løfter kassen op på bordet."],
+    ["da", "Er det ikke bare outsourcing?"], // real (forspring.ai FAQ)
+    ["da", "Vi skriver træningsløftet ind i aftalen med jer, så det ikke kun står på en hjemmeside."], // real (forspring.ai)
+    ["da", "Vi bygger hjemmesider, apps og agenter."], // the brief: no rule for three-item lists
+    ["en", "This is not justified by the numbers."],
+    ["en", "The invoice is just below the limit."],
+    ["en", "Unlock the door with the app."],
+    ["en", "Unlock your phone to approve."],
+    ["en", "The board is empowered to sign on the company's behalf."],
+  ];
+  test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
 });
 
 // D-124: machine text in front of a person (Peter, 4 Dec 2026: "never lead with JSON for humans"), in any language.
