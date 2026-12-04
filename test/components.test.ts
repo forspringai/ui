@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { demoPage, standardPages } from "../demo/index.ts";
+import { brandGuidePage } from "../demo/brand-guide.ts";
 import { PHONE_WIDTH, RICH_SLOTS, SMALL_SIZES } from "../src/audit/audit.ts";
 import { model } from "../src/emit.ts";
 
@@ -51,8 +52,11 @@ test("every class in the demo page and the standard pages has a rule", () => {
   // which is the plain state and only names the kind for a product's own rules; likewise the bar menus'
   // and standard pages' kinds (D-17), hooks for a product's own rules.
   const demoOnly = ["demo-controls", "demo-row", "demo-grid", "demo-toasts", "demo-icons", "mark", "fill", "coil", "empty", "org-switcher", "product-switcher", "choose-org", "org-picker", "no-org", "refused"];
-  // The button inventory's own table (inv-*, demo/buttons.ts) is styled on its page.
-  const missing = [...used].filter((c) => !demoOnly.includes(c) && !c.startsWith("inv-") && !new RegExp(`\\.${c}\\b`).test(css + gsi));
+  // The button inventory's own table (inv-*, demo/buttons.ts) is styled on its page; so is the brand guide's layout (bg-*,
+  // demo/brand-guide.ts, D-120), each class with a rule in the guide's own <style>.
+  const guideStyle = [...brandGuidePage().matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("");
+  const styledHere = (c: string) => c.startsWith("bg-") && new RegExp(`\\.${c}\\b`).test(guideStyle);
+  const missing = [...used].filter((c) => !demoOnly.includes(c) && !c.startsWith("inv-") && !styledHere(c) && !new RegExp(`\\.${c}\\b`).test(css + gsi));
   expect(missing).toEqual([]);
 });
 

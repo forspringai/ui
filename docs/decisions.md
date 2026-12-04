@@ -3275,3 +3275,23 @@ Peter approved the palette concept (coordinator areas/brand/palette-concept-2026
 - **Tests:** every existing contrast, notice, chart and theme rule passes unchanged in its thresholds; pinned values are updated
   and say D-118. Brand templates use the new values (templates test: every hex is a token).
 
+## D-120: the brand guide, generated from this package and published on its own host (0.88.0, 2026-12-04)
+
+Peter: "we should have an official canonical brand guide that we share instead of colour tables and notes (they should be
+contained in that)". cos: one guide, generated from the source of truth, at a stable public address, with an asset pack.
+- **Where:** `dist/demo/brand/index.html`, made by the build (`demo/brand-guide.ts`). `pnpm publish:demo` serves it at
+  https://ui.appspring.app/brand and, as the Worker `forspring-brand`, at https://brand.forspring.ai/ (Peter, 3 Dec: "we collab
+  on the site, so fine to put live"; only that hostname's record in the zone, forspring.ai's own site untouched).
+- **Host-agnostic:** every link on the page is relative (`../../tokens.css`, `../../brand/`); on its own host the folder is the
+  root with the linked files beside it, and a path above the root resolves to the root. Links into the component gallery are
+  absolute (ui.appspring.app), as that site is the gallery's home.
+- **Generated, so it cannot drift:** colours, contrast figures, accents and chart slots from `tokens/*.json` (contrast computed
+  by `src/color.ts` at build time); the marks and logos from `dist/brand/`; buttons, tags and notices drawn by `src/html.ts`; the
+  written rules from `brand/README.md` and the voice from `brand/voice.md`, rendered by a small Markdown renderer
+  (`demo/markdown.ts`). Links into private repositories read as text.
+- **The pack:** `forspring-brand.zip`, made by the publish step: every product's brand files, the fonts with their OFL
+  licences, `tokens.css`, `fonts.css` and the DTCG token JSON.
+- **Public, so no customer names:** customer-specific spellings stay out of the guide (an internal annex in the coordinator).
+- **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
+  package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
+
