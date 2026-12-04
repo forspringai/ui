@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hjørner der passer</title>
+<!-- For ui-audit's radius-consistency (test/audit.test.ts, D-128): radius-consistency.html's side-nav card and hero panel with the
+     fix, both on var(--radius-card), the card above the panel likewise, and the nav card in the region frame on the token too.
+     Nothing is reported, side by side at 1280 or stacked at 380. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<style>
+  body { margin: 0; padding: 0 16px 48px; background: #f6f5f1; color: #14151a; font: 15px/24px Arial, sans-serif; }
+  .case { margin-top: 96px; }
+  .box { background: #ffffff; border: 1px solid #e4e5e1; padding: 16px; }
+  .guide { display: grid; grid-template-columns: 240px 1fr; gap: 24px; }
+  @media (max-width: 559px) {
+    .guide { grid-template-columns: 1fr; }
+  }
+  .side-card { border-radius: var(--radius-card); }
+  .hero-panel { border-radius: var(--radius-card); min-height: 160px; }
+  .stack { display: flex; flex-direction: column; gap: 24px; }
+  .card-a, .info-panel { border-radius: var(--radius-card); }
+  #region { width: 100%; max-width: 600px; height: 240px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Brandguide</h1>
+
+<div class="case guide">
+  <nav id="side" class="side-card box" aria-label="Sider"><a href="#farver">Farver</a><br><a href="#typer">Typografi</a></nav>
+  <section id="hero" class="hero-panel box"><h2>Velkommen til guiden</h2><p>Farver, typer og former for hele familien.</p></section>
+</div>
+
+<div class="case stack">
+  <div><article id="upper" class="card-a box">Ugens tal</article></div>
+  <div><aside id="lower" class="info-panel box">Næste skridt</aside></div>
+</div>
+
+<div class="case">
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="da" data-kit><head><meta charset="utf-8"><title>Region</title><style>:root{--radius-card:6px}body{margin:0;padding:16px;font:15px/24px Arial,sans-serif;color:#14151a;background:#f6f5f1}.side-card{background:#fff;border:1px solid #e4e5e1;padding:16px;border-radius:var(--radius-card);width:200px}</style></head><body><nav id="frame-side" class="side-card" aria-label="Sider"><a href="#a">Farver</a></nav></body></html>'></iframe>
+</div>
+</main>
+</body>
+</html>

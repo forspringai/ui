@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "radius-consistency";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -64,5 +64,21 @@ export declare function kitLeak(root?: ParentNode): BasicsFinding[];
  * org picker) is not a wrap (D-116), and aria-hidden decoration (a monogram, an icon) is no text.
  */
 export declare function controlWrap(root?: ParentNode): BasicsFinding[];
-/** All six, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * radius-consistency (D-128): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
+ * it, a border on four sides, or an outer shadow), at least 48 by 32 px and narrower than its document. Controls (button, input,
+ * select, textarea, summary, label, .button, a link in a nav, a link that holds words only, the control roles), anything inside one
+ * and a box that holds controls only (a segmented control), tags, chips, badges,
+ * avatars, images, table cells, pseudo-elements and boxes that draw nothing are not surfaces. Two checks:
+ * LITERAL: the radius declaration in force is a --radius-* token, a custom property that resolves to one, calc() of those, or 0; a
+ * literal (px, rem, em, %) is reported, even on a token's value, with the nearest token. The computed value is px, so the declaration
+ * is read from the source like viewport-spacing (D-124): every readable style rule and style attribute, the declaration in force found
+ * with a probe beside the element. A declaration the audit cannot read (another origin's sheet) is not reported.
+ * SIDE BY SIDE: two surfaces that are siblings at most 48 px apart (a grid's diagonal too), or neighbours in one row or one column
+ * (their bands overlap and they are at most 48 px apart), with radii more than 0.5 px apart, are reported once per pair. A surface
+ * nested in another is not compared with it (an inner box may be smaller by design, a card's own header shares its corners), and a
+ * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function radiusConsistency(root?: ParentNode): BasicsFinding[];
+/** All seven, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];

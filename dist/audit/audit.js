@@ -7,8 +7,8 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { collect, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre } from "./basics-measures.js";
+import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, radiusConsistency, rowActionCentre } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -1260,6 +1260,19 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
         const inPage = (f) => page.evaluate(f);
         const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+        // radius-consistency (D-128): the page's surfaces, and each direct frame's (a sandboxed region frame too), named under its iframe
+        basics.push(...(await inPage(radiusConsistency)));
+        for (const f of await framesInView(page, radiusConsistency)) {
+            if (f.result.length === 0)
+                continue;
+            const at = await page.evaluate((i) => {
+                const el = document.querySelectorAll("iframe")[i];
+                if (!el)
+                    return "iframe";
+                return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+            }, f.index);
+            basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+        }
         found.push(...basicsFindings(basics, sc.basicsError === true));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
