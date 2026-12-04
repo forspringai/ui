@@ -568,10 +568,13 @@ oracleProperty({
     runs: 12,
     fixedSeeds: [20261204],
     bases: 1,
-    states: ["refused tint and another fix"],
+    states: ["refused tint and another fix", "refused tint, another colour passing"],
     measured: ["refused", "valid"],
     constructed: [
       { name: "a refused tint under a refused accent", enters: ["refused tint and another fix"], build: (h: History): History => ({ ...h, accent: { light: 0xa8c57a, dark: 0xa3ac37 }, tint: { light: [241, 253, 238], dark: [30, 36, 32] }, states: [], charts: [] }) },
+      // A random run (seed -1087669541): the tint is refused (too light for the panes) and its fix, a hair darker, moves the
+      // page under a chart slot that passed on the file's own page to 2.99:1. The slot had no error, so no fix of its own.
+      { name: "a tint fix that would break a passing chart", enters: ["refused tint, another colour passing"], build: (h: History): History => ({ ...h, accent: null, tint: { light: [178, 253, 249], dark: null }, states: [], charts: [{ light: 0x14a469, dark: null }] }) },
     ],
   },
   resolve: fileWithBare,
@@ -581,6 +584,8 @@ oracleProperty({
     observe("reach", v.ok ? "valid" : "refused");
     const fixes = [...v.errors, ...v.warnings].filter((p) => p.fix?.startsWith("#"));
     if (v.errors.some((e) => e.path.startsWith("brand.tint.") && e.fix) && v.errors.some((e) => !e.path.startsWith("brand.tint.") && e.fix)) observe("reach", "refused tint and another fix");
+    const others = ["accent", "states", "charts"].some((k) => (file.brand as any)[k] !== undefined);
+    if (v.errors.some((e) => e.path.startsWith("brand.tint.") && e.fix) && others && !v.errors.some((e) => !e.path.startsWith("brand.tint."))) observe("reach", "refused tint, another colour passing");
     let fixed: unknown = file;
     for (const p of fixes) fixed = writeAt(fixed, p.path, p.fix);
     observe("after", validateTheme(fixed).errors.map((e) => `${e.path} ${e.code}`).sort());
