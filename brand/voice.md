@@ -162,33 +162,26 @@ for word.
    - After: "Our people, who understand your business, build it for you from our own suite of agentic building
      blocks. You don't buy the Lego blocks; you buy the castle."
    - Why: the customer buys what we build, not a headcount of agents.
-3. **The hiring levels** (hub `docs/business-model.md`, D-12: Praktikant, Studentermedhjælper, Deltid,
-   Fuldtid)
-   - Before: "More AI employees are then hired at one of four levels, each with a setup fee and a monthly
-     price."
-   - After: "Spring is the AI colleague in your company's Slack that does the work, using what your company
-     knows." ... "Forspring sets it up, one business area at a time."
-   - Why: one colleague, set up area by area; no hiring and no levels.
-4. **Spring's baseline prompt** (spring `apps/harness/src/baseline.ts`)
+3. **Spring's baseline prompt** (spring `apps/harness/src/baseline.ts`)
    - Before: "a small Danish AI implementation company"
    - After: "Forspring is a Danish company that delivers results, not licences."
    - Why: the company is defined by results, not by the technology (Words: avoid "AI implementation
      company").
-5. **SiteSpring's site** (sitespring `apps/web/src/pages/index.astro`, being changed under hub tick 0yz)
+4. **SiteSpring's site** (sitespring `apps/web/src/pages/index.astro`, being changed under hub tick 0yz)
    - Before: "An agent-native CMS. Your agent writes real Astro source, builds it, previews it and deploys it
      to the edge. No visual editor, no page builder, no primitives."
    - After: "SiteSpring runs a company's website: fast, found in search, and kept up to date by agents."
    - Why: customers buy a website, not a CMS (D-86).
-6. **DataSpring's spec** (dataspring `docs/MCP_CLI_SPEC.md`)
+5. **DataSpring's spec** (dataspring `docs/MCP_CLI_SPEC.md`)
    - Before: "DataSpring is an LLM-native business intelligence platform."
    - After: "DataSpring gives a company one true set of numbers, drawn from the systems it already runs."
    - Why: the true picture is the result; "BI" and the model behind it stay out of customer copy.
-7. **AppSpring's plan** (hub `docs/appspring-plan.md`)
+6. **AppSpring's plan** (hub `docs/appspring-plan.md`)
    - Before: "The system of record for the agentic era"
    - After: "AppSpring is the building blocks for a company's own internal tools, on one system of record that
      people and agents share."
    - Why: says what a company gets; "the agentic era" is not the headline (vision.md, hub D-115).
-8. **The Company Brain** (hub `docs/company-brain.md`)
+7. **The Company Brain** (hub `docs/company-brain.md`)
    - Before: "The Brain is sold through Spring and the AI employees"
    - After: "BrainSpring keeps what the company knows in one place: the facts, the way work is done, and who
      may see what."

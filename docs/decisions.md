@@ -3410,3 +3410,12 @@ cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px
 - **Exports:** `barProbe`, `barGapFindings` and `BarProbe` in `@forspring/ui/basics-measures` (usage.md), the same two callers as the other basics.
 - **Tests:** `test/fixtures/bar-gap-*.html`, at 1280 and 380: the AppSpring shape (57 px bar, `.sp` padding 24, a visually hidden h1, a `margin-top: 24` block holding an iframe with its ink at its top) is 48 and red, with the chain in the message; 24 total, a title at 24, a 48 px tinted band, no bar, a page whose `--page-top-gap` is 40 with a 40 band, and a narrow card page at 72 are green; ui's old main at 44 is red; a fixed toast beside the bar does not hide a 48 px band (red). Red first: the same tests fail on the code without the rule (log scratchpad/bgap/red.log), green with it (green.log). Five mutants die (frames not searched, tint not ink, threshold, fixed overlays counted, text not ink).
 - **On the measured AppSpring page** (coordinator/areas/ui/header-gap, sales-home 1280 and 380; the saved page lacks its /assets/client.css, so the shell rules of table.md were rebuilt on top of ui's dist, the frames are the real ones): band **48 px** at both widths, bar bottom 57 and 49, chain `div.sp padding-top 24px, div.region margin-top 24px`.
+
+### D-124, 0.92.1 (2026-12-04): no price model on the brand guide
+
+cos, after the 0.91 guide went live: the folded "rules in full" still quoted the retired price model ("The hiring levels": AI
+employees hired at one of four levels, each with a setup fee and a monthly price). The guide is public. The example is gone from
+`brand/voice.md` section 4 (the list renumbered), the type specimen's mono line no longer shows an amount in kroner, and
+`test/brand-guide.test.ts` fails on the price model's words or on any amount in a currency anywhere in the page's text, the folded
+full texts included.
+
