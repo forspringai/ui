@@ -3329,3 +3329,26 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **The palette check and product scopes:** a page audited as one product (`--product`) passes only that product's accent, but a
   product mark shows another product's colour on purpose, inside its own `data-product`. A box inside a `[data-product]` scope
   below the page's own (html, body) is now checked against every product's palette of the theme; everything else as before.
+
+## D-122: findSlop reads words in any script, both apostrophes, any whitespace, any case; oracle files (0.90.0, 2026-12-04)
+
+lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slop.oracle.test.ts`, `@tanstack/oracles`) failed on
+0.86.0 under its approved laws, and `src/audit/slop.ts` was fixed oracle first:
+- **Word boundary:** JavaScript's `\b` is ASCII-only even with the `u` flag, so "\bselve\b" matched inside "øselve" (and "Søfolk"-type
+  words). Every rule's `\b` is now a boundary between a letter, mark, digit or `_` in any script and anything else.
+- **Apostrophe:** `in-todays`, `lets-dive`, `heres-the-thing`, `thats-the-power`, `whether-youre` and `worth-noting` accept ’ (U+2019),
+  as `not-x-but-y` already did.
+- **Whitespace:** `findSlop` reads any run of whitespace as one space (the audit already collapsed it; a direct caller did not).
+- **Case:** `x-not-y` and `x-ikke-y` had no `i` flag; an upper-case line was missed.
+- **Laws:** S1 caught (any case, ' or ’, any whitespace), S2 Unicode boundary, S3 clean text, S4 every listed entry, S5 at most `max`,
+  S6 the fix in the block's language (D-104). Only the listed word forms count; the hit's `match` text is a limit.
+- **Customer theme oracle** (`test/theme.oracle.test.ts`): L1 a fix passes where given, L2 it keeps the hue, L3 the refusal rule
+  against an independent WCAG/OKLab model, L4 values land on the roles, L5 a derived dark passes, L6 no throw on JSON, L7 one result
+  per file, L8 fixes converge. Its gap check was not completed (about 90 s per mutant).
+- **Fixes converge, tint first (cos):** `validateTheme` fixes the tint first, and every other fix and derived dark (accent, states,
+  charts) passes on the surfaces the fixed tint makes as well as on the file's own, so writing every suggested fix of one call gives a
+  file it accepts (L8). Before, 43 of 281 refused random files stayed refused after one round.
+- **What changes for an author:** suggested fixes for a refused theme can differ from 0.89 when the tint is refused too (they now
+  converge); accepted themes and refusals are unchanged. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev
+  dependency.
+
