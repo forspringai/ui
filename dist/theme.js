@@ -383,10 +383,43 @@ function check(file, options) {
     const tint = brand.tint === undefined ? null : pair(brand.tint, "brand.tint", s);
     // The tint first: the accent is then checked on the surfaces the theme makes.
     const tints = {};
+    // The surfaces after the tint's own fix (D-122): every other fix and derived value passes on them as well as on the
+    // file's, so writing every fix of one call at once gives a file that passes (the tint first, then the rest).
+    const fixedTints = {};
+    const both = (make, mode, key) => {
+        const own = make(surfaces(mode, tints[mode] ?? null))[key];
+        if (fixedTints[mode] === tints[mode])
+            return (hex) => !!own(hex);
+        const fixed = make(surfaces(mode, fixedTints[mode] ?? null))[key];
+        return (hex) => !!own(hex) && !!fixed(hex);
+    };
+    // The other colours the file gives, read quietly (their own checks below report their problems), with the floor each
+    // keeps on the page and, for the accent and states, the soft surface. A tint's fix keeps every one of them that passes
+    // on the file's own tint, so taking the tint's fix never refuses a colour that had no fix of its own.
+    const quiet = { errors: [], warnings: [] };
+    const others = (mode) => {
+        const out = [];
+        const add = (c, floor, soft) => {
+            const hex = c?.[mode];
+            if (hex)
+                out.push({ hex, floor, soft });
+        };
+        if (isObj(brand.accent))
+            add(pair(brand.accent, "", quiet), AA, true);
+        if (isObj(brand.states))
+            for (const [key, v] of Object.entries(brand.states).slice(0, MAX_STATES))
+                if (STATE_KEY.test(key))
+                    add(colorOrPair(v, "", quiet), NON_TEXT, true);
+        if (Array.isArray(brand.charts) && brand.charts.length <= MAX_CHARTS)
+            for (const v of brand.charts)
+                add(colorOrPair(v, "", quiet), NON_TEXT, false);
+        return out.map((o) => ({ ...o, lum: luminance(o.hex) }));
+    };
     if (tint?.light) {
         for (const mode of MODES) {
             const path = `brand.tint.${mode}`;
             let hex = mode === "light" ? tint.light : tint.dark;
+            let tintFix = null;
             if (hex === null)
                 continue;
             if (hex === undefined) {
@@ -400,8 +433,17 @@ function check(file, options) {
             else {
                 const rule = tintRule(mode);
                 const f = rule.findings(hex);
-                const fix = f.text.length || f.marks.length || f.delineation !== null ? nearestPassing(hex, rule.passes) : null;
+                const ground = (t) => ({ page: luminance(tintedPage(t, mode)), soft: luminance(t) });
+                const holds = (o, g) => ratio(o.lum, g.page) >= o.floor && (!o.soft || ratio(o.lum, g.soft) >= o.floor);
+                const own = ground(hex);
+                const kept = others(mode).filter((o) => holds(o, own));
+                const keeps = (t) => {
+                    const g = ground(t);
+                    return kept.every((o) => holds(o, g));
+                };
+                const fix = f.text.length || f.marks.length || f.delineation !== null ? (nearestPassing(hex, (t) => rule.passes(t) && keeps(t)) ?? nearestPassing(hex, rule.passes)) : null;
                 const withFix = fix ? { fix } : {};
+                tintFix = fix;
                 if (f.text.length) {
                     const worst = f.text.reduce((a, b) => (b.r < a.r ? b : a));
                     s.errors.push({ path, code: "theme.tint.text_contrast", message: `${hex} is too ${mode === "light" ? "dark" : "light"} or too saturated for text in ${mode}: ${worst.role} is ${worst.r.toFixed(2)}:1 on the tinted ${worst.on} (text needs 4.5:1; ${f.text.length} pairs under)${fix ? `; ${fix} is the nearest that passes` : ""}`, ...withFix });
@@ -415,6 +457,7 @@ function check(file, options) {
                 }
             }
             tints[mode] = hex;
+            fixedTints[mode] = tintFix ?? hex;
         }
         if (tints.light && tints.dark)
             resolved.tint = { light: tints.light, dark: tints.dark };
@@ -428,7 +471,7 @@ function check(file, options) {
             if (hex === null)
                 continue;
             if (hex === undefined) {
-                const derived = nearestPassing(accent.light, rule.passes);
+                const derived = nearestPassing(accent.light, both((x) => accentRule(mode, x), mode, "passes"));
                 if (!derived)
                     continue;
                 hex = derived;
@@ -436,7 +479,7 @@ function check(file, options) {
             }
             else {
                 const f = rule.findings(hex);
-                const fix = f.contrast.length || !f.label ? nearestPassing(hex, rule.readable) : f.clashes.length ? nearestPassing(hex, rule.passes) : null;
+                const fix = f.contrast.length || !f.label ? nearestPassing(hex, both((x) => accentRule(mode, x), mode, "readable")) : f.clashes.length ? nearestPassing(hex, both((x) => accentRule(mode, x), mode, "passes")) : null;
                 // The clash is taste since ui D-45: a warning, so the colour stays the author's.
                 const tail = fix ? `; ${fix} is the nearest that passes` : "";
                 const withFix = fix ? { fix } : {};
@@ -482,7 +525,7 @@ function check(file, options) {
                     if (hex === null)
                         continue;
                     if (hex === undefined) {
-                        const derived = nearestPassing(c.light, rule.passes);
+                        const derived = nearestPassing(c.light, both((x) => chartRule(mode, x), mode, "passes"));
                         if (!derived)
                             continue;
                         hex = derived;
@@ -492,7 +535,7 @@ function check(file, options) {
                     else {
                         const f = rule.findings(hex);
                         if (f.marks.length) {
-                            const fix = nearestPassing(hex, rule.passes);
+                            const fix = nearestPassing(hex, both((x) => chartRule(mode, x), mode, "passes"));
                             s.errors.push({ path, code: "theme.chart.mark_contrast", message: `chart-${i + 1} ${hex} is ${f.marks.map((x) => `${x.r.toFixed(2)}:1 on ${x.name}`).join(", ")} in ${mode}; a chart slot is at least 3:1 on the page and the card${fix ? `; ${fix} is the nearest that passes` : ""}`, ...(fix ? { fix } : {}) });
                         }
                     }
@@ -541,7 +584,7 @@ function check(file, options) {
                     if (hex === null)
                         continue;
                     if (hex === undefined) {
-                        const derived = nearestPassing(c.light, rule.passes);
+                        const derived = nearestPassing(c.light, both((x) => stateRule(mode, x), mode, "passes"));
                         if (!derived)
                             continue;
                         hex = derived;
@@ -550,7 +593,7 @@ function check(file, options) {
                     }
                     else {
                         const f = rule.findings(hex);
-                        const fix = rule.passes(hex) ? null : nearestPassing(hex, rule.passes);
+                        const fix = rule.passes(hex) ? null : nearestPassing(hex, both((x) => stateRule(mode, x), mode, "passes"));
                         const tail = fix ? `; ${fix} is the nearest that passes` : "";
                         const withFix = fix ? { fix } : {};
                         if (f.marks.length)

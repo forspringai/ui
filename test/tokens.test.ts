@@ -63,6 +63,16 @@ test("the menu column is a token every output carries (D-38)", () => {
   expect(out["tokens.d.ts"]).toContain('export declare const layout: Deep<{"menu":216}>;');
 });
 
+test("the page's top gap is one token, 24 px, every output carries it (D-121)", () => {
+  const m = model(dir);
+  expect(m.page).toEqual({ "top-gap": 24 });
+  expect(m.page["top-gap"]).toBe(m.space["6"]);
+  const out = build(dir);
+  expect(out["tokens.css"]).toContain("--page-top-gap: 24px;");
+  expect(out["tokens.js"]).toMatch(/export const page = Object\.freeze\(\{\s*"top-gap": 24\s*\}\);/);
+  expect(out["tokens.d.ts"]).toContain('export declare const page: Deep<{"top-gap":24}>;');
+});
+
 test("the rhythm is named steps of the space scale, and every output carries it (D-41)", () => {
   const m = model(dir);
   expect(m.rhythm).toEqual({ field: 8, help: 4, stack: 16, flow: 24, section: 48, actions: 8 });

@@ -110,7 +110,7 @@ export declare function redlineReport(shots: readonly Redline[], when: string, p
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
  * The bar's own wordmark (text inside header.bar a.brand, at any depth) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
  * whether controls or an app's plain page links (D-46) sit beside it.
- * D-125 (ui's list() rows, account's audit 4 Dec): measure.js takes every child of a row as one row of one line. Two more
+ * D-126 (ui's list() rows, account's audit 4 Dec): measure.js takes every child of a row as one row of one line. Two more
  * are left out:
  * - a child whose text sits on more than one line (a name over its meta line, through a <br>, or text that wraps): a
  *   block of lines centred beside a one-line action has no first baseline in common with it;

@@ -225,6 +225,17 @@ describe("signed-in and refusal pages", () => {
   }, 60_000);
 });
 
+// D-124: the brand guide is a public brand page (the marketing ladder) that shows light and dark panels side by side and every
+// product's colour; it passes the audit with nothing but review notes (a grid's last row).
+describe("the brand guide", () => {
+  test("passes as a marketing page at 1280 and 380 px, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/brand/`], { marketing: true }), browser);
+    expect(r.pages).toHaveLength(4);
+    expect(all(r).filter((f) => f.severity !== "review")).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
+});
+
 describe("redirects", () => {
   const one = { widths: [1280], themes: ["light" as const] };
 
@@ -409,6 +420,7 @@ describe("kit-leak (D-113)", () => {
       expect(found.map((f) => [f.rule, f.severity, f.selector, f.value])).toEqual([
         ["kit-class", "review", "button#k-btn", `uses ui's class .button outside a data-forspring-ui island (ui's rule ".button", layer forspring.components), 2 elements`],
         ["kit-class", "review", "div#k-card", `uses ui's class .card outside a data-forspring-ui island (ui's rule ".card", layer forspring.components), 1 element`],
+        ["kit-class", "review", "div#k-notice", `uses ui's class .notice outside a data-forspring-ui island (ui's rule ".notice > p", layer forspring.components), 1 element`],
       ]);
       expect(found[0]!.expected).toContain("rename it");
     }
@@ -418,6 +430,34 @@ describe("kit-leak (D-113)", () => {
     const r = await audit(options([`${base}/test/fixtures/kit-leak-html.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "kit-leak");
     expect(found.map((f) => [f.selector, f.value])).toEqual([["h2#bare", `ui's rule "h2" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`]]);
+  }, 60_000);
+});
+
+// D-121 (cos order, 3 Dec): about 48 px of empty page under the app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin, the
+// first ink inside a region iframe). ui-audit reads the band from the bar's bottom to the first ink, in the page and in its frames.
+describe("bar-gap (D-121)", () => {
+  const run = async (name: string, width: number) => {
+    const r = await audit(options([`${base}/test/fixtures/${name}.html`], { widths: [width], themes: ["light"] }), browser);
+    return all(r).filter((f) => f.rule === "bar-gap");
+  };
+  test.each([1280, 380])("at %i px: 48 px (24 + 24, ink in an iframe) is reported with its chain; 24 px, a title at 24, a 48 px tinted band, a page with no bar, a page whose --page-top-gap is 40 with a 40 band and a narrow card page at 72 are not; ui's old main at 44 is", async (w) => {
+    const red = await run("bar-gap-48", w);
+    expect(red).toHaveLength(1);
+    expect(red[0]!.severity).toBe("warning");
+    expect(red[0]!.value).toContain("48 px of empty page under the app bar before the first content (allowed: --page-top-gap = 24)");
+    expect(red[0]!.value).toContain("iframe#frame");
+    expect(red[0]!.value).toContain("div.sp padding-top 24px");
+    expect(red[0]!.value).toContain("div#region margin-top 24px");
+    const old = await run("bar-gap-44", w);
+    expect(old.map((f) => f.value.slice(0, 20))).toEqual(["44 px of empty page "]);
+    expect(old[0]!.value).toContain("main padding-top 44px");
+    const fixedToast = await run("bar-gap-fixed", w);
+    expect(fixedToast.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
+    for (const name of ["bar-gap-24", "bar-gap-title", "bar-gap-tint", "bar-gap-none", "bar-gap-token", "bar-gap-narrow"]) expect(await run(name, w), name).toEqual([]);
+  }, 60_000);
+  test("with --basics-error the finding is an error", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-gap-48.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(all(r).filter((f) => f.rule === "bar-gap").map((f) => f.severity)).toEqual(["error"]);
   }, 60_000);
 });
 
@@ -436,6 +476,38 @@ describe("control-wrap (D-115)", () => {
   }, 60_000);
 });
 
+// D-125 (cos, a CRM kit frame: `.greet{margin:7vh 0 18px}` on an h1): spacing that changes with the window. A margin or padding in a
+// viewport unit on an in-flow block, read from the style sheets and style attributes (the computed value is always px).
+describe("viewport-spacing (D-125)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "viewport-spacing");
+
+  test("the greeting, the hello block, a clamp() in a layer, a style attribute, a custom property holding vh, a vw margin under @supports and the greeting in a region frame are reported, each naming the property, its px and the declared unit; a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ["warning", "h1#greet", `margin-top is 81px at this window, declared in vh: "9vh" (rule ".greet")`],
+      ["warning", "div#hello", `margin-top is 72px at this window, declared in vh: "8vh" (rule ".hello")`],
+      ["warning", "p#lede", `padding-bottom is 27px at this window, declared in vh: "clamp(8px, 3vh, 40px)" (rule ".lede")`],
+      ["warning", "section#inline", `padding-top is 45px at this window, declared in vh: "5vh" (style attribute)`],
+      ["warning", "div#intro", `margin-top is 54px at this window, declared in vh: "var(--gap-hero)" = "6vh" (rule ".intro")`],
+      ["warning", "p#aside", `margin-inline-start is 25.6px at this window, declared in vw: "2vw" (rule ".aside-note")`],
+      ["warning", "iframe#region > h1#frame-greet", `margin-top is 28px at this window, declared in vh: "7vh" (rule ".greet")`],
+    ]);
+    expect(f[0]!.expected).toBe("use a --space token (var(--space-4), var(--space-6) ...)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the same greeting and hello block on --space tokens, on the page and in the frame, give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
+});
+
 // D-119 (Peter, account /admin: "Filtrér" and "Nulstil" in one .actions row, the link's text at the top): a control and a link or words
 // in one flex row share a text centre line.
 describe("row-action-centre, the words of a row (D-119)", () => {
@@ -447,6 +519,13 @@ describe("row-action-centre, the words of a row (D-119)", () => {
     expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(["1280 div#hand", "380 div#hand"]);
     expect(f[0]!.severity).toBe("warning");
     expect(f[0]!.value).toMatch(/px apart/);
+  }, 60_000);
+
+  test("a bare text node beside a button counts as words: the stretched row is reported, the centred one is not, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-action-bare.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(["1280 div#bare", "380 div#bare"]);
+    expect(f[0]!.value).toContain('"Nothing selected"');
   }, 60_000);
 
   test("--basics-error makes it an error", async () => {
@@ -849,10 +928,10 @@ describe("alignment red-lines (D-66)", () => {
   });
 });
 
-// D-125: ui's list() rows (account's audit, 4 Dec). A name over its meta line, centred beside the action, has no first
+// D-126: ui's list() rows (account's audit, 4 Dec). A name over its meta line, centred beside the action, has no first
 // baseline in common with it; a link that wraps onto a flex line of its own is not in one row with the name. Neither is a
 // finding, not even for review. Two single-line plain texts of two sizes, top-aligned, stay an error.
-describe("shared baseline on ui's list rows (D-125)", () => {
+describe("shared baseline on ui's list rows (D-126)", () => {
   let r: AuditResult;
   let dir: string;
   beforeAll(async () => {

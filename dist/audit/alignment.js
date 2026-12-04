@@ -7,7 +7,7 @@
 //   alignment-shared-edge      text 2 to 4 px off the start edge the other text in its surface shares
 //   alignment-shared-baseline  a row of single-line text whose baselines are 2 px or more apart, but
 //                              less than half the smaller text's size (more is two lines, not a fault);
-//                              measured per flex line, leaving out a child of more than one line (D-125)
+//                              measured per flex line, leaving out a child of more than one line (D-126)
 // Three more are reported for a person to look at (severity review): ink-centre (the vertical case
 // only), padding-over-gap and even-gaps. The rest were false on the demo (icon-only buttons, items in
 // closed menus, left-aligned headers, Google's own button) and are dropped until one proves itself.
@@ -219,7 +219,7 @@ ${pages.length ? `<h2 id="pages">The pages as audited</h2><p>Each page at each w
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
  * The bar's own wordmark (text inside header.bar a.brand, at any depth) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
  * whether controls or an app's plain page links (D-46) sit beside it.
- * D-125 (ui's list() rows, account's audit 4 Dec): measure.js takes every child of a row as one row of one line. Two more
+ * D-126 (ui's list() rows, account's audit 4 Dec): measure.js takes every child of a row as one row of one line. Two more
  * are left out:
  * - a child whose text sits on more than one line (a name over its meta line, through a <br>, or text that wraps): a
  *   block of lines centred beside a one-line action has no first baseline in common with it;
@@ -267,7 +267,7 @@ export function plainBaselineSpread(box) {
         const r = kid.getBoundingClientRect();
         if (!r.width || !r.height)
             continue;
-        // D-125: a block of two or more lines (a name over its meta line) shares no first baseline with a sibling.
+        // D-126: a block of two or more lines (a name over its meta line) shares no first baseline with a sibling.
         if (lineCount(kid) > 1)
             continue;
         const walker = document.createTreeWalker(kid, NodeFilter.SHOW_TEXT);
@@ -297,7 +297,7 @@ export function plainBaselineSpread(box) {
         canvas.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
         texts.push({ baseline: rects[0].top + canvas.measureText(node.textContent.trim()).fontBoundingBoxAscent, size: parseFloat(s.fontSize), top: r.top, bottom: r.bottom });
     }
-    // D-125: one group per flex line. Taken by top, a child joins the line above while its box overlaps that line.
+    // D-126: one group per flex line. Taken by top, a child joins the line above while its box overlaps that line.
     const lines = [];
     for (const t of [...texts].sort((a, b) => a.top - b.top)) {
         const last = lines.at(-1);

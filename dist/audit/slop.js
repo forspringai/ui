@@ -8,6 +8,10 @@
 // Burns): ContrastiveFormulas, ContrastiveNegation, AffirmativeFormulas, ClosingPleasantries, VocabularySwap, EmDashUsage,
 // narrowed to what a product page says. The Danish patterns are ours (no maintained linter has Danish ones).
 const w = (words) => words.join("|");
+// JavaScript's \b is ASCII-only, even under the u flag, so "\bselve\b" finds "selve" inside "øselve". Every rule's \b
+// becomes a boundary between a word character (a letter, mark or digit in any script, or _) and anything else.
+const W = "[\\p{L}\\p{M}\\p{N}_]";
+const unicodeWords = (r) => ({ ...r, re: new RegExp(r.re.source.replaceAll("\\b", `(?:(?<!${W})(?=${W})|(?<=${W})(?!${W}))`), r.re.flags) });
 export const SLOP_RULES = [
     // --- Punctuation, any language -------------------------------------------------------------------------------------
     {
@@ -28,24 +32,44 @@ export const SLOP_RULES = [
             da: "punktum, komma, kolon eller parentes: en tankestreg mellem to led læses som genereret",
         },
     },
+    // --- Machine text in front of a person (D-124, Peter 4 Dec 2026: "never lead with JSON for humans") ----------------
+    // Raw JSON, a record's id (flw_01..., msg_...), an id field's name (audit_event_id), a hash or a command line is for a
+    // machine; a person reads the result in plain words. Code blocks (code, pre, kbd, samp) are not read by the check.
+    {
+        id: "machine-text",
+        lang: "any",
+        re: new RegExp([
+            String.raw `[{\[]\s*"[\w$-]+"\s*:`, // a JSON object (or an array of them) with a quoted key
+            String.raw `\[\s*\{`, // an array of objects
+            String.raw `\b[a-z]{2,6}_(?=[0-9a-z]*\d)[0-9a-z]{12,}\b`, // a prefixed id with a digit in it: flw_01m8xmwz...
+            String.raw `\b[a-z]+(?:_[a-z]+)*_id\b`, // an id field: audit_event_id, user_id
+            String.raw `\b(?:sha256[:-])?[0-9a-f]{32,}\b`, // a hash
+            String.raw `(?:^|\s)\$ [a-z][\w.-]*`, // a shell prompt: "$ pnpm deploy"
+            String.raw `\b(?:pnpm|npx|npm|yarn|bun|curl|git|wrangler|doppler|sitespring|appspring|dataspring|canon)(?: [\w:./@=-]+){0,4} --?[a-z][\w-]*`, // a command with a flag
+        ].join("|"), "giu"),
+        fix: {
+            en: "say the result in plain words; JSON, ids, hashes and commands are for machines",
+            da: "sig resultatet med almindelige ord; JSON, id'er, hashes og kommandoer er til maskiner",
+        },
+    },
     // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
     {
         id: "not-x-but-y",
         lang: "en",
-        re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
+        re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}?[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
         fix: "say what it is; drop the thing it is not",
     },
     { id: "not-just-but", lang: "en", re: /\bnot (?:just|only|merely|simply) [^,.;:!?]{1,50}, but (?:also )?/giu, fix: "say what it is; drop the thing it is not" },
-    { id: "x-not-y", lang: "en", re: /\b[\p{L}-]+, not (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/gu, fix: "say what it is; the contrast is a generated cadence" },
+    { id: "x-not-y", lang: "en", re: /\b[\p{L}-]+, not (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/giu, fix: "say what it is; the contrast is a generated cadence" },
     { id: "no-x-no-y", lang: "en", re: /\bno [\p{L}-]+(?: [\p{L}-]+)?, no [\p{L}-]+(?: [\p{L}-]+)?(?:, no [\p{L}-]+)?/giu, fix: "one plain sentence about what there is" },
     // --- English: openers, flourishes, closers -------------------------------------------------------------------------
-    { id: "in-todays", lang: "en", re: /\bin today'?s (?:fast-paced |digital |modern |ever-changing |competitive )?(?:world|landscape|age|era|market|business environment)\b/giu, fix: "start with the point" },
+    { id: "in-todays", lang: "en", re: /\bin today['’]?s (?:fast-paced |digital |modern |ever-changing |competitive )?(?:world|landscape|age|era|market|business environment)\b/giu, fix: "start with the point" },
     { id: "in-a-world", lang: "en", re: /\bin a world (?:where|of)\b/giu, fix: "start with the point" },
-    { id: "lets-dive", lang: "en", re: /\blet'?s (?:dive|delve|dig) (?:in|into|deeper)\b/giu, fix: "start with the point" },
-    { id: "heres-the-thing", lang: "en", re: /\bhere'?s (?:the thing|the deal|the kicker|the secret|why (?:this|that|it) matters)\b/giu, fix: "state the point" },
-    { id: "thats-the-power", lang: "en", re: /\bthat'?s the (?:power|beauty|magic|essence|heart) of\b/giu, fix: "state the point plainly" },
-    { id: "whether-youre", lang: "en", re: /\bwhether you'?re (?:a |an )?[^,.;:!?]{1,40} or (?:a |an )?[^,.;:!?]{1,40}/giu, fix: "name who it is for" },
-    { id: "worth-noting", lang: "en", re: /\bit'?s (?:important|worth) (?:to note|noting|mentioning|remembering)\b/giu, fix: "say it; the preface adds nothing" },
+    { id: "lets-dive", lang: "en", re: /\blet['’]?s (?:dive|delve|dig) (?:in|into|deeper)\b/giu, fix: "start with the point" },
+    { id: "heres-the-thing", lang: "en", re: /\bhere['’]?s (?:the thing|the deal|the kicker|the secret|why (?:this|that|it) matters)\b/giu, fix: "state the point" },
+    { id: "thats-the-power", lang: "en", re: /\bthat['’]?s the (?:power|beauty|magic|essence|heart) of\b/giu, fix: "state the point plainly" },
+    { id: "whether-youre", lang: "en", re: /\bwhether you['’]?re (?:a |an )?[^,.;:!?]{1,40} or (?:a |an )?[^,.;:!?]{1,40}/giu, fix: "name who it is for" },
+    { id: "worth-noting", lang: "en", re: /\bit['’]?s (?:important|worth) (?:to note|noting|mentioning|remembering)\b/giu, fix: "say it; the preface adds nothing" },
     { id: "hope-this-helps", lang: "en", re: /\b(?:i hope this helps|hope this helps|feel free to (?:reach out|ask|contact))\b/giu, fix: "end with the content" },
     {
         id: "ai-word",
@@ -81,7 +105,7 @@ export const SLOP_RULES = [
     },
     // --- Danish ---------------------------------------------------------------------------------------------------------
     { id: "ikke-x-men-y", lang: "da", re: /\bikke (?:bare |kun |blot |længere bare )?[^,.;:!?]{1,50}, men (?:også )?/giu, fix: "sig, hvad det er; drop det, det ikke er" },
-    { id: "x-ikke-y", lang: "da", re: /\b[\p{L}-]+, ikke (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/gu, fix: "sig, hvad det er; kontrasten er en genereret kadence" },
+    { id: "x-ikke-y", lang: "da", re: /\b[\p{L}-]+, ikke (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}[.!?]/giu, fix: "sig, hvad det er; kontrasten er en genereret kadence" },
     { id: "handler-ikke-om", lang: "da", re: /\bdet handler ikke (?:bare |kun )?om [^.!?]{1,60}[.!?,;:—–] ?det handler om\b/giu, fix: "sig, hvad det handler om" },
     { id: "ingen-x-ingen-y", lang: "da", re: /\bingen [\p{L}-]+, ingen [\p{L}-]+(?:, ingen [\p{L}-]+)?/giu, fix: "én almindelig sætning om, hvad der er" },
     { id: "selve", lang: "da", re: /\bselve\b/giu, fix: "slet 'selve': det forstærker ingenting" },
@@ -110,16 +134,18 @@ export const SLOP_RULES = [
         ])})\\b`, "giu"),
         fix: "et almindeligt ord (brand/voice.md: ingen hype)",
     },
-];
+].map(unicodeWords);
 /** The slop in one block of text in `lang` (a page's or the block's own; anything else is read as English). At most `max`.
  * Each hit's fix is in the block's language: a Danish block gets a Danish fix (D-104). */
 export function findSlop(text, lang, max = 10) {
     const l = lang.slice(0, 2).toLowerCase() === "da" ? "da" : "en";
     const out = [];
+    // Any whitespace between words reads as one space (a no-break space, a tab, a line break in the source).
+    const flat = text.replace(/\s+/gu, " ");
     for (const r of SLOP_RULES) {
         if (r.lang !== "any" && r.lang !== l)
             continue;
-        for (const m of text.matchAll(r.re)) {
+        for (const m of flat.matchAll(r.re)) {
             if (out.length >= max)
                 return out;
             out.push({ id: r.id, match: m[0].trim().replace(/\s+/g, " ").slice(0, 80), fix: typeof r.fix === "string" ? r.fix : r.fix[l] });

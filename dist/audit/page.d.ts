@@ -1,3 +1,4 @@
+import type { Page } from "playwright";
 export type Rgba = [number, number, number, number];
 export type TextObservation = {
     selector: string;
@@ -28,6 +29,10 @@ export type BoxObservation = {
         prop: string;
         rgba: Rgba;
     }[];
+    /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
+    scoped?: boolean;
+    /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+    themed?: boolean;
 };
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
 export type SlotObservation = {
@@ -286,3 +291,13 @@ export declare function collectLayout(): LayoutObservations;
  * (the screens bench's) can do the same.
  */
 export declare function collectPopovers(): PopoverObservation[];
+/**
+ * framesInView: runs one self-contained function in each DIRECT frame of the page (Playwright's frame.evaluate, so a sandboxed region
+ * frame, which the page itself cannot read, is read too) and returns its answer with the frame's place among the document's iframes
+ * (the index barProbe's `frames` boxes carry). A frame that went away or cannot be read is left out. Shared by every rule that must
+ * look inside a region frame (bar-gap, D-121).
+ */
+export declare function framesInView<T>(page: Page, fn: () => T): Promise<{
+    index: number;
+    result: Awaited<T>;
+}[]>;

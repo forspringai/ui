@@ -226,6 +226,10 @@ export const layout = Object.freeze({
   "menu": 216
 });
 
+export const page = Object.freeze({
+  "top-gap": 24
+});
+
 export const rhythm = Object.freeze({
   "field": 8,
   "help": 4,
