@@ -132,7 +132,7 @@ export function rowActionCentre(root: ParentNode = document, minGap = 8): Basics
       rect: { x: r1(ar.x), y: r1(ar.y), width: r1(ar.width), height: r1(ar.height) },
     });
   }
-    // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
+  // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
   const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea';
   const words = (node: Node): { rect: DOMRect; lines: number } | null => {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -535,7 +535,6 @@ export function controlWrap(root: ParentNode = document): BasicsFinding[] {
   }
   return out;
 }
-
 
 /** All six, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
