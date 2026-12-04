@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bar-gap (a short h2 at 24 in a 920 px main)</title>
+<!-- For ui-audit's bar-gap rule (test/audit.test.ts, D-121). Inline styles only; the bar is ui's header.bar shape. The first ink is a short left-aligned h2; the list is 60 px lower. -->
+<style>
+  body { margin: 0; background: #f6f6f4; color: #14151a; font: 15px/20px Arial, sans-serif; }
+  header.bar { height: 56px; border-bottom: 1px solid #e4e5e1; background: #ffffff; box-sizing: content-box; padding: 0 16px; display: flex; align-items: center; }
+  main.wrap { max-width: 920px; margin: 0 auto; padding: 24px 16px 0; }
+  nav.crumbs a { color: #14151a; }
+  nav.crumbs span { color: #5c5f66; }
+  .block-head { display: flex; align-items: baseline; }
+  h1, h2 { margin: 0; }
+  h1 { font-size: 28px; line-height: 36px; margin-top: 36px; }
+  h2 { font-size: 20px; line-height: 28px; }
+  ul { margin: 32px 0 0; padding: 0 0 0 20px; }
+</style>
+</head>
+<body>
+<header class="bar"><span>Acme app</span></header>
+<main class="wrap" id="main"><div class="block-head"><h2 id="sites-head">Sites</h2></div><ul id="sites"><li>Globex site</li><li>Initech site</li></ul></main>
+</body>
+</html>
