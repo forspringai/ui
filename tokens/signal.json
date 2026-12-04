@@ -8,11 +8,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.098,
-            0.6078,
-            0.2745
+            0.0784,
+            0.5961,
+            0.2667
           ],
-          "hex": "#199b46"
+          "hex": "#149844"
         }
       },
       "dark": {
@@ -107,6 +107,25 @@
           ],
           "hex": "#7c7f88"
         }
+      }
+    },
+    "strip": {
+      "$description": "The platform's loud strip (D-48), split from signal-warn in D-118: ink 4.5:1 on it and 3:1 off the page.",
+      "light": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7176,
+            0.4902,
+            0.0392
+          ],
+          "hex": "#b77d0a"
+        }
+      },
+      "dark": {
+        "$type": "color",
+        "$value": "{signal.warn.dark}"
       }
     }
   }

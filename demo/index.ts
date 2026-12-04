@@ -10,6 +10,7 @@ import { chooseOrgPage, noOrgPage, orgPickerPage, refusedPage, type StandardPage
 import { REFUSAL_REASONS, type Refusal } from "../src/refusals.ts";
 import { themePreviewPage } from "./theme-preview.ts";
 import { buttonsPage } from "./buttons.ts";
+import { brandGuidePage } from "./brand-guide.ts";
 
 const PRODUCTS = [
   ["forspring", "Forspring"],
@@ -722,5 +723,6 @@ export function standardPages(): Record<string, string> {
   out["pages/lead.en.html"] = leadPage();
   out["theme-preview.html"] = themePreviewPage();
   out["buttons.html"] = buttonsPage();
+  out["brand/index.html"] = brandGuidePage();
   return out;
 }

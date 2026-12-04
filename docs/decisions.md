@@ -3204,7 +3204,6 @@ monogram, the org's name over its role) as a label on three lines, though nothin
   "Anmod om adgang" on three lines is still three; a name over a role is one.
 - **Test:** ui's org picker row with ui's CSS is not reported; the same row so narrow that its name wraps onto three lines is.
 
-
 ## D-117: ui's own markup in a kit is a `data-forspring-ui` island; the guard no longer lets any class in (0.85.0, 2026-12-03)
 
 D-112 guarded ui's element rules with `:where(:not([data-kit] *), [class])`: the `[class]` branch kept ui's base for ui's own classed markup in a kit, but ui cannot tell a kit class from a ui class, so a kit's classed elements still took it.
@@ -3245,6 +3244,56 @@ its box. Account's markup is `<div class="actions"><button type="submit">Filtré
   with no margin. `min()` with 100% gives one column on a phone with no sideways scroll. Test: five product cards, three or more to a row at
   1280, one column at 380, no margin on the second card. grid-orphan advises on this fixture (five cards in four columns at 1280: the last row
   holds one); the rule is unchanged, the test records the advice.
+
+## D-118: palette v2: ten ramps, the roles drawn from them, Indigo for Forspring (0.87.0, 2026-12-04)
+
+Peter approved the palette concept (coordinator areas/brand/palette-concept-2026-12-02, after Volkan's ten-ramp palette):
+"let's do the proper switch". ui's tokens are the source of truth; products get it with a ui bump.
+- **Ramps:** `tokens/palette.json` `palette.ramp`: Paper, Stone, Slate, Graphite, Indigo, Sky, Coral, Amber, Sage and Crimson,
+  50-900, as read off the source. Private like the rest of the palette: products use roles.
+- **Light:** page Paper 50 #f3f1ec, card white, ink Graphite 900 #1f1e1c, body Graphite 800, muted text Slate 700 #4f5359
+  (Slate 600 is 4.47:1 on Paper), faint Graphite 600, hairline Stone 200, field border Stone 300. Soft is derived: Paper 50
+  with OKLab L 0.031 lower (#e9e7e0), the same step as before, so a customer tint still makes the same page.
+- **Dark:** page Graphite 900, ink Paper 50, body Graphite 200, muted Graphite 300, faint Graphite 400, lines Graphite 700/600.
+  Card #2a2927 is derived between Graphite 900 and 800: the concept's 800 card left Indigo 400 at 4.3:1. Soft #181715 is a
+  well under the page (OKLab L 0.035 lower), so every accent and text role keeps 4.5:1 on all three surfaces.
+- **Primary:** Forspring and Spring on Indigo 600 #3a4fd1 / Indigo 400 #7e9aff (white on 600: 6.5:1). Org forspring's
+  AppSpring theme already uses the same pair (3 Dec).
+- **Accents moved by the least that keeps the D-90/D-20 rules** (4.5:1 on page, card and soft; 10 apart from each other and the
+  status colours): SiteSpring light #b04616 (was #b8442a), DataSpring light #047379 (was #01767c), AppSpring #6222b6 / #c89af1
+  (was #5d2eb8 / #b09af5, 8.8 from Indigo). The product-accent redesign from the new ramps is a separate step, for Peter to pick.
+- **States:** success, warning and danger keep their tuned values, except dark danger #ff8497 (was #ff3d5a, 4.2:1 on the new
+  dark card). The ramps' Sage, Amber and Crimson collide with FlowSpring's moss, DataSpring's teal and SiteSpring's terracotta
+  under the 10-apart rule, so they move with the accent redesign. New role `--info`: Sky 700 #1e5780 / Sky 300 #8ec4f1.
+  The light warning strip gets its own token (`signal.strip`, #b77d0a): ink 4.5:1 on it and 3:1 off the warmer page.
+  Signal ok light #149844.
+- **Notices:** the light tint is 18% of the tone over the card (was 14%): at 14% success and warning sat 3.1-3.4 from the warm
+  page; FILL_APART is 4.
+- **Charts:** every slot moved by the least that keeps 3:1 on the new page and card, the band, and the colour-blind and
+  normal-vision separation (light: under 1.1 OKLab x100 per slot; dark: up to 4.0).
+- **Shadows:** light ink and dark ground are now the same Graphite 900, so the shadow is one value.
+- **Tests:** every existing contrast, notice, chart and theme rule passes unchanged in its thresholds; pinned values are updated
+  and say D-118. Brand templates use the new values (templates test: every hex is a token).
+
+## D-120: the brand guide, generated from this package and published on its own host (0.88.0, 2026-12-04)
+
+Peter: "we should have an official canonical brand guide that we share instead of colour tables and notes (they should be
+contained in that)". cos: one guide, generated from the source of truth, at a stable public address, with an asset pack.
+- **Where:** `dist/demo/brand/index.html`, made by the build (`demo/brand-guide.ts`). `pnpm publish:demo` serves it at
+  https://ui.appspring.app/brand and, as the Worker `forspring-brand`, at https://brand.forspring.ai/ (Peter, 3 Dec: "we collab
+  on the site, so fine to put live"; only that hostname's record in the zone, forspring.ai's own site untouched).
+- **Host-agnostic:** every link on the page is relative (`../../tokens.css`, `../../brand/`); on its own host the folder is the
+  root with the linked files beside it, and a path above the root resolves to the root. Links into the component gallery are
+  absolute (ui.appspring.app), as that site is the gallery's home.
+- **Generated, so it cannot drift:** colours, contrast figures, accents and chart slots from `tokens/*.json` (contrast computed
+  by `src/color.ts` at build time); the marks and logos from `dist/brand/`; buttons, tags and notices drawn by `src/html.ts`; the
+  written rules from `brand/README.md` and the voice from `brand/voice.md`, rendered by a small Markdown renderer
+  (`demo/markdown.ts`). Links into private repositories read as text.
+- **The pack:** `forspring-brand.zip`, made by the publish step: every product's brand files, the fonts with their OFL
+  licences, `tokens.css`, `fonts.css` and the DTCG token JSON.
+- **Public, so no customer names:** customer-specific spellings stay out of the guide (an internal annex in the coordinator).
+- **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
+  package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
 
 ## D-122: findSlop reads words in any script, both apostrophes, any whitespace, any case; oracle files (0.90.0, 2026-12-04)
 

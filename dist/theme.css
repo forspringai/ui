@@ -37,6 +37,7 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-danger: var(--danger);
   --color-destructive: var(--destructive);
   --color-signal-ok: var(--signal-ok);
@@ -137,6 +138,6 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 0.15s;
   --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --shadow-raised: 0px 1px 2px 0px light-dark(rgb(20 21 26 / 0.25), rgb(17 18 21 / 0.25));
-  --shadow-overlay: 0px 4px 16px 0px light-dark(rgb(20 21 26 / 0.25), rgb(17 18 21 / 0.25));
+  --shadow-raised: 0px 1px 2px 0px rgb(31 30 28 / 0.25);
+  --shadow-overlay: 0px 4px 16px 0px rgb(31 30 28 / 0.25);
 }

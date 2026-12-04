@@ -96,6 +96,10 @@
       "$type": "color",
       "$value": "{status.warning.dark}"
     },
+    "info": {
+      "$type": "color",
+      "$value": "{status.info.dark}"
+    },
     "danger": {
       "$type": "color",
       "$value": "{status.danger.dark}"
@@ -123,7 +127,7 @@
     },
     "strip-warn": {
       "$type": "color",
-      "$value": "{signal.warn.dark}",
+      "$value": "{signal.strip.dark}",
       "$description": "The platform's loud strip for an unusual truth (viewing as another role): the amber at full strength (D-48)."
     },
     "strip-warn-foreground": {

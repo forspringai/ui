@@ -71,13 +71,40 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            1,
-            0.2392,
-            0.3529
+            1.0,
+            0.5176,
+            0.5922
           ],
-          "hex": "#ff3d5a"
+          "hex": "#ff8497"
         }
       }
+    },
+    "info": {
+      "light": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.3412,
+            0.502
+          ],
+          "hex": "#1e5780"
+        }
+      },
+      "dark": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5569,
+            0.7686,
+            0.9451
+          ],
+          "hex": "#8ec4f1"
+        }
+      },
+      "$description": "Info (D-118): Sky 700 / Sky 300, text on every surface."
     }
   }
 }
