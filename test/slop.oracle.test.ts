@@ -109,9 +109,23 @@ const CATALOG: Entry[] = [
     "på det næste niveau", "til det næste niveau", "gamechanger", "game-changer", "game changer", "holistisk", "holistiske",
     "synergi", "synergier", "i hjertet af", "nøglen til succes", "en verden af muligheder",
   ]),
+  // machine-text (D-124, any language): one sentence per kind the rule lists. Appended last, so the picks of the
+  // constructed histories above keep their entries. An id's prefix and tail and an id field's name are letter classes, not
+  // fixed words: a letter glued there makes a longer id, still an id, so only the fixed edges are bounded (an id field's
+  // "_id" end, a hash's ends, a tool name's start).
+  phrase("machine-text", "any", "The answer was {\"status\": \"ok\"} today.", false, false),
+  phrase("machine-text", "any", "The list came back as [{ }] today.", false, false),
+  phrase("machine-text", "any", "Your flow is flw_01m8xmwz5k7q now.", false, false),
+  phrase("machine-text", "any", "Look up the audit_event_id⟩ first.", false, true),
+  phrase("machine-text", "any", "The file hash is ⟨3f2a9c4e1b7d8f0a6c5e3b2d1f4a7c9e⟩ here."),
+  phrase("machine-text", "any", "The file hash is ⟨sha256:3f2a9c4e1b7d8f0a6c5e3b2d1f4a7c9e⟩ here.", false, true),
+  phrase("machine-text", "any", "Then type $ deploy and wait.", false, false),
+  phrase("machine-text", "any", "Run ⟨pnpm deploy --prod today.", true, false),
 ];
 // Plain words: none is a listed word or part of a listed phrase, and no sentence gets a comma or a dash, so the
-// contrast patterns ("X, not Y", "no X, no Y") cannot form.
+// contrast patterns ("X, not Y", "no X, no Y") cannot form. No word has a digit, an underscore, a brace, a bracket, a
+// quote or a $, and none is a tool name machine-text knows (pnpm, git, canon, ...), so plain text cannot look like JSON,
+// an id, a hash or a command.
 const PLAIN: Record<Lang, string[]> = {
   en: ["we", "ship", "the", "order", "on", "time", "our", "team", "builds", "pages", "for", "shops", "prices", "start", "at", "ten", "a", "month", "data", "stays", "in", "your", "account", "every", "week", "report", "lists", "sales", "and", "costs", "invoice", "sent", "today", "plan", "works", "well", "café", "naïve"],
   da: ["vi", "sender", "ordren", "til", "tiden", "holdet", "bygger", "sider", "for", "butikker", "prisen", "starter", "ved", "ti", "kroner", "om", "måneden", "data", "bliver", "på", "kontoen", "hver", "uge", "rapporten", "viser", "salg", "og", "udgifter", "fakturaen", "er", "sendt", "i", "dag", "planen", "virker", "godt", "kø", "både", "løn", "år", "øl", "ærlig", "søfolk"],
@@ -294,7 +308,7 @@ oracleProperty({
 
 // ── S5 and S6: the cut, and the fix in the block's language ────────────────────────────────────────────────────────
 // The two rules of language any carry a fix per language (D-104); one word of each tells the languages apart.
-const FIX_WORD: Record<string, Record<Lang, string>> = { "em-dash": { en: "full stop", da: "punktum" }, "spaced-dash": { en: "full stop", da: "punktum" } };
+const FIX_WORD: Record<string, Record<Lang, string>> = { "em-dash": { en: "full stop", da: "punktum" }, "spaced-dash": { en: "full stop", da: "punktum" }, "machine-text": { en: "plain words", da: "almindelige ord" } };
 const cappedArb = fc.record({ tag: fc.constantFrom(...TAGS), sentences: fc.array(fc.oneof(entryArb, plainArb), { minLength: 1, maxLength: 6 }), joiner: fc.constantFrom(...WS), max: fc.nat(6) }) as fc.Arbitrary<History>;
 type Hit = { id: string; fix: unknown };
 const callHits = async (p: Plan, max: number, observe: (checkpoint: string, value: unknown) => void) => {
