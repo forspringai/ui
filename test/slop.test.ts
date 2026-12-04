@@ -64,6 +64,30 @@ describe("Danish", () => {
   test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
 });
 
+// D-124: machine text in front of a person (Peter, 4 Dec 2026: "never lead with JSON for humans"), in any language.
+describe("machine-text", () => {
+  const hits: [string, string][] = [
+    ["en", 'The flow finished: {"status":"ok","sent":12}'],
+    ["da", 'Svar: [{"id": 1}]'],
+    ["en", "Proposal flw_01m8xmwznzv19b4v2fzts3txfs was approved."],
+    ["da", "Se audit_event_id i loggen."],
+    ["en", "Deployed 9fe26ea060e3caa379cb092d13d1d8dcd8729e2019807b028c4c26d5d4c72f0e to production."],
+    ["en", "Run $ pnpm publish to ship it."],
+    ["da", "Kør sitespring deploy --site-id forspring for at udgive."],
+  ];
+  test.each(hits)("%s: %s", (lang, text) => expect(ids(text, lang)).toContain("machine-text"));
+  const clean: [string, string][] = [
+    ["en", "The flow ran and sent 12 mails."],
+    ["da", "Flowet kørte og sendte 12 mails."],
+    ["da", "Prisen er 1.234,50 kr. om måneden {inkl. moms}."],
+    ["en", "Your user id is on the settings page."],
+    ["en", "We use git to keep every version of your site."],
+    ["da", "Mødet er kl. 14:00, lokale 2."],
+    ["en", "Order 2026-12-04, invoice 17."],
+  ];
+  test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
+});
+
 test("a language's patterns stay in it: Danish selve is not read on an English page, and vice versa", () => {
   expect(ids("Selve løsningen.", "en")).toEqual([]);
   expect(ids("Let's dive in.", "da")).toEqual([]);

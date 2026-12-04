@@ -41,6 +41,30 @@ export const SLOP_RULES: readonly SlopRule[] = (
     },
   },
 
+  // --- Machine text in front of a person (D-124, Peter 4 Dec 2026: "never lead with JSON for humans") ----------------
+  // Raw JSON, a record's id (flw_01..., msg_...), an id field's name (audit_event_id), a hash or a command line is for a
+  // machine; a person reads the result in plain words. Code blocks (code, pre, kbd, samp) are not read by the check.
+  {
+    id: "machine-text",
+    lang: "any",
+    re: new RegExp(
+      [
+        String.raw`[{\[]\s*"[\w$-]+"\s*:`, // a JSON object (or an array of them) with a quoted key
+        String.raw`\[\s*\{`, // an array of objects
+        String.raw`\b[a-z]{2,6}_(?=[0-9a-z]*\d)[0-9a-z]{12,}\b`, // a prefixed id with a digit in it: flw_01m8xmwz...
+        String.raw`\b[a-z]+(?:_[a-z]+)*_id\b`, // an id field: audit_event_id, user_id
+        String.raw`\b(?:sha256[:-])?[0-9a-f]{32,}\b`, // a hash
+        String.raw`(?:^|\s)\$ [a-z][\w.-]*`, // a shell prompt: "$ pnpm deploy"
+        String.raw`\b(?:pnpm|npx|npm|yarn|bun|curl|git|wrangler|doppler|sitespring|appspring|dataspring|canon)(?: [\w:./@=-]+){0,4} --?[a-z][\w-]*`, // a command with a flag
+      ].join("|"),
+      "giu",
+    ),
+    fix: {
+      en: "say the result in plain words; JSON, ids, hashes and commands are for machines",
+      da: "sig resultatet med almindelige ord; JSON, id'er, hashes og kommandoer er til maskiner",
+    },
+  },
+
   // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
   {
     id: "not-x-but-y",

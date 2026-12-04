@@ -225,6 +225,17 @@ describe("signed-in and refusal pages", () => {
   }, 60_000);
 });
 
+// D-124: the brand guide is a public brand page (the marketing ladder) that shows light and dark panels side by side and every
+// product's colour; it passes the audit with nothing but review notes (a grid's last row).
+describe("the brand guide", () => {
+  test("passes as a marketing page at 1280 and 380 px, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/brand/`], { marketing: true }), browser);
+    expect(r.pages).toHaveLength(4);
+    expect(all(r).filter((f) => f.severity !== "review")).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
+});
+
 describe("redirects", () => {
   const one = { widths: [1280], themes: ["light" as const] };
 
