@@ -16,6 +16,44 @@ import { markdown } from "./markdown.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
+
+// The guide is public; its Markdown sources are written for the team and the agents, with decision numbers, file names, ticks
+// and people in them. publicText() keeps the rule and drops the reference: a parenthesis or a "from <file>" that only cites
+// one goes, and a line that still names one is left out (a source list, a "ask lead-x"). The source files keep everything.
+const REF = /\bD-\d+|\bhub\b|\btick [a-z0-9]{3}\b|[\w./-]+\.(?:md|astro|ts|json)\b|\bforspringai\/|\blead-[a-z]+\b|\bcos\b|\bPeter\b|\bAnders\b|\b[Ss]ection \d+/;
+// A paragraph or list item wrapped over several source lines becomes one line, so a cut never splits a sentence. Fences,
+// tables, headings, quotes and blank lines stay as they are.
+const BLOCK_START = /^\s*(?:[-*+]\s|\d+\.\s|#|\||>|```|$)/;
+function unwrap(src: string): string[] {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of src.split("\n")) {
+    if (/^\s*```/.test(line)) fence = !fence;
+    const prev = out.length ? out[out.length - 1]! : "";
+    const joinable = !fence && !BLOCK_START.test(line) && prev.trim() !== "" && !/^\s*(?:#|\||```)/.test(prev);
+    if (joinable) out[out.length - 1] = `${prev} ${line.trim()}`;
+    else out.push(line);
+  }
+  return out;
+}
+
+export function publicText(src: string): string {
+  return unwrap(src)
+    .map((line) =>
+      line
+        // a link into a source file keeps its words: [Words](vision.md#words) -> Words
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text: string, href: string) => (/^https?:/.test(href) && !REF.test(href) ? m : text))
+        .replace(/`?[\w./-]+\.md`?['’]s /g, "the ")
+        .replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, (m) => (REF.test(m) ? "" : m))
+        .replace(/, (?:from|in|see) `?[\w./-]+\.md`?,/g, "")
+        .replace(/\bPeter or a customer\b/g, "a customer")
+        .replace(/\bPeter['’]s (\w)/g, (_m, c: string) => `the ${c}`),
+    )
+    // a sentence that still cites a source is left out (a table row whole); so is a line the cuts left as a fragment
+    .map((line) => (REF.test(line) && !/^\s*\|/.test(line) ? line.split(/(?<=[.!?:])\s+(?=[A-Z"“*(])/).filter((x) => !REF.test(x)).join(" ") || "\u0000" : line))
+    .filter((line) => line !== "\u0000" && !REF.test(line) && !/^\s*(?:[-*]\s+|\d+\.\s+)?[:.,;]/.test(line) && !/^\s*(?:[-*]\s+|\d+\.\s+)$/.test(line))
+    .join("\n");
+}
 const json = (p: string) => JSON.parse(read(p));
 
 const PRODUCT_NAME: Record<string, string> = {
@@ -187,8 +225,8 @@ ${section(
 )}
 ${section("bg-type", "Type", type())}
 ${section("bg-components", "Components", components())}
-${section("bg-voice", "Voice and words", `<div class="bg-doc">${markdown(voice.replace(/^# .*\n/, ""), { prefix: "voice", shift: 1 })}</div>`)}
-${section("bg-rules", "The rules in full", `<div class="bg-doc">${markdown(readme.replace(/^# .*\n/, ""), { prefix: "rules", shift: 1 })}</div>`)}
+${section("bg-voice", "Voice and words", `<div class="bg-doc">${markdown(publicText(voice.replace(/^# .*\n/, "")), { prefix: "voice", shift: 1 })}</div>`)}
+${section("bg-rules", "The rules in full", `<div class="bg-doc">${markdown(publicText(readme.replace(/^# .*\n/, "")), { prefix: "rules", shift: 1 })}</div>`)}
 ${section(
   "bg-download",
   "Downloads",

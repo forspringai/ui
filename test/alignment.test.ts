@@ -35,12 +35,15 @@ test("ink-centre (vertical only), padding-over-gap and even-gaps are for review;
   expect(f.map((x) => `${x.rule} ${x.severity}`)).toEqual(["alignment-ink-centre review", "alignment-padding-over-gap review", "alignment-even-gaps review"]);
 });
 
-test("the measurer is vendored unchanged under its MIT licence, at aa9f452", () => {
+test("the measurer is vendored under its MIT licence, at aa9f452, with only its LOCAL line changed", () => {
   const src = measureSource();
   expect(src).toContain("Copyright (c) 2026 Raphael Salaja");
   expect(src).toContain("raphaelsalaja/skill/blob/aa9f452b1de4c8fb22168a73c8024787200d94d7/skills/alignment/measure.js");
   expect(src.trimEnd().endsWith("})(window.__alignmentOptions);")).toBe(true);
   expect(src).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|import\(/);
+  // D-123: the one local change, the sample count of an SVG path in screen px with a cap; nothing else is marked LOCAL
+  expect(src.match(/LOCAL \(ui D-\d+\)/g)).toHaveLength(2); // the header's mention and the line's comment
+  expect(src).toContain("const count = Math.min(512, Math.max(8, Math.round(length * (Math.hypot(matrix.a, matrix.b) || 1) * 4)));");
   expect(readFileSync(new URL("../src/audit/vendor/alignment-measure.js", import.meta.url), "utf8")).toBe(src);
 });
 
