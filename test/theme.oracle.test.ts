@@ -307,7 +307,8 @@ oracleProperty({
     states: ["tinted", "refused", "passed"],
     measured: [],
     constructed: [
-      { name: "a tinted page under an accent", enters: ["tinted", "passed"], build: (h: History): History => ({ ...h, accent: { light: 0x0f5132, dark: 0x5f9c78 }, tint: { light: [231, 239, 233], dark: [30, 36, 32] }, states: [], charts: [] }) },
+      // A file that passes on the 0.87 palette (probes/p12-tinted-passing.mjs): a green tint, a dark slate tint, a green accent.
+      { name: "a tinted page under an accent", enters: ["tinted", "passed"], build: (h: History): History => ({ ...h, accent: { light: 0x0f5132, dark: 0x5f9c78 }, tint: { light: [231, 239, 233], dark: [28, 32, 40] }, states: [], charts: [] }) },
       { name: "a yellow state and a pale chart", enters: ["refused"], build: (h: History): History => ({ ...h, accent: null, tint: null, states: [{ key: "open", light: 0xf0f0a0, dark: 0x8a5a00 }], charts: [{ light: 0xf0f0a0, dark: 0x5f9c78 }] }) },
     ],
   },
