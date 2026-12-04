@@ -96,6 +96,10 @@ export const CODES = [
   "theme.state.status_clash",
   "theme.chart.dark_derived",
   "theme.chart.close",
+  // a colour with no problem on the file's tint that the tint's suggested fix moves under its floor (D-122, 0.95.2)
+  "theme.accent.tint_fix",
+  "theme.state.tint_fix",
+  "theme.chart.tint_fix",
 ] as const;
 export type Code = (typeof CODES)[number];
 
@@ -448,6 +452,13 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
     const fixed = make(surfaces(mode, fixedTints[mode] ?? null))[key];
     return (hex: string) => !!own(hex) && !!fixed(hex);
   };
+  // A colour with no problem of its own on the file's tint can still fail on the page the tint's fix makes, when no tint
+  // at that hue both passes and keeps it: then it gets a warning whose fix passes on both, so taking every fix converges.
+  const tintFixWarning = <K extends string>(path: string, code: Code, mode: Mode, hex: string, make: (s: Surfaces) => Record<K, (hex: string) => unknown>, key: K) => {
+    if (fixedTints[mode] === tints[mode] || make(surfaces(mode, fixedTints[mode] ?? null))[key](hex)) return;
+    const fix = nearestPassing(hex, both(make, mode, key));
+    s.warnings.push({ path, code, message: `${hex} passes on the file's tint in ${mode} but not on ${fixedTints[mode]}, the tint's suggested fix${fix ? `; ${fix} passes on both` : ""}`, ...(fix ? { fix } : {}) });
+  };
   // The other colours the file gives, read quietly (their own checks below report their problems), with the floor each
   // keeps on the page and, for the accent and states, the soft surface. A tint's fix keeps every one of them that passes
   // on the file's own tint, so taking the tint's fix never refuses a colour that had no fix of its own.
@@ -533,6 +544,7 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
           const [a, b] = labels(mode) as [string, string];
           s.errors.push({ path, code: "theme.accent.label_contrast", message: `text on a filled ${hex} in ${mode} is under 4.5:1 either way: ${a} ${ratios([{ r: contrast(a, hex) }])}, ${b} ${ratios([{ r: contrast(b, hex) }])}${tail}`, ...withFix });
         }
+        if (!fix) tintFixWarning(path, "theme.accent.tint_fix", mode, hex, (x) => accentRule(mode, x), "readable");
         if (f.clashes.length) {
           s.warnings.push({ path, code: "theme.accent.status_clash", message: `${hex} is ${f.clashes.map((x) => `${x.d.toFixed(1)} from ${x.role} (${ROLES[mode][x.role]})`).join(", ")} in ${mode}; a brand colour stays at least 10 from every status and signal colour (OKLab x100) so it never reads as one${tail}`, ...withFix });
         }
@@ -573,7 +585,7 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
             if (f.marks.length) {
               const fix = nearestPassing(hex, both((x) => chartRule(mode, x), mode, "passes"));
               s.errors.push({ path, code: "theme.chart.mark_contrast", message: `chart-${i + 1} ${hex} is ${f.marks.map((x) => `${x.r.toFixed(2)}:1 on ${x.name}`).join(", ")} in ${mode}; a chart slot is at least 3:1 on the page and the card${fix ? `; ${fix} is the nearest that passes` : ""}`, ...(fix ? { fix } : {}) });
-            }
+            } else tintFixWarning(path, "theme.chart.tint_fix", mode, hex, (x) => chartRule(mode, x), "passes");
           }
           got[mode] = hex;
         }
@@ -623,6 +635,7 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
           } else {
             const f = rule.findings(hex);
             const fix = rule.passes(hex) ? null : nearestPassing(hex, both((x) => stateRule(mode, x), mode, "passes"));
+            if (!fix && rule.passes(hex)) tintFixWarning(path, "theme.state.tint_fix", mode, hex, (x) => stateRule(mode, x), "passes");
             const tail = fix ? `; ${fix} is the nearest that passes` : "";
             const withFix = fix ? { fix } : {};
             if (f.marks.length) s.errors.push({ path, code: "theme.state.mark_contrast", message: `${key} ${hex} is ${f.marks.map((x) => `${x.r.toFixed(2)}:1 on ${x.name}`).join(", ")} in ${mode}; a state colour is at least 3:1 on background, card and muted${tail}`, ...withFix });
