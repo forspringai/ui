@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste og grundlinje</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- alignment-shared-baseline on ui's list() rows (D-126; account's audit, 4 Dec): ul.list > li is a flex row, centred and
+     wrapping, of span.grow (the name, <br>, the meta line) and the action. A block of two or more lines has no first baseline
+     in common with an action centred beside it; at 380 px the block narrows (.grow's min-width is 8rem there), takes more
+     lines, and the action, still on the same flex line, sits further from its first line (account's 57-69 px). #wrap-action is
+     a one-line name whose plain link wraps onto a flex line of its own at 380: not one row. None of these is a finding.
+     #misaligned is the true positive that stays an error: two single-line texts of two sizes, top-aligned.
+     Markup as ui's list() renders it. Invented names. -->
+<style>
+  main { max-width: 56rem; margin: 0 auto; padding: 16px; }
+  main > * + * { margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Liste og grundlinje</h1>
+<!-- account's Overblik shape: a tag as the name, the meta line under it, a form's button as the action. -->
+<ul class="list" id="tagged"><li><span class="grow"><span class="name"><span class="tag primary">Vilkår og databehandleraftale: Fjeldstue Bageri ApS</span></span><br><span class="meta">Læs og accepter de nye vilkår, før 1. januar 2027</span></span><form class="inline" method="post" action="#"><button class="small" type="submit">Læs og accepter</button></form></li></ul>
+<!-- the same with a meta line that holds links and a class-less button, as account's terms row. -->
+<ul class="list" id="terms"><li><span class="grow"><span class="name"><span class="tag primary">Vilkår og databehandleraftale: Solsikke Revision</span></span><br><span class="meta">Som ejer accepterer du på organisationens vegne Forsprings <a href="#">vilkår</a> og <a href="#">databehandleraftale</a> (version 2026-11).</span></span><form class="inline" method="post" action="#"><button type="submit">Acceptér</button></form></li></ul>
+<!-- a sessions row: name, meta line, a ghost button in a form. -->
+<ul class="list" id="session"><li><span class="grow"><span class="name">Firefox på Linux</span><br><span class="meta">Logget ind 2. dec. 2026 09.12, sidst brugt 3. dec. 2026 17.40</span></span><form class="inline" method="post" action="#"><button class="ghost small" type="submit">Log ud her</button></form></li></ul>
+<!-- name, meta line, and a plain link in the small size as the action: no control to leave out, only the two lines. -->
+<ul class="list" id="plain-action"><li><span class="grow"><span class="name">Lindegaard Tømrer</span><br><span class="meta">Medlem siden marts 2025 · SiteSpring, PulseSpring</span></span><a class="meta" href="#">Se brugere og produkter</a></li></ul>
+<!-- one line, a name and a link in the small size: one row at 1280; at 380 the link wraps onto a flex line of its own. -->
+<ul class="list" id="wrap-action"><li><span class="grow name">Kildevæld Bryghus</span><a class="meta" href="#">Se alle brugere og produkter for Kildevæld</a></li></ul>
+<!-- one line: a name and a link beside it. -->
+<ul class="list" id="one-line"><li><span class="grow name">Havbrise Kaffebar</span><a class="go" href="#">Åbn SiteSpring</a></li></ul>
+<!-- the true positive that stays an error: two single-line plain texts of two sizes, top-aligned, baselines apart. -->
+<div id="misaligned" style="display: flex; align-items: flex-start; gap: 16px"><span style="font-size: 14px; line-height: 1.5">Nordlys Cykler</span><span style="font-size: 11px; line-height: 1.5">Aktiv</span></div>
+</main>
+</body>
+</html>

@@ -6,7 +6,8 @@
 // held up as faults, so only those can fail a run, and only from 2 px:
 //   alignment-shared-edge      text 2 to 4 px off the start edge the other text in its surface shares
 //   alignment-shared-baseline  a row of single-line text whose baselines are 2 px or more apart, but
-//                              less than half the smaller text's size (more is two lines, not a fault)
+//                              less than half the smaller text's size (more is two lines, not a fault);
+//                              measured per flex line, leaving out a child of more than one line (D-126)
 // Three more are reported for a person to look at (severity review): ink-centre (the vertical case
 // only), padding-over-gap and even-gaps. The rest were false on the demo (icon-only buttons, items in
 // closed menus, left-aligned headers, Google's own button) and are dropped until one proves itself.
@@ -243,6 +244,12 @@ ${pages.length ? `<h2 id="pages">The pages as audited</h2><p>Each page at each w
  * returns the plain texts' baseline spread, or null when fewer than two texts of two sizes are left.
  * The bar's own wordmark (text inside header.bar a.brand, at any depth) is left out too: Peter kept it centred in the bar (D-66, 2026-11-30),
  * whether controls or an app's plain page links (D-46) sit beside it.
+ * D-126 (ui's list() rows, account's audit 4 Dec): measure.js takes every child of a row as one row of one line. Two more
+ * are left out:
+ * - a child whose text sits on more than one line (a name over its meta line, through a <br>, or text that wraps): a
+ *   block of lines centred beside a one-line action has no first baseline in common with it;
+ * - children on different flex lines of a wrapping row: they are not one row. Children are grouped by the line they sit
+ *   on (their boxes overlap vertically), each line is measured on its own, and the widest spread of any line is returned.
  */
 export function plainBaselineSpread(box: RawAlignment["rect"]): number | null {
   const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
@@ -255,11 +262,32 @@ export function plainBaselineSpread(box: RawAlignment["rect"]): number | null {
     const s = getComputedStyle(el);
     return el.matches("button, input, select, textarea, summary, [role=button], .button") || s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.boxShadow !== "none" || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0;
   };
+  // How many lines a child's text sits on: two text rects share a line when their vertical spans overlap by more than
+  // half the shorter one.
+  const lineCount = (kid: Element) => {
+    const lines: { top: number; bottom: number }[] = [];
+    const walker = document.createTreeWalker(kid, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const t = walker.currentNode;
+      if (!t.textContent!.trim() || !(t.parentElement!.getBoundingClientRect().width > 0)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      for (const rect of range.getClientRects()) {
+        if (!rect.width || !rect.height) continue;
+        const line = lines.find((l) => Math.min(l.bottom, rect.bottom) - Math.max(l.top, rect.top) > Math.min(l.bottom - l.top, rect.height) / 2);
+        if (line) [line.top, line.bottom] = [Math.min(line.top, rect.top), Math.max(line.bottom, rect.bottom)];
+        else lines.push({ top: rect.top, bottom: rect.bottom });
+      }
+    }
+    return lines.length;
+  };
   const canvas = document.createElement("canvas").getContext("2d")!;
-  const texts: { baseline: number; size: number }[] = [];
+  const texts: { baseline: number; size: number; top: number; bottom: number }[] = [];
   for (const kid of row.children) {
     const r = kid.getBoundingClientRect();
     if (!r.width || !r.height) continue;
+    // D-126: a block of two or more lines (a name over its meta line) shares no first baseline with a sibling.
+    if (lineCount(kid) > 1) continue;
     const walker = document.createTreeWalker(kid, NodeFilter.SHOW_TEXT);
     let node: Node | null = null;
     while (walker.nextNode()) if (walker.currentNode.textContent!.trim() && (walker.currentNode.parentElement!.getBoundingClientRect().width > 0)) { node = walker.currentNode; break; }
@@ -275,13 +303,26 @@ export function plainBaselineSpread(box: RawAlignment["rect"]): number | null {
     if (rects.length !== 1) continue;
     const s = getComputedStyle(node.parentElement!);
     canvas.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-    texts.push({ baseline: rects[0]!.top + canvas.measureText(node.textContent!.trim()).fontBoundingBoxAscent, size: parseFloat(s.fontSize) });
+    texts.push({ baseline: rects[0]!.top + canvas.measureText(node.textContent!.trim()).fontBoundingBoxAscent, size: parseFloat(s.fontSize), top: r.top, bottom: r.bottom });
   }
-  if (texts.length < 2) return null;
-  const sizes = texts.map((t) => t.size);
-  if (Math.max(...sizes) - Math.min(...sizes) < 2) return null;
-  const b = texts.map((t) => t.baseline);
-  return Math.max(...b) - Math.min(...b);
+  // D-126: one group per flex line. Taken by top, a child joins the line above while its box overlaps that line.
+  const lines: { bottom: number; texts: typeof texts }[] = [];
+  for (const t of [...texts].sort((a, b) => a.top - b.top)) {
+    const last = lines.at(-1);
+    if (last && t.top < last.bottom - 0.5) {
+      last.texts.push(t);
+      last.bottom = Math.max(last.bottom, t.bottom);
+    } else lines.push({ bottom: t.bottom, texts: [t] });
+  }
+  let widest: number | null = null;
+  for (const line of lines) {
+    if (line.texts.length < 2) continue;
+    const sizes = line.texts.map((t) => t.size);
+    if (Math.max(...sizes) - Math.min(...sizes) < 2) continue;
+    const b = line.texts.map((t) => t.baseline);
+    widest = Math.max(widest ?? 0, Math.max(...b) - Math.min(...b));
+  }
+  return widest;
 }
 
 /** A symbol beside text whose centre misses the text's first line (D-69). */
