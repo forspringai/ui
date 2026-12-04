@@ -86,3 +86,9 @@ test("the hero carries the brand idea word for word from the voice", () => {
   const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/.exec(voice)![1]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim();
   expect(page).toContain(idea.replace(/'/g, "&#39;"));
 });
+
+test("before and after never quotes a price model (cos, 4 Dec 2026)", () => {
+  const pairs = page.slice(page.indexOf('class="bg-pairs"'), page.indexOf("</ul>", page.indexOf('class="bg-pairs"')));
+  expect(pairs.match(/class="bg-pair"/g)).toHaveLength(4);
+  expect(pairs).not.toMatch(/\b(?:price|fee|level)s?\b/i);
+});

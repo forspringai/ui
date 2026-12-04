@@ -113,7 +113,11 @@ export function voiceSection(voice: string, readme: string): Html {
     .map((r) => ({ ...r, first: /^[.,;:]?$/.test(r.first) ? "" : r.first, join: /^[a-zæøå]/.test(r.first) ? ", " : ". " }));
 
   // Before and after: what the voice replaced, as "we don't say / we say".
-  const pairs = [...between(voice, /^## 4\./m, /^## /m).matchAll(/- Before: "([^"]+)"[^\n]*\n\s*- After: "([^"]+)"/g)].slice(0, 4).map((m) => ({ before: m[1]!.replace(/\s*\(see [^)]*\)/g, ""), after: m[2]! }));
+  // A retired price model is no example for a public page: pairs about prices, fees or levels are left out (cos, 4 Dec 2026).
+  const pairs = [...between(voice, /^## 4\./m, /^## /m).matchAll(/- Before: "([^"]+)"[^\n]*\n\s*- After: "([^"]+)"/g)]
+    .filter((m) => !/\b(?:price|fee|level)s?\b/i.test(m[1]!))
+    .slice(0, 4)
+    .map((m) => ({ before: m[1]!.replace(/\s*\(see [^)]*\)/g, ""), after: m[2]! }));
 
   return html`<ul class="bg-traits">${traits.map(
     (t) => html`<li class="bg-trait">
