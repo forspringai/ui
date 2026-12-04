@@ -169,6 +169,7 @@ function resolve(h: History): Plan {
     return recase(bare(side === "start" ? e.text.replace("⟨", `⟨${s.letter}`) : e.text.replace("⟩", `${s.letter}⟩`)), s.case);
   });
   if (lang === "da") states.add("danish");
+  if (new Set(entries.map((e) => e.id)).size < entries.length) states.add("same rule twice");
   return { text: parts.join(h.joiner), tag: h.tag, lang, entries, states: [...states] };
 }
 
@@ -204,12 +205,14 @@ oracleProperty({
     arbitrary: historyArb(fc.oneof(entryArb, plainArb)),
     runs: 100,
     fixedSeeds: [20261204],
-    states: ["upper case", "typographic apostrophe", "other whitespace", "danish"],
+    states: ["upper case", "typographic apostrophe", "other whitespace", "danish", "same rule twice"],
     measured: [],
     constructed: [
       { name: "an entry in upper case", enters: ["upper case"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 5, case: "upper", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "an entry with ’", enters: ["typographic apostrophe"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 7, case: "as written", apos: "’", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "an entry with a no-break space", enters: ["other whitespace"], build: (h: History): History => ({ ...h, sentences: [{ kind: "entry", pick: 9, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
+      // Two contrast sentences in a row are two entries, so two hits (a greedy first part once ran over the full stop).
+      { name: "one contrast sentence after another", enters: ["same rule twice"], build: (h: History): History => ({ ...h, tag: "en", sentences: [2, 2].map((pick) => ({ kind: "entry" as const, pick, case: "as written" as const, apos: "'", ws: " " })) }) },
       { name: "a Danish page", enters: ["danish"], build: (h: History): History => ({ ...h, tag: "da-DK", sentences: [{ kind: "entry", pick: 3, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
     ],
   },
@@ -318,7 +321,7 @@ oracleProperty({
     runs: 100,
     fixedSeeds: [20261204],
     states: ["cut"],
-    measured: ["upper case", "typographic apostrophe", "other whitespace", "danish"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace", "danish", "same rule twice"],
     constructed: [{ name: "three entries, max 1", enters: ["cut"], build: (h: History): History => ({ ...h, tag: "en", max: 1, sentences: [0, 1, 2].map((pick) => ({ kind: "entry" as const, pick, case: "as written" as const, apos: "'", ws: " " })) }) }],
   },
   resolve: (h: History) => ({ ...resolve(h), max: h.max ?? 0 }),
@@ -355,7 +358,7 @@ oracleProperty({
     runs: 100,
     fixedSeeds: [20261204],
     states: ["any-language rule", "danish"],
-    measured: ["upper case", "typographic apostrophe", "other whitespace"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace", "same rule twice"],
     constructed: [
       { name: "an em dash on a Danish page", enters: ["any-language rule", "danish"], build: (h: History): History => ({ ...h, tag: "da", sentences: [{ kind: "entry", pick: 0, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "a spaced dash on an English page", enters: ["any-language rule"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 1, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },

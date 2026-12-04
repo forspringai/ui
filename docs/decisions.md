@@ -3425,3 +3425,6 @@ scale (D-14); a gap that grows and shrinks with the window is wrong, whatever th
   attribute, a custom property holding vh, a vw margin under @supports and the greeting in a sandboxed frame) gives seven findings;
   a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens
   give none. `viewport-spacing-green.html`, the same greeting on `margin: var(--space-8) 0 var(--space-4)`, gives none at 1280 and 380.
+- **Also in this release:** ai-slop's not-x-but-y rule takes its first part lazily ([^.!?;:—]{1,60}?), so two contrast sentences in a row
+  each get their own hit instead of one hit spanning both; a random run of the slop oracle (S1) found it (seeds 666211844 and
+  -2086328402), and it is now a constructed history there.
