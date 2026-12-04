@@ -126,6 +126,10 @@ is part of Forspring (hub D-115 item 4), and may say more for partners and techn
   them, never invent one. Never frame the price as a licence, a seat or a per-user subscription. "Get paid for
   results" is our stance; what it means for pricing is still open (vision.md, "Paid for results"), so copy
   does not promise a pricing model offer.md has not settled.
+- **No machine text for people.** Text a person reads (a mail, a Slack message, a PDF, a card, a notice, a product
+  screen) never shows raw JSON, a record's id (`flw_01...`, `msg_...`, `audit_event_id`), a hash or a command line. Say
+  the result in plain words: "The flow ran and sent 12 mails", not `{"status":"ok","sent":12}`. `ui-audit`'s
+  `machine-text` (part of `ai-slop`) flags them on a rendered page; code examples in `code` or `pre` are left alone.
 - **One call to action per page,** said the same way everywhere it appears (README section 10).
 - **No machine cadence** (ui D-100; `ui-audit`'s `ai-slop`, a warning, reads every rendered page in the block's
   language). The patterns readers now take for generated copy:

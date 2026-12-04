@@ -3352,7 +3352,7 @@ lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slo
   converge); accepted themes and refusals are unchanged. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev
   dependency.
 
-## D-124: the brand guide, redesigned (0.92.0, 2026-12-04)
+## D-124: the brand guide, redesigned (0.91.0, 2026-12-04)
 
 Peter, on the 0.88 guide: "Frankly not overwhelmed with the design quality of that site. Kinda ironic for a brand page." It read as
 the team's documents on a page: dense tables in one long column, the brand small and in tables. cos's brief: each section opens with
@@ -3389,3 +3389,9 @@ like Forspring.
 - **One radius for every box** (Peter: the side menu's card and the hero panel had different corners): every box on the guide (the
   hero, panels, cards, tiles, chips) takes `--radius-card`, the menu card's own. Only a control (the copy buttons) keeps the
   button's radius. A lint rule against mixed box radii on one page comes from lead-ui.
+- **No machine text for people** (Peter, 4 Dec 2026: "never lead with JSON for humans. Fix globally."): a rule for words in
+  `brand/voice.md` (a mail, a Slack message, a PDF, a card, a notice or a product screen never shows raw JSON, a record's id, an id
+  field, a hash or a command line; say the result in plain words), which the guide's word rules show, and a slop rule of any
+  language, `machine-text`: a JSON object or an array of objects, a prefixed id with a digit (`flw_01...`), an `..._id` field, a hex
+  hash of 32 or more, a shell prompt, or a known CLI with a flag. Like every slop rule it reads rendered text outside code, pre, kbd
+  and samp, as a warning (`--basics-error` does not change it). Test: hits and near misses in both languages (`test/slop.test.ts`).
