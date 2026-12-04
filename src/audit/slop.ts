@@ -69,7 +69,7 @@ export const SLOP_RULES: readonly SlopRule[] = (
   {
     id: "not-x-but-y",
     lang: "en",
-    re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
+    re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}?[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
     fix: "say what it is; drop the thing it is not",
   },
   { id: "not-just-but", lang: "en", re: /\bnot (?:just|only|merely|simply) [^,.;:!?]{1,50}, but (?:also )?/giu, fix: "say what it is; drop the thing it is not" },

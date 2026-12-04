@@ -121,9 +121,23 @@ const CATALOG: Entry[] = [
     "på det næste niveau", "til det næste niveau", "gamechanger", "game-changer", "game changer", "holistisk", "holistiske",
     "synergi", "synergier", "i hjertet af", "nøglen til succes", "en verden af muligheder",
   ]),
+  // machine-text (D-124, any language): one sentence per kind the rule lists. Appended last, so the picks of the
+  // constructed histories above keep their entries. An id's prefix and tail and an id field's name are letter classes, not
+  // fixed words: a letter glued there makes a longer id, still an id, so only the fixed edges are bounded (an id field's
+  // "_id" end, a hash's ends, a tool name's start).
+  phrase("machine-text", "any", "The answer was {\"status\": \"ok\"} today.", false, false),
+  phrase("machine-text", "any", "The list came back as [{ }] today.", false, false),
+  phrase("machine-text", "any", "Your flow is flw_01m8xmwz5k7q now.", false, false),
+  phrase("machine-text", "any", "Look up the audit_event_id⟩ first.", false, true),
+  phrase("machine-text", "any", "The file hash is ⟨3f2a9c4e1b7d8f0a6c5e3b2d1f4a7c9e⟩ here."),
+  phrase("machine-text", "any", "The file hash is ⟨sha256:3f2a9c4e1b7d8f0a6c5e3b2d1f4a7c9e⟩ here.", false, true),
+  phrase("machine-text", "any", "Then type $ deploy and wait.", false, false),
+  phrase("machine-text", "any", "Run ⟨pnpm deploy --prod today.", true, false),
 ];
 // Plain words: none is a listed word or part of a listed phrase, and no sentence gets a comma or a dash, so the
-// contrast patterns ("X, not Y", "no X, no Y") cannot form.
+// contrast patterns ("X, not Y", "no X, no Y") cannot form. No word has a digit, an underscore, a brace, a bracket, a
+// quote or a $, and none is a tool name machine-text knows (pnpm, git, canon, ...), so plain text cannot look like JSON,
+// an id, a hash or a command.
 const PLAIN: Record<Lang, string[]> = {
   en: ["we", "ship", "the", "order", "on", "time", "our", "team", "builds", "pages", "for", "shops", "prices", "start", "at", "ten", "a", "month", "data", "stays", "in", "your", "account", "every", "week", "report", "lists", "sales", "and", "costs", "invoice", "sent", "today", "plan", "works", "well", "café", "naïve"],
   da: ["vi", "sender", "ordren", "til", "tiden", "holdet", "bygger", "sider", "for", "butikker", "prisen", "starter", "ved", "ti", "kroner", "om", "måneden", "data", "bliver", "på", "kontoen", "hver", "uge", "rapporten", "viser", "salg", "og", "udgifter", "fakturaen", "er", "sendt", "i", "dag", "planen", "virker", "godt", "kø", "både", "løn", "år", "øl", "ærlig", "søfolk"],
@@ -181,6 +195,7 @@ function resolve(h: History): Plan {
     return recase(bare(side === "start" ? e.text.replace("⟨", `⟨${s.letter}`) : e.text.replace("⟩", `${s.letter}⟩`)), s.case);
   });
   if (lang === "da") states.add("danish");
+  if (new Set(entries.map((e) => e.id)).size < entries.length) states.add("same rule twice");
   return { text: parts.join(h.joiner), tag: h.tag, lang, entries, states: [...states] };
 }
 
@@ -216,12 +231,14 @@ oracleProperty({
     arbitrary: historyArb(fc.oneof(entryArb, plainArb)),
     runs: 100,
     fixedSeeds: [20261204],
-    states: ["upper case", "typographic apostrophe", "other whitespace", "danish"],
+    states: ["upper case", "typographic apostrophe", "other whitespace", "danish", "same rule twice"],
     measured: [],
     constructed: [
       { name: "an entry in upper case", enters: ["upper case"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 5, case: "upper", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "an entry with ’", enters: ["typographic apostrophe"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 7, case: "as written", apos: "’", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "an entry with a no-break space", enters: ["other whitespace"], build: (h: History): History => ({ ...h, sentences: [{ kind: "entry", pick: 9, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
+      // Two contrast sentences in a row are two entries, so two hits (a greedy first part once ran over the full stop).
+      { name: "one contrast sentence after another", enters: ["same rule twice"], build: (h: History): History => ({ ...h, tag: "en", sentences: [2, 2].map((pick) => ({ kind: "entry" as const, pick, case: "as written" as const, apos: "'", ws: " " })) }) },
       { name: "a Danish page", enters: ["danish"], build: (h: History): History => ({ ...h, tag: "da-DK", sentences: [{ kind: "entry", pick: 3, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
     ],
   },
@@ -303,7 +320,7 @@ oracleProperty({
 
 // ── S5 and S6: the cut, and the fix in the block's language ────────────────────────────────────────────────────────
 // The two rules of language any carry a fix per language (D-104); one word of each tells the languages apart.
-const FIX_WORD: Record<string, Record<Lang, string>> = { "em-dash": { en: "full stop", da: "punktum" }, "spaced-dash": { en: "full stop", da: "punktum" } };
+const FIX_WORD: Record<string, Record<Lang, string>> = { "em-dash": { en: "full stop", da: "punktum" }, "spaced-dash": { en: "full stop", da: "punktum" }, "machine-text": { en: "plain words", da: "almindelige ord" } };
 const cappedArb = fc.record({ tag: fc.constantFrom(...TAGS), sentences: fc.array(fc.oneof(entryArb, plainArb), { minLength: 1, maxLength: 6 }), joiner: fc.constantFrom(...WS), max: fc.nat(6) }) as fc.Arbitrary<History>;
 type Hit = { id: string; fix: unknown };
 const callHits = async (p: Plan, max: number, observe: (checkpoint: string, value: unknown) => void) => {
@@ -330,7 +347,7 @@ oracleProperty({
     runs: 100,
     fixedSeeds: [20261204],
     states: ["cut"],
-    measured: ["upper case", "typographic apostrophe", "other whitespace", "danish"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace", "danish", "same rule twice"],
     constructed: [{ name: "three entries, max 1", enters: ["cut"], build: (h: History): History => ({ ...h, tag: "en", max: 1, sentences: [0, 1, 2].map((pick) => ({ kind: "entry" as const, pick, case: "as written" as const, apos: "'", ws: " " })) }) }],
   },
   resolve: (h: History) => ({ ...resolve(h), max: h.max ?? 0 }),
@@ -367,7 +384,7 @@ oracleProperty({
     runs: 100,
     fixedSeeds: [20261204],
     states: ["any-language rule", "danish"],
-    measured: ["upper case", "typographic apostrophe", "other whitespace"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace", "same rule twice"],
     constructed: [
       { name: "an em dash on a Danish page", enters: ["any-language rule", "danish"], build: (h: History): History => ({ ...h, tag: "da", sentences: [{ kind: "entry", pick: 0, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
       { name: "a spaced dash on an English page", enters: ["any-language rule"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 1, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
