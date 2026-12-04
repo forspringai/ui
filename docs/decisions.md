@@ -3260,7 +3260,9 @@ lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slo
   S6 the fix in the block's language (D-104). Only the listed word forms count; the hit's `match` text is a limit.
 - **Customer theme oracle** (`test/theme.oracle.test.ts`): L1 a fix passes where given, L2 it keeps the hue, L3 the refusal rule
   against an independent WCAG/OKLab model, L4 values land on the roles, L5 a derived dark passes, L6 no throw on JSON, L7 one result
-  per file. Its gap check was not completed (about 90 s per mutant). Open, with cos: taking every fix of one call at once can leave
-  the file refused (a tint fix moves the surfaces the other fixes were measured on).
+  per file, L8 fixes converge. Its gap check was not completed (about 90 s per mutant).
+- **Fixes converge, tint first (cos):** `validateTheme` fixes the tint first, and every other fix and derived dark (accent, states,
+  charts) passes on the surfaces the fixed tint makes as well as on the file's own, so writing every suggested fix of one call gives a
+  file it accepts (L8). Before, 43 of 281 refused random files stayed refused after one round.
 - No customer-visible change. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev dependency.
 
