@@ -36,6 +36,9 @@ The laws, each its own property:
   fix, and every other role stays the family's (README.md:816-828 and 842-847).
 - L5 derived dark passes: for every omitted dark, writing the dark_derived warning's fix at its path leaves no error there
   (README.md:826-828: "derived (the nearest to the light one that passes in dark), checked").
+- L8 fixes converge: for every theme file, writing every suggested colour fix of one call at its path gives a file
+  validateTheme accepts: the tint is fixed first, and every other fix is measured on the fixed tint's surfaces as well
+  as the file's own (decision by cos, relayed by lead-ui, 2026-12-04).
 - L6 no throw: for every JSON value or JSON text, validateTheme returns with ok exactly when errors is empty, and
   customerTheme returns or throws ThemeRefused carrying exactly those errors (src/theme.ts:643, 653; README.md:842).
 - L7 one result per file: the parsed file, its JSON text and the file with each colour written as a DTCG srgb value give
@@ -51,9 +54,6 @@ a rule the model adds, as README.md:817 names the step but not the gamut. Histor
 to two states and two chart slots) so that one call stays near 50 ms.
 
 Limits:
-- Taking every fix of one call at once can leave the file refused: a tint fix moves the surfaces that the accent, state
-  and chart fixes were measured on (about 15% of refused files need a second round). Each fix passes for the file as it
-  was checked, and that is what L1 holds.
 - The domain is JSON: a BigInt or a cyclic value throws a TypeError from a message's JSON.stringify.
 - No time bound: a file at the limits (8 charts, 24 failing states) takes about 1.7 s.
 - L3's dark surfaces are checked only where the file gives the dark tint; a derived dark tint is held by L5.
@@ -228,7 +228,7 @@ function refusals(file: File): string[] {
 type Obs = readonly { checkpoint: string; value: unknown }[];
 const get = (o: Obs, c: string) => o.filter((x) => x.checkpoint === c).map((x) => x.value);
 const DECISION = "Decision by lead-ui (GitHub pengelbrecht), 2026-12-04, on behalf of pengelbrecht: law approved";
-const LIMITS = "Small files (an accent, a tint, up to two states and two charts); fixes of one call are each checked alone (taking them all at once can need a second round); JSON input only; bare state and chart colours not written back.";
+const LIMITS = "Small files (an accent, a tint, up to two states and two charts); each fix is checked alone here (L8 takes them all at once); JSON input only; bare state and chart colours not written back.";
 
 // ── L1 and L2: every fix, written back alone ───────────────────────────────────────────────────────────────────────
 // One block per history keeps the number of fix searches, and so the run time, small.
@@ -529,4 +529,61 @@ oracleProperty({
     return differs("again", "L7 one result", get(o, "again")[0], p) ?? differs("text", "L7 one result", get(o, "text")[0], p) ?? differs("dtcg", "L7 one result", get(o, "dtcg")[0], p) ?? pass;
   },
   calibrations: [{ name: "the text form differs", law: "L7 one result", history: { constructed: "a refused accent" }, corrupt: (t) => t.map((x) => (x.checkpoint === "text" ? { ...x, value: { ok: true, errors: [], warnings: [] } } : x)) }],
+});
+
+// ── L8: every suggested fix written at once gives an accepted file ─────────────────────────────────────────────────
+// A bare state or chart colour (no dark) is written bare here when its light value is even, so the write-back has to
+// turn it into the { light, dark } form, as an author following a problem's path does.
+function fileWithBare(h: History): File {
+  const file = fileOf(h);
+  const b = file.brand as any;
+  const bare = (x: { light: string; dark?: string }) => (x.dark === undefined && parseInt(x.light.slice(1), 16) % 2 === 0 ? x.light : x);
+  if (b.states) b.states = Object.fromEntries(Object.entries(b.states).map(([k, v]) => [k, bare(v as any)]));
+  if (b.charts) b.charts = b.charts.map(bare);
+  return file;
+}
+// Write a value at a problem's path; a bare colour on the way becomes { light: <it> } first.
+const writeAt = (file: unknown, path: string, value: unknown) => {
+  const copy = structuredClone(file) as Record<string, unknown>;
+  const keys = path.split(".");
+  let o = copy;
+  for (const k of keys.slice(0, -1)) {
+    if (typeof o[k] === "string") o[k] = { light: o[k] };
+    o = o[k] as Record<string, unknown>;
+  }
+  o[keys.at(-1)!] = value;
+  return copy;
+};
+oracleProperty({
+  id: "theme-fixes-converge",
+  owns: ["src/theme.ts#validateTheme", "src/theme.ts#customerTheme"],
+  law: {
+    statement: "L8 fixes converge: for every theme file, writing every suggested colour fix of one validateTheme call at its path (errors and warnings alike; a bare state or chart colour in the { light, dark } form) gives a file validateTheme accepts.",
+    authority: `brand/appspring-apps.md:246 (the agent "takes the fix values"); README.md:873-874. Decision by cos, relayed by lead-ui (GitHub pengelbrecht), 2026-12-04: fixes converge, the tint fixed first and every other fix measured on the fixed tint's surfaces.`,
+    limits: "Small files (an accent, a tint, one state, one chart); colour fixes only (no level or guideline fixes in these files).",
+  },
+  histories: {
+    arbitrary: fileArb({ darkTint: "maybe", maxStates: 1, maxCharts: 1 }),
+    runs: 12,
+    fixedSeeds: [20261204],
+    bases: 1,
+    states: ["refused tint and another fix"],
+    measured: ["refused", "valid"],
+    constructed: [
+      { name: "a refused tint under a refused accent", enters: ["refused tint and another fix"], build: (h: History): History => ({ ...h, accent: { light: 0xa8c57a, dark: 0xa3ac37 }, tint: { light: [241, 253, 238], dark: [30, 36, 32] }, states: [], charts: [] }) },
+    ],
+  },
+  resolve: fileWithBare,
+  model: () => [] as string[],
+  driver: (file, observe) => {
+    const v = validateTheme(file);
+    observe("reach", v.ok ? "valid" : "refused");
+    const fixes = [...v.errors, ...v.warnings].filter((p) => p.fix?.startsWith("#"));
+    if (v.errors.some((e) => e.path.startsWith("brand.tint.") && e.fix) && v.errors.some((e) => !e.path.startsWith("brand.tint.") && e.fix)) observe("reach", "refused tint and another fix");
+    let fixed: unknown = file;
+    for (const p of fixes) fixed = writeAt(fixed, p.path, p.fix);
+    observe("after", validateTheme(fixed).errors.map((e) => `${e.path} ${e.code}`).sort());
+  },
+  check: (_f, o, expected) => differs("after", "L8 fixes converge", get(o, "after")[0], expected) ?? pass,
+  calibrations: [{ name: "a fix that still fails", law: "L8 fixes converge", history: { constructed: "a refused tint under a refused accent" }, corrupt: (t) => t.map((x) => (x.checkpoint === "after" ? { ...x, value: ["brand.accent.light theme.accent.contrast"] } : x)) }],
 });
