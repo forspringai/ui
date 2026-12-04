@@ -597,7 +597,182 @@ export function controlWrap(root = document) {
     }
     return out;
 }
-/** All six, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * viewport-spacing: a margin or padding (any side, physical or logical) declared in a viewport unit (vh, vw, vi, vb, vmin, vmax and
+ * their s, l and d forms), alone or inside calc(), clamp(), min() or max(), or through a custom property that holds one, on an in-flow
+ * block: spacing that changes with the window (a CRM kit's greeting, `margin: 7vh 0 18px`, 4 Dec). The computed value is always px, so
+ * the unit is read from the source: every style rule of the page's readable sheets (through @media, @layer, @supports, @import and
+ * nesting) and every style attribute. Only the declaration in force counts (the same value set on a probe beside the element gives the
+ * element's computed px), so a rule another rule overrides is not reported. Left out: display none or contents, position absolute or
+ * fixed, the html and body roots, a visually hidden box, pseudo-elements, and height or min-height in vh (a hero that sizes itself).
+ * One finding per element and property. Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export function viewportSpacing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const UNIT = /(?:^|[^\w.-])[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?([sld]?(?:vh|vw|vi|vb|vmin|vmax))(?![\w-])/i;
+    const sides = ["top", "right", "bottom", "left", "block-start", "block-end", "inline-start", "inline-end"];
+    const LONG = ["margin", "padding"].flatMap((p) => sides.map((s) => `${p}-${s}`));
+    // shorthands first, so a longhand in the same block is set after them as the cascade would
+    const PROPS = ["margin", "padding", "margin-block", "margin-inline", "padding-block", "padding-inline", ...LONG];
+    const blocks = [];
+    // custom properties declared with a viewport unit anywhere: a var() naming one may carry the unit in
+    const viewportVars = new Set();
+    const vars = (style) => {
+        for (const name of [...style])
+            if (name.startsWith("--") && UNIT.test(style.getPropertyValue(name)))
+                viewportVars.add(name);
+    };
+    const walk = (list, parent) => {
+        for (const r of [...list]) {
+            if (r instanceof CSSStyleRule) {
+                // a nested rule's selector is relative to its parent's: & is the parent, no & means a descendant
+                const sel = parent === null ? r.selectorText : r.selectorText.includes("&") ? r.selectorText.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${r.selectorText}`;
+                vars(r.style);
+                blocks.push({ style: r.style, selector: sel, where: `rule "${r.selectorText.replace(/\s+/g, " ").slice(0, 80)}"` });
+                if (r.cssRules?.length)
+                    walk(r.cssRules, sel);
+            }
+            else if (r instanceof CSSImportRule) {
+                try {
+                    if (r.styleSheet)
+                        walk(r.styleSheet.cssRules, parent);
+                }
+                catch {
+                    // another origin's sheet
+                }
+            }
+            else if (!(r instanceof CSSKeyframesRule) && "cssRules" in r && r.cssRules)
+                walk(r.cssRules, parent);
+        }
+    };
+    for (const sheet of [...document.styleSheets]) {
+        try {
+            walk(sheet.cssRules, null);
+        }
+        catch {
+            // another origin's sheet cannot be read
+        }
+    }
+    for (const el of root.querySelectorAll("[style]")) {
+        const style = el.style;
+        if (!style)
+            continue;
+        vars(style);
+        blocks.push({ style, selector: null, where: "style attribute", el });
+    }
+    const varNames = (v) => [...v.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+    const candidate = (v) => v !== "" && (UNIT.test(v) || varNames(v).some((n) => viewportVars.has(n)));
+    // a var() resolved against the element's computed custom properties (computed values are substituted already)
+    const resolve = (v, el) => {
+        const cs = getComputedStyle(el);
+        let out = v;
+        for (let i = 0; i < 8 && out.includes("var("); i++) {
+            const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/, (_m, name, fb) => cs.getPropertyValue(name).trim() || (fb ?? "").trim());
+            if (next === out)
+                break;
+            out = next;
+        }
+        return out;
+    };
+    const inFlow = (el) => {
+        if (el === document.documentElement || el === document.body || !el.parentElement)
+            return false;
+        if (el.matches(".visually-hidden, .sr-only") || !el.checkVisibility())
+            return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== "none" && cs.display !== "contents" && cs.position !== "absolute" && cs.position !== "fixed";
+    };
+    const seen = new Map();
+    const hits = [];
+    for (const b of blocks) {
+        if (hits.length >= 40)
+            break;
+        const declared = PROPS.map((p) => [p, b.style.getPropertyValue(p)]).filter(([, v]) => candidate(v));
+        if (declared.length === 0)
+            continue;
+        let els = [];
+        if (b.selector === null)
+            els = [b.el];
+        else {
+            if (b.selector.includes("::"))
+                continue; // a pseudo-element is not an element of the page
+            try {
+                els = [...root.querySelectorAll(b.selector)];
+            }
+            catch {
+                continue; // a selector this browser does not know
+            }
+        }
+        for (const el of els) {
+            if (hits.length >= 40)
+                break;
+            if (!inFlow(el))
+                continue;
+            // the declared values, resolved, set on a probe beside the element: a longhand whose value holds a viewport unit and whose px
+            // equals the element's is the declaration in force
+            const probe = document.createElement("div");
+            probe.style.cssText = "display:block;height:0;overflow:hidden;visibility:hidden;border:0";
+            probe.style.fontSize = getComputedStyle(el).fontSize;
+            for (const [p, v] of declared)
+                probe.style.setProperty(p, resolve(v, el));
+            el.parentElement.insertBefore(probe, el);
+            const pcs = getComputedStyle(probe);
+            const ecs = getComputedStyle(el);
+            for (const l of LONG) {
+                const spec = probe.style.getPropertyValue(l);
+                const unit = UNIT.exec(spec)?.[1];
+                if (!unit)
+                    continue;
+                const px = parseFloat(ecs.getPropertyValue(l));
+                if (!(Math.abs(parseFloat(pcs.getPropertyValue(l)) - px) <= 0.5))
+                    continue;
+                const done = seen.get(el) ?? new Set();
+                if (done.has(l))
+                    continue;
+                done.add(l);
+                seen.set(el, done);
+                // the declared text for this side: the longhand's own value when the block has one, else the longest shorthand it came from
+                // (a shorthand holding a var() leaves its longhands empty in the CSSOM)
+                const own = b.style.getPropertyValue(l).trim();
+                const short = declared.filter(([p]) => l.startsWith(p + "-")).sort((x, y) => y[0].length - x[0].length)[0];
+                const text = own !== "" ? own : (short?.[1] ?? spec).trim();
+                const resolved = resolve(text, el);
+                const r = el.getBoundingClientRect();
+                hits.push({
+                    el,
+                    finding: {
+                        rule: "viewport-spacing",
+                        selector: path(el),
+                        message: `${l} is ${r1(px)}px at this window, declared in ${unit.toLowerCase()}: "${text}"${resolved !== text ? ` = "${resolved}"` : ""} (${b.where})`,
+                        expected: "use a --space token (var(--space-4), var(--space-6) ...)",
+                        note: "spacing in a viewport unit changes with the window, not with the content (D-124)",
+                        rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+                    },
+                });
+            }
+            probe.remove();
+        }
+    }
+    // in document order, so a report reads top to bottom
+    hits.sort((a, b) => (a.el === b.el ? 0 : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    return hits.slice(0, 20).map((h) => h.finding);
+}
+/** All seven, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
-    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root)];
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root)];
 }

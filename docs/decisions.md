@@ -3295,3 +3295,33 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
   package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
 
+
+## D-124: ui-audit `viewport-spacing`, spacing that changes with the window (0.92.0, 2026-12-04)
+
+cos, from a CRM kit frame: the greeting `h1.greet {font-size: 28px; font-weight: 600; margin: 7vh 0 18px}` (and `.hello {margin: 8vh 0 18px}`)
+sits 63 px under the frame's top in a window 900 px tall, 42 px in one 600 px tall and 98 px in one 1400 px tall. Spacing is a step of the
+scale (D-14); a gap that grows and shrinks with the window is wrong, whatever the window.
+- **Rule:** a margin or padding, any side, physical or logical, declared in a viewport unit (vh, vw, vi, vb, vmin, vmax and their
+  s, l and d forms), alone or inside calc(), clamp(), min() or max(), or through a custom property that holds one, on an in-flow
+  block. The computed value is always px, so the unit comes from the source: every style rule of the page's readable sheets
+  (through @media, @layer, @supports, @import and nesting) and every style attribute. Only the declaration in force counts: its
+  value, set on a probe beside the element, gives the element's computed px (a vh rule another rule overrides is not reported).
+  In-flow: not display none or contents, not position absolute or fixed, not the html or body root, not `.visually-hidden` or
+  `.sr-only`; a pseudo-element is not an element. One finding per element and property. Run in the page and in each of its
+  direct frames (an AppSpring region frame is a sandboxed iframe: Playwright reads it, `framesInView`, the same helper D-121 adds).
+- **Not the rule:** height and min-height in vh (a hero or full-bleed section that sizes itself), fluid type (`clamp(..., 4vw, ...)`,
+  D-29), width and max-width in vw, gap. Nothing else is exempt.
+- **Finding:** names the element, the property, its px at this window and the declared unit and text
+  (`margin-top is 63px at this window, declared in vh: "7vh" (rule ".greet")`); expected: "use a --space token (var(--space-4),
+  var(--space-6) ...)".
+- **Flags:** a warning; an error with `--basics-error` (D-110), as `control-wrap` and `line-clip`: the measure is certain, so it is
+  not advisory like `kit-class`. `viewportSpacing(root)` in `@forspring/ui/basics-measures`, and in `basicsMeasures(root)`.
+- **ui's own case, fixed:** `main.narrow` (the standard pages' card column) had `padding-top: max(var(--space-11), 8vh)`: 48 px
+  in a window 600 px tall, 64 at 800, 72 at 900, 86.4 at 1080 (the 44 px floor only below 550). It is now lead-brand's 72 px at
+  every window height, `calc(var(--space-16) + var(--space-2))` (cos; no new token). The repo's only other viewport units
+  are sizes (the base `min-height: 100vh`, fluid h1 type, popover and toast max-widths in vw, the theme preview's max-block-size in
+  dvh), none a margin or padding.
+- **Test, red first:** `test/fixtures/viewport-spacing.html` (the kit's two rules, names invented, plus a clamp() in a layer, a style
+  attribute, a custom property holding vh, a vw margin under @supports and the greeting in a sandboxed frame) gives seven findings;
+  a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens
+  give none. `viewport-spacing-green.html`, the same greeting on `margin: var(--space-8) 0 var(--space-4)`, gives none at 1280 and 380.

@@ -43,6 +43,7 @@ export type Rule =
   | "kit-leak"
   | "kit-class"
   | "control-wrap"
+  | "viewport-spacing"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

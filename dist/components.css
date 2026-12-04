@@ -348,9 +348,10 @@
     padding-inline: var(--space-5);
   }
 
+  /* lead-brand's 72px top for a narrow card page, fixed at every window height (D-124: was max(space-11, 8vh), viewport-spacing). */
   main.narrow {
     max-width: 480px;
-    padding-top: max(var(--space-11), 8vh);
+    padding-top: calc(var(--space-16) + var(--space-2));
   }
 
   .skip {

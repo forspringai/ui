@@ -9,8 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
-import { collect, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre, type BasicsFinding } from "./basics-measures.js";
+import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { findSlop } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1290,6 +1290,17 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
     const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+    // viewport-spacing (D-124): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
+    basics.push(...(await inPage(viewportSpacing)));
+    for (const f of await framesInView(page, viewportSpacing)) {
+      if (f.result.length === 0) continue;
+      const at = await page.evaluate((i) => {
+        const el = document.querySelectorAll("iframe")[i];
+        if (!el) return "iframe";
+        return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+      }, f.index);
+      basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+    }
     found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));
 
