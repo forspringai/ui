@@ -3295,7 +3295,7 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
 - **Test:** `test/brand-guide.test.ts`: every role, accent and chart value is on the page; every relative link is a file the
   package ships and none is root-absolute; no private-repository link and no customer name; Markdown tables render as tables.
 
-## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.89.0, 2026-12-04)
+## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.91.0, 2026-12-04)
 
 cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px of empty page under the app bar before the app starts. Measured on AppSpring (coordinator/areas/ui/header-gap): 24 shell padding (`.sp`) + 24 flow margin (`.region`), and the first ink is inside a region iframe. lead-appspring fixes the shell; this rule keeps any product from doing it again.
 - **The bar:** ui's `header.bar`, else the widest `header` or `[role=banner]` whose top is at the viewport's top and whose width is at least 90 % of it. No bar, no finding. In a frame there is no bar to look for.
