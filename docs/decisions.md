@@ -3522,3 +3522,33 @@ measured. No text in those rows is off a baseline it should share.
   delete-site, refused-product_off). No error changes: `alignment.html`'s #baseline stays an error at both widths.
 - **Not changed:** the vendored measure.js (D-66, unchanged under its licence); the rule's text and thresholds.
 - **Not in this release:** a long .tag in a list() name overflows .grow at 380 px (tick olx).
+
+### D-121, 0.95.1 (2026-12-04): the first ink is measured over every ink-bearing element, not five columns
+
+lead-sitespring, a real false report: at 1280 px with `main.wrap` 920 px wide and centred, a short breadcrumb line (`nav.crumbs`) at
+exactly bar bottom + 24 (bar bottom 65, crumbs top 89) fell between the five sampled columns (10, 30, 50, 70, 90 % of the width), so
+`bar-gap` took the h1 further down as the first content and reported "h1#site-name 56 px ... main#main padding-top 24px"; on another
+page a short left `h2` was passed over for the list below it. A sampled measure misses whatever is narrow enough to sit between samples.
+- **Now:** `barProbe()` takes the first ink as the smallest top over EVERY ink-bearing element below the bar, in the page and in each
+  direct frame, with no columns. Ink: visible text in the element's own text nodes, an img, svg, canvas, video, picture, input, button,
+  select, textarea or hr, a visible border, an outer box-shadow (an inset one alone is not), or a background different from the colour
+  behind it. Not ink: the bar and what is inside it; fixed and absolutely positioned elements and what is inside them (overlays: a
+  toast, a menu, a skip link; an iframe placed absolutely in its slot still counts as a frame, only a fixed one is left out); display
+  none, visibility hidden, opacity 0 (and what is inside), visually-hidden (clipped) and zero-size elements; elements off the page sideways.
+- **An inline element's line:** a block's text line starts at the block's top (half the leading included), an inline element's box is its
+  glyph box, half the leading lower. An inline element with its own text (the crumbs' links) is measured from the top of its line
+  (its box top minus the whole px of half of line-height minus its box height, as Chromium places it: 15/20 Arial, a 17 px box, 1 px
+  above), so crumbs at 24 read 24, not 25 or more depending on the font.
+- **Fast on large pages:** one pass over the elements in document order (the 5000 cap kept); a parent's verdict (hidden, fixed,
+  absolute) passes to its children through a map instead of a walk up per element; each element's style and box are read once, with no
+  write between reads (the gap probe, the one write, comes first); the path and margin chain are built only for the winner.
+- **Unchanged:** the message text, the limit (`--page-top-gap` plus 1 px), the narrow-page exemption, `framesInView`. `BarProbe.cols`
+  (five entries) is now `BarProbe.first` (one, or null); no product reads it (searched the product repos).
+- **Tests:** `test/fixtures/bar-gap-crumbs.html` (short crumbs at 24 in a centred 920 px main, the h1 56 px lower) and
+  `bar-gap-heading.html` (a short left h2 at 24, the list 60 px lower) are green at 1280 and 380; they were reported on the old probe
+  (80 px at 1280, red first). `bar-gap-crumbs-48.html` (crumbs at 48) is reported as 48 px naming `main#main > nav.crumbs > a`.
+  Every earlier fixture keeps its verdict. Survey of every demo page and fixture (83 pages) at 1280 and 380, bar-gap findings before
+  and after: unchanged on 79, including every demo page (none had one); changed only on the three new fixtures and on
+  `lang-switch.html` (a fixture for another rule), whose "99 px ... main > p > a" at 1280 goes: its second `header` starts at the bar's
+  bottom with a globe icon at the left edge, which no column reached, the same false report. On a 6000-element page the probe takes
+  43 to 47 ms against 69 to 79 ms before.

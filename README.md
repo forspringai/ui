@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.95.0
+pnpm add github:forspringai/ui#v0.95.1
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.95.1 (D-121):** `ui-audit`'s `bar-gap` takes the first content as the topmost ink-bearing element anywhere on the page (and in its frames), not the first ink in five sampled columns: a short breadcrumb line or a short left heading at 24 px under the bar in a centred 920 px `main` is no longer passed over for the h1 or list below it (a false report). The message, the limit and the narrow-page exemption are unchanged; `BarProbe`'s `cols` is now `first`.
 **New in 0.95 (D-126):** `alignment-shared-baseline` no longer lists `list()` rows (a name over its meta line beside the action): the re-measure leaves out a child of more than one line, measures each flex line of a wrapping row on its own, and now runs on review findings too. Two single-line texts of two sizes 2 px or more off one baseline still fail.
 **New in 0.94 (D-127):** `@forspring/ui/slop` takes the patterns cos checked by hand: Danish `det-handler-om` (a sentence that opens "Det handler om"), `kort-sagt`, `nemt-og-enkelt`, `loefte` ("løfte jeres forretning", never the physical sense), `skræddersy*` in all forms; English `isnt-just`, `unlock` (unlock growth, value, insights), `empower` (not "empowered to/by").
 **New in 0.93 (D-125):** `ui-audit`'s `viewport-spacing`: a margin or padding (any side) in vh, vw, vmin, vmax or their s, l, d forms, also inside calc(), clamp(), min() or max() or through a custom property, on an in-flow block, read from the style sheets and style attributes, in the page and in its frames: spacing that changes with the window (a CRM kit's greeting, `margin: 7vh 0 18px`). Names the element, the property, its px and the declared unit; the fix is a `--space` token (`var(--space-4)`, `var(--space-6)` ...). Warning, error with `--basics-error`; `viewportSpacing(root)` in `@forspring/ui/basics-measures`. A hero sized with `height`/`min-height` in vh is not reported. ui's `main.narrow` top is now a fixed 72 px, `calc(var(--space-16) + var(--space-2))` (was `max(var(--space-11), 8vh)`: 48 px at a 600 px tall window, 72 at 900, 86 at 1080). `ai-slop`'s `not-x-but-y` gives two contrast sentences in a row a hit each (it gave one spanning both).

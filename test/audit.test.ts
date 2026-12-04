@@ -455,6 +455,15 @@ describe("bar-gap (D-121)", () => {
     expect(fixedToast.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
     for (const name of ["bar-gap-24", "bar-gap-title", "bar-gap-tint", "bar-gap-none", "bar-gap-token", "bar-gap-narrow"]) expect(await run(name, w), name).toEqual([]);
   }, 60_000);
+  // 0.95.1 (lead-sitespring): the first ink is the smallest top over every ink-bearing element, not five sampled columns. A short breadcrumb line or
+  // a short left h2 at the left edge of a 920 px main (centred at 1280) fell between the columns, so the h1 or list further down was taken as the first ink.
+  test.each([1280, 380])("at %i px: short crumbs or a short h2 at 24 px in a 920 px main are not reported; short crumbs at 48 px are, naming the crumbs", async (w) => {
+    for (const name of ["bar-gap-crumbs", "bar-gap-heading"]) expect(await run(name, w), name).toEqual([]);
+    const red = await run("bar-gap-crumbs-48", w);
+    expect(red.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
+    expect(red[0]!.value).toContain("the first content is main#main > nav.crumbs > a");
+    expect(red[0]!.value).toContain("main#main padding-top 48px");
+  }, 60_000);
   test("with --basics-error the finding is an error", async () => {
     const r = await audit(options([`${base}/test/fixtures/bar-gap-48.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
     expect(all(r).filter((f) => f.rule === "bar-gap").map((f) => f.severity)).toEqual(["error"]);
