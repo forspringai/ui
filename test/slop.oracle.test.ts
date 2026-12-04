@@ -28,6 +28,10 @@ The laws, each its own property below:
 - S3 clean: for every text made only of plain words (a vocabulary with no listed word, no commas and no dashes, with and
   without Danish letters, in any case), findSlop reports nothing.
 - S4 listed: for every entry of the list, alone in its own sentence in its language, findSlop reports exactly its rule.
+- S5 at most max: for every max from 0, findSlop returns min(max, n) hits for a text of n listed entries, each the rule
+  of one of them (src/audit/slop.ts:132, "At most `max`").
+- S6 fix in the block's language: every hit's fix is a non-empty text, and a rule of language `any` gives the block's own
+  language's fix (D-104, src/audit/slop.ts:132-133).
 Authority: src/audit/slop.ts:1-5 (D-100: "the phrases that mark machine-written copy … found in a page's rendered text"),
 and the decision by lead-ui, 2026-12-04, on behalf of pengelbrecht: these four laws, any case, either apostrophe, any
 whitespace, a Unicode-aware boundary. A caller who sees a law break gets a page whose generated cadence passes the
@@ -39,8 +43,9 @@ sentences, a case, an apostrophe and a whitespace; the model predicts the sorted
 driver calls the real `findSlop` with max 50 and observes the sorted ids of its hits. The check compares them exactly.
 
 Limits: only the listed forms count (decision by lead-ui, 2026-12-04, on behalf of pengelbrecht: `leveraged`,
-`synergien`, `dykkede ned i` and other forms the list does not name are not slop). The hit's `match` text, its `fix`
-language and the `max` cut are not checked here. A language tag whose first two letters are `da` but whose primary
+`synergien`, `dykkede ned i` and other forms the list does not name are not slop). The hit's `match` text is not
+checked (decision by lead-ui, 2026-12-04, on behalf of pengelbrecht: a limit), and a one-language rule's fix only as a
+non-empty text. A language tag whose first two letters are `da` but whose primary
 subtag is not (`dav`, `day`) is read as Danish today; it is a known bug, and the histories use only real `da`/`en` tags.
 */
 
@@ -132,7 +137,7 @@ const entryArb = fc.record({ kind: fc.constant("entry" as const), pick: fc.nat(1
 const plainArb = fc.record({ kind: fc.constant("plain" as const), picks: fc.array(fc.nat(10_000), { minLength: 2, maxLength: 7 }), case: caseArb });
 const glueArb = fc.record({ kind: fc.constant("glued" as const), pick: fc.nat(10_000), letter: fc.constantFrom(...GLUE), side: fc.constantFrom("start" as const, "end" as const), case: caseArb });
 type Sentence = { kind: "entry"; pick: number; case: (typeof CASES)[number]; apos: string; ws: string } | { kind: "plain"; picks: number[]; case: (typeof CASES)[number] } | { kind: "glued"; pick: number; letter: string; side: "start" | "end"; case: (typeof CASES)[number] };
-type History = { tag: string; sentences: Sentence[]; joiner: string };
+type History = { tag: string; sentences: Sentence[]; joiner: string; max?: number };
 const historyArb = (sentence: fc.Arbitrary<Sentence>) => fc.record({ tag: fc.constantFrom(...TAGS), sentences: fc.array(sentence, { minLength: 1, maxLength: 6 }), joiner: fc.constantFrom(...WS) });
 
 // The plan: the text, and what the model needs from the picks. A glued entry only ever uses an edge the list bounds.
@@ -282,4 +287,95 @@ oracleProperty({
   driver,
   check: (_p, o, expected) => differs("hits", "S4 listed", hitsOf(o), expected) ?? pass,
   calibrations: [{ name: "an entry missed", law: "S4 listed", history: { enumerated: 0 }, corrupt: dropFirstHit }],
+});
+
+// ── S5 and S6: the cut, and the fix in the block's language ────────────────────────────────────────────────────────
+// The two rules of language any carry a fix per language (D-104); one word of each tells the languages apart.
+const FIX_WORD: Record<string, Record<Lang, string>> = { "em-dash": { en: "full stop", da: "punktum" }, "spaced-dash": { en: "full stop", da: "punktum" } };
+const cappedArb = fc.record({ tag: fc.constantFrom(...TAGS), sentences: fc.array(fc.oneof(entryArb, plainArb), { minLength: 1, maxLength: 6 }), joiner: fc.constantFrom(...WS), max: fc.nat(6) }) as fc.Arbitrary<History>;
+type Hit = { id: string; fix: unknown };
+const callHits = async (p: Plan, max: number, observe: (checkpoint: string, value: unknown) => void) => {
+  for (const s of p.states) observe("reach", s);
+  try {
+    const { findSlop } = await import("../src/audit/slop.ts");
+    const hits = findSlop(p.text, p.tag, max);
+    observe("hits", Array.isArray(hits) ? hits.map((h) => ({ id: h.id, fix: h.fix })) : { returned: String(hits) });
+  } catch (error) {
+    observe("hits", { error: String(error) });
+  }
+};
+
+oracleProperty({
+  id: "slop-max",
+  owns: ["src/audit/slop.ts"],
+  law: {
+    statement: "S5 at most max: for every text and every max from 0, findSlop returns the slop in the text cut to max: min(max, n) hits for a text of n listed entries, each the rule of one of them.",
+    authority: `src/audit/slop.ts:132 ("At most \`max\`"); ${DECISION}: the max cut is a law.`,
+    limits: "Which of the hits survive the cut is not checked, only how many and that each belongs to an entry.",
+  },
+  histories: {
+    arbitrary: cappedArb,
+    runs: 100,
+    fixedSeeds: [20261204],
+    states: ["cut"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace", "danish"],
+    constructed: [{ name: "three entries, max 1", enters: ["cut"], build: (h: History): History => ({ ...h, tag: "en", max: 1, sentences: [0, 1, 2].map((pick) => ({ kind: "entry" as const, pick, case: "as written" as const, apos: "'", ws: " " })) }) }],
+  },
+  resolve: (h: History) => ({ ...resolve(h), max: h.max ?? 0 }),
+  model: (p) => ({ count: Math.min(p.max, p.entries.length), ids: p.entries.map((e) => e.id) }),
+  driver: (p, observe) => {
+    if (p.entries.length > p.max) observe("reach", "cut");
+    return callHits({ ...p, states: p.states.filter((s) => s !== "cut") }, p.max, observe);
+  },
+  check: (_p, o, expected) => {
+    const hits = hitsOf(o) as Hit[] | object;
+    if (!Array.isArray(hits)) return differs("hits", "S5 at most max", hits, `${expected.count} hits`) ?? pass;
+    const pool = [...expected.ids];
+    const strays = hits.filter((h) => {
+      const i = pool.indexOf(h.id);
+      if (i < 0) return true;
+      pool.splice(i, 1);
+      return false;
+    });
+    return differs("hits", "S5 at most max", { count: hits.length, strays: strays.map((h) => h.id) }, { count: expected.count, strays: [] }) ?? pass;
+  },
+  calibrations: [{ name: "one hit past the cut", law: "S5 at most max", history: { constructed: "three entries, max 1" }, corrupt: (t) => t.map((x) => (x.checkpoint === "hits" ? { ...x, value: [...(x.value as Hit[]), ...(x.value as Hit[])] } : x)) }],
+});
+
+oracleProperty({
+  id: "slop-fix-language",
+  owns: ["src/audit/slop.ts"],
+  law: {
+    statement: "S6 fix in the block's language: for every hit, its fix is a non-empty text; for a rule of language any it is the fix in the block's language (English for an English block, Danish for a Danish one).",
+    authority: `src/audit/slop.ts:12 and 132-133 (D-104: "Each hit's fix is in the block's language"); ${DECISION}: the fix language is a law.`,
+    limits: "A one-language rule's fix is checked to be a non-empty text, not word for word; the hit's match text is not checked.",
+  },
+  histories: {
+    arbitrary: historyArb(fc.oneof(entryArb, plainArb)),
+    runs: 100,
+    fixedSeeds: [20261204],
+    states: ["any-language rule", "danish"],
+    measured: ["upper case", "typographic apostrophe", "other whitespace"],
+    constructed: [
+      { name: "an em dash on a Danish page", enters: ["any-language rule", "danish"], build: (h: History): History => ({ ...h, tag: "da", sentences: [{ kind: "entry", pick: 0, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
+      { name: "a spaced dash on an English page", enters: ["any-language rule"], build: (h: History): History => ({ ...h, tag: "en", sentences: [{ kind: "entry", pick: 1, case: "as written", apos: "'", ws: " " }, ...h.sentences.slice(1)] }) },
+    ],
+  },
+  resolve,
+  model: (p) => p.lang,
+  driver: (p, observe) => {
+    if (p.entries.some((e) => e.lang === "any")) observe("reach", "any-language rule");
+    return callHits(p, 50, observe);
+  },
+  check: (_p, o, lang) => {
+    const hits = hitsOf(o) as Hit[] | object;
+    if (!Array.isArray(hits)) return differs("hits", "S6 fix in the block's language", hits, "a list of hits") ?? pass;
+    for (const h of hits) {
+      const word = FIX_WORD[h.id]?.[lang];
+      const ok = typeof h.fix === "string" && h.fix.length > 0 && (!word || h.fix.includes(word));
+      if (!ok) return differs(`fix of ${h.id}`, "S6 fix in the block's language", h.fix, word ? `a ${lang} fix (with "${word}")` : "a non-empty fix") ?? pass;
+    }
+    return pass;
+  },
+  calibrations: [{ name: "the English fix on a Danish page", law: "S6 fix in the block's language", history: { constructed: "an em dash on a Danish page" }, corrupt: (t) => t.map((x) => (x.checkpoint === "hits" ? { ...x, value: (x.value as Hit[]).map((h) => ({ ...h, fix: "a full stop, comma, colon or parentheses" })) } : x)) }],
 });

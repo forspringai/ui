@@ -61,6 +61,11 @@ Limits:
   fixes into the `{ light, dark }` form only.
 - "Nearest" is not checked: a fix passes and keeps the hue, but a nearer passing colour may exist.
 - The comment at src/color.ts:68 says a grey's hue is 0; it is 89.9 from float noise, with no effect on a result.
+- The gap check over src/theme.ts was not completed: each mutant re-runs this file for about 90 s. The one gap it judged,
+  GUIDELINE_AVAILABLE false to true (no history has a guideline block), is a limit (decision by lead-ui, 2026-12-04, on
+  behalf of pengelbrecht).
+- A state or chart dark that is left out and already passes in dark gets no dark_derived warning (README.md:826-828 says
+  every derived dark is reported); L4 then owes the light value itself as the dark.
 */
 
 import fc from "fast-check";
