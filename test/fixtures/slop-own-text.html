@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priser</title>
+<!-- For ui-audit's ai-slop rule (test/audit.test.ts, D-129): loose text, an element with its own visible text, is a block. Inline styles only. The copy is invented. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  .alt-row { display: flex; gap: 16px; }
+  .alt-row > * { flex: 1; }
+</style>
+</head>
+<body>
+<main>
+<h1>Priser</h1>
+<!-- The comparison row of lead-sitespring's u23 note (the shared page): read as cells, one x-ikke-y in the first. -->
+<div lang="da" class="alt-row" role="row">
+  <strong role="rowheader">Pris</strong>
+  <span role="cell" class="alt-us" id="alt-us">
+    <span class="alt-m mono">Vores</span>
+    <svg aria-hidden="true" width="12" height="12"><path d="M3 8l3 3 6-7"/></svg>
+    <span>Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.</span>
+  </span>
+  <span role="cell" class="alt-them" id="alt-them">
+    <span class="alt-m mono">Konkurrent A</span>
+    Fuld-bruger 549 kr./md ved årlig betaling. <a href="#">Se priser</a>.
+  </span>
+</div>
+
+<!-- Reported: a div with its own text; a span in a div; text through transparent elements; point 4 (a loose block with a block in it). -->
+<div id="loose">Vi sælger resultater, ikke løfter.</div>
+<section><span id="sp">Kort sagt, det virker.</span></section>
+<div id="tr">Vi sælger <strong>resultater</strong>, ikke <a href="#">løfter</a>.</div>
+<div id="mixed">Det handler om resultater. <p id="para">Kort sagt, det virker.</p></div>
+<div id="outer">Fri levering <span id="inner">Vi sælger resultater, ikke løfter.</span></div>
+
+<!-- Not reported: plain loose text, code, a marked quote, hidden text in each form, text in an svg, a block of whitespace around a clean paragraph. -->
+<div id="plain">Vi bygger siden, og I driver den.</div>
+<div>Feltet hedder <code>Det handler om selve_id</code>.</div>
+<div data-slop-ok>Vi sælger resultater, ikke løfter.</div>
+<div hidden>Vi sælger resultater, ikke løfter.</div>
+<div aria-hidden="true">Vi sælger resultater, ikke løfter.</div>
+<div style="display: none">Vi sælger resultater, ikke løfter.</div>
+<svg width="200" height="20"><text x="0" y="14">Vi sælger resultater, ikke løfter.</text></svg>
+<div>
+  <p>Åbent 9–17 på hverdage.</p>
+</div>
+</main>
+</body>
+</html>

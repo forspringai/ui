@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.96.0
+pnpm add github:forspringai/ui#v0.97.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,6 +924,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.97 (D-129):** `ui-audit`'s `ai-slop` also reads loose text: an element that is not a text tag (a div, a span, a section) but has its own visible text is a block (`<div>Intro <p>Para</p></div>` gives "Intro" and "Para"; a `strong`, `em`, `a` and the like are transparent and belong to their parent, a `span` is not). `@forspring/ui/slop` exports the one definition so SiteSpring keeps no copy: `collectSlopBlocks(config)` (self-contained, runs in a browser or any DOM), `SLOP_BLOCK_CONFIG` (`{ block, skip, transparent }`), `SLOP_TRANSPARENT_SELECTOR`, and the type `SlopBlock`; `SLOP_SKIP_SELECTOR` now also skips svg, math, select, option, textarea, head and `data-slop-ok`.
 **New in 0.96 (D-128):** `ui-audit`'s `ai-slop` reads copy that sits directly in an element with a table role: `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` count as blocks like `td` and `th` (a comparison row built of spans was never read). `@forspring/ui/slop` exports the two selectors the audit reads with, `SLOP_BLOCK_SELECTOR` and `SLOP_SKIP_SELECTOR`, so SiteSpring imports them instead of copying them.
 **New in 0.95 (D-126):** `alignment-shared-baseline` no longer lists `list()` rows (a name over its meta line beside the action): the re-measure leaves out a child of more than one line, measures each flex line of a wrapping row on its own, and now runs on review findings too. Two single-line texts of two sizes 2 px or more off one baseline still fail.
 **New in 0.94 (D-127):** `@forspring/ui/slop` takes the patterns cos checked by hand: Danish `det-handler-om` (a sentence that opens "Det handler om"), `kort-sagt`, `nemt-og-enkelt`, `loefte` ("løfte jeres forretning", never the physical sense), `skræddersy*` in all forms; English `isnt-just`, `unlock` (unlock growth, value, insights), `empower` (not "empowered to/by").

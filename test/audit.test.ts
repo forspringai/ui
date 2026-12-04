@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { parseArgs, parseSize, redactor } from "../src/audit/args.ts";
 import { audit, SETTLE_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
 import { collectLayout, type LayoutObservations } from "../src/audit/page.ts";
+import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from "../src/audit/slop.ts";
 import { consentHeaders, fontFaces, orgList } from "../src/html.ts";
 import type { AuditOptions, AuditResult, Finding } from "../src/audit/types.ts";
 import * as tokens from "../dist/tokens.js";
@@ -393,6 +394,71 @@ describe("ai-slop in ARIA table cells (D-128)", () => {
       ["span#grid", '"resultater, ikke løfter." (x-ikke-y)'],
     ]);
   }, 60_000);
+});
+
+// D-129 (cos, 4 Dec): an element with its own visible text is a block, not only the listed tags (u23, shared with SiteSpring).
+describe("ai-slop in loose text (D-129)", () => {
+  test("a div or span with its own text, text through transparent elements and a loose block holding a block are read; hidden, code, svg and marked text are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/slop-own-text.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([
+      ["span#alt-us", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["div#loose", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#sp", '"Kort sagt" (kort-sagt)'],
+      ["div#tr", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["div#mixed", '"Det handler om" (det-handler-om)'],
+      ["p#para", '"Kort sagt" (kort-sagt)'],
+      ["span#inner", '"resultater, ikke løfter." (x-ikke-y)'],
+    ]);
+  }, 60_000);
+});
+
+// D-129: the blocks of the shared definition (u23), read straight from collectSlopBlocks().
+describe("collectSlopBlocks (D-129)", () => {
+  const ROW = `<div lang="da" role="row"><strong role="rowheader">Pris</strong>
+    <span role="cell"><span class="m">Vores</span> <svg aria-hidden="true"><path d="M3 8l3 3 6-7"/></svg> <span>Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.</span></span>
+    <span role="cell"><span class="m">Konkurrent A</span> Fuld-bruger 549 kr./md ved årlig betaling. <a href="#">Se priser</a>.</span></div>`;
+  const read = async (html: string, cfg = SLOP_BLOCK_CONFIG) => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<!doctype html><html lang="da"><body>${html}</body></html>`);
+      return (await page.evaluate(collectSlopBlocks, cfg)).map((b) => b.text);
+    } finally {
+      await page.close();
+    }
+  };
+  test("point 4: a loose block holding a block gives its own text and the block's", async () => {
+    expect(await read("<div>Intro <p>Para</p></div>")).toEqual(["Intro", "Para"]);
+    expect(await read("<div>Before <p>Mid</p> after</div>")).toEqual(["Before after", "Mid"]);
+  });
+  test("the comparison row: with the roles the cells are the blocks", async () => {
+    expect(await read(ROW)).toEqual([
+      "Pris",
+      "Vores Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.",
+      "Konkurrent A Fuld-bruger 549 kr./md ved årlig betaling. Se priser.",
+    ]);
+  });
+  test("the comparison row: with the own-text rule alone each span with its own text is one", async () => {
+    const noRoles = { ...SLOP_BLOCK_CONFIG, block: SLOP_BLOCK_SELECTOR.split(", [role=")[0]! };
+    expect(await read(ROW, noRoles)).toEqual([
+      "Pris",
+      "Vores",
+      "Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.",
+      "Konkurrent A",
+      "Fuld-bruger 549 kr./md ved årlig betaling. Se priser.",
+    ]);
+  });
+  test("a span is not transparent; a strong, em and a are; a br is a space", async () => {
+    expect(await read("<div>Fri <span>Nemt</span> levering</div>")).toEqual(["Fri levering", "Nemt"]);
+    expect(await read("<div>Fri <em>og <b>nem</b></em> levering<br>i dag</div>")).toEqual(["Fri og nem levering i dag"]);
+  });
+  test("skipped, hidden and listed-inside text is not a loose block's", async () => {
+    expect(await read('<div>Se <code>x_id</code> nu</div><div hidden>Skjult</div><div aria-hidden="true">Skjult</div><div style="display:none">Skjult</div><div data-slop-ok>Citat</div><svg><text>Logo</text></svg>')).toEqual(["Se nu"]);
+    expect(await read("<p>Et afsnit <span>med en span</span></p>")).toEqual(["Et afsnit med en span"]);
+  });
+  test("at most 400 blocks, and a block of fewer than 3 characters is none", async () => {
+    expect((await read("<div>ab</div>" + "<div>abc</div>".repeat(450))).length).toBe(400);
+  });
 });
 
 // D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
