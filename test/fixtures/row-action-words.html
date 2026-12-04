@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-action-centre: words of a row</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- ui's .actions rows (D-119, Peter: account /admin "Filtrér" and "Nulstil"): a control and a link or words in one flex row must share a
+     text centre line. Each case has an id the test names. #hand is a row of our own, stretched on purpose: the rule must still find it.
+     Invented names (Acme). -->
+<style>
+  .case { margin: 0 0 24px; }
+  #hand { display: flex; align-items: stretch; gap: 8px; }
+  #hand a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme filters</h1>
+  <div class="case"><div class="actions" id="link"><button type="submit">Filter</button><a href="#">Reset</a></div></div>
+  <div class="case"><div class="actions" id="ghost"><button type="submit">Filter</button><a class="button ghost" href="#">Reset</a></div></div>
+  <div class="case"><div class="actions" id="words"><button type="submit">Filter</button><span>Nothing selected</span></div></div>
+  <div class="case"><div class="actions" id="form"><button type="submit">Filter</button><form action="#" method="post"><button type="submit" class="ghost">Reset</button></form></div></div>
+  <div class="case"><p>Acme order 17 <span class="actions" id="inline"><a href="#">Edit</a><button type="button" class="small">Remove</button></span></p></div>
+  <div class="case"><div id="hand"><button type="button">Filter</button><a href="#">Reset</a></div></div>
+</main>
+</body>
+</html>

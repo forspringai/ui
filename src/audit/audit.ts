@@ -1290,7 +1290,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
     const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
-    // bar-gap (D-119): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
+    // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
     const mainProbe = await page.evaluate(barProbe);
     if (mainProbe.bar) {
       const framesProbed: { index: number; probe: Awaited<ReturnType<typeof barProbe>> }[] = [];

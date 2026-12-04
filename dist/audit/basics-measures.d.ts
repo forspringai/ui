@@ -28,6 +28,11 @@ export declare function checkShape(root?: ParentNode): BasicsFinding[];
  * row-action-centre: an action in a band (the nearest ancestor, up to 4 levels, with its own fill or a top or bottom rule,
  * that holds a heading or is a header or toolbar, and is one row: at most 96 px and 2.5 times the action's height) has the
  * same space above and below it within 2 px, each at least `minGap` px (--space-2, 8).
+ * Also (D-119): in a flex row (a row direction, align-items not baseline) that holds a control (a button, .button, input,
+ * select or a form with one) AND a link or text, the first lines of their words sit on one centre line, within 1 px. A link
+ * stretched to its button's height (align-items: stretch) draws its words at the top of the stretched box, beside the
+ * button's centred words (account /admin "Filtrér" / "Nulstil"). A row whose plain text wraps onto more than one line is a
+ * layout of its own and is left out, as is an item with no words (an icon).
  */
 export declare function rowActionCentre(root?: ParentNode, minGap?: number): BasicsFinding[];
 /**
@@ -90,7 +95,7 @@ export type BarProbe = {
     }[];
 };
 /**
- * bar-gap (D-119): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
+ * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
  * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
  * `header` / `[role=banner]` at the viewport's top; none in a frame), and for five columns across the width the first INK below it:
  * an element with visible text, an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the
@@ -101,7 +106,7 @@ export declare function barProbe(): BarProbe;
 /**
  * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
  * the bar's bottom to a first ink, and reports a band larger than --space-6 plus 1 px, naming the element that ends it and the chain of
- * margins and paddings between (D-119).
+ * margins and paddings between (D-121).
  */
 export declare function barGapFindings(main: BarProbe, frames: {
     index: number;

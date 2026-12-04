@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.87.0
+pnpm add github:forspringai/ui#v0.89.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -924,7 +924,8 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
-**New in 0.87 (D-119):** `ui-audit`'s `bar-gap` (warning, error with `--basics-error`): more than `--space-6` (24 px) plus 1 px of empty page between the app bar and the first content, read in the page and in its frames (AppSpring's 24 px shell padding + 24 px flow margin = 48 px before the region frame's first ink). Names the element that ends the band and the margins and paddings that make it. `barProbe()` and `barGapFindings()` are exported from `@forspring/ui/basics-measures`.
+**New in 0.89 (D-121):** `ui-audit`'s `bar-gap` (warning, error with `--basics-error`): more than `--space-6` (24 px) plus 1 px of empty page between the app bar and the first content, read in the page and in its frames (AppSpring's 24 px shell padding + 24 px flow margin = 48 px before the region frame's first ink). Names the element that ends the band and the margins and paddings that make it. `barProbe()` and `barGapFindings()` are exported from `@forspring/ui/basics-measures`.
+**New in 0.86 (D-119):** `.actions` centres a plain link or words beside a button (they were top-aligned, stretched to the button's height), `.cards` lays out a handful of cards that each lead somewhere (auto-fill columns of at least 18rem, one column on a phone), and `row-action-centre` also reports a flex row whose control and link or words have text centres more than 1 px apart.
 **New in 0.85 (D-117):** the data-kit guard closes its gap: inside a `[data-kit]` frame ui's element rules now stop at every element, classed or not, except ui's own markup in a `data-forspring-ui` island (`:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)`, was `[class]`). A kit's own `th.r`, `p.rc-empty`, `h2.x` take no ui base. `kit-leak` checks every kit element outside `[data-forspring-ui]` against ui's element rules; the advisory `kit-class` (review, always) names a kit element that wears a ui class outside an island. The region helpers and CALENDAR markup must add `data-forspring-ui` on their roots (canonify, in the same PR as its ui bump).
 **New in 0.84 (D-116):** `control-wrap` counts how far a label wraps (the most lines one run of text takes), so a row built of parts, such as ui's org picker row, is not reported.
 **New in 0.83 (D-115):** `ui-audit`'s `control-wrap`: a button's label on more than two lines, or a primary action's on more than one; warning, error with `--basics-error`; `controlWrap()` in `@forspring/ui/basics-measures`.

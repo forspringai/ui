@@ -260,6 +260,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
 - **`card()`** for one self-contained thing: a form, a summary, a narrow page's content. A grid of cards
   only for a handful of things that each lead somewhere (a product picker); for many things of one
   kind, a list or a table. Cards have no shadow (brand §6).
+  `.cards` lays out a handful of cards that each lead somewhere (a product picker): auto-fill columns of at least 18rem, one column on a phone.
 - **Charts** are not in the package yet; draw them by [brand/charts.md](../brand/charts.md): the
   chart by the question, slots in order, a table or summary beside every chart.
 
