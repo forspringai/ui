@@ -3340,6 +3340,8 @@ lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slo
   as `not-x-but-y` already did.
 - **Whitespace:** `findSlop` reads any run of whitespace as one space (the audit already collapsed it; a direct caller did not).
 - **Case:** `x-not-y` and `x-ikke-y` had no `i` flag; an upper-case line was missed.
+- **Two contrast sentences in a row:** `not-x-but-y`'s first part was greedy and ran over the full stop, so two "It's not X, it's Y."
+  sentences gave one hit; it is lazy now, so each sentence gets its own (found by a random oracle run, S1).
 - **Laws:** S1 caught (any case, ' or ’, any whitespace), S2 Unicode boundary, S3 clean text, S4 every listed entry, S5 at most `max`,
   S6 the fix in the block's language (D-104). Only the listed word forms count; the hit's `match` text is a limit.
 - **Customer theme oracle** (`test/theme.oracle.test.ts`): L1 a fix passes where given, L2 it keeps the hue, L3 the refusal rule
