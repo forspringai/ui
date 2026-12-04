@@ -3587,6 +3587,16 @@ hub's coordinator note u23, written once so ui-audit and SiteSpring's audit slop
   (`{ block, skip, transparent }` from `SLOP_BLOCK_SELECTOR`, `SLOP_SKIP_SELECTOR`, `SLOP_TRANSPARENT_SELECTOR`), the type
   `SlopBlock`. `mark: "<attribute>"` in the config sets that attribute to the block's `n` on its element so the caller can find it.
   ui-audit calls it in one `page.evaluate` and hands the result to `collect()` in the next, which turns each marked element into a selector.
+- **Element tree and attributes only (cos, for SiteSpring's audit slop, which runs in plain Node on linkedom):** `collectSlopBlocks` uses
+  the element tree and attributes only; hidden is `[hidden]`, `aria-hidden="true"` and an inline `display:none` (on the element or an
+  ancestor), for listed and loose blocks alike, and no layout or computed style is read, so the browser and linkedom give identical
+  block lists (`collectSlopBlocks(config, doc?)` takes the document as an optional second argument; the global `document` when omitted).
+  Block order comes from one walk of the tree, not `compareDocumentPosition` (linkedom orders it differently). ui-audit keeps what it
+  did before, leaving out text the browser does not render, by setting `layoutHidden: true` in the config (a plain boolean, so it
+  survives `page.evaluate`): then `checkVisibility()` is used when the DOM has it (a closed details' content is still read); audit
+  slop does not set it. One change for ui-audit: a listed block under `aria-hidden="true"` is no longer read (it was).
+  Checked: the u23 rows, `slop-own-text.html`, `slop-roles.html`, `ai-slop.html` and an extra page (listed blocks hidden three ways,
+  closed details, a style-sheet display:none) give the same `n`, `tag`, `lang`, `text` in Chromium and linkedom 0.18.15.
 - **`SLOP_SKIP_SELECTOR` is longer:** it also skips svg, math, select, option, textarea, head and `data-slop-ok` (the spec's list);
   the internal-words checks (D-95) keep their own shorter list.
 - **Tests:** `test/fixtures/slop-own-text.html` (the u23 comparison row plus loose div, span, transparent text, point 4 and the

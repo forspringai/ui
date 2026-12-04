@@ -15,6 +15,12 @@ export type SlopBlockConfig = {
     transparent: string;
     /** When set, each block's element gets this attribute with the block's `n`, so the caller can find it again (and clear it). */
     mark?: string;
+    /**
+     * Also leave out text the browser does not render (a style sheet's display:none, visibility:hidden), as Element.checkVisibility()
+     * says; text in a closed details is still read. A plain boolean, so it survives page.evaluate. Off by default: the default reads
+     * the element tree and attributes only, so a DOM without layout (linkedom) gives the same blocks. ui-audit sets it.
+     */
+    layoutHidden?: boolean;
 };
 /** The three selectors, as collectSlopBlocks() takes them. */
 export declare const SLOP_BLOCK_CONFIG: SlopBlockConfig;
@@ -35,10 +41,13 @@ export type SlopBlock = {
  *   element as an ancestor (or itself), and has own visible text: a non-whitespace text node whose nearest non-transparent
  *   ancestor it is. Its text is those own text nodes plus the text of its transparent descendants, at any depth. A loose
  *   block may hold listed blocks and other loose blocks; each is read with only its own text.
- * - Not read: skipped elements; a hidden element (rendered not at all, or [hidden], aria-hidden="true" or an inline
- *   display:none on it or an ancestor, which also holds where the DOM has no layout); a closed details' content is read.
+ * - Not read: skipped elements; a hidden element: [hidden], aria-hidden="true" or an inline display:none on it or an ancestor
+ *   (listed and loose blocks alike). Only the element tree and attributes are used: no layout, no computed style, so a DOM
+ *   without layout (linkedom) gives the same list as a browser. With `layoutHidden` (ui-audit) an element the browser does not
+ *   render is also left out, by checkVisibility() when the DOM has it; a closed details' content is still read.
+ * - `doc`: the document to read; the global `document` when omitted (a browser through page.evaluate).
  */
-export declare function collectSlopBlocks(cfg: SlopBlockConfig): SlopBlock[];
+export declare function collectSlopBlocks(cfg: SlopBlockConfig, doc?: Document): SlopBlock[];
 export type SlopLang = "en" | "da";
 /** A rule's fix: one text for a one-language rule; for a rule of any language, the fix in each (D-104). */
 export type SlopRule = {

@@ -1262,7 +1262,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         if (here.origin !== asked.origin || here.pathname !== asked.pathname)
             throw new Error("because of a navigation");
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const slopBlocks = await page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, mark: "data-ui-audit-slop" });
+        const slopBlocks = await page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, mark: "data-ui-audit-slop", layoutHidden: true });
         const obs = await page.evaluate(collect, slopBlocks);
         await nameControls(page, obs.labelControls ?? []);
         found.push(...findings(obs, sc, width, theme));

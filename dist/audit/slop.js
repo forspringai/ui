@@ -31,10 +31,13 @@ export const SLOP_BLOCK_CONFIG = { block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_S
  *   element as an ancestor (or itself), and has own visible text: a non-whitespace text node whose nearest non-transparent
  *   ancestor it is. Its text is those own text nodes plus the text of its transparent descendants, at any depth. A loose
  *   block may hold listed blocks and other loose blocks; each is read with only its own text.
- * - Not read: skipped elements; a hidden element (rendered not at all, or [hidden], aria-hidden="true" or an inline
- *   display:none on it or an ancestor, which also holds where the DOM has no layout); a closed details' content is read.
+ * - Not read: skipped elements; a hidden element: [hidden], aria-hidden="true" or an inline display:none on it or an ancestor
+ *   (listed and loose blocks alike). Only the element tree and attributes are used: no layout, no computed style, so a DOM
+ *   without layout (linkedom) gives the same list as a browser. With `layoutHidden` (ui-audit) an element the browser does not
+ *   render is also left out, by checkVisibility() when the DOM has it; a closed details' content is still read.
+ * - `doc`: the document to read; the global `document` when omitted (a browser through page.evaluate).
  */
-export function collectSlopBlocks(cfg) {
+export function collectSlopBlocks(cfg, doc) {
     const MAX_BLOCKS = 400;
     const MAX_CHARS = 2000;
     const hiddenStatic = (el) => {
@@ -45,7 +48,7 @@ export function collectSlopBlocks(cfg) {
         return false;
     };
     const readable = (el) => {
-        if (typeof el.checkVisibility !== "function")
+        if (!cfg.layoutHidden || typeof el.checkVisibility !== "function")
             return true;
         if (el.checkVisibility({ visibilityProperty: true }))
             return true;
@@ -100,12 +103,12 @@ export function collectSlopBlocks(cfg) {
         if (read.text.length >= 3 && read.first)
             found.push({ el, text: read.text, first: read.first });
     };
-    const body = document.body;
+    const body = (doc ?? document).body;
     if (!body)
         return [];
     for (const el of [body, ...body.querySelectorAll("*")]) {
         if (el.matches(cfg.block)) {
-            if (el.querySelector(cfg.block) || el.closest(cfg.skip) || !readable(el))
+            if (el.querySelector(cfg.block) || el.closest(cfg.skip) || hiddenStatic(el) || !readable(el))
                 continue;
             add(el, textOf(el, true));
         }
@@ -116,7 +119,20 @@ export function collectSlopBlocks(cfg) {
         }
     }
     // Document order is where a block's first word is: a cell's own text after the "Vores" label inside it comes second.
-    found.sort((x, y) => (x.first === y.first ? 0 : x.first.compareDocumentPosition(y.first) & 4 ? -1 : 1));
+    // (Ordered by one walk of the tree: compareDocumentPosition is missing or wrong in some small DOMs.)
+    const order = new Map();
+    let at = 0;
+    for (let n = body; n;) {
+        order.set(n, at++);
+        if (n.firstChild)
+            n = n.firstChild;
+        else {
+            while (n && n !== body && !n.nextSibling)
+                n = n.parentNode;
+            n = n && n !== body ? n.nextSibling : null;
+        }
+    }
+    found.sort((x, y) => (order.get(x.first) ?? 0) - (order.get(y.first) ?? 0));
     const blocks = [];
     for (const f of found.slice(0, MAX_BLOCKS)) {
         if (cfg.mark)

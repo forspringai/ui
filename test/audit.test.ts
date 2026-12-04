@@ -456,6 +456,35 @@ describe("collectSlopBlocks (D-129)", () => {
     expect(await read('<div>Se <code>x_id</code> nu</div><div hidden>Skjult</div><div aria-hidden="true">Skjult</div><div style="display:none">Skjult</div><div data-slop-ok>Citat</div><svg><text>Logo</text></svg>')).toEqual(["Se nu"]);
     expect(await read("<p>Et afsnit <span>med en span</span></p>")).toEqual(["Et afsnit med en span"]);
   });
+  const SHEET = '<style>.gone{display:none}</style><p class="gone">Skjult af stil.</p><div class="gone">Skjult div af stil</div><p>Synlig tekst her.</p>';
+  test("D-129: a style sheet's display:none is read by default (the element tree only) and left out with layoutHidden", async () => {
+    expect(await read(SHEET)).toEqual(["Skjult af stil.", "Skjult div af stil", "Synlig tekst her."]);
+    expect(await read(SHEET, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).toEqual(["Synlig tekst her."]);
+  });
+  test("D-129: [hidden], aria-hidden and an inline display:none leave out a listed block as well as a loose one, with or without layoutHidden", async () => {
+    const html = '<p hidden>Skjult a</p><p aria-hidden="true">Skjult b</p><div style="display: none"><p>Skjult c</p></div><p>Synlig tekst her.</p>';
+    expect(await read(html)).toEqual(["Synlig tekst her."]);
+    expect(await read(html, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).toEqual(["Synlig tekst her."]);
+  });
+  test("D-129: the default path touches no layout: with checkVisibility, getComputedStyle and getBoundingClientRect throwing it gives the same list", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<!doctype html><html lang="da"><body>${ROW}${SHEET}<div>Intro <p>Para</p></div><details><summary>Spørgsmål?</summary><p>Svar her.</p></details></body></html>`);
+      const normal = await page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG);
+      await page.evaluate(() => {
+        const boom = () => {
+          throw new Error("layout used");
+        };
+        Element.prototype.checkVisibility = boom;
+        Element.prototype.getBoundingClientRect = boom;
+        window.getComputedStyle = boom;
+      });
+      expect(await page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG)).toEqual(normal);
+      await expect(page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).rejects.toThrow(/layout used/);
+    } finally {
+      await page.close();
+    }
+  });
   test("at most 400 blocks, and a block of fewer than 3 characters is none", async () => {
     expect((await read("<div>ab</div>" + "<div>abc</div>".repeat(450))).length).toBe(400);
   });

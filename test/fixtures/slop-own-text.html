@@ -7,6 +7,7 @@
 <!-- For ui-audit's ai-slop rule (test/audit.test.ts, D-129): loose text, an element with its own visible text, is a block. Inline styles only. The copy is invented. -->
 <style>
   body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  .gone { display: none; }
   .alt-row { display: flex; gap: 16px; }
   .alt-row > * { flex: 1; }
 </style>
@@ -35,13 +36,15 @@
 <div id="mixed">Det handler om resultater. <p id="para">Kort sagt, det virker.</p></div>
 <div id="outer">Fri levering <span id="inner">Vi sælger resultater, ikke løfter.</span></div>
 
-<!-- Not reported: plain loose text, code, a marked quote, hidden text in each form, text in an svg, a block of whitespace around a clean paragraph. -->
+<!-- Not reported: plain loose text, code, a marked quote, hidden text in each form (a style sheet's display:none too: ui-audit sets layoutHidden), text in an svg, a block of whitespace around a clean paragraph. -->
 <div id="plain">Vi bygger siden, og I driver den.</div>
 <div>Feltet hedder <code>Det handler om selve_id</code>.</div>
 <div data-slop-ok>Vi sælger resultater, ikke løfter.</div>
 <div hidden>Vi sælger resultater, ikke løfter.</div>
 <div aria-hidden="true">Vi sælger resultater, ikke løfter.</div>
 <div style="display: none">Vi sælger resultater, ikke løfter.</div>
+<div class="gone">Vi sælger resultater, ikke løfter.</div>
+<p class="gone">Vi sælger resultater, ikke løfter.</p>
 <svg width="200" height="20"><text x="0" y="14">Vi sælger resultater, ikke løfter.</text></svg>
 <div>
   <p>Åbent 9–17 på hverdage.</p>
