@@ -101,7 +101,7 @@ function marks(): Html {
 <div class="bg-mark-pair"><span class="bg-on-paper"><img src="../../brand/${p}/mark.svg" alt="${PRODUCT_NAME[p]}'s doll on Paper" width="72" height="72"></span><span class="bg-icon"><img src="../../brand/${p}/icon-512.png" alt="${PRODUCT_NAME[p]}'s app icon" width="72" height="72"></span></div>
 <figcaption><strong>${PRODUCT_NAME[p]}</strong> · <a href="../../brand/${p}/logo.svg">logo.svg</a> · <a href="../../brand/${p}/mark.svg">mark.svg</a> · <a href="../../brand/${p}/icon-512.png">icon-512.png</a></figcaption></figure>`)}</div>
 <p><img class="bg-lockup" src="../../brand/forspring/logo.svg" alt="The Forspring lockup: the doll and the wordmark" width="480" height="120"></p>
-<ul class="bg-dos">
+<ul>
 <li><strong>Do</strong> use the files as they are, the doll in its product's accent, or in ink for Forspring itself.</li>
 <li><strong>Do</strong> keep clear space of at least the doll's eye-to-eye width around it.</li>
 <li><strong>Don't</strong> redraw, stretch, outline, rotate or recolour the doll outside the accents, or put it on a busy photo.</li>
