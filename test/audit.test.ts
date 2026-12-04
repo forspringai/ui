@@ -849,6 +849,50 @@ describe("alignment red-lines (D-66)", () => {
   });
 });
 
+// D-125: ui's list() rows (account's audit, 4 Dec). A name over its meta line, centred beside the action, has no first
+// baseline in common with it; a link that wraps onto a flex line of its own is not in one row with the name. Neither is a
+// finding, not even for review. Two single-line plain texts of two sizes, top-aligned, stay an error.
+describe("shared baseline on ui's list rows (D-125)", () => {
+  let r: AuditResult;
+  let dir: string;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "ui-list-baseline-"));
+    // --redlines keeps the review findings too: the account runs with it.
+    r = await audit(options([`${base}/test/fixtures/list-baseline.html`], { widths: [1280, 380], themes: ["light"], redlines: dir }), browser);
+  }, 90_000);
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const baseline = () => all(r).filter((f) => f.rule === "alignment-shared-baseline").map((f) => `${f.width} ${f.severity} ${/[a-z]+#[\w-]+/.exec(f.selector)?.[0]}`);
+
+  test("the fixture is the case: at 1280 every row is one flex line; at 380 the two-line rows keep their action beside a taller block, and #wrap-action's link wraps onto a line of its own", async () => {
+    const lines = async (width: number) => {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      try {
+        await page.goto(`${base}/test/fixtures/list-baseline.html`);
+        await page.evaluate(() => document.fonts.ready);
+        return await page.evaluate(() =>
+          Object.fromEntries([...document.querySelectorAll("ul.list > li")].map((li) => {
+            const [a, b] = [...li.children].map((k) => k.getBoundingClientRect());
+            return [li.parentElement!.id, b!.top >= a!.bottom ? "wrapped" : "one line"];
+          })),
+        );
+      } finally {
+        await page.close();
+      }
+    };
+    const rows = ["tagged", "terms", "session", "plain-action", "wrap-action", "one-line"];
+    expect(await lines(1280)).toEqual(Object.fromEntries(rows.map((id) => [id, "one line"])));
+    expect(await lines(380)).toEqual(Object.fromEntries(rows.map((id) => [id, id === "wrap-action" ? "wrapped" : "one line"])));
+  }, 60_000);
+
+  test("a name over its meta line beside the action (a form's button, a plain link), a link wrapped onto its own line, and a one-line row: no finding", () => {
+    expect(baseline().filter((s) => s.includes("ul"))).toEqual([]);
+  });
+
+  test("two single-line plain texts of two sizes, top-aligned, stay an error at both widths", () => {
+    expect(baseline()).toEqual(["1280 error div#misaligned", "380 error div#misaligned"]);
+  });
+});
+
 // D-109: ui's button box (height, padding, border) is for a class-less button and ui's own classes; a product's classed button
 // keeps the box its own CSS gives it (Salg's CRM kit: a 16px tick box was 44px tall under ui's components.css).
 describe("button geometry (D-109)", () => {
