@@ -107,7 +107,7 @@ One accent per product, the only value that varies between products (`tokens/acc
 | PulseSpring, magenta | `#A3237A` | `#E06DBA` |
 | FlowSpring, moss (hub D-120, ui D-43) | `#3D4900` | `#9FAB02` |
 
-Until 0.86 (D-118): Forspring and Spring `#2244FF` / `#6B83FF`, SiteSpring `#B8442A`, DataSpring `#01767C`, AppSpring
+Until 0.86 (before D-118 in 0.87): Forspring and Spring `#2244FF` / `#6B83FF`, SiteSpring `#B8442A`, DataSpring `#01767C`, AppSpring
 `#5D2EB8` / `#B09AF5`. DataSpring's light teal was `#0B7C82` until 0.10.1 (ui D-20). AppSpring's accent was plum (`#7B3F8C`)
 until 2026-11-11 (hub D-116, ui D-21, amending hub D-90 and D-101), because plum sat 8.8 from
 PulseSpring's magenta.

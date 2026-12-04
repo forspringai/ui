@@ -3221,7 +3221,31 @@ Measured on the real Salg frames (kw56-site-orgs): company_list `th.hide-s` and 
 - **Salg frames, three runs** (16 frames, every element, local): the 0.84 guard `[class]`: 380 differences; the island guard: 240, all rect-only in the record frames; the island guard with AppSpring's `.lbl { text-box: cap alphabetic }` rule (the frames' injected head) removed: **0 on all 16 frames**. So the whole remainder was that one rule (lead-appspring's row I(b)); nothing else differs. Files: coordinator/areas/ui/salg-states/diff/after-frame-diff-{main-0.84.0,data-ui-island,island-no-lbl}.json, script frame-diff-swap.mjs (`DATA_UI=1 NO_LBL=1 OUT_TAG=...`).
 - **Rhythm rules (a gap D-112 also had):** the flow, stack, section, text-measure, back-link and actions rules (components.css "Rhythm", `main > * ~ *`, `form:not([class]) > ...`, `p > button + button`) had unguarded ELEMENT containers, so the children of a kit's own `main`, class-less `section`, class-less `form` or `p` got ui's margins (the Salg diff was 0 only because that kit has none). The element part of each container now carries the guard (`:where(:where(main, section:not([class])):where(<guard>), .card, .dialog-body)`); the ui-class part (`.card`, `.dialog-body`) is unchanged; `:where()` keeps specificity 0, so nothing outside a kit moves. Fixture: a kit `main`, `section` and `form` with three class-less children and two buttons, margins equal to the kit alone (red before). `test/data-kit.test.ts` now also requires every selector chain rooted in a bare or class-less element container (left of `>`, `+`, `~`, no ui class on the root or the subject) to carry the guard on that container: red on 24cb855 (7 chains), green now; it found no other unguarded chain.
 
-## D-118: palette v2: ten ramps, the roles drawn from them, Indigo for Forspring (0.86.0, 2026-12-03)
+## D-119: .actions centres a link or words; .cards; row-action-centre counts the words of a row (0.86.0, 2026-12-03)
+
+Peter, twice (account /admin, 3 Dec): "Filtrér" (a button) and "Nulstil" (a link) in one `.actions` row, the link's text at the top. Cause:
+`.actions {display: flex; align-items: stretch}` stretches the `<a>` to the button's height, and an inline link draws its words at the top of
+its box. Account's markup is `<div class="actions"><button type="submit">Filtrér</button><a href="...">Nulstil</a></div>`.
+- **Fix, at the component:** `.actions > :where(a:not(.button), span) {display: inline-flex; align-items: center}`. The link or the words stay
+  stretched (the whole box is the target, the phone's 44 px floor included) and their words are centred. A `.button` link, a form and a
+  button already centre their own. A class rule under `.actions`, so the data-kit guard is not involved.
+- **Rule, extended (lead-brand: no new rule):** `row-action-centre` also reports, in a flex row (a row direction, align-items not baseline)
+  that holds a control (button, .button, input, select, or a form with one) and a link or words (an `a`, `span`, `small`, `strong`, `em`,
+  `b`, `i`, or a text node), the first lines of their words more than 1 px apart. A row that wraps onto more than one flex line, a
+  plain item with more than one line, an item with no words, a container (a div, a nav, a paragraph) as an item, and words in a
+  visually hidden box are left out. Warning by default, error with `--basics-error`, as before.
+- **Proof, red first:** `test/fixtures/row-action-words.html`: five `.actions` rows (a plain link, a `.button ghost` link, words, a form with a
+  button, the inline `span.actions`) and one hand-made stretched row. On main the rule reports the link row, the words row and the stretched
+  row at 1280 and at 380; after the fix only the hand-made row. ui's own demo pages (six pages, 380 and 1280, light and dark) have no finding.
+  A first version without the flex-line, hidden-words and item-kind limits flagged 12 places on the demo (wrapped rows at 380, a visually
+  hidden label, a paragraph with a bottom margin beside a button): the rule was narrowed, not the demo.
+- **`.cards`:** a handful of cards that each lead somewhere (a product picker): `display: grid`, `repeat(auto-fill, minmax(min(18rem, 100%), 1fr))`,
+  gap `--rhythm-flow` (the step between a page's blocks, as the blocks in main; `--rhythm-section` is for a page's sections), and `.cards > .card`
+  with no margin. `min()` with 100% gives one column on a phone with no sideways scroll. Test: five product cards, three or more to a row at
+  1280, one column at 380, no margin on the second card. grid-orphan advises on this fixture (five cards in four columns at 1280: the last row
+  holds one); the rule is unchanged, the test records the advice.
+
+## D-118: palette v2: ten ramps, the roles drawn from them, Indigo for Forspring (0.87.0, 2026-12-04)
 
 Peter approved the palette concept (coordinator areas/brand/palette-concept-2026-12-02, after Volkan's ten-ramp palette):
 "let's do the proper switch". ui's tokens are the source of truth; products get it with a ui bump.
