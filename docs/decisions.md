@@ -3264,5 +3264,7 @@ lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slo
 - **Fixes converge, tint first (cos):** `validateTheme` fixes the tint first, and every other fix and derived dark (accent, states,
   charts) passes on the surfaces the fixed tint makes as well as on the file's own, so writing every suggested fix of one call gives a
   file it accepts (L8). Before, 43 of 281 refused random files stayed refused after one round.
-- No customer-visible change. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev dependency.
+- **What changes for an author:** suggested fixes for a refused theme can differ from 0.89 when the tint is refused too (they now
+  converge); accepted themes and refusals are unchanged. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev
+  dependency.
 
