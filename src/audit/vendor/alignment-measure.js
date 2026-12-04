@@ -1,5 +1,5 @@
 /*
- * alignment measure.js, vendored unchanged below this header (ui D-66).
+ * alignment measure.js, vendored below this header (ui D-66), unchanged but for one line marked LOCAL (ui D-123).
  * Source: https://github.com/raphaelsalaja/skill/blob/aa9f452b1de4c8fb22168a73c8024787200d94d7/skills/alignment/measure.js
  *
  * MIT License
@@ -168,7 +168,9 @@
           continue;
         }
         const length = shape.getTotalLength();
-        const count = Math.max(8, Math.round(length * 4));
+        // LOCAL (ui D-123): 4 samples per screen px, not per user unit, and at most 512; a doll drawn in a 368-unit viewBox at
+        // 20 px took ~10,000 getPointAtLength calls per path, minutes for a page of product marks.
+        const count = Math.min(512, Math.max(8, Math.round(length * (Math.hypot(matrix.a, matrix.b) || 1) * 4)));
         for (let i = 0; i < count; i++) {
           const point = shape.getPointAtLength((length * (i + 0.5)) / count).matrixTransform(matrix);
           sumX += point.x;

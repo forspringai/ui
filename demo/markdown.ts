@@ -72,10 +72,12 @@ export function markdown(src: string, o: { prefix: string; shift?: number }): st
     if (li) {
       const ordered = /\d/.test(li[2]!);
       const items: string[] = [];
+      const base = li[1]!.length; // the list's own indent: an item further in nests under the last one
       while (i < lines.length) {
         const m = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(lines[i]!);
         if (/^\s*\|/.test(lines[i]!)) break; // a table under an item ends the list and is drawn as a table
-        if (!m || m[1]!.length > 1) {
+        // an indented item that opens the list is an item of its own (its parent was left out); items at its indent are siblings
+        if (!m || (m[1]!.length > base + 1 && items.length > 0)) {
           // a continuation line or a nested item: part of the last item
           if (items.length && lines[i]!.trim() !== "" && /^\s+/.test(lines[i]!)) {
             const nested = /^\s+([-*]|\d+\.)\s+(.*)$/.exec(lines[i]!);
@@ -88,6 +90,7 @@ export function markdown(src: string, o: { prefix: string; shift?: number }): st
         items.push(m[3]!);
         i++;
       }
+      if (items.length === 0) { i++; continue; } // never stand still on a line no block takes
       const tag = ordered ? "ol" : "ul";
       out.push(
         `<${tag}>${items
