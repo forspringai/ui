@@ -3245,3 +3245,22 @@ its box. Account's markup is `<div class="actions"><button type="submit">Filtré
   with no margin. `min()` with 100% gives one column on a phone with no sideways scroll. Test: five product cards, three or more to a row at
   1280, one column at 380, no margin on the second card. grid-orphan advises on this fixture (five cards in four columns at 1280: the last row
   holds one); the rule is unchanged, the test records the advice.
+
+## D-122: findSlop reads words in any script, both apostrophes, any whitespace, any case; oracle files (0.90.0, 2026-12-04)
+
+lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slop.oracle.test.ts`, `@tanstack/oracles`) failed on
+0.86.0 under its approved laws, and `src/audit/slop.ts` was fixed oracle first:
+- **Word boundary:** JavaScript's `\b` is ASCII-only even with the `u` flag, so "\bselve\b" matched inside "øselve" (and "Søfolk"-type
+  words). Every rule's `\b` is now a boundary between a letter, mark, digit or `_` in any script and anything else.
+- **Apostrophe:** `in-todays`, `lets-dive`, `heres-the-thing`, `thats-the-power`, `whether-youre` and `worth-noting` accept ’ (U+2019),
+  as `not-x-but-y` already did.
+- **Whitespace:** `findSlop` reads any run of whitespace as one space (the audit already collapsed it; a direct caller did not).
+- **Case:** `x-not-y` and `x-ikke-y` had no `i` flag; an upper-case line was missed.
+- **Laws:** S1 caught (any case, ' or ’, any whitespace), S2 Unicode boundary, S3 clean text, S4 every listed entry, S5 at most `max`,
+  S6 the fix in the block's language (D-104). Only the listed word forms count; the hit's `match` text is a limit.
+- **Customer theme oracle** (`test/theme.oracle.test.ts`): L1 a fix passes where given, L2 it keeps the hue, L3 the refusal rule
+  against an independent WCAG/OKLab model, L4 values land on the roles, L5 a derived dark passes, L6 no throw on JSON, L7 one result
+  per file. Its gap check was not completed (about 90 s per mutant). Open, with cos: taking every fix of one call at once can leave
+  the file refused (a tint fix moves the surfaces the other fixes were measured on).
+- No customer-visible change. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev dependency.
+
