@@ -79,6 +79,9 @@ type Scale = {
     palette: [number, number, number][];
     /** The token colours of each theme (D-99): a page audited in theme T passes only a colour of T. */
     palettes?: Record<Theme, [number, number, number][]>;
+    /** Every product's token colours per theme (D-123): what a box inside its own [data-product] scope passes against, as a
+     *  product mark shows another product's colour on purpose. The same as `palettes` when no product is named. */
+    suitePalettes?: Record<Theme, [number, number, number][]>;
     /** Palette findings are errors (--palette-error), not warnings. */
     paletteError?: boolean;
     /** UI basics findings are errors (--basics-error), not warnings (D-110). */

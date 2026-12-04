@@ -90,7 +90,11 @@ function fit() {
   if (!doc?.body) return;
   const body = doc.body, m = getComputedStyle(body);
   const content = Math.max(body.getBoundingClientRect().bottom + doc.defaultView.scrollY, body.scrollHeight) + parseFloat(m.marginBottom);
-  const want = Math.max(Math.ceil(content), 480) + "px";
+  // The phone frame has a border, and its box is border-box (D-123): the height it is given must hold the borders too, or the
+  // frame scrolls by their 2 px.
+  const fs = getComputedStyle(frame);
+  const borders = fs.boxSizing === "border-box" ? parseFloat(fs.borderTopWidth) + parseFloat(fs.borderBottomWidth) : 0;
+  const want = Math.max(Math.ceil(content), 480) + borders + "px";
   if (frame.style.blockSize !== want) frame.style.blockSize = want;
 }
 

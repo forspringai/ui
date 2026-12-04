@@ -5,7 +5,8 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
-import { brandGuidePage } from "../demo/brand-guide.ts";
+import { brandGuidePage, publicText } from "../demo/brand-guide.ts";
+import { markdown } from "../demo/markdown.ts";
 import { MODES, model } from "../src/emit.ts";
 import { findHits } from "../scripts/name-guard.ts";
 
@@ -48,4 +49,26 @@ test.skipIf(!process.env.UI_NAME_GUARD)("no customer name on the page (the name 
 
 test("the voice section draws its tables as tables, not as text", () => {
   expect(page).not.toMatch(/<p>\|/);
+});
+
+// D-123: the page is public, so the team's references stay in the sources (cos's brief, 4 Dec 2026): no decision number, file
+// name, "hub", tick, section number or person's name in the page's text.
+test("no internal reference in the page's text", () => {
+  const text = page.replace(/<(style|script|svg)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ");
+  for (const re of [/\bD-\d+/, /\.md\b/, /\bhub /i, /\btick [a-z0-9]{3}\b/, /\b[Ss]ection \d/, /\bPeter\b/, /\bAnders\b/, /\blead-[a-z]+/, /\bcos\b/])
+    expect(text.match(re)?.[0], String(re)).toBeUndefined();
+});
+
+test("publicText keeps the rule and drops the reference", () => {
+  expect(publicText("Never redraw it (hub D-101).")).toBe("Never redraw it.");
+  expect(publicText("What to avoid is in vision.md's\n[Words](../docs/vision.md#words) table.")).toBe("What to avoid is in the Words table.");
+  expect(publicText("The one line, from vision.md, word for word:")).toBe("The one line word for word:");
+  expect(publicText("Keep it short. The letter changes only with Peter.")).toBe("Keep it short.");
+  expect(publicText("- See docs/offer.md for prices.\n- Plain words.")).toBe("- Plain words.");
+  expect(publicText("| a | b |\n| --- | --- |\n| x | tick abc |\n| y | z |")).toBe("| a | b |\n| --- | --- |\n| y | z |");
+  expect(publicText("[Primer](https://primer.style)")).toBe("[Primer](https://primer.style)");
+});
+
+test("markdown: a list that opens with an indented item (its parent cut) renders and ends", () => {
+  expect(markdown("Match these:\n  - one\n  - two", { prefix: "t" })).toBe("<p>Match these:</p>\n<ul><li>one</li><li>two</li></ul>");
 });
