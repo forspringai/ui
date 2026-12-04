@@ -4,7 +4,7 @@
 // pages around signing in (D-17) are pages of their own, in DataSpring, in Danish and English:
 // dist/demo/pages/<name>.<lang>.html, from standardPages().
 
-import { actions, approval, BUTTON_SCRIPT, button, CHANGED_SCRIPT, card, changedValue, confirmDestructive, COUNTDOWN_SCRIPT, cutoff, HOLD_SCRIPT, holdToConfirm, progress, sortByCutoff, TABLE_SELECT_SCRIPT, TOAST_SCRIPT, crumbs, dialog, dialogScript, dialogTrigger, diff, errorSummary, explain, field, googleButton, html, icon, ICON_NAMES, list, notice, orDivider, pageOf, raw, removableTag, shell, signal, state, switchButton, table, tag, toast, toastRegion, tooltip, type BarOptions, type ConfirmDestructiveOptions, type Lang, type Org } from "../src/html.ts";
+import { actions, approval, productMark, BUTTON_SCRIPT, button, CHANGED_SCRIPT, card, changedValue, confirmDestructive, COUNTDOWN_SCRIPT, cutoff, HOLD_SCRIPT, holdToConfirm, progress, sortByCutoff, TABLE_SELECT_SCRIPT, TOAST_SCRIPT, crumbs, dialog, dialogScript, dialogTrigger, diff, errorSummary, explain, field, googleButton, html, icon, ICON_NAMES, list, notice, orDivider, pageOf, raw, removableTag, shell, signal, state, switchButton, table, tag, toast, toastRegion, tooltip, type BarOptions, type ConfirmDestructiveOptions, type Lang, type Org } from "../src/html.ts";
 import { connectPanel, connectScript, type ConnectPanelOptions } from "../src/connect.ts";
 import { chooseOrgPage, noOrgPage, orgPickerPage, refusedPage, type StandardPage } from "../src/pages.ts";
 import { REFUSAL_REASONS, type Refusal } from "../src/refusals.ts";
@@ -500,6 +500,25 @@ ${orDivider("eller")}
 </section>
 
 ${MICRO}
+<section><h2>Produktmærker</h2>
+<div class="cards">
+${(
+  [
+    ["sitespring", "SiteSpring", "Hjemmesider, der bliver fundet"],
+    ["dataspring", "DataSpring", "Tal fra alle jeres systemer ét sted"],
+    ["appspring", "AppSpring", "Jeres egne apps"],
+    ["spring", "Spring", "AI-kollegaen i Slack og Teams"],
+    ["pulsespring", "PulseSpring", "Overvågning af sites og integrationer"],
+    ["flowspring", "FlowSpring", "Faste processer, der kører af sig selv"],
+  ] as const
+).map(([p, name, line]) => card(html`${productMark(p)}<h2>${name}</h2><p>${line}</p><p><a class="go" href="#">Åbn ${name}</a></p>`))}
+</div>
+<h3>Tilføj et produkt</h3>
+${list([
+  { name: html`${productMark("pulsespring", { small: true, off: true })} PulseSpring`, meta: "Ikke slået til", action: html`<a class="go" href="#">Tilføj PulseSpring</a>` },
+  { name: html`${productMark("flowspring", { small: true, off: true })} FlowSpring`, meta: "Ikke slået til", action: html`<a class="go" href="#">Tilføj FlowSpring</a>` },
+])}
+</section>
 ${connectScript()}
 ${dialogScript()}
 ${raw(SCRIPT)}${raw(LIVE)}`;

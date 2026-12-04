@@ -29,6 +29,10 @@ export type BoxObservation = {
         prop: string;
         rgba: Rgba;
     }[];
+    /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
+    scoped?: boolean;
+    /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+    themed?: boolean;
 };
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
 export type SlotObservation = {

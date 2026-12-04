@@ -131,9 +131,13 @@ export function collect() {
             if (fg[3] > 0)
                 colours.push({ prop: "color", rgba: fg });
         }
+        const scope = el.closest("[data-product]");
+        const themeScope = el.closest("[data-theme]");
         boxes.push({
             selector: selector(el),
             gsi,
+            ...(scope && scope !== document.documentElement && scope !== document.body ? { scoped: true } : {}),
+            ...(themeScope && themeScope !== document.documentElement && themeScope !== document.body ? { themed: true } : {}),
             radii: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius],
             spacing,
             colours,

@@ -346,7 +346,7 @@
     padding-inline: var(--space-5);
   }
 
-  /* lead-brand's 72px top for a narrow card page, fixed at every window height (D-124: was max(space-11, 8vh), viewport-spacing). */
+  /* lead-brand's 72px top for a narrow card page, fixed at every window height (D-125: was max(space-11, 8vh), viewport-spacing). */
   main.narrow {
     max-width: 480px;
     padding-top: calc(var(--space-16) + var(--space-2));
@@ -1501,6 +1501,59 @@
 
   .cards > .card {
     margin: 0;
+  }
+
+  /* A product's mark on a tile (D-123, productMark()): the doll in the product's --mark on the same colour at 14% alpha (a token at
+     an alpha, as the palette rule asks; over a card it is a 14% tint), so
+     each product reads by its colour at a glance (the account's Overblik). The tile is the input's radius, softer than a
+     button's, as it is not a control. The doll keeps half the tile, as the brand's clear space asks. `off` greys tile and doll:
+     a product the org has not switched on. */
+  .product-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-input);
+    background: color-mix(in srgb, var(--mark) 14%, transparent);
+  }
+
+  .product-mark .mark {
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+
+  .product-mark .mark .fill {
+    fill: var(--mark);
+  }
+
+  .product-mark .mark .coil {
+    stroke: var(--mark);
+  }
+
+  /* Inline beside a name (a row of products to add): centred on the line's middle, one word space from the name. */
+  .product-mark.small {
+    width: var(--space-6);
+    height: var(--space-6);
+    border-radius: var(--radius-button);
+    vertical-align: middle;
+  }
+
+  .product-mark.small .mark {
+    width: var(--space-3);
+    height: var(--space-3);
+  }
+
+  .product-mark.off {
+    background: var(--muted);
+  }
+
+  .product-mark.off .mark .fill {
+    fill: var(--muted-foreground);
+  }
+
+  .product-mark.off .mark .coil {
+    stroke: var(--muted-foreground);
   }
 
   .card h1 {

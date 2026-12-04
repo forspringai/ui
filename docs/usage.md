@@ -261,6 +261,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   only for a handful of things that each lead somewhere (a product picker); for many things of one
   kind, a list or a table. Cards have no shadow (brand §6).
   `.cards` lays out a handful of cards that each lead somewhere (a product picker): auto-fill columns of at least 18rem, one column on a phone.
+  **`productMark()`** puts a product's doll on a tile of its colour above the product's name in such a card; `small` for a row, `off` for a product the org has not switched on (D-123).
 - **Charts** are not in the package yet; draw them by [brand/charts.md](../brand/charts.md): the
   chart by the question, slots in order, a table or summary beside every chart.
 
@@ -412,7 +413,7 @@ A form is server-rendered, posts, and the server decides. The browser's checks a
 
 `ui-audit`'s `ai-slop` (warning, D-100) points at phrases that read as machine-written copy, in English and Danish (brand/voice.md section 3). Rewrite them; mark a quote or a deliberate line `data-slop-ok`.
 
-`ui-audit`'s UI basics (D-108, D-110): `check-shape`, `row-action-centre`, `control-padding`, `line-clip`, `viewport-spacing` (a margin or padding in vh, vw or another viewport unit: use a `--space` token, D-124), warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`.
+`ui-audit`'s UI basics (D-108, D-110): `check-shape`, `row-action-centre`, `control-padding`, `line-clip`, `viewport-spacing` (a margin or padding in vh, vw or another viewport unit: use a `--space` token, D-125), warnings; `--basics-error` makes them errors in CI once your pages are clean (D-110). A page that is not ui-audit's (a frame, a region) runs the same checks with `@forspring/ui/basics-measures`.
 
 `ui-audit`'s `label-in-name` (warning, D-106, WCAG 2.5.3) checks that a control's accessible name holds the words it shows, and starts with them: an `aria-label` that replaces a visible label must begin with that label ("Gem, send formularen" for a button that shows "Gem"). A control that shows only an icon is not checked.
 

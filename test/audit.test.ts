@@ -225,6 +225,17 @@ describe("signed-in and refusal pages", () => {
   }, 60_000);
 });
 
+// D-124: the brand guide is a public brand page (the marketing ladder) that shows light and dark panels side by side and every
+// product's colour; it passes the audit with nothing but review notes (a grid's last row).
+describe("the brand guide", () => {
+  test("passes as a marketing page at 1280 and 380 px, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/brand/`], { marketing: true }), browser);
+    expect(r.pages).toHaveLength(4);
+    expect(all(r).filter((f) => f.severity !== "review")).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
+});
+
 describe("redirects", () => {
   const one = { widths: [1280], themes: ["light" as const] };
 
@@ -436,9 +447,9 @@ describe("control-wrap (D-115)", () => {
   }, 60_000);
 });
 
-// D-124 (cos, a CRM kit frame: `.greet{margin:7vh 0 18px}` on an h1): spacing that changes with the window. A margin or padding in a
+// D-125 (cos, a CRM kit frame: `.greet{margin:7vh 0 18px}` on an h1): spacing that changes with the window. A margin or padding in a
 // viewport unit on an in-flow block, read from the style sheets and style attributes (the computed value is always px).
-describe("viewport-spacing (D-124)", () => {
+describe("viewport-spacing (D-125)", () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === "viewport-spacing");
 
   test("the greeting, the hello block, a clamp() in a layer, a style attribute, a custom property holding vh, a vw margin under @supports and the greeting in a region frame are reported, each naming the property, its px and the declared unit; a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens are not", async () => {

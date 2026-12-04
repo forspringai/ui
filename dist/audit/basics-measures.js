@@ -760,7 +760,7 @@ export function viewportSpacing(root = document) {
                         selector: path(el),
                         message: `${l} is ${r1(px)}px at this window, declared in ${unit.toLowerCase()}: "${text}"${resolved !== text ? ` = "${resolved}"` : ""} (${b.where})`,
                         expected: "use a --space token (var(--space-4), var(--space-6) ...)",
-                        note: "spacing in a viewport unit changes with the window, not with the content (D-124)",
+                        note: "spacing in a viewport unit changes with the window, not with the content (D-125)",
                         rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
                     },
                 });

@@ -17,17 +17,21 @@ gone (hub D-115). Forspring delivers results, not licences.
 
 ## 1. Who we sound like
 
-Four traits, each taken from the letter.
+Four traits, each taken from the letter, each with a line we would not write.
 
 **People who built businesses and like helping others grow theirs.** Which means: we write to someone
 running a company, as people who have run one, and we talk about their business before ours.
 
 > "We loved building our own businesses, and since then we have loved helping others grow theirs."
 
+Not: "Our platform helps enterprises transform their operations at scale."
+
 **Direct.** Which means: the point comes first, in a short sentence, and then we stop. Two words can be a
 sentence.
 
 > "That time is over." ... "Not anymore."
+
+Not: "In today's fast-paced digital landscape, it's important to note that businesses need to stay ahead of the curve."
 
 **Honest about the problem.** Which means: we describe the reader's situation the way they would, concretely,
 with no scare words and no flattery.
@@ -35,10 +39,14 @@ with no scare words and no flattery.
 > "Most companies run on a patchwork of software that doesn't fit together, and on manual processes that are
 > slow, error-prone and expensive in staff time."
 
+Not: "Your business is falling behind and losing money every single day."
+
 **Accountable for the result.** Which means: we say what we will deliver and own it. We never hand over a tool
 and leave the customer to make it work.
 
 > "We believe we should deliver results, and get paid for them."
+
+Not: "Here is a powerful tool. The rest is up to you."
 
 The voice stays the same everywhere; the tone moves with the place. A site page can take its time and be warm.
 Product chrome is brief (section 6).
@@ -118,6 +126,10 @@ is part of Forspring (hub D-115 item 4), and may say more for partners and techn
   them, never invent one. Never frame the price as a licence, a seat or a per-user subscription. "Get paid for
   results" is our stance; what it means for pricing is still open (vision.md, "Paid for results"), so copy
   does not promise a pricing model offer.md has not settled.
+- **No machine text for people.** Text a person reads (a mail, a Slack message, a PDF, a card, a notice, a product
+  screen) never shows raw JSON, a record's id (`flw_01...`, `msg_...`, `audit_event_id`), a hash or a command line. Say
+  the result in plain words: "The flow ran and sent 12 mails", not `{"status":"ok","sent":12}`. `ui-audit`'s
+  `machine-text` (part of `ai-slop`) flags them on a rendered page; code examples in `code` or `pre` are left alone.
 - **One call to action per page,** said the same way everywhere it appears (README section 10).
 - **No machine cadence** (ui D-100; `ui-audit`'s `ai-slop`, a warning, reads every rendered page in the block's
   language). The patterns readers now take for generated copy:

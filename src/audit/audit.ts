@@ -176,6 +176,9 @@ type Scale = {
   palette: [number, number, number][];
   /** The token colours of each theme (D-99): a page audited in theme T passes only a colour of T. */
   palettes?: Record<Theme, [number, number, number][]>;
+  /** Every product's token colours per theme (D-123): what a box inside its own [data-product] scope passes against, as a
+   *  product mark shows another product's colour on purpose. The same as `palettes` when no product is named. */
+  suitePalettes?: Record<Theme, [number, number, number][]>;
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean;
   /** UI basics findings are errors (--basics-error), not warnings (D-110). */
@@ -331,7 +334,8 @@ export async function scale(browser: Browser, opts: AuditOptions, root = package
     radii: [0, ...Object.values(tokens.radius)],
     ...(await (async () => {
       const p = await palettes(browser, tokens, root, opts.product);
-      return { palette: [...p.light, ...p.dark], palettes: p };
+      const suite = opts.product ? await palettes(browser, tokens, root) : p;
+      return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite };
     })()),
     ...(opts.paletteError ? { paletteError: true } : {}),
     ...(opts.basicsError ? { basicsError: true } : {}),
@@ -416,7 +420,15 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
 
       for (const c of b.colours) {
         // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
-        const colours = (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
+        // A box inside a product scope of its own (a product mark, D-123) may wear that product's colour: the suite's palette.
+        const own = b.themed
+          ? sc.suitePalettes
+            ? [...sc.suitePalettes.light, ...sc.suitePalettes.dark]
+            : sc.palette // a box in a theme scope of its own (D-124): either theme's colours
+          : b.scoped && theme && sc.suitePalettes
+            ? sc.suitePalettes[theme]
+            : undefined;
+        const colours = own ?? (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
         if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2)) continue;
         out.push({ rule: "palette", severity: sc.paletteError ? "error" : "warning", selector: b.selector, value: colourText(c.rgba), expected: theme && sc.palettes ? `a token colour of the ${theme} theme (any alpha)` : "a token colour (any alpha)", note: c.prop });
       }
@@ -1290,7 +1302,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
     const inPage = (f: (root?: ParentNode) => BasicsFinding[]) => page.evaluate(f as () => BasicsFinding[]);
     const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
-    // viewport-spacing (D-124): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
+    // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
     basics.push(...(await inPage(viewportSpacing)));
     for (const f of await framesInView(page, viewportSpacing)) {
       if (f.result.length === 0) continue;
