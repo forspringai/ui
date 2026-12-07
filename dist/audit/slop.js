@@ -7,6 +7,13 @@
 // English patterns: several are ported from vale-ai-tells (https://github.com/tbhb/vale-ai-tells, MIT, (c) 2025-2026 Tony
 // Burns): ContrastiveFormulas, ContrastiveNegation, AffirmativeFormulas, ClosingPleasantries, VocabularySwap, EmDashUsage,
 // narrowed to what a product page says. The Danish patterns are ours (no maintained linter has Danish ones).
+/**
+ * Which elements ui-audit (and SiteSpring's audit slop) read as a block of copy (D-100, D-128): the text tags, and an element
+ * with a table role (a div or span that stands in for a td or th). Defined here once; page.ts gets it as an argument.
+ */
+export const SLOP_BLOCK_SELECTOR = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader]";
+/** What a block's text skips: code, a marked third-party label (the words are another product's own). Used with Element.closest(). */
+export const SLOP_SKIP_SELECTOR = "code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]";
 const w = (words) => words.join("|");
 // JavaScript's \b is ASCII-only, even under the u flag, so "\bselve\b" finds "selve" inside "øselve". Every rule's \b
 // becomes a boundary between a word character (a letter, mark or digit in any script, or _) and anything else.

@@ -181,6 +181,26 @@ test("D-103: the rule is exported as @forspring/ui/slop, and its built file impo
   expect(mod.SLOP_RULES.length).toBeGreaterThan(20);
 });
 
+// D-128: the block selector and its skip list are exported once; page.ts takes them as arguments, so SiteSpring can import them.
+describe("block selector (D-128)", () => {
+  test("the exports are strings with the table roles", async () => {
+    const { SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR } = await import("../src/audit/slop.ts");
+    for (const role of ["cell", "gridcell", "rowheader", "columnheader"]) expect(SLOP_BLOCK_SELECTOR).toContain(`[role=${role}]`);
+    for (const tag of ["p", "li", "td", "th", "button", "legend"]) expect(SLOP_BLOCK_SELECTOR.split(", ")).toContain(tag);
+    expect(SLOP_SKIP_SELECTOR).toContain("code");
+    expect(SLOP_SKIP_SELECTOR).toContain("[data-third-party-words]");
+  });
+
+  test("page.ts defines no selector of its own and audit.ts passes the exports", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync(new URL("../src/audit/page.ts", import.meta.url), "utf8");
+    const audit = readFileSync(new URL("../src/audit/audit.ts", import.meta.url), "utf8");
+    expect(page).toContain("const BLOCK = slop.block;");
+    expect(page).not.toMatch(/closest\("code, kbd/);
+    expect(audit).toContain("{ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR }");
+  });
+});
+
 // A "not just" sentence is one contrast rule's hit or the other's, never both or neither (seed -791181152, D-127).
 describe("isnt-just and not-x-but-y share one hinge", () => {
   const which = (text: string) => ids(text, "en").filter((id) => id === "isnt-just" || id === "not-x-but-y");

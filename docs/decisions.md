@@ -3572,3 +3572,18 @@ one contrast. Both rules took a full stop and any pronoun as the contrast's hing
 the contrast only when it opens "It's" or "This is" and is not "It's worth/important" (a preface) or another "not" sentence
 ("That's ..." points back). `isnt-just`'s lookahead is the same hinge, so a "not just" sentence is one rule's hit or the
 other's. Comma, dash, colon and semicolon hinges are unchanged; "This is not about tools. It's about results." still hits.
+
+## D-128: ai-slop reads ARIA table cells; the block selector and skip list are exported (0.96.0, 2026-12-04)
+
+cos (via lead-brand): copy that sits directly in an element with a table role was never read. forspring.ai's comparison row is
+`<span role=cell>Fast pris til hele virksomheden, ikke pr. bruger.</span>`: an x-ikke-y that no check flagged, because the block
+selector (D-100) listed `td` and `th` but not the roles that stand in for them.
+- **Selector:** `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` join the blocks. Everything else is
+  unchanged: a block that holds another block is skipped (its inner blocks are read), 3 to 2,000 characters, 400 blocks a page.
+- **Exports from `@forspring/ui/slop`:** `SLOP_BLOCK_SELECTOR` (the tag list plus the four roles) and `SLOP_SKIP_SELECTOR`
+  (`code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]`, used with `Element.closest()`). `collect()` in
+  page.ts runs inside Chromium as stringified source and cannot import, so audit.ts passes both as the argument of
+  `page.evaluate(collect, { block, skip })`; the page code has no copy of either. SiteSpring imports the two constants.
+- **Not done (undecided):** counting any element with its own visible text as a block.
+- **Tests:** `test/fixtures/slop-roles.html` (rowheader, columnheader, gridcell, cell, the comparison row, a clean cell not flagged);
+  `test/slop.test.ts` pins the exports and that page.ts and audit.ts use them. Demo pages: no ai-slop finding changes.

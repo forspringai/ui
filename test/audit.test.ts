@@ -380,6 +380,21 @@ describe("ai-slop (D-100)", () => {
   }, 60_000);
 });
 
+// D-128 (cos, via lead-brand): copy directly in an element with a table role is read like a td or th.
+describe("ai-slop in ARIA table cells (D-128)", () => {
+  test("a role=cell, gridcell, rowheader or columnheader is read; a clean cell is not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/slop-roles.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([
+      ["span#colh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#rowh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#cell", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#alt-us", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#grid", '"resultater, ikke løfter." (x-ikke-y)'],
+    ]);
+  }, 60_000);
+});
+
 // D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
 describe("UI basics (D-108)", () => {
   test("a stretched box, a crowded header action and a thin segment are reported; their fixed shapes are not", async () => {

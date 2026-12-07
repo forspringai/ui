@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.95.3
+pnpm add github:forspringai/ui#v0.96.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -927,6 +927,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.96 (D-128):** `ui-audit`'s `ai-slop` reads copy that sits directly in an element with a table role: `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` count as blocks like `td` and `th` (a comparison row built of spans was never read). `@forspring/ui/slop` exports the two selectors the audit reads with, `SLOP_BLOCK_SELECTOR` and `SLOP_SKIP_SELECTOR`, so SiteSpring imports them instead of copying them.
 **New in 0.95.3 (D-127):** `isnt-just` and `not-x-but-y` read a contrast across a full stop only when the second sentence opens "It's" or "This is" and is not "It's worth/important" or another "not" sentence: "This is not just another dashboard. That's the power of automation." is one `isnt-just` hit, no longer a `not-x-but-y` one. "It's not just a tool. It's a platform." is still `not-x-but-y`; comma, dash, colon and semicolon hinges are unchanged.
 **New in 0.95.2 (D-122):** `validateTheme`'s suggested fixes converge also when no tint at the hue both passes and keeps another colour passing: a colour with no problem on the file's tint that the tint's fix moves under its floor now gets a warning with a fix that passes on both (`theme.accent.tint_fix`, `theme.state.tint_fix`, `theme.chart.tint_fix`, new warning codes). Refusals and accepted themes are unchanged.
 **New in 0.95.1 (D-121):** `ui-audit`'s `bar-gap` takes the first content as the topmost ink-bearing element anywhere on the page (and in its frames), not the first ink in five sampled columns: a short breadcrumb line or a short left heading at 24 px under the bar in a centred 920 px `main` is no longer passed over for the h1 or list below it (a false report). The message, the limit and the narrow-page exemption are unchanged; `BarProbe`'s `cols` is now `first`.
