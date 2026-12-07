@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, radiusConsistency, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
+import { buttonGap, checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1329,6 +1329,20 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
         return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
       }, f.index);
       basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+    }
+    // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
+    // tables there), named under its iframe
+    for (const measure of [rowActionSize, orphanGlyph, buttonGap]) {
+      basics.push(...(await inPage(measure)));
+      for (const f of await framesInView(page, measure)) {
+        if (f.result.length === 0) continue;
+        const at = await page.evaluate((i) => {
+          const el = document.querySelectorAll("iframe")[i];
+          if (!el) return "iframe";
+          return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+        }, f.index);
+        basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+      }
     }
     found.push(...basicsFindings(basics, sc.basicsError === true));
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!));

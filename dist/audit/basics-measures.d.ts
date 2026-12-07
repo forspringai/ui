@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "row-action-size" | "orphan-glyph" | "button-gap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -91,7 +91,47 @@ export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
  * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function radiusConsistency(root?: ParentNode): BasicsFinding[];
-/** All eight, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * row-action-size (D-135): the actions of a row, a table row (tr, role="row") or a list row (li, ui's list()). A row's cells are its
+ * td/th children (a tr) or its child nodes (an li); a cell whose visible words all sit inside controls is an ACTION cell and its
+ * controls (button, a.button, role="button", summary, an aria-haspopup menu trigger) act on the row; a cell with words of its own is a
+ * TEXT cell. A text cell's lines are its words' line bands (Range rects, merged by line), each with the largest computed line-height
+ * of its words (normal is 1.2 x the font size); its height runs from the first line box's top to the last one's bottom. The row's
+ * text is its tallest text cell; its first line is the first line of the text cell with the most lines. Only a control BESIDE the
+ * text is checked: its box overlaps the text cells' height (an action on a line of its own under the text, a stacked row (D-132) or
+ * a card's block, is not). Two checks per control:
+ * SIZE: its border-box height is at most the row's text height plus the OVERHANG of ui's small control over one line (32 px,
+ * control.height-small, less the first line's line-height; 44 px, control.touch, at 560 px and under, where every control grows to
+ * the touch floor), plus 1 px. So ui's small button in a one-line row passes and the full-size 44 px button fails; a row whose text
+ * is several lines may hold a control up to its text's height plus the same overhang.
+ * CENTRE: its centre is within 2 px of the centre of the row's first text line, or of the middle of that cell's text (a control
+ * centred on a row of several lines, ui's vertical-align: middle). A control stuck to the cell's top beside one line is neither.
+ * Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function rowActionSize(root?: ParentNode): BasicsFinding[];
+/**
+ * orphan-glyph (D-135): a GLYPH is an element that holds only one or two symbol characters (an arrow, a chevron: ›, », →, ▸; any
+ * Unicode symbol but a currency sign, and the guillemets ‹ › « »; not letters, digits or text punctuation such as * · |), an
+ * element that holds only a small svg (24 px or less), such an svg itself, or an element's ::after whose content is such a text
+ * (ui's a.go draws its › so). A glyph inside a control (a button's own icon) is the control's and is left out. The glyph's TEXT is
+ * the words just before it: the previous sibling with words (an element or a bare text node), or for an ::after the element's own
+ * words. A text of several parts (words in more than one block, or a line break: a name over a meta line, a list row whose trailing
+ * chevron centres on the row, D-69) is the row's and is not checked. A text of one part orphans its glyph when it wraps onto more
+ * than one line (an inline-flex link whose words wrap leaves its ::after in a column of its own), or, for a glyph element beside one
+ * line, when the glyph's centre is outside that line's box (the line's centre +- half its line-height, + 2 px): dropped onto a line
+ * of its own. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function orphanGlyph(root?: ParentNode): BasicsFinding[];
+/**
+ * button-gap (D-135): the controls of one row's action group (a row, its action cells and the controls beside its text as
+ * row-action-size reads them: in a table row each action cell is a group, in a list row every action of the li is one) sit ui's
+ * actions gap apart: each gap between two neighbours on one line (sorted by x, their boxes overlapping vertically) is
+ * --rhythm-actions (8 px, rhythm.actions, D-41) within 1 px, so every gap of the group is the same. Each gap off it is reported on
+ * the control after it, with the measured px and the group's other gaps. Runs in one document: ui-audit runs it in the page and in
+ * each frame.
+ */
+export declare function buttonGap(root?: ParentNode): BasicsFinding[];
+/** All eleven, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {

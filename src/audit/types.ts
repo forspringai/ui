@@ -46,6 +46,9 @@ export type Rule =
   | "control-wrap"
   | "viewport-spacing"
   | "radius-consistency"
+  | "row-action-size"
+  | "orphan-glyph"
+  | "button-gap"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
@@ -93,7 +96,7 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean;
-  /** The UI basics findings (check-shape, row-action-centre, control-padding) are errors, not warnings (D-110). Off by default. */
+  /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap) are errors, not warnings (D-110, D-135). Off by default. */
   basicsError?: boolean;
   /**
    * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps

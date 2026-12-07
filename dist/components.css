@@ -1826,6 +1826,17 @@
     margin-inline-start: auto;
   }
 
+  /* A row's actions in a table cell (D-135): one line, each label on one line, so the row's height comes from its text. A table
+     narrower than its cells scrolls in its frame (table()); squeezed to its least width, a cell stacked its buttons and broke their
+     labels ("Mark done" 62 px tall at 380, row-action-size). */
+  :is(td, th) .actions {
+    flex-wrap: nowrap;
+  }
+
+  :is(td, th) :is(button, .button):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    white-space: nowrap;
+  }
+
   /* Controls in a row: a search, a filter, its buttons. They share a height, so they share a line;
      a text input takes the room that is left. */
   .toolbar {

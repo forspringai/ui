@@ -91,6 +91,7 @@ const STYLE = raw(`<style>
 .inv-table th[scope=row] { white-space: normal; min-inline-size: 12rem; }
 .inv-sample { min-inline-size: 12rem; }
 .inv-sample .notice { margin: 0; }
+.inv-sample .dialog-actions { margin: 0; }
 .inv-sample .toast { position: static; inset: auto; inline-size: auto; max-inline-size: 22rem; box-shadow: none; }
 .inv-sample .strip { border-radius: var(--radius-card); }
 .inv-m { font: 400 var(--text-chrome-meta)/1.5 var(--font-mono, ui-monospace, monospace); white-space: pre; }

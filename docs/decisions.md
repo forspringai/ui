@@ -3730,3 +3730,63 @@ lead-sitespring (cos review of SiteSpring's website-check samples, tick l5o) fou
 - **Hidden descendants (xae):** `collectSlopBlocks` skips a descendant that is itself `[hidden]`, `aria-hidden="true"` or inline `display:none`, in `textOf` (loose and listed blocks) and in `hasOwnText`, so `<div><i aria-hidden="true">x</i></div>` is no block and `Se vores priser <i aria-hidden="true">skjult</i>nu` reads "Se vores priser nu". Ancestors were already checked.
 - **Tests, red first:** `test/slop.test.ts` "D-133" (the five must-flag sentences from the website check, six invented hits, eight clean sentences; 11 failed before the rules); `test/audit.test.ts` "a hidden descendant ..." (failed with "Se vores priser skjult tekstnu").
 
+
+## D-135: ui-audit `row-action-size`, `orphan-glyph`, `button-gap`: a row's actions (0.103.0, 2026-12-07)
+
+The owner, on an app's task table drawn by AppSpring's shell on ui (Danish "Opgaver"; via the orchestrator, a priority): every row's
+actions, "Markér færdig" and "…", were the full-size 44 px button and a small ghost one with no margin, stuck to the cell's top, so
+every row was as tall as the button; the "Fra møde" link wrapped onto two lines with its chevron in a column of its own; the gap
+between the two buttons was about 1 px. The renderer fix is AppSpring's; ui's part is the check, so this class fails CI for every product.
+Three rules in the basics family, each questioned against the standard before any component changed:
+- **Rows and cells:** a table row (`tr`, `role="row"`) or a list row (`li`, ui's `list()`). A row's cells are its td/th (a tr) or its
+  child nodes (an li). A cell whose visible words all sit inside controls is an ACTION cell; its controls (button, `a.button`,
+  `role="button"`, `summary`, an `aria-haspopup` trigger) act on the row. A cell with words of its own is a TEXT cell: its lines are
+  its words' line bands (Range rects merged by line), each with the largest computed line-height of its words. Only a control BESIDE
+  the text counts (its box overlaps the text cells' height): an action on a line of its own, a stacked row (`list-stack`, D-132) or a
+  card in a list, is a layout of its own.
+- **`row-action-size`:** SIZE: a control's border-box height is at most the row's text height plus the OVERHANG of ui's small control
+  over one line (`control.height-small`, 32 px, less the first line's line-height; at 560 px and under `control.touch`, 44 px, where
+  every ui control grows to the touch floor), plus 1 px. ui's small button in a one-line row (15 px at 1.55: a 23.3 px line, 8.8 px
+  overhang, 33 px allowed) passes; the full-size 44 px button fails. A row whose text is several lines may hold a control up to its
+  text's height plus the same overhang (the brief's "any control up to the row's text height", with the small button's overhang
+  kept: a two-line ui list row, 41.5 px, holds the 44 px button, as the account's attention rows do; strictly at the text height
+  that row failed by 2.5 px, which no reader sees). CENTRE: the control's centre is within 2 px of the centre of the row's first
+  text line (the text cell with the most lines), or of the middle of that cell's text (ui's cells are `vertical-align: middle`).
+  This is tighter than the brief's "within the first line box": that box is 23 px tall, so a 32 px button stuck to the top of a
+  one-line cell (centre 16 px, line centre 11.6 px) passed it, and that is the fault. Finding: `"Mark done" 44px tall; the row's
+  text is one line (line-height 23.3px, 23.3px in all), so a control in the row is at most 33px (...); its centre is 10.5px below
+  the centre of the row's first text line (...)`; expected "use the small button (class small) in rows, centred on ..."; note "a
+  row's height comes from its content ...".
+- **`orphan-glyph`:** a glyph is an element of one or two symbol characters (an arrow or chevron: any Unicode symbol but a currency
+  sign, and the guillemets; not letters, digits or text punctuation such as `*` `·` `|`), an element holding only a small svg (24 px
+  or less), or an element's `::after` of such a text. The shell's fault was ui's own `a.go` (`::after` "\00a0›", inline-flex) with
+  the product's `white-space: normal`: the words wrapped and the `::after` became a flex item, a column of its own. The glyph's text
+  is the previous sibling with words, or for an `::after` the element's own words. Orphaned: that text, one part, wraps onto more than
+  one line; or, for a glyph element beside one line, the glyph's centre is outside that line's box (half its line-height + 2 px). A
+  text of several parts (words in more than one block, or a `<br>`: a name over a meta line) is a row whose trailing chevron centres
+  on the row (D-69) and is not checked: the first pass flagged ui's org-picker rows at 380 (a meta line that wraps) and the rule was
+  wrong there, not the component. A glyph inside a control is the control's. Expected "keep link and glyph on one line (white-space:
+  nowrap on the link cell)".
+- **`button-gap`:** the controls of one row's action group (a table row's action cell; every action of a list row) that sit on one
+  line beside the text: each gap between neighbours is `--rhythm-actions` (8 px, D-41) within 1 px, so all gaps are equal. The odd
+  one is reported on the control after it, with its px and the group's other gaps.
+- **Flags:** warnings; errors with `--basics-error` (D-110). In the page and in each direct frame (an AppSpring region frame draws its
+  tables there). `rowActionSize`, `orphanGlyph`, `buttonGap` in `@forspring/ui/basics-measures` and in `basicsMeasures(root)`; they
+  carry 32, 44, 560 and 8 themselves (a region frame need not load tokens.css) and `test/basics-measures.test.ts` holds them equal to
+  `tokens/geometry.json`.
+- **Our own pages (the rules run on all of `dist/demo/**` and `test/fixtures`, 1280 and 380):** three faults, fixed where they live.
+  (1) ui's `.actions` in a table cell: at 380 a table squeezed to its least width stacked the row's buttons and broke "Mark done" onto
+  two lines (62 px). A table scrolls in its frame (`table()`), so in a cell `.actions` is `flex-wrap: nowrap` and a button's label is
+  `white-space: nowrap` (components.css, guarded for a kit). (2) The brand guide's colour legend: its hex copy buttons were 44 px at
+  every width beside one 15.6 px line; they take ui's geometry, `--control-height-small` and the touch floor under 560 px
+  (demo/brand-visual.ts). (3) The buttons inventory put a dialog's actions, with the dialog's 24 px top margin, in a table cell, 13 px
+  below its row's middle; the specimen cell drops it, as it drops a notice's (demo/buttons.ts). After them: no finding on any demo page
+  or other fixture.
+- **Tests, red first:** `test/fixtures/row-actions.html`, the screenshot's shape with invented names (Acme, Globex) and tasks: a table of
+  one-line and multi-line titles, a "From meeting" cell with ui's `a.go` made to wrap and one with a chevron span, the full-size button
+  and a small ghost "…" with no margin stuck to the top, a three-button group with one 11 px gap, a one-line list row with the full-size
+  button, and a one-line link whose chevron a column drops under it. test/audit.test.ts "D-135" (written first: 2 failed, 0 findings)
+  pins seven `row-action-size`, three `orphan-glyph` and four `button-gap` findings with their values; `--basics-error` makes them
+  errors; `row-actions-green.html` (small buttons in one `.actions`, nowrap link cells, ui's cells as they come, a two-line list row
+  with the full-size button, a whole-row link with a trailing chevron) gives none at 1280 and 380; ui's demo, the buttons inventory,
+  the standard pages, list-baseline and phone-rows give none at 380 and 1280, light and dark.

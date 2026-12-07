@@ -1903,3 +1903,54 @@ describe("radius-consistency (D-130)", () => {
     expect(found(r)).toEqual([]);
   }, 60_000);
 });
+
+// D-135 (Peter, an app's task table: "Markér færdig" and "…" full size and stuck to the cell's top, every row as tall as the button;
+// the "Fra møde" link on two lines with its chevron in a column of its own; the two buttons 0 px apart): three rules on a row's actions.
+describe("row-action-size, orphan-glyph, button-gap (D-135)", () => {
+  const RULES = ["row-action-size", "orphan-glyph", "button-gap"];
+  const found = (r: AuditResult) => all(r).filter((f) => RULES.includes(f.rule));
+
+  test("the task table drawn wrong: tall or top-stuck row actions, a wrapping link with its chevron apart, uneven gaps", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-actions.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.filter((x) => x.rule === "row-action-size").map((x) => x.selector)).toEqual(["button#done-long", "button#more-long", "button#done-one", "button#more-one", "button#done-span", "button#more-span", "button#open-one"]);
+    expect(f.filter((x) => x.rule === "orphan-glyph").map((x) => x.selector)).toEqual(["a#go-wrap", "span#chev", "span#chev-low"]);
+    expect(f.filter((x) => x.rule === "button-gap").map((x) => x.selector)).toEqual(["button#more-long", "button#more-one", "button#more-span", "button#more-gaps"]);
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(["warning"]));
+    const value = (rule: string, selector: string) => f.find((x) => x.rule === rule && x.selector === selector)!.value;
+    // the full-size button beside one line: too tall and off the line's centre; the small "…" beside it: off the centre only
+    expect(value("row-action-size", "button#done-one")).toBe(`"Mark done" 44px tall; the row's text is one line (line-height 23.3px, 23.3px in all), so a control in the row is at most 33px (the text's height plus the 32px small button's 8.8px over one line, + 1); its centre is 10.5px below the centre of the row's first text line (44px tall, line-height 23.3px)`);
+    expect(value("row-action-size", "button#more-one")).toBe(`"…" its centre is 10.5px below the centre of the row's first text line (32px tall, line-height 23.3px)`);
+    // beside text of several lines the 44 px button fits (no size), but stuck to the top it is on neither the first line nor the middle
+    expect(value("row-action-size", "button#done-long")).toBe(`"Mark done" its centre is 10.5px below the centre of the row's first text line and 12.8px above the middle of its text (44px tall, line-height 23.3px)`);
+    expect(value("row-action-size", "button#open-one")).toBe(`"Open" 44px tall; the row's text is one line (line-height 23.3px, 23.3px in all), so a control in the row is at most 33px (the text's height plus the 32px small button's 8.8px over one line, + 1)`);
+    const size = f.find((x) => x.selector === "button#done-one")!;
+    expect(size.expected).toContain("use the small button (class small) in rows");
+    expect(size.note).toContain("a row's height comes from its content");
+    expect(value("orphan-glyph", "a#go-wrap")).toBe(`"›" (the ::after of a#go-wrap) beside "Weekly 23 Nov", which wraps onto 2 lines`);
+    expect(value("orphan-glyph", "span#chev")).toBe(`"›" beside "Weekly 30 Nov", which wraps onto 2 lines`);
+    expect(value("orphan-glyph", "span#chev-low")).toMatch(/^"›" 2\d(\.\d)?px below the centre of the line of "Weekly 14 Dec" before it, outside that line's box \(line-height 23\.3px\)$/);
+    expect(f.find((x) => x.selector === "a#go-wrap")!.expected).toBe("keep link and glyph on one line (white-space: nowrap on the link cell)");
+    expect(value("button-gap", "button#more-long")).toBe(`0px after "Mark done" (button#done-long)`);
+    expect(value("button-gap", "button#more-span")).toBe(`3px after "Mark done" (button#done-span)`);
+    expect(value("button-gap", "button#more-gaps")).toBe(`11px after "Edit" (button#edit-gaps); the group's other gaps: 8px`);
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-actions.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBeGreaterThan(0);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the task table drawn right (small buttons in one .actions group, nowrap link cells, ui's cells as they come) gives nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-actions-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("ui's own demo pages and test fixtures of ui's components have no finding, at 380 and 1280, light and dark", async () => {
+    const pages = ["connect.en", "org-picker.en", "choose-org.en", "delete-site.en", "no-org.en", "lead.en"].map((p) => `${base}/dist/demo/pages/${p}.html`);
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`, ...pages, `${base}/test/fixtures/list-baseline.html`, `${base}/test/fixtures/phone-rows.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.rule} ${f.selector} @${f.width} ${f.theme}: ${f.value}`)).toEqual([]);
+  }, 300_000);
+});

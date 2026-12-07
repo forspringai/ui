@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "row-action-size" | "orphan-glyph" | "button-gap";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -988,9 +988,444 @@ export function radiusConsistency(root: ParentNode = document): BasicsFinding[] 
   return hits.slice(0, 20).map((h) => h.finding);
 }
 
-/** All eight, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * row-action-size (D-135): the actions of a row, a table row (tr, role="row") or a list row (li, ui's list()). A row's cells are its
+ * td/th children (a tr) or its child nodes (an li); a cell whose visible words all sit inside controls is an ACTION cell and its
+ * controls (button, a.button, role="button", summary, an aria-haspopup menu trigger) act on the row; a cell with words of its own is a
+ * TEXT cell. A text cell's lines are its words' line bands (Range rects, merged by line), each with the largest computed line-height
+ * of its words (normal is 1.2 x the font size); its height runs from the first line box's top to the last one's bottom. The row's
+ * text is its tallest text cell; its first line is the first line of the text cell with the most lines. Only a control BESIDE the
+ * text is checked: its box overlaps the text cells' height (an action on a line of its own under the text, a stacked row (D-132) or
+ * a card's block, is not). Two checks per control:
+ * SIZE: its border-box height is at most the row's text height plus the OVERHANG of ui's small control over one line (32 px,
+ * control.height-small, less the first line's line-height; 44 px, control.touch, at 560 px and under, where every control grows to
+ * the touch floor), plus 1 px. So ui's small button in a one-line row passes and the full-size 44 px button fails; a row whose text
+ * is several lines may hold a control up to its text's height plus the same overhang.
+ * CENTRE: its centre is within 2 px of the centre of the row's first text line, or of the middle of that cell's text (a control
+ * centred on a row of several lines, ui's vertical-align: middle). A control stuck to the cell's top beside one line is neither.
+ * Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function rowActionSize(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  // the package's geometry (tokens/geometry.json control.height-small, control.touch, breakpoint.phone; test/basics-measures.test.ts
+  // holds them equal): a region frame need not load tokens.css
+  const GEOMETRY = { small: 32, touch: 44, phone: 560 };
+  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])';
+  const shown = (el: Element) => {
+    if (!el.checkVisibility({ visibilityProperty: true })) return false;
+    const st = getComputedStyle(el);
+    if (st.display === "contents") return true;
+    const b = el.getBoundingClientRect();
+    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+  };
+  type Band = { top: number; bottom: number; lh: number };
+  type Text = { bands: Band[]; top: number; bottom: number };
+  const centre = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
+  // a cell's visible words outside its controls: their line bands, merged over every text, each with its largest line-height
+  const textOf = (cell: Node): Text | null => {
+    const texts: Node[] = [];
+    if (cell.nodeType === 3) texts.push(cell);
+    else {
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) texts.push(w.currentNode);
+    }
+    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element);
+    const bands: Band[] = [];
+    for (const t of texts) {
+      if (!/\S/.test(t.textContent ?? "")) continue;
+      const parent = t.parentElement;
+      if (!parent || !stop) continue;
+      const control = parent.closest(CONTROL);
+      if (control && stop.contains(control)) continue;
+      let hidden = false;
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
+      if (hidden) continue;
+      const cs = getComputedStyle(parent);
+      const lh = cs.lineHeight === "normal" ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      for (const q of range.getClientRects()) {
+        if (q.width <= 0 || q.height <= 0) continue;
+        const mid = centre(q);
+        const band = bands.find((x) => mid >= x.top && mid <= x.bottom);
+        if (band) {
+          band.top = Math.min(band.top, q.top);
+          band.bottom = Math.max(band.bottom, q.bottom);
+          band.lh = Math.max(band.lh, lh);
+        } else bands.push({ top: q.top, bottom: q.bottom, lh });
+      }
+    }
+    if (bands.length === 0) return null;
+    bands.sort((a, b) => a.top - b.top);
+    const first = bands[0]!;
+    const last = bands.at(-1)!;
+    return { bands, top: centre(first) - first.lh / 2, bottom: centre(last) + last.lh / 2 };
+  };
+  const phone = matchMedia(`(max-width: ${GEOMETRY.phone}px)`).matches;
+  const floor = phone ? GEOMETRY.touch : GEOMETRY.small;
+  const out: BasicsFinding[] = [];
+  for (const row of root.querySelectorAll('tr, li, [role="row"]')) {
+    if (out.length >= 20) break;
+    if (!shown(row)) continue;
+    const texts: Text[] = [];
+    const controls: Element[] = [];
+    for (const cell of row.matches("li") ? [...row.childNodes] : [...row.children]) {
+      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue;
+      if (cell.nodeType === 1 && !shown(cell as Element)) continue;
+      const words = textOf(cell);
+      if (words) {
+        texts.push(words);
+        continue;
+      }
+      if (cell.nodeType !== 1) continue;
+      const el = cell as Element;
+      // the cell's own controls: the outermost, shown
+      const own = el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)].filter((c) => !(c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))));
+      controls.push(...own.filter(shown));
+    }
+    if (texts.length === 0 || controls.length === 0) continue;
+    const ref = texts.reduce((a, b) => (b.bands.length > a.bands.length ? b : a));
+    const height = Math.max(...texts.map((t) => t.bottom - t.top));
+    const top = Math.min(...texts.map((t) => t.top));
+    const bottom = Math.max(...texts.map((t) => t.bottom));
+    const line = ref.bands[0]!;
+    const first = centre(line);
+    const middle = (first + centre(ref.bands.at(-1)!)) / 2;
+    const lines = ref.bands.length;
+    const overhang = Math.max(0, floor - line.lh);
+    const allowed = r1(height + overhang + 1);
+    for (const c of controls) {
+      if (out.length >= 20) break;
+      const b = c.getBoundingClientRect();
+      // beside the text: an action on a line of its own (a stacked row, a card's block) is laid out apart from it
+      if (b.bottom <= top || b.top >= bottom) continue;
+      const mid = centre(b);
+      const big = b.height > allowed;
+      const d = mid - first;
+      const dm = mid - middle;
+      const off = Math.min(Math.abs(d), Math.abs(dm)) > 2;
+      if (!big && !off) continue;
+      const label = ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.getAttribute("title") || "").slice(0, 30);
+      const parts: string[] = [];
+      if (big) parts.push(`${r1(b.height)}px tall; the row's text is ${lines === 1 ? "one line" : `${lines} lines`} (line-height ${r1(line.lh)}px, ${r1(height)}px in all), so a control in the row is at most ${allowed}px (the text's height plus the ${phone ? "44px touch floor's" : "32px small button's"} ${r1(overhang)}px over one line, + 1)`);
+      if (off) parts.push(`its centre is ${r1(Math.abs(d))}px ${d > 0 ? "below" : "above"} the centre of the row's first text line${lines > 1 ? ` and ${r1(Math.abs(dm))}px ${dm > 0 ? "below" : "above"} the middle of its text` : ""} (${r1(b.height)}px tall, line-height ${r1(line.lh)}px)`);
+      out.push({
+        rule: "row-action-size",
+        selector: path(c),
+        message: `${label ? `"${label}" ` : ""}${parts.join("; ")}`,
+        expected: "use the small button (class small) in rows, centred on the row's first text line or on the middle of its text (ui's cells are vertical-align: middle), never stuck to the cell's top",
+        note: "a row's height comes from its content: a control taller than the row's text, or stuck to its cell's top, makes every row as tall as the button (a task table's \"Mark done\", D-135)",
+        rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * orphan-glyph (D-135): a GLYPH is an element that holds only one or two symbol characters (an arrow, a chevron: ›, », →, ▸; any
+ * Unicode symbol but a currency sign, and the guillemets ‹ › « »; not letters, digits or text punctuation such as * · |), an
+ * element that holds only a small svg (24 px or less), such an svg itself, or an element's ::after whose content is such a text
+ * (ui's a.go draws its › so). A glyph inside a control (a button's own icon) is the control's and is left out. The glyph's TEXT is
+ * the words just before it: the previous sibling with words (an element or a bare text node), or for an ::after the element's own
+ * words. A text of several parts (words in more than one block, or a line break: a name over a meta line, a list row whose trailing
+ * chevron centres on the row, D-69) is the row's and is not checked. A text of one part orphans its glyph when it wraps onto more
+ * than one line (an inline-flex link whose words wrap leaves its ::after in a column of its own), or, for a glyph element beside one
+ * line, when the glyph's centre is outside that line's box (the line's centre +- half its line-height, + 2 px): dropped onto a line
+ * of its own. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function orphanGlyph(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, select, input, textarea, [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"]';
+  const shown = (el: Element) => {
+    if (!el.checkVisibility({ visibilityProperty: true })) return false;
+    const st = getComputedStyle(el);
+    if (st.display === "contents") return true;
+    const b = el.getBoundingClientRect();
+    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+  };
+  // one or two symbols: arrows, chevrons, triangles, the guillemets; not a currency sign, a letter, a digit or text punctuation
+  const glyphText = (s: string): string | null => {
+    const t = s.replace(/[\s ]/g, "");
+    const chars = [...t];
+    return chars.length >= 1 && chars.length <= 2 && chars.every((ch) => /[‹›«»]/u.test(ch) || (/\p{S}/u.test(ch) && !/\p{Sc}/u.test(ch))) ? t : null;
+  };
+  const smallSvg = (el: Element) => {
+    if (!el.matches("svg") || (el.textContent ?? "").trim() !== "") return false;
+    const b = el.getBoundingClientRect();
+    return b.width > 1 && b.height > 1 && b.width <= 24 && b.height <= 24;
+  };
+  type Band = { top: number; bottom: number };
+  // the visible words of a node: how many parts (blocks of words, or a line break), their line bands (merged), the first line-height
+  const words = (node: Node): { parts: number; bands: Band[]; lh: number; text: string } | null => {
+    const texts: Node[] = [];
+    if (node.nodeType === 3) texts.push(node);
+    else {
+      const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) texts.push(w.currentNode);
+    }
+    const stop = node.nodeType === 3 ? node.parentElement : (node as Element);
+    const bands: Band[] = [];
+    const blocks = new Set<Node>();
+    let lh = 0;
+    let text = "";
+    for (const t of texts) {
+      if (!/\S/.test(t.textContent ?? "")) continue;
+      const parent = t.parentElement;
+      if (!parent) continue;
+      let hidden = false;
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
+      if (hidden) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      let any = false;
+      for (const q of range.getClientRects()) {
+        if (q.width <= 0 || q.height <= 0) continue;
+        any = true;
+        const mid = (q.top + q.bottom) / 2;
+        const band = bands.find((x) => mid >= x.top && mid <= x.bottom);
+        if (band) {
+          band.top = Math.min(band.top, q.top);
+          band.bottom = Math.max(band.bottom, q.bottom);
+        } else bands.push({ top: q.top, bottom: q.bottom });
+      }
+      if (!any) continue;
+      // the block its words flow in: the nearest box between it and the node that is not inline (a flex item, a block, an inline-block)
+      let block: Node = node;
+      for (let e: Element | null = parent; e && node.nodeType === 1 && e !== node; e = e.parentElement) {
+        const d = getComputedStyle(e).display;
+        if (d !== "inline" && d !== "contents") {
+          block = e;
+          break;
+        }
+      }
+      blocks.add(block);
+      text += (text ? " " : "") + (t.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (lh === 0) {
+        const cs = getComputedStyle(parent);
+        lh = cs.lineHeight === "normal" ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+      }
+    }
+    if (bands.length === 0) return null;
+    const breaks = node.nodeType === 1 ? [...(node as Element).querySelectorAll("br")].filter((br) => br.parentElement && shown(br.parentElement)).length : 0;
+    bands.sort((a, b) => a.top - b.top);
+    return { parts: blocks.size + breaks, bands, lh, text: text.slice(0, 40) };
+  };
+  const out: BasicsFinding[] = [];
+  const push = (el: Element, message: string) => {
+    const r = el.getBoundingClientRect();
+    out.push({
+      rule: "orphan-glyph",
+      selector: path(el),
+      message,
+      expected: "keep link and glyph on one line (white-space: nowrap on the link cell)",
+      note: "an arrow in a column of its own, beside a link whose words wrap or on a line of its own, reads as a stray mark (a task table's \"From meeting\" link, D-135)",
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+    });
+  };
+  for (const el of root.querySelectorAll("*")) {
+    if (out.length >= 20) break;
+    if (el.closest(CONTROL) || el.matches("svg *, script, style, template, head, head *")) continue;
+    // an ::after glyph: the element's own words are its text
+    const after = getComputedStyle(el, "::after");
+    const quoted = after.display !== "none" ? /^"(.*)"$/s.exec(after.content) : null;
+    const afterGlyph = quoted ? glyphText(quoted[1]!) : null;
+    if (afterGlyph) {
+      if (!shown(el)) continue;
+      const w = words(el);
+      if (w && w.parts === 1 && w.bands.length > 1) push(el, `"${afterGlyph}" (the ::after of ${path(el)}) beside "${w.text}", which wraps onto ${w.bands.length} lines`);
+      continue;
+    }
+    // a glyph element: one or two symbols, a small svg, or an element that holds only a small svg
+    let glyph: string | null = null;
+    if (el.matches("svg")) {
+      const p = el.parentElement;
+      // an svg alone in its element: the element is the glyph
+      if (smallSvg(el) && !(p && p.children.length === 1 && (p.textContent ?? "").trim() === "" && !p.matches("body"))) glyph = "an icon";
+    } else if (el.children.length === 0) {
+      glyph = glyphText(el.textContent ?? "");
+      if (glyph) glyph = `"${glyph}"`;
+    } else if (el.children.length === 1 && (el.textContent ?? "").trim() === "" && smallSvg(el.children[0]!)) glyph = "an icon";
+    if (!glyph || !shown(el)) continue;
+    let s: Node | null = el.previousSibling;
+    while (s && ((s.nodeType === 3 && !/\S/.test(s.textContent ?? "")) || s.nodeType === 8 || (s.nodeType === 1 && !shown(s as Element)))) s = s.previousSibling;
+    if (!s || (s.nodeType !== 1 && s.nodeType !== 3)) continue;
+    // a glyph beside a glyph (a pair of arrows) is a run of marks, not a text
+    if (glyphText(s.textContent ?? "")) continue;
+    const w = words(s);
+    if (!w || w.parts !== 1) continue;
+    if (w.bands.length > 1) {
+      push(el, `${glyph} beside "${w.text}", which wraps onto ${w.bands.length} lines`);
+      continue;
+    }
+    // the glyph's own ink: a text glyph's Range rect, else its box
+    let g = el.getBoundingClientRect();
+    if (glyph !== "an icon") {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      g = [...range.getClientRects()].find((q) => q.width > 0 && q.height > 0) ?? g;
+    }
+    const band = w.bands[0]!;
+    const d = (g.top + g.bottom) / 2 - (band.top + band.bottom) / 2;
+    if (Math.abs(d) <= w.lh / 2 + 2) continue;
+    push(el, `${glyph} ${r1(Math.abs(d))}px ${d > 0 ? "below" : "above"} the centre of the line of "${w.text}" before it, outside that line's box (line-height ${r1(w.lh)}px)`);
+  }
+  return out;
+}
+
+/**
+ * button-gap (D-135): the controls of one row's action group (a row, its action cells and the controls beside its text as
+ * row-action-size reads them: in a table row each action cell is a group, in a list row every action of the li is one) sit ui's
+ * actions gap apart: each gap between two neighbours on one line (sorted by x, their boxes overlapping vertically) is
+ * --rhythm-actions (8 px, rhythm.actions, D-41) within 1 px, so every gap of the group is the same. Each gap off it is reported on
+ * the control after it, with the measured px and the group's other gaps. Runs in one document: ui-audit runs it in the page and in
+ * each frame.
+ */
+export function buttonGap(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  // ui's actions gap (tokens/geometry.json rhythm.actions; test/basics-measures.test.ts holds it equal)
+  const ACTIONS = 8;
+  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])';
+  const shown = (el: Element) => {
+    if (!el.checkVisibility({ visibilityProperty: true })) return false;
+    const st = getComputedStyle(el);
+    if (st.display === "contents") return true;
+    const b = el.getBoundingClientRect();
+    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+  };
+  // a cell's visible words outside its controls: the top and bottom of their glyph boxes, or null when it has none (an action cell)
+  const extent = (cell: Node): { top: number; bottom: number } | null => {
+    const texts: Node[] = [];
+    if (cell.nodeType === 3) texts.push(cell);
+    else {
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) texts.push(w.currentNode);
+    }
+    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element);
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const t of texts) {
+      if (!/\S/.test(t.textContent ?? "")) continue;
+      const parent = t.parentElement;
+      if (!parent || !stop) continue;
+      const control = parent.closest(CONTROL);
+      if (control && stop.contains(control)) continue;
+      let hidden = false;
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
+      if (hidden) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      for (const q of range.getClientRects()) {
+        if (q.width <= 0 || q.height <= 0) continue;
+        top = Math.min(top, q.top);
+        bottom = Math.max(bottom, q.bottom);
+      }
+    }
+    return Number.isFinite(top) ? { top, bottom } : null;
+  };
+  const label = (c: Element) => ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.getAttribute("title") || "").slice(0, 30);
+  const out: BasicsFinding[] = [];
+  for (const row of root.querySelectorAll('tr, li, [role="row"]')) {
+    if (out.length >= 20) break;
+    if (!shown(row)) continue;
+    const isLi = row.matches("li");
+    const groups: Element[][] = [];
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const cell of isLi ? [...row.childNodes] : [...row.children]) {
+      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue;
+      if (cell.nodeType === 1 && !shown(cell as Element)) continue;
+      const e = extent(cell);
+      if (e) {
+        top = Math.min(top, e.top);
+        bottom = Math.max(bottom, e.bottom);
+        continue;
+      }
+      if (cell.nodeType !== 1) continue;
+      const el = cell as Element;
+      const own = (el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)].filter((c) => !(c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))))).filter(shown);
+      if (own.length === 0) continue;
+      if (isLi && groups.length) groups[0]!.push(...own);
+      else groups.push(own);
+    }
+    if (!Number.isFinite(top)) continue;
+    for (const group of groups) {
+      // beside the text only (row-action-size's rule): an action on a line of its own is laid out apart from it
+      const boxes = group
+        .map((el) => ({ el, b: el.getBoundingClientRect() }))
+        .filter((x) => x.b.bottom > top && x.b.top < bottom)
+        .sort((a, b) => a.b.left - b.b.left);
+      const gaps: { a: Element; b: Element; gap: number; rect: DOMRect }[] = [];
+      for (let i = 1; i < boxes.length; i++) {
+        const a = boxes[i - 1]!;
+        const b = boxes[i]!;
+        // neighbours on one line: their boxes overlap vertically, and do not overlap sideways
+        if (Math.min(a.b.bottom, b.b.bottom) - Math.max(a.b.top, b.b.top) <= 0 || b.b.left < a.b.right - 0.5) continue;
+        gaps.push({ a: a.el, b: b.el, gap: b.b.left - a.b.right, rect: b.b });
+      }
+      for (const g of gaps) {
+        if (out.length >= 20) break;
+        if (Math.abs(g.gap - ACTIONS) <= 1) continue;
+        const others = gaps.filter((x) => x !== g).map((x) => `${r1(x.gap)}px`);
+        out.push({
+          rule: "button-gap",
+          selector: path(g.b),
+          message: `${r1(g.gap)}px after "${label(g.a)}" (${path(g.a)})${others.length ? `; the group's other gaps: ${others.join(", ")}` : ""}`,
+          expected: `the actions gap, ${ACTIONS}px (--rhythm-actions), between every two controls of a row's action group: one .actions group, no margins of their own`,
+          note: "uneven or tiny gaps between a row's buttons read as one broken control (a task table's \"Mark done\" and \"…\", D-135)",
+          rect: { x: r1(g.rect.x), y: r1(g.rect.y), width: r1(g.rect.width), height: r1(g.rect.height) },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** All eleven, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root)];
+  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root)];
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
