@@ -2402,6 +2402,19 @@
     gap: var(--space-1);
   }
 
+  /* A tag in a list row's name (D-132, tick olx) wraps inside the row's text instead of running on
+     under the action: .grow has a fixed least width, so a one-line tag longer than that ran out of it.
+     Its corners are half its one-line height (20px), so one line is still the pill and two or more
+     keep their words clear of the curve. A tag anywhere else stays one line. */
+  .grow .tag {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .grow .tag:not(.removable) {
+    border-radius: var(--radius-panel);
+  }
+
   .tag-remove {
     display: inline-flex;
     align-items: center;
@@ -3681,6 +3694,31 @@
       max-width: 11rem;
     }
 
+    /* bar({ oneRow }) (D-132): the bar stays one row on a phone instead of wrapping. The brand and the
+       person keep their width; the org switcher gives way, its name cut short with an ellipsis. */
+    .bar-one-row .bar-inner {
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+    }
+
+    .bar-one-row :is(.brand, .user-menu) {
+      flex: none;
+    }
+
+    .bar-one-row .org-switcher {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .bar-one-row .org-switcher > summary {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .bar-one-row .org-switcher > summary::after {
+      flex: none;
+    }
+
     .user-menu > summary {
       min-width: var(--control-touch);
     }
@@ -3756,6 +3794,12 @@
 
     ul.list li {
       padding: var(--space-3) var(--space-4);
+    }
+
+    /* list(items, { stack }) (D-132): the row's text takes the whole first line, so its action goes on
+       a line of its own under it, at the row's start (the row already wraps). */
+    ul.list.list-stack > li > .grow {
+      flex: 1 1 100%;
     }
 
     .data-state {

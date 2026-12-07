@@ -48,6 +48,12 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   name as the wordmark and its logo, if any, where the doll would be (D-47); without a logo, its
   catalog `icon` (a ui icon name the app's author chose) in ink (D-49). An app's bar never shows
   the product's doll or Forspring's mark; the platform's things go in the bar's end.
+- **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132): the
+  brand and the person's avatar keep their width, and the org switcher gives way, its name cut short with an
+  ellipsis (the whole name is in its menu). Use it for a bar of the brand, the org switcher and the person, such
+  as the account's; without it the bar wraps its items onto a second row. Anything else in the bar (the product
+  switcher, `controls`) keeps its width and must still fit, so leave those out of a one-row bar. Never write the
+  bar's flex rules in your own CSS: `forspring-ui-check overrides` counts that as reaching into the bar.
 - **`bar()`** is the bar alone, for a rich app that draws its own frame. Don't build a bar of your own
   or reword its menus: the org switcher, the product switcher and "Log ud af Forspring" are the same in
   every product (D-17). It uses `orgPath()` to keep the person's place when they switch org and
@@ -257,6 +263,10 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   No numbered page links: a person looking for one row searches.
 - **`list()`** for a few things, each with a name, a meta line and one action at the end: your orgs,
   your devices, the products. Not for comparing values across rows; that is a table.
+  `list(items, { stack: true })` (D-132) puts each row's action on a line of its own under the text on a phone
+  (560 px and under), at the row's start; give it to rows whose text is the point and runs long, such as the
+  things that need the person (accept the terms, a card that expires). Without it the action stays beside a
+  narrowed text. A `tag()` as a row's name wraps inside the row's text on a phone, never under the action.
 - **`card()`** for one self-contained thing: a form, a summary, a narrow page's content. A grid of cards
   only for a handful of things that each lead somewhere (a product picker); for many things of one
   kind, a list or a table. Cards have no shadow (brand §6).

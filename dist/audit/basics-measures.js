@@ -782,7 +782,7 @@ export function viewportSpacing(root = document) {
     return hits.slice(0, 20).map((h) => h.finding);
 }
 /**
- * radius-consistency (D-128): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
+ * radius-consistency (D-130): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
  * it, a border on four sides, or an outer shadow), at least 48 by 32 px and narrower than its document. Controls (button, input,
  * select, textarea, summary, label, .button, a link in a nav, a link that holds words only, the control roles), anything inside one
  * and a box that holds controls only (a segmented control), tags, chips, badges,
@@ -1060,7 +1060,7 @@ export function radiusConsistency(root = document) {
                 selector: path(el),
                 message: `border-radius is ${value.endsWith("px") ? `${r1(px)}px` : value}, declared "${found.text}"${resolved !== found.text ? ` = "${resolved}"` : ""} (${found.where}); the nearest token is --radius-${name} (${at}px)`,
                 expected: "use var(--radius-card) (or the --radius-* token of that role)",
-                note: "a literal radius drifts from the family's four (3, 6, 8, 10 px) and from the surfaces beside it (D-128)",
+                note: "a literal radius drifts from the family's four (3, 6, 8, 10 px) and from the surfaces beside it (D-130)",
                 rect: { x: r1(s.rect.x), y: r1(s.rect.y), width: r1(s.rect.width), height: r1(s.rect.height) },
             },
         });
@@ -1105,7 +1105,7 @@ export function radiusConsistency(root = document) {
                     selector: pa,
                     message: `${r1(a.radius)}px${ra ? ` (${ra})` : ""}, beside ${pb} at ${r1(b.radius)}px${rb ? ` (${rb})` : ""}: ${relation}`,
                     expected: `one radius for both: var(--radius-${shared}) on ${pa} and on ${pb} (a box nested inside a surface may be smaller; side by side they match)`,
-                    note: "two surfaces side by side with different corners read as two kits (Peter, a brand guide's side-nav card and hero panel, D-128)",
+                    note: "two surfaces side by side with different corners read as two kits (Peter, a brand guide's side-nav card and hero panel, D-130)",
                     rect: { x: r1(a.rect.x), y: r1(a.rect.y), width: r1(a.rect.width), height: r1(a.rect.height) },
                 },
             });

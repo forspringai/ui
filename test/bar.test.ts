@@ -1,12 +1,14 @@
 // The bar's menus, the standard pages, the refusal vocabulary and the React wrappers (D-17).
 
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { bar, esc, initials, orgPath, shell, strip, type BarOptions } from "../src/html.ts";
+import { bar, esc, initials, list, orgPath, shell, strip, type BarOptions } from "../src/html.ts";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, refusedPage } from "../src/pages.ts";
 import { AccountUnavailable, Bar, ChooseOrg, NoOrg, Refused } from "../src/react.ts";
 import { agentFix, isRefusal, REFUSAL_REASONS, REFUSALS, type RefusalText } from "../src/refusals.ts";
+import { phoneRowsPage } from "./fixtures/phone-rows.page.ts";
 
 const evil = `<script>alert("x")</script>&'`;
 
@@ -378,4 +380,26 @@ test("@forspring/ui/html exports the access levels, and no Role, ROLES or ROLE_N
   for (const old of ["ROLES", "ROLE_NAMES"]) expect(mod).not.toHaveProperty(old);
   const dts = (await import("node:fs")).readFileSync(new URL("../dist/html.d.ts", import.meta.url), "utf8");
   expect(dts).not.toMatch(/export (type|declare const) (Role|ROLES|ROLE_NAMES)\b/);
+});
+
+// D-132 (ticks rsz, olx; the account's phone-width reach-ins): the two phone-width options are a class each, and nothing
+// without them. The fixture test/audit.test.ts measures is these helpers' own output.
+describe("the phone-width options (D-132)", () => {
+  test("bar({ oneRow }) and shell({ oneRow }) add bar-one-row to the header; without it the header is the plain bar", () => {
+    expect(String(bar({ ...opts, oneRow: true }))).toMatch(/^<header class="bar bar-one-row"><div class="wrap bar-inner">/);
+    expect(String(bar(opts))).toMatch(/^<header class="bar"><div class="wrap bar-inner">/);
+    expect(String(bar({ ...opts, oneRow: false }))).toBe(String(bar(opts)));
+    expect(String(shell({ ...opts, title: "T", body: "", oneRow: true }))).toContain(`<header class="bar bar-one-row">`);
+  });
+
+  test("list(items, { stack }) adds list-stack; without it the list is the plain list", () => {
+    const items = [{ name: "Acme", meta: "Owner", action: "Open" }];
+    expect(String(list(items, { stack: true }))).toMatch(/^<ul class="list list-stack"><li>/);
+    expect(String(list(items))).toMatch(/^<ul class="list"><li>/);
+    expect(String(list(items, { stack: false }))).toBe(String(list(items)));
+  });
+
+  test("test/fixtures/phone-rows.html is the helpers' own output (node test/fixtures/phone-rows.page.ts writes it)", () => {
+    expect(readFileSync(new URL("./fixtures/phone-rows.html", import.meta.url), "utf8")).toBe(phoneRowsPage());
+  });
 });
