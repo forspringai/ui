@@ -64,6 +64,36 @@ describe("Danish", () => {
   test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
 });
 
+// D-133 (tick l5o, from SiteSpring's website check, 7 Dec 2026): the stock phrases the AI paragraphs there kept using. "real" marks a
+// sentence from those paragraphs; the clean ones are the sentences that share a word with a rule and must stay quiet.
+describe("D-133, Danish stock phrases from the website check", () => {
+  const hits: [string, string][] = [
+    ["dette-kunne", "Dette kunne også hjælpe med at fylde huller i hjemmesidens indhold."], // real
+    ["dette-kunne", "Dette kunne gøres gennem en chatbot, der spørger kunderne om deres specifikke behov."], // real
+    ["chatbot-anbefaling", "Dette kunne gøres gennem en chatbot, der spørger kunderne om deres specifikke behov."], // real
+    ["styrke-position", "Ved at integrere AI i deres arbejde kan Valtor Energy yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
+    ["paalidelig-partner", "Ved at integrere AI i deres arbejde kan Valtor Energy yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
+    ["effektiv-fyld", "Derved kunne kunderne få en bedre oplevelse og virksomheden kunne øge sin effektivitet."], // real
+    ["effektiv-fyld", "så de kan levere mere præcise og effektive løsninger til deres kunder."], // real
+    ["styrke-position", "Vi styrker jeres position på markedet."],
+    ["paalidelig-partner", "Vi er en pålidelig partner for jer."],
+    ["chatbot-anbefaling", "Overvej at implementere en chatbot på siden."],
+    ["effektiv-fyld", "Hurtige og effektive processer for hele teamet."],
+  ];
+  test.each(hits)("%s: %s", (id, text) => expect(ids(text, "da")).toContain(id));
+  const clean = [
+    "Pumpen har en effektivitet på 92 procent.",
+    "Kurset gør dig mere effektiv i Excel på to dage.",
+    "Chatbotten på siden blev lukket i 2024.",
+    "Dette kunne vi ikke levere før 1. marts.",
+    "Dette kunne ikke være sket uden jer.", // a plain statement: a negation after the verb is not hedged advice
+    "Han har styrket sin ryg med øvelser.",
+    "Vi sender en partner med erfaring.",
+    "Den nye motor er mere effektiv end den gamle: 12 procent mindre strøm.",
+  ];
+  test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
+});
+
 // D-127: the patterns cos checked by hand on forspring.ai (3 Dec 2026), each with a hit and a near miss. "real" marks a sentence
 // taken from forspring.ai's live copy; the others are invented, as the site has no such sentence (it was clean of them).
 describe("D-127, the hand-checked patterns", () => {
