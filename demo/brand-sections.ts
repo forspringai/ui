@@ -155,6 +155,7 @@ export function downloadsSection(): Html {
 ${card("Logos and dolls", "SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.", html`<a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a>`)}
 ${card("Colour and type tokens", "CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).", html`<a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a>`)}
 ${card("Fonts", "Archivo, Archivo Condensed and Space Mono, with their SIL Open Font Licences.", html`<a href="../../fonts.css">fonts.css</a> · <a href="forspring-brand.zip" download>Files in the pack</a>`)}
+${card("One-page summary", "The mark, the colours, the type and the voice on one A4 page, to print or attach to a brief.", html`<a href="forspring-brand.pdf" download>PDF</a> · <a href="one-page.html">As a page</a>`)}
 ${card("Components", "The interface as HTML and CSS, the same in every product.", html`<a href="../../components.css">components.css</a> · <a href="https://ui.appspring.app/components">Gallery</a>`)}
 </ul>`;
 }
