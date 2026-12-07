@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afstand efter vinduet</title>
+<!-- For ui-audit's viewport-spacing (test/audit.test.ts, D-125): a margin or padding in a viewport unit on an in-flow block grows
+     and shrinks with the window. The shape of a CRM kit frame's greeting (`.greet{margin:7vh 0 18px}` on an h1, `.hello{margin:8vh 0 18px}`),
+     names invented. Reported: the greeting (its wide-screen rule is the one in force), the hello block, a clamp() in a layer, a style
+     attribute, a custom property holding vh, a vw margin under @supports, and the same greeting inside a sandboxed region frame.
+     Not reported: a hero sized with vh, an absolute and a fixed box, display none and contents, a visually hidden label, the body,
+     a vh margin another rule overrides, a pseudo-element, fluid type and token spacing. -->
+<style>
+  :root { --space-4: 16px; --space-8: 32px; --gap-hero: 6vh; }
+  body { margin: 0; padding: 0 16px 2vh; background: #ffffff; color: #14151a; font: 15px/24px Arial, sans-serif; }
+  .greet { font-size: 28px; font-weight: 600; margin: 7vh 0 18px; }
+  @media (min-width: 1000px) {
+    .greet { font-size: 30px; margin: 9vh 0 20px; line-height: 1.15; }
+  }
+  .hello { margin: 8vh 0 18px; text-align: center; }
+  @layer kit {
+    .lede { padding-bottom: clamp(8px, 3vh, 40px); }
+  }
+  .intro { margin-top: var(--gap-hero); }
+  @supports (display: grid) {
+    .aside-note { margin-inline-start: 2vw; }
+  }
+  /* not reported */
+  .hero { min-height: 60vh; height: 50vh; padding: 24px; }
+  .float { position: absolute; right: 0; top: 0; margin-top: 4vh; }
+  .pinned { position: fixed; left: 0; bottom: 0; margin: 3vh; }
+  .gone { display: none; margin: 5vh; }
+  .pass { display: contents; padding: 5vh; }
+  .visually-hidden { position: static; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 2vh; }
+  .shadowed { margin-top: 4vh; }
+  #shadow.shadowed { margin-top: 16px; }
+  .deco::before { content: ""; display: block; margin-top: 3vh; }
+  .fluid { font-size: clamp(24px, 4vw, 48px); }
+  .tokens { margin: var(--space-8) 0 var(--space-4); }
+  #region { width: 600px; height: 400px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="greet" class="greet">Godmorgen, Ada</h1>
+<div id="hello" class="hello">Her er dagens opgaver.</div>
+<p id="lede" class="lede">Tre møder og to tilbud venter.</p>
+<section id="inline" style="padding-top: 5vh"><h2>I dag</h2></section>
+<div id="intro" class="intro">Ugen i overblik.</div>
+<p id="aside" class="aside-note">Næste møde kl. 10.</p>
+
+<section id="hero" class="hero"><h2>Velkommen</h2></section>
+<div id="float" class="float">Ny</div>
+<div id="pinned" class="pinned">Gemt</div>
+<div id="gone" class="gone">Skjult</div>
+<div id="pass" class="pass"><span>Gennemgang</span></div>
+<span id="sr" class="visually-hidden">Kun til skærmlæser</span>
+<p id="shadow" class="shadowed">Overskrevet afstand.</p>
+<p id="deco" class="deco">Pynt over teksten.</p>
+<p id="fluid" class="fluid">Stor tekst</p>
+<h2 id="tokens" class="tokens">Med tokens</h2>
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="da" data-kit><head><meta charset="utf-8"><title>Region</title><style>body{margin:0;font:15px/24px Arial,sans-serif;color:#14151a;background:#fff}.greet{font-size:28px;font-weight:600;margin:7vh 0 18px}</style></head><body><h1 id="frame-greet" class="greet">Godmorgen, Ada</h1></body></html>'></iframe>
+</main>
+</body>
+</html>

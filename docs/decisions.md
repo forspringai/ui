@@ -3330,7 +3330,265 @@ contained in that)". cos: one guide, generated from the source of truth, at a st
   product mark shows another product's colour on purpose, inside its own `data-product`. A box inside a `[data-product]` scope
   below the page's own (html, body) is now checked against every product's palette of the theme; everything else as before.
 
-## D-128: ui-audit `radius-consistency`, a literal radius or two surfaces side by side with different corners (0.96.0, 2026-12-04)
+## D-122: findSlop reads words in any script, both apostrophes, any whitespace, any case; oracle files (0.90.0, 2026-12-04)
+
+lead-ui, 2026-12-04, on behalf of pengelbrecht. An oracle for ai-slop (`test/slop.oracle.test.ts`, `@tanstack/oracles`) failed on
+0.86.0 under its approved laws, and `src/audit/slop.ts` was fixed oracle first:
+- **Word boundary:** JavaScript's `\b` is ASCII-only even with the `u` flag, so "\bselve\b" matched inside "øselve" (and "Søfolk"-type
+  words). Every rule's `\b` is now a boundary between a letter, mark, digit or `_` in any script and anything else.
+- **Apostrophe:** `in-todays`, `lets-dive`, `heres-the-thing`, `thats-the-power`, `whether-youre` and `worth-noting` accept ’ (U+2019),
+  as `not-x-but-y` already did.
+- **Whitespace:** `findSlop` reads any run of whitespace as one space (the audit already collapsed it; a direct caller did not).
+- **Case:** `x-not-y` and `x-ikke-y` had no `i` flag; an upper-case line was missed.
+- **Laws:** S1 caught (any case, ' or ’, any whitespace), S2 Unicode boundary, S3 clean text, S4 every listed entry, S5 at most `max`,
+  S6 the fix in the block's language (D-104). Only the listed word forms count; the hit's `match` text is a limit.
+- **Customer theme oracle** (`test/theme.oracle.test.ts`): L1 a fix passes where given, L2 it keeps the hue, L3 the refusal rule
+  against an independent WCAG/OKLab model, L4 values land on the roles, L5 a derived dark passes, L6 no throw on JSON, L7 one result
+  per file, L8 fixes converge. Its gap check was not completed (about 90 s per mutant).
+- **Fixes converge, tint first (cos):** `validateTheme` fixes the tint first, and every other fix and derived dark (accent, states,
+  charts) passes on the surfaces the fixed tint makes as well as on the file's own, so writing every suggested fix of one call gives a
+  file it accepts (L8). Before, 43 of 281 refused random files stayed refused after one round.
+- **What changes for an author:** suggested fixes for a refused theme can differ from 0.89 when the tint is refused too (they now
+  converge); accepted themes and refusals are unchanged. `vitest.oracle.config.ts` holds only the oracle files; fast-check is a dev
+  dependency.
+
+## D-124: the brand guide, redesigned (0.91.0, 2026-12-04)
+
+Peter, on the 0.88 guide: "Frankly not overwhelmed with the design quality of that site. Kinda ironic for a brand page." It read as
+the team's documents on a page: dense tables in one long column, the brand small and in tables. cos's brief: each section opens with
+a big picture, then the rule in a sentence or two, then the detail; it should look like the best public brand guides and, above all,
+like Forspring.
+- **Still generated:** every value comes from the package as before (tokens, the doll from `mark()`, the components from
+  `src/html.ts`, the words from `brand/voice.md` and `brand/README.md`); colours are CSS variables, so a light and a dark panel side
+  by side are one piece of markup under `data-theme`. New: `demo/brand-visual.ts` (hero, mark, colour) and `demo/brand-sections.ts`
+  (type, components, voice, downloads).
+- **Layout:** ui's own menu as the side navigation (sticky on a wide screen, folded under "Sections" on a phone); no new layout code.
+- **Hero:** the Spring doll large on Graphite, the brand's one line taken word for word from the voice, the pack's download. On a
+  dark page the panel takes the card step, so it stands off the page.
+- **The mark:** the lockup on Paper and Graphite; every product's doll on both; the clear space drawn (a quarter of the doll's
+  height) and the doll at 64, 32, 24 and 16 px; six do's and don'ts rendered for real (stretched, recoloured with a status colour,
+  outlined, on a busy picture), each with its verdict in words and colour.
+- **Colour:** Paper, Graphite and Indigo as grounds; the ten ramps as continuous strips with their steps below; each role as a card
+  with its light and dark value, an "Aa" in it and WCAG badges (AAA, AA, AA large) computed from the tokens; product accents with
+  `productMark()`; the eight chart slots on a small stacked chart, light and dark. A value copies itself when pressed (one small
+  script, with a live region).
+- **Type:** the three families as specimens, the content ladder at its real sizes with a Danish line from the voice, the weights.
+- **Components:** one small screen (a form in a card, a notice, buttons, tags) in both themes, and the button rule as a picture:
+  square is a button, a pill is a tag.
+- **Voice:** the four traits as cards, each with "we say" (the founders' letter) and "we don't say". The second is new in
+  `brand/voice.md`: one `Not:` line under each trait, so the guide still copies nothing by hand. Before and after pairs, the rules for
+  words (each rule's bold lead and first sentence), and the voice and brand rules in full, folded.
+- **Downloads:** the brand pack, and cards for logos and dolls, tokens, fonts and components. A one-page PDF (in the brief) is not
+  made yet.
+- **Audited:** the guide is a public brand page, so it is audited on the marketing ladder (`--marketing`). Its quotes of what we don't
+  write are marked `data-slop-ok`, and the folded full texts `data-third-party-words` as well (they quote the words they forbid).
+  ui-audit's palette check now lets a box inside a nested `[data-theme]` (a dark panel on a light page) wear either theme's colours,
+  as D-123 did for a nested product scope. Test: the guide passes the audit at 1280 and 380 px, light and dark, with only review
+  notes (`test/audit.test.ts`); the voice's four traits each have both lines; the hero's line is the voice's, word for word.
+
+- **One radius for every box** (Peter: the side menu's card and the hero panel had different corners): every box on the guide (the
+  hero, panels, cards, tiles, chips) takes `--radius-card`, the menu card's own. Only a control (the copy buttons) keeps the
+  button's radius. A lint rule against mixed box radii on one page comes from lead-ui.
+- **No machine text for people** (Peter, 4 Dec 2026: "never lead with JSON for humans. Fix globally."): a rule for words in
+  `brand/voice.md` (a mail, a Slack message, a PDF, a card, a notice or a product screen never shows raw JSON, a record's id, an id
+  field, a hash or a command line; say the result in plain words), which the guide's word rules show, and a slop rule of any
+  language, `machine-text`: a JSON object or an array of objects, a prefixed id with a digit (`flw_01...`), an `..._id` field, a hex
+  hash of 32 or more, a shell prompt, or a known CLI with a flag. Like every slop rule it reads rendered text outside code, pre, kbd
+  and samp, as a warning (`--basics-error` does not change it). Test: hits and near misses in both languages (`test/slop.test.ts`).
+
+## D-121: `--page-top-gap` 24 under the app bar, ui-audit `bar-gap`, row-action-centre counts bare text (0.92.0, 2026-12-04)
+
+cos order ("a ui-audit basics rule so every app is checked"). Peter: about 48 px of empty page under the app bar before the app starts. Measured on AppSpring (coordinator/areas/ui/header-gap): 24 shell padding (`.sp`) + 24 flow margin (`.region`), and the first ink is inside a region iframe. lead-appspring fixes the shell; this rule keeps any product from doing it again.
+- **The bar:** ui's `header.bar`, else the widest `header` or `[role=banner]` whose top is at the viewport's top and whose width is at least 90 % of it. No bar, no finding. In a frame there is no bar to look for.
+- **Ink:** the first element below the bar's bottom, per five columns (10, 30, 50, 70, 90 % of the width), that has visible text (the text's block), an img, svg, canvas or video, a visible border, a box-shadow, or a background different from the colour behind it (a full-width tint is content). Position:fixed (any ancestor), hidden, zero-size and visually hidden elements do not count, nor does an element that begins above the bar's bottom (a wrapper). The smallest distance wins.
+- **Limit:** `--page-top-gap` read from the page (a probe element with `var(--page-top-gap, var(--space-6))`, 24 when undefined) plus 1 px. A band over it is a warning, an error with `--basics-error`. The message names the element that ends the band and the margins and paddings on the way (`div.sp padding-top 24px, div.region margin-top 24px`).
+- **Frames (the way chosen):** `barProbe()` runs in the page and in each DIRECT frame (Playwright's `frame.evaluate`, so a sandboxed region frame, which a page cannot read, is read too); `barGapFindings(main, frames)` maps a frame's ink to page coordinates through its iframe's box and takes the smallest distance. In a frame the html and body backgrounds are paint (the frame is an opaque island whose host colour is unknown), so any background counts: a transparent frame with a background equal to the page would read as ink; rare, noted. Nested frames are not followed.
+- **The token (Peter, via t23, 3 Dec):** ONE token, `--page-top-gap` = `{space.6}` = 24 px (`tokens/geometry.json` group `page`; `tokens.css`, `tokens.js` `page`, `tokens.d.ts`), for every app page under a bar at ALL widths. ui's `main` padding-top reads it (was `--space-11`, 44, and `--space-7` on a phone), as does the sidebar's top margin; AppSpring's `.sp` already reads `var(--page-top-gap, var(--space-6))`, so only ui's default matters. A narrow card page (`main.narrow`, padding-top `max(--space-11, 8vh)`, about 72) keeps its own top and is exempt from the rule; marketing is out of scope. ui's first section in a `main` or section no longer carries the 48 px section margin (it stacked on the gap: the demo's connect page drew 72 px); a section after another keeps it.
+- **Shared helper:** `framesInView(page, fn)` in `src/audit/page.ts` runs one function in each direct frame and returns its answer with the iframe's index; bar-gap uses it (lead-brand's control-consistency reuses it).
+- **kit-class, any compound (lead-brand review note on D-117):** `kit-leak` and `kit-class` read a selector part by every compound, not only the last: a ui class anywhere in it makes the rule a class rule (advisory), so `.notice > p` in a kit is a kit-class on the kit's `.notice`, not a kit-leak on its `p`.
+- **row-action-centre counts a bare text node (D-119 follow-up):** the words of a text node directly in the flex row were never read (a tree walker visits only descendants, so `words(node)` on a text node returned null); they are now measured with a Range on the node itself. Fixture `row-action-bare.html`: a stretched row of a button and bare text is reported, the same row centred is not (red before the fix).
+- **Exports:** `barProbe`, `barGapFindings` and `BarProbe` in `@forspring/ui/basics-measures` (usage.md), the same two callers as the other basics.
+- **Tests:** `test/fixtures/bar-gap-*.html`, at 1280 and 380: the AppSpring shape (57 px bar, `.sp` padding 24, a visually hidden h1, a `margin-top: 24` block holding an iframe with its ink at its top) is 48 and red, with the chain in the message; 24 total, a title at 24, a 48 px tinted band, no bar, a page whose `--page-top-gap` is 40 with a 40 band, and a narrow card page at 72 are green; ui's old main at 44 is red; a fixed toast beside the bar does not hide a 48 px band (red). Red first: the same tests fail on the code without the rule (log scratchpad/bgap/red.log), green with it (green.log). Five mutants die (frames not searched, tint not ink, threshold, fixed overlays counted, text not ink).
+- **On the measured AppSpring page** (coordinator/areas/ui/header-gap, sales-home 1280 and 380; the saved page lacks its /assets/client.css, so the shell rules of table.md were rebuilt on top of ui's dist, the frames are the real ones): band **48 px** at both widths, bar bottom 57 and 49, chain `div.sp padding-top 24px, div.region margin-top 24px`.
+
+### D-124, 0.92.1 (2026-12-04): no price model on the brand guide
+
+cos, after the 0.91 guide went live: the folded "rules in full" still quoted the retired price model ("The hiring levels": AI
+employees hired at one of four levels, each with a setup fee and a monthly price). The guide is public. The example is gone from
+`brand/voice.md` section 4 (the list renumbered), the type specimen's mono line no longer shows an amount in kroner, and
+`test/brand-guide.test.ts` fails on the price model's words or on any amount in a currency anywhere in the page's text, the folded
+full texts included.
+
+### D-122, 0.92.2 (2026-12-04): a tint's fix keeps the theme's passing colours passing
+
+A random run of the theme oracle (L8 "fixes converge", seed -1087669541, from a reviewer's test:ci on 0.92.0) found a file where
+writing every suggested fix still left a refusal: tint `#b2fdf9` is refused (`theme.tint.page_delineation`) with the fix `#b1fcf8`,
+and chart-1 `#14a469`, which passes 3:1 on the file's own tinted page and so gets no fix, falls just under 3:1 on the page the fixed
+tint makes. A refused tint's fix is now the nearest tint that passes its own rule and keeps every accent (4.5:1), state and chart
+colour (3:1) the file gives that passes on the file's own tint above its floor on the new page and soft surface; if no tint at that
+hue keeps them all, the plain nearest fix is suggested as before. Accepted themes and refusals are unchanged; only the suggested
+tint value can differ. The case is a constructed history in `test/theme.oracle.test.ts`.
+
+## D-125: ui-audit `viewport-spacing`, spacing that changes with the window (0.93.0, 2026-12-04)
+
+cos, from a CRM kit frame: the greeting `h1.greet {font-size: 28px; font-weight: 600; margin: 7vh 0 18px}` (and `.hello {margin: 8vh 0 18px}`)
+sits 63 px under the frame's top in a window 900 px tall, 42 px in one 600 px tall and 98 px in one 1400 px tall. Spacing is a step of the
+scale (D-14); a gap that grows and shrinks with the window is wrong, whatever the window.
+- **Rule:** a margin or padding, any side, physical or logical, declared in a viewport unit (vh, vw, vi, vb, vmin, vmax and their
+  s, l and d forms), alone or inside calc(), clamp(), min() or max(), or through a custom property that holds one, on an in-flow
+  block. The computed value is always px, so the unit comes from the source: every style rule of the page's readable sheets
+  (through @media, @layer, @supports, @import and nesting) and every style attribute. Only the declaration in force counts: its
+  value, set on a probe beside the element, gives the element's computed px (a vh rule another rule overrides is not reported).
+  In-flow: not display none or contents, not position absolute or fixed, not the html or body root, not `.visually-hidden` or
+  `.sr-only`; a pseudo-element is not an element. One finding per element and property. Run in the page and in each of its
+  direct frames (an AppSpring region frame is a sandboxed iframe: Playwright reads it, `framesInView`, the helper D-121 added in 0.92.0).
+- **Not the rule:** height and min-height in vh (a hero or full-bleed section that sizes itself), fluid type (`clamp(..., 4vw, ...)`,
+  D-29), width and max-width in vw, gap. Nothing else is exempt.
+- **Finding:** names the element, the property, its px at this window and the declared unit and text
+  (`margin-top is 63px at this window, declared in vh: "7vh" (rule ".greet")`); expected: "use a --space token (var(--space-4),
+  var(--space-6) ...)".
+- **Flags:** a warning; an error with `--basics-error` (D-110), as `control-wrap` and `line-clip`: the measure is certain, so it is
+  not advisory like `kit-class`. `viewportSpacing(root)` in `@forspring/ui/basics-measures`, and in `basicsMeasures(root)`.
+- **ui's own case, fixed:** `main.narrow` (the standard pages' card column) had `padding-top: max(var(--space-11), 8vh)`: 48 px
+  in a window 600 px tall, 64 at 800, 72 at 900, 86.4 at 1080 (the 44 px floor only below 550). It is now lead-brand's 72 px at
+  every window height, `calc(var(--space-16) + var(--space-2))` (cos; no new token). The repo's only other viewport units
+  are sizes (the base `min-height: 100vh`, fluid h1 type, popover and toast max-widths in vw, the theme preview's max-block-size in
+  dvh), none a margin or padding.
+- **Test, red first:** `test/fixtures/viewport-spacing.html` (the kit's two rules, names invented, plus a clamp() in a layer, a style
+  attribute, a custom property holding vh, a vw margin under @supports and the greeting in a sandboxed frame) gives seven findings;
+  a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens
+  give none. `viewport-spacing-green.html`, the same greeting on `margin: var(--space-8) 0 var(--space-4)`, gives none at 1280 and 380.
+- **Also in this release:** ai-slop's not-x-but-y rule takes its first part lazily ([^.!?;:—]{1,60}?), so two contrast sentences in a row
+  each get their own hit instead of one hit spanning both; a random run of the slop oracle (S1) found it (seeds 666211844 and
+  -2086328402), and it is now a constructed history there.
+
+## D-127: the slop patterns checked by hand become rules (0.94.0, 2026-12-04)
+
+cos (3 Dec 2026), on Peter's question "shouldn't your knowledge about slop patterns be embedded in the slop checker?": any slop pattern an
+agent checks by hand goes into `@forspring/ui/slop` as a rule with tests; no side scans. The brief listed nine Danish and four English
+patterns; five were already rules, so this adds what was missing:
+- **Already rules:** "ikke bare/kun/blot … men" (`ikke-x-men-y`), "i en verden hvor" (`i-en-verden`), "sømløs" and "game changer" (`ai-ord`),
+  "seamless(ly)" (`ai-word`).
+- **New, Danish:** `det-handler-om`: "Det handler (i bund og grund) om" opening a sentence; mid-sentence "handler om" is plain Danish
+  ("7 handler om levering"). `kort-sagt`. `nemt-og-enkelt`: two of nemt, let, enkelt, hurtigt, simpelt (also bekvemt, smertefrit,
+  ubesværet) joined by "og"; "let og vejer to kilo" is not one. `loefte`: løfte + a possessive + forretning, virksomhed, salg, brand and
+  the like, or "løfte … til et nyt niveau"; the noun ("løftet i aftalen") and the physical verb ("løfter kassen") are left alone. The old
+  `ai-ord` entry "løfte din/jeres forretning til" is folded into it. `skræddersy` in every form (skræddersyr, skræddersyet, ...), in `ai-ord`.
+- **New, English:** `isnt-just` ("isn't / is not / it's not just"; "just below" and "justified" are not). `unlock` with a figurative
+  object (growth, value, insights, potential, ...); "unlock the door / your phone" is not one; replaces the narrower `ai-word` entry.
+  `empower` in every form except "empowered to" and "empowered by" (a mandate, as in a contract); replaces the narrower `ai-word` entry.
+- **Apostrophes and word boundaries** came with 0.90 (D-122: ’ as well as ', a boundary in any script); these rules use them.
+- **Not a rule:** a list of three ("X, Y og Z."). The hand scan found 11 such sentences on forspring.ai, all plain Danish.
+- **Not done:** a model read of tone, as a second, informational layer. The phrase rules stay the gate; a model layer would need a cost
+  cap and a separate decision.
+- **Tests:** `test/slop.test.ts` D-122: a hit and a near miss for each pattern. Sentences from forspring.ai's live copy are marked "real";
+  the site had no instance of most of the new patterns, so those hits are invented. Hits on live forspring.ai (75 pages, 4 Dec, before
+  any rewrite): 0 for every new rule; one for `ai-ord` ("Skræddersyet", a comparison page).
+
+- **One hit per entry, with the oracle (D-122's S1, S2, S4):** a new rule never reports what an older one already does:
+  `isnt-just` leaves "It's / This is / That's not just X, it's Y" to `not-x-but-y`, and `det-handler-om` leaves the second half of
+  "Det handler ikke om X. Det handler om Y" to `handler-ikke-om` (also when a letter is glued to its first word). The oracle's catalog
+  (`test/slop.oracle.test.ts`) follows: the unlock and empower phrases move from `ai-word` to their own rules, "løfte ... til"
+  moves from `ai-ord` to `loefte`, the skræddersy forms are listed, and each new rule has entries. Two full oracle runs, random seeds,
+  green.
+
+## D-126: shared-baseline measures one flex line, and not a block of two lines (0.95.0, 2026-12-04)
+
+account's audit (lead-forspring, 4 Dec) listed every row of ui's `list([{name, meta, action}])` as `alignment-shared-baseline`
+for review: "Text at 11, 14px in one row with baselines 22.4px apart" at 1280 and 57 to 69 px at 380, on the Overblik's terms
+rows, the sessions list, invitations and "Tilføj produkt". Measured on the same markup (`test/fixtures/list-baseline.html`):
+measure.js takes the first text of each child of a flex row. `ul.list li` is `display: flex; align-items: center; flex-wrap:
+wrap`, so it measured the first line of span.grow (the name, `<br>`, the meta line) against the action centred beside the
+whole block: the distance is about half the block. At 380 the block narrows (`.grow`'s min-width is 8rem on a phone) and takes
+more lines, so the action, still on the same flex line, sits further from the first line: 57.3 px on the terms row, as account
+measured. No text in those rows is off a baseline it should share.
+- **The re-measure (`plainBaselineSpread`) leaves out a child holding more than one line of text** (its text rects sit on more
+  than one line box: a `<br>`, or text that wraps). A block of lines centred beside a one-line sibling has no first baseline in
+  common with it.
+- **It measures each flex line on its own.** Children are grouped by the line they sit on (their boxes overlap vertically), so
+  a link that wraps onto a line of its own (#wrap-action at 380) is not held to the name above it.
+- **It now runs on every shared-baseline finding, not only on errors.** The account's findings were review (the spread was more
+  than half the smaller size, which D-66 calls two lines), and review findings never passed the re-measure, so neither the
+  D-66 control rule nor the two above reached them. A finding whose re-measure leaves no two plain texts of two sizes on one
+  line is dropped; one that is left stays as measure.js graded it (an error from 2 px stays an error, under 2 px it is review
+  as before; a review finding is never raised to an error).
+- **Still flagged:** two single-line plain texts of two sizes in one row with baselines 2 px or more apart (#misaligned: 14 and
+  11 px, top-aligned, 3 px apart: an error at 1280 and 380), and `test/fixtures/alignment.html`'s #baseline, as before.
+- **What else changed in the repo's own pages** (every `test/fixtures/*.html`, the demo index, buttons, theme preview and
+  seven demo pages; light, 1280 and 380, with `--redlines`): seven review findings drop, all of a kind D-66's queue already
+  called "not a fault, still reported for a person", and all by the third point (the control and wordmark rules now reach
+  review findings): the undo toast's words beside its Undo and Dismiss buttons (buttons page at 1280 and 380, demo index at
+  380), and the bar at 380, where it wraps and the wordmark sits beside the switchers' labels (demo index, connect,
+  delete-site, refused-product_off). No error changes: `alignment.html`'s #baseline stays an error at both widths.
+- **Not changed:** the vendored measure.js (D-66, unchanged under its licence); the rule's text and thresholds.
+- **Not in this release:** a long .tag in a list() name overflows .grow at 380 px (tick olx).
+
+### D-121, 0.95.1 (2026-12-04): the first ink is measured over every ink-bearing element, not five columns
+
+lead-sitespring, a real false report: at 1280 px with `main.wrap` 920 px wide and centred, a short breadcrumb line (`nav.crumbs`) at
+exactly bar bottom + 24 (bar bottom 65, crumbs top 89) fell between the five sampled columns (10, 30, 50, 70, 90 % of the width), so
+`bar-gap` took the h1 further down as the first content and reported "h1#site-name 56 px ... main#main padding-top 24px"; on another
+page a short left `h2` was passed over for the list below it. A sampled measure misses whatever is narrow enough to sit between samples.
+- **Now:** `barProbe()` takes the first ink as the smallest top over EVERY ink-bearing element below the bar, in the page and in each
+  direct frame, with no columns. Ink: visible text in the element's own text nodes, an img, svg, canvas, video, picture, input, button,
+  select, textarea or hr, a visible border, an outer box-shadow (an inset one alone is not), or a background different from the colour
+  behind it. Not ink: the bar and what is inside it; fixed and absolutely positioned elements and what is inside them (overlays: a
+  toast, a menu, a skip link; an iframe placed absolutely in its slot still counts as a frame, only a fixed one is left out); display
+  none, visibility hidden, opacity 0 (and what is inside), visually-hidden (clipped) and zero-size elements; elements off the page sideways.
+- **An inline element's line:** a block's text line starts at the block's top (half the leading included), an inline element's box is its
+  glyph box, half the leading lower. An inline element with its own text (the crumbs' links) is measured from the top of its line
+  (its box top minus the whole px of half of line-height minus its box height, as Chromium places it: 15/20 Arial, a 17 px box, 1 px
+  above), so crumbs at 24 read 24, not 25 or more depending on the font.
+- **Fast on large pages:** one pass over the elements in document order (the 5000 cap kept); a parent's verdict (hidden, fixed,
+  absolute) passes to its children through a map instead of a walk up per element; each element's style and box are read once, with no
+  write between reads (the gap probe, the one write, comes first); the path and margin chain are built only for the winner.
+- **Unchanged:** the message text, the limit (`--page-top-gap` plus 1 px), the narrow-page exemption, `framesInView`. `BarProbe.cols`
+  (five entries) is now `BarProbe.first` (one, or null); no product reads it (searched the product repos).
+- **Tests:** `test/fixtures/bar-gap-crumbs.html` (short crumbs at 24 in a centred 920 px main, the h1 56 px lower) and
+  `bar-gap-heading.html` (a short left h2 at 24, the list 60 px lower) are green at 1280 and 380; they were reported on the old probe
+  (80 px at 1280, red first). `bar-gap-crumbs-48.html` (crumbs at 48) is reported as 48 px naming `main#main > nav.crumbs > a`.
+  Every earlier fixture keeps its verdict. Survey of every demo page and fixture (83 pages) at 1280 and 380, bar-gap findings before
+  and after: unchanged on 79, including every demo page (none had one); changed only on the three new fixtures and on
+  `lang-switch.html` (a fixture for another rule), whose "99 px ... main > p > a" at 1280 goes: its second `header` starts at the bar's
+  bottom with a globe icon at the left edge, which no column reached, the same false report. On a 6000-element page the probe takes
+  43 to 47 ms against 69 to 79 ms before.
+
+### D-122, 0.95.2 (2026-12-04): a colour the tint's fix has to move gets a fix of its own
+
+A random run of the theme oracle (L8 "fixes converge", seed -609047880, from a worker's test:ci on 0.95.1) found a file where
+writing every suggested fix still left a refusal: tint `#befaf9` is refused (`theme.tint.page_delineation`), and the bare state
+`open` `#e66100` passes 3:1 on the file's own soft surface. No tint at that hue both clears the panes and keeps the state at 3:1,
+so the 0.92.2 rule fell back to the plain nearest tint `#bdf9f8`, which puts the state at 2.97:1, and the state had no fix. Now a
+colour (accent, state or chart, in either theme) with no problem on the file's tint that fails on the tint fix's surfaces gets a
+warning, `theme.accent.tint_fix`, `theme.state.tint_fix` or `theme.chart.tint_fix`, whose `fix` passes on both, so taking every
+suggested fix gives an accepted theme. These are new warning codes (warnings never refuse); refusals and accepted themes are
+unchanged. The case is a constructed history in `test/theme.oracle.test.ts`.
+
+### D-127, 0.95.3 (2026-12-07): the two "not just" rules share one hinge
+
+A random run of the slop oracle (S1 caught, seed -791181152, on main 0.95.2) put the catalog's `isnt-just` sentence "This is not
+just another dashboard." before "That's the power of automation.": `isnt-just` went quiet and `not-x-but-y` reported the pair as
+one contrast. Both rules took a full stop and any pronoun as the contrast's hinge. Across a full stop the second sentence is now
+the contrast only when it opens "It's" or "This is" and is not "It's worth/important" (a preface) or another "not" sentence
+("That's ..." points back). `isnt-just`'s lookahead is the same hinge, so a "not just" sentence is one rule's hit or the
+other's. Comma, dash, colon and semicolon hinges are unchanged; "This is not about tools. It's about results." still hits.
+
+## D-128: ai-slop reads ARIA table cells; the block selector and skip list are exported (0.96.0, 2026-12-04)
+
+cos (via lead-brand): copy that sits directly in an element with a table role was never read. forspring.ai's comparison row is
+`<span role=cell>Fast pris til hele virksomheden, ikke pr. bruger.</span>`: an x-ikke-y that no check flagged, because the block
+selector (D-100) listed `td` and `th` but not the roles that stand in for them.
+- **Selector:** `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` join the blocks. Everything else is
+  unchanged: a block that holds another block is skipped (its inner blocks are read), 3 to 2,000 characters, 400 blocks a page.
+- **Exports from `@forspring/ui/slop`:** `SLOP_BLOCK_SELECTOR` (the tag list plus the four roles) and `SLOP_SKIP_SELECTOR`
+  (`code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]`, used with `Element.closest()`). `collect()` in
+  page.ts runs inside Chromium as stringified source and cannot import, so audit.ts passes both as the argument of
+  `page.evaluate(collect, { block, skip })`; the page code has no copy of either. SiteSpring imports the two constants.
+- **Not done (undecided):** counting any element with its own visible text as a block.
+- **Tests:** `test/fixtures/slop-roles.html` (rowheader, columnheader, gridcell, cell, the comparison row, a clean cell not flagged);
+  `test/slop.test.ts` pins the exports and that page.ts and audit.ts use them. Demo pages: no ai-slop finding changes.
+
+## D-130: ui-audit `radius-consistency`, a literal radius or two surfaces side by side with different corners (0.98.0, 2026-12-04)
 
 Peter, on the brand guide redesign (via cos): the side-nav card and the hero panel have different corner radii, "that should be
 lint-prevented". The existing `radius` rule (D-8) only refuses a value off the scale (3, 6, 8, 10, 0, 50%, a pill); a 6 px card beside

@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, lineClip, radiusConsistency, rowActionCentre } from "./basics-measures.js";
-import { findSlop } from "./slop.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, radiusConsistency, rowActionCentre, viewportSpacing } from "./basics-measures.js";
+import { findSlop, SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -360,7 +360,13 @@ export function findings(obs, sc, width, theme) {
             for (const c of b.colours) {
                 // The theme's own palette when the page's theme is known (D-99): a light-only colour on a dark page is a finding.
                 // A box inside a product scope of its own (a product mark, D-123) may wear that product's colour: the suite's palette.
-                const own = b.scoped && theme && sc.suitePalettes ? sc.suitePalettes[theme] : undefined;
+                const own = b.themed
+                    ? sc.suitePalettes
+                        ? [...sc.suitePalettes.light, ...sc.suitePalettes.dark]
+                        : sc.palette // a box in a theme scope of its own (D-124): either theme's colours
+                    : b.scoped && theme && sc.suitePalettes
+                        ? sc.suitePalettes[theme]
+                        : undefined;
                 const colours = own ?? (theme && sc.palettes ? sc.palettes[theme] : undefined) ?? sc.palette;
                 if (colours.some((p) => Math.abs(p[0] - c.rgba[0]) <= 2 && Math.abs(p[1] - c.rgba[1]) <= 2 && Math.abs(p[2] - c.rgba[2]) <= 2))
                     continue;
@@ -1030,14 +1036,16 @@ async function measureAlignment(page, measure, crop) {
         aligned = aligned.filter((_, k) => (only === undefined ? where[k] === -1 : where[k] === only));
         // A shared baseline is held between plain texts only (D-66). When none of two sizes is left outside controls, the
         // row was a wordmark beside controls' labels, each centred in its own box: Peter kept the bar's wordmark centred
-        // (2026-11-30), so that is not a finding at all, not even for review.
+        // (2026-11-30), so that is not a finding at all, not even for review. D-126: the same holds for review findings (ui's
+        // list() rows: a name over its meta line beside the action, and an action wrapped onto a flex line of its own); the
+        // re-measure only drops or lowers a finding, never raises one.
         const dropped = new Set();
         for (const f of aligned)
-            if (f.rule === "alignment-shared-baseline" && f.severity === "error") {
+            if (f.rule === "alignment-shared-baseline") {
                 const spread = await page.evaluate(plainBaselineSpread, f.box);
                 if (spread === null)
                     dropped.add(f);
-                else if (spread < 2)
+                else if (spread < 2 && f.severity === "error")
                     Object.assign(f, { severity: "review", note: `${f.note}; text in a control or on a surface, which centres in its own box (D-66)` });
             }
         aligned = aligned.filter((f) => !dropped.has(f));
@@ -1254,12 +1262,29 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         if (here.origin !== asked.origin || here.pathname !== asked.pathname)
             throw new Error("because of a navigation");
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const obs = await page.evaluate(collect);
+        const obs = await page.evaluate(collect, { block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR });
         await nameControls(page, obs.labelControls ?? []);
         found.push(...findings(obs, sc, width, theme));
         // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
         const inPage = (f) => page.evaluate(f);
         const basics = [...(await inPage(checkShape)), ...(await inPage(rowActionCentre)), ...(await inPage(controlPadding)), ...(await inPage(lineClip)), ...(await inPage(kitLeak)), ...(await inPage(controlWrap))];
+        // bar-gap (D-121): the page's probe, and each direct frame's (a sandboxed region frame too: Playwright evaluates in it)
+        const mainProbe = await page.evaluate(barProbe);
+        if (mainProbe.bar)
+            basics.push(...barGapFindings(mainProbe, (await framesInView(page, barProbe)).map((f) => ({ index: f.index, probe: f.result }))));
+        // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
+        basics.push(...(await inPage(viewportSpacing)));
+        for (const f of await framesInView(page, viewportSpacing)) {
+            if (f.result.length === 0)
+                continue;
+            const at = await page.evaluate((i) => {
+                const el = document.querySelectorAll("iframe")[i];
+                if (!el)
+                    return "iframe";
+                return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+            }, f.index);
+            basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+        }
         // radius-consistency (D-128): the page's surfaces, and each direct frame's (a sandboxed region frame too), named under its iframe
         basics.push(...(await inPage(radiusConsistency)));
         for (const f of await framesInView(page, radiusConsistency)) {

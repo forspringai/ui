@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afstand med tokens</title>
+<!-- For ui-audit's viewport-spacing (test/audit.test.ts, D-125): viewport-spacing.html's greeting and hello block with the fix, a
+     --space token (`margin: var(--space-8) 0 var(--space-4)`), on the page and in the region frame. Nothing is reported. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<style>
+  body { margin: 0; padding: 0 16px; background: #ffffff; color: #14151a; font: 15px/24px Arial, sans-serif; }
+  .greet { font-size: 28px; font-weight: 600; margin: var(--space-8) 0 var(--space-4); }
+  .hello { margin: var(--space-8) 0 var(--space-4); text-align: center; }
+  .hero { min-height: 60vh; padding: var(--space-6); }
+  #region { width: 600px; height: 400px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="greet" class="greet">Godmorgen, Ada</h1>
+<div id="hello" class="hello">Her er dagens opgaver.</div>
+<section id="hero" class="hero"><h2>Velkommen</h2></section>
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="da" data-kit><head><meta charset="utf-8"><title>Region</title><style>:root{--space-4:16px;--space-8:32px}body{margin:0;font:15px/24px Arial,sans-serif;color:#14151a;background:#fff}.greet{font-size:28px;font-weight:600;margin:var(--space-8) 0 var(--space-4)}</style></head><body><h1 id="frame-greet" class="greet">Godmorgen, Ada</h1></body></html>'></iframe>
+</main>
+</body>
+</html>

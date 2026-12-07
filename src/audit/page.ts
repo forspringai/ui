@@ -33,6 +33,8 @@ export type BoxObservation = {
   colours: { prop: string; rgba: Rgba }[];
   /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
   scoped?: boolean;
+  /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+  themed?: boolean;
 };
 
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
@@ -105,7 +107,7 @@ export type Observations = {
   fields?: FieldObservation[];
 };
 
-export function collect(): Observations {
+export function collect(slop: { block: string; skip: string }): Observations {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -231,10 +233,12 @@ export function collect(): Observations {
       if (fg[3] > 0) colours.push({ prop: "color", rgba: fg });
     }
     const scope = el.closest("[data-product]");
+    const themeScope = el.closest("[data-theme]");
     boxes.push({
       selector: selector(el),
       gsi,
       ...(scope && scope !== document.documentElement && scope !== document.body ? { scoped: true } : {}),
+      ...(themeScope && themeScope !== document.documentElement && themeScope !== document.body ? { themed: true } : {}),
       radii: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius],
       spacing,
       colours,
@@ -392,7 +396,7 @@ export function collect(): Observations {
     const d = el.closest("details:not([open])");
     return !!d && d.checkVisibility({ visibilityProperty: true });
   };
-  const skipWords = (el: Element | null) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
+  const skipWords = (el: Element | null) => !el || !!el.closest(slop.skip);
   const wordsIn = (el: Element, text: string) => {
     for (const m of text.matchAll(WORD)) {
       if (words.length >= 20) return;
@@ -507,11 +511,11 @@ export function collect(): Observations {
     gridOrphans.push({ selector: selector(g), items: items.length, columns });
   }
 
-  // Blocks of text for ai-slop (D-100): each visible paragraph, list item, heading, cell, quote, caption, summary, label and
+  // Blocks of text for ai-slop (D-100, D-128): each visible paragraph, list item, heading, cell (a td, th or an element with a table role), quote, caption, summary, label and
   // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
   // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
   const textBlocks: TextBlockObservation[] = [];
-  const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
+  const BLOCK = slop.block;
   for (const b of document.body.querySelectorAll(BLOCK)) {
     if (textBlocks.length >= 400) break;
     if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !readable(b)) continue;

@@ -107,6 +107,12 @@
     margin-top: var(--rhythm-section);
   }
 
+  /* The first section of a page or of a section has nothing above it to be 48px from: its margin is not a gap, and under the app bar it would stack on the
+     page's top gap (--page-top-gap, D-121; the connect page drew 72). */
+  :where(main, section:not([class])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > section:first-child:where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region) {
+    margin-top: 0;
+  }
+
   a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
@@ -315,7 +321,7 @@
 
   main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     flex: 1;
-    padding-block: var(--space-11) var(--space-16);
+    padding-block: var(--page-top-gap, var(--space-6)) var(--space-16);
   }
 
   /* Not guarded by the data-kit guard (D-112): this respects the user's motion setting and must reach a kit's elements too.
@@ -348,9 +354,10 @@
     padding-inline: var(--space-5);
   }
 
+  /* lead-brand's 72px top for a narrow card page, fixed at every window height (D-125: was max(space-11, 8vh), viewport-spacing). */
   main.narrow {
     max-width: 480px;
-    padding-top: max(var(--space-11), 8vh);
+    padding-top: calc(var(--space-16) + var(--space-2));
   }
 
   .skip {
@@ -1063,7 +1070,7 @@
   .menu-side {
     position: sticky;
     top: var(--space-4);
-    margin-block: var(--space-11) var(--space-8);
+    margin-block: var(--page-top-gap, var(--space-6)) var(--space-8);
     padding: var(--space-4) var(--space-2);
     background: var(--card);
     border: 1px solid var(--border);
@@ -3659,7 +3666,7 @@
     }
 
     main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-      padding-block: var(--space-7) var(--space-12);
+      padding-block: var(--page-top-gap, var(--space-6)) var(--space-12);
     }
 
     .who {

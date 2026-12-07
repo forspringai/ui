@@ -225,6 +225,17 @@ describe("signed-in and refusal pages", () => {
   }, 60_000);
 });
 
+// D-124: the brand guide is a public brand page (the marketing ladder) that shows light and dark panels side by side and every
+// product's colour; it passes the audit with nothing but review notes (a grid's last row).
+describe("the brand guide", () => {
+  test("passes as a marketing page at 1280 and 380 px, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/brand/`], { marketing: true }), browser);
+    expect(r.pages).toHaveLength(4);
+    expect(all(r).filter((f) => f.severity !== "review")).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
+});
+
 describe("redirects", () => {
   const one = { widths: [1280], themes: ["light" as const] };
 
@@ -369,6 +380,21 @@ describe("ai-slop (D-100)", () => {
   }, 60_000);
 });
 
+// D-128 (cos, via lead-brand): copy directly in an element with a table role is read like a td or th.
+describe("ai-slop in ARIA table cells (D-128)", () => {
+  test("a role=cell, gridcell, rowheader or columnheader is read; a clean cell is not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/slop-roles.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([
+      ["span#colh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#rowh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#cell", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#alt-us", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#grid", '"resultater, ikke løfter." (x-ikke-y)'],
+    ]);
+  }, 60_000);
+});
+
 // D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
 describe("UI basics (D-108)", () => {
   test("a stretched box, a crowded header action and a thin segment are reported; their fixed shapes are not", async () => {
@@ -409,6 +435,7 @@ describe("kit-leak (D-113)", () => {
       expect(found.map((f) => [f.rule, f.severity, f.selector, f.value])).toEqual([
         ["kit-class", "review", "button#k-btn", `uses ui's class .button outside a data-forspring-ui island (ui's rule ".button", layer forspring.components), 2 elements`],
         ["kit-class", "review", "div#k-card", `uses ui's class .card outside a data-forspring-ui island (ui's rule ".card", layer forspring.components), 1 element`],
+        ["kit-class", "review", "div#k-notice", `uses ui's class .notice outside a data-forspring-ui island (ui's rule ".notice > p", layer forspring.components), 1 element`],
       ]);
       expect(found[0]!.expected).toContain("rename it");
     }
@@ -418,6 +445,43 @@ describe("kit-leak (D-113)", () => {
     const r = await audit(options([`${base}/test/fixtures/kit-leak-html.html`], { widths: [1280], themes: ["light"] }), browser);
     const found = all(r).filter((f) => f.rule === "kit-leak");
     expect(found.map((f) => [f.selector, f.value])).toEqual([["h2#bare", `ui's rule "h2" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`]]);
+  }, 60_000);
+});
+
+// D-121 (cos order, 3 Dec): about 48 px of empty page under the app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin, the
+// first ink inside a region iframe). ui-audit reads the band from the bar's bottom to the first ink, in the page and in its frames.
+describe("bar-gap (D-121)", () => {
+  const run = async (name: string, width: number) => {
+    const r = await audit(options([`${base}/test/fixtures/${name}.html`], { widths: [width], themes: ["light"] }), browser);
+    return all(r).filter((f) => f.rule === "bar-gap");
+  };
+  test.each([1280, 380])("at %i px: 48 px (24 + 24, ink in an iframe) is reported with its chain; 24 px, a title at 24, a 48 px tinted band, a page with no bar, a page whose --page-top-gap is 40 with a 40 band and a narrow card page at 72 are not; ui's old main at 44 is", async (w) => {
+    const red = await run("bar-gap-48", w);
+    expect(red).toHaveLength(1);
+    expect(red[0]!.severity).toBe("warning");
+    expect(red[0]!.value).toContain("48 px of empty page under the app bar before the first content (allowed: --page-top-gap = 24)");
+    expect(red[0]!.value).toContain("iframe#frame");
+    expect(red[0]!.value).toContain("div.sp padding-top 24px");
+    expect(red[0]!.value).toContain("div#region margin-top 24px");
+    const old = await run("bar-gap-44", w);
+    expect(old.map((f) => f.value.slice(0, 20))).toEqual(["44 px of empty page "]);
+    expect(old[0]!.value).toContain("main padding-top 44px");
+    const fixedToast = await run("bar-gap-fixed", w);
+    expect(fixedToast.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
+    for (const name of ["bar-gap-24", "bar-gap-title", "bar-gap-tint", "bar-gap-none", "bar-gap-token", "bar-gap-narrow"]) expect(await run(name, w), name).toEqual([]);
+  }, 60_000);
+  // 0.95.1 (lead-sitespring): the first ink is the smallest top over every ink-bearing element, not five sampled columns. A short breadcrumb line or
+  // a short left h2 at the left edge of a 920 px main (centred at 1280) fell between the columns, so the h1 or list further down was taken as the first ink.
+  test.each([1280, 380])("at %i px: short crumbs or a short h2 at 24 px in a 920 px main are not reported; short crumbs at 48 px are, naming the crumbs", async (w) => {
+    for (const name of ["bar-gap-crumbs", "bar-gap-heading"]) expect(await run(name, w), name).toEqual([]);
+    const red = await run("bar-gap-crumbs-48", w);
+    expect(red.map((f) => f.value.slice(0, 20))).toEqual(["48 px of empty page "]);
+    expect(red[0]!.value).toContain("the first content is main#main > nav.crumbs > a");
+    expect(red[0]!.value).toContain("main#main padding-top 48px");
+  }, 60_000);
+  test("with --basics-error the finding is an error", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-gap-48.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(all(r).filter((f) => f.rule === "bar-gap").map((f) => f.severity)).toEqual(["error"]);
   }, 60_000);
 });
 
@@ -436,37 +500,34 @@ describe("control-wrap (D-115)", () => {
   }, 60_000);
 });
 
-// D-128 (Peter, the brand guide's side-nav card and hero panel with different corners: "that should be lint-prevented"): a box
-// surface's radius is a --radius-* token, read from the declaration in force; and two surfaces side by side share one radius.
-describe("radius-consistency (D-128)", () => {
-  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "radius-consistency");
+// D-125 (cos, a CRM kit frame: `.greet{margin:7vh 0 18px}` on an h1): spacing that changes with the window. A margin or padding in a
+// viewport unit on an in-flow block, read from the style sheets and style attributes (the computed value is always px).
+describe("viewport-spacing (D-125)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "viewport-spacing");
 
-  test("literal radii (the nav card, a 6px literal in a layer, a rem in a style attribute, a custom property holding a literal, a wide-screen @media rule, the nav card in a region frame) and pairs side by side (the nav card and hero panel, a card above a panel) are reported; tokens, aliases, calc(), an overridden literal, nested surfaces, controls, tags, avatars, marks, images, boxes that draw nothing, pseudo-elements, far surfaces (siblings too), a floating menu, a dialog drawn in flow and a link drawn as a button are not", async () => {
-    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"] }), browser);
+  test("the greeting, the hello block, a clamp() in a layer, a style attribute, a custom property holding vh, a vw margin under @supports and the greeting in a region frame are reported, each naming the property, its px and the declared unit; a vh hero, absolute, fixed, hidden, contents, visually hidden, the body, an overridden rule, a pseudo-element, fluid type and tokens are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"] }), browser);
     const f = found(r);
     expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
-      ["warning", "nav#side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
-      ["warning", "nav#side", `12px (card), beside section#hero at 10px (panel): siblings in one layout`],
-      ["warning", "div#note", `border-radius is 6px, declared "6px" (rule ".note-box"); the nearest token is --radius-card (6px)`],
-      ["warning", "div#inline", `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-input (8px)`],
-      ["warning", "div#kit", `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-button (3px)`],
-      ["warning", "div#wide", `border-radius is 5px, declared "5px" (rule ".wide-card"); the nearest token is --radius-card (6px)`],
-      ["warning", "article#upper", `6px (card), beside aside#lower at 10px (panel): one above the other in one column, within 48px`],
-      ["warning", "iframe#region > nav#frame-side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+      ["warning", "h1#greet", `margin-top is 81px at this window, declared in vh: "9vh" (rule ".greet")`],
+      ["warning", "div#hello", `margin-top is 72px at this window, declared in vh: "8vh" (rule ".hello")`],
+      ["warning", "p#lede", `padding-bottom is 27px at this window, declared in vh: "clamp(8px, 3vh, 40px)" (rule ".lede")`],
+      ["warning", "section#inline", `padding-top is 45px at this window, declared in vh: "5vh" (style attribute)`],
+      ["warning", "div#intro", `margin-top is 54px at this window, declared in vh: "var(--gap-hero)" = "6vh" (rule ".intro")`],
+      ["warning", "p#aside", `margin-inline-start is 25.6px at this window, declared in vw: "2vw" (rule ".aside-note")`],
+      ["warning", "iframe#region > h1#frame-greet", `margin-top is 28px at this window, declared in vh: "7vh" (rule ".greet")`],
     ]);
-    expect(f[0]!.expected).toBe("use var(--radius-card) (or the --radius-* token of that role)");
-    expect(f[1]!.expected).toBe("one radius for both: var(--radius-card) on nav#side and on section#hero (a box nested inside a surface may be smaller; side by side they match)");
+    expect(f[0]!.expected).toBe("use a --space token (var(--space-4), var(--space-6) ...)");
   }, 60_000);
 
   test("--basics-error makes them errors", async () => {
-    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
-    expect(found(r).length).toBe(8);
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
     expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
     expect(r.ok).toBe(false);
   }, 60_000);
 
-  test("the nav card and hero panel both on var(--radius-card), the card and panel likewise, and the frame's card on the token give nothing, at 1280 and 380", async () => {
-    const r = await audit(options([`${base}/test/fixtures/radius-consistency-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+  test("the same greeting and hello block on --space tokens, on the page and in the frame, give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/viewport-spacing-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
     expect(found(r)).toEqual([]);
   }, 60_000);
 });
@@ -482,6 +543,13 @@ describe("row-action-centre, the words of a row (D-119)", () => {
     expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(["1280 div#hand", "380 div#hand"]);
     expect(f[0]!.severity).toBe("warning");
     expect(f[0]!.value).toMatch(/px apart/);
+  }, 60_000);
+
+  test("a bare text node beside a button counts as words: the stretched row is reported, the centred one is not, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/row-action-bare.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(["1280 div#bare", "380 div#bare"]);
+    expect(f[0]!.value).toContain('"Nothing selected"');
   }, 60_000);
 
   test("--basics-error makes it an error", async () => {
@@ -884,6 +952,50 @@ describe("alignment red-lines (D-66)", () => {
   });
 });
 
+// D-126: ui's list() rows (account's audit, 4 Dec). A name over its meta line, centred beside the action, has no first
+// baseline in common with it; a link that wraps onto a flex line of its own is not in one row with the name. Neither is a
+// finding, not even for review. Two single-line plain texts of two sizes, top-aligned, stay an error.
+describe("shared baseline on ui's list rows (D-126)", () => {
+  let r: AuditResult;
+  let dir: string;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "ui-list-baseline-"));
+    // --redlines keeps the review findings too: the account runs with it.
+    r = await audit(options([`${base}/test/fixtures/list-baseline.html`], { widths: [1280, 380], themes: ["light"], redlines: dir }), browser);
+  }, 90_000);
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const baseline = () => all(r).filter((f) => f.rule === "alignment-shared-baseline").map((f) => `${f.width} ${f.severity} ${/[a-z]+#[\w-]+/.exec(f.selector)?.[0]}`);
+
+  test("the fixture is the case: at 1280 every row is one flex line; at 380 the two-line rows keep their action beside a taller block, and #wrap-action's link wraps onto a line of its own", async () => {
+    const lines = async (width: number) => {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      try {
+        await page.goto(`${base}/test/fixtures/list-baseline.html`);
+        await page.evaluate(() => document.fonts.ready);
+        return await page.evaluate(() =>
+          Object.fromEntries([...document.querySelectorAll("ul.list > li")].map((li) => {
+            const [a, b] = [...li.children].map((k) => k.getBoundingClientRect());
+            return [li.parentElement!.id, b!.top >= a!.bottom ? "wrapped" : "one line"];
+          })),
+        );
+      } finally {
+        await page.close();
+      }
+    };
+    const rows = ["tagged", "terms", "session", "plain-action", "wrap-action", "one-line"];
+    expect(await lines(1280)).toEqual(Object.fromEntries(rows.map((id) => [id, "one line"])));
+    expect(await lines(380)).toEqual(Object.fromEntries(rows.map((id) => [id, id === "wrap-action" ? "wrapped" : "one line"])));
+  }, 60_000);
+
+  test("a name over its meta line beside the action (a form's button, a plain link), a link wrapped onto its own line, and a one-line row: no finding", () => {
+    expect(baseline().filter((s) => s.includes("ul"))).toEqual([]);
+  });
+
+  test("two single-line plain texts of two sizes, top-aligned, stay an error at both widths", () => {
+    expect(baseline()).toEqual(["1280 error div#misaligned", "380 error div#misaligned"]);
+  });
+});
+
 // D-109: ui's button box (height, padding, border) is for a class-less button and ui's own classes; a product's classed button
 // keeps the box its own CSS gives it (Salg's CRM kit: a 16px tick box was 44px tall under ui's components.css).
 describe("button geometry (D-109)", () => {
@@ -1184,20 +1296,12 @@ describe("a rich app's primitives (--rich-app)", () => {
 
   test("restyled copies fail on every off-family radius, height and size, naming the slot; without the flag they pass", async () => {
     const desk = { widths: [1280], themes: ["light" as const] };
-    // D-128: radius-consistency sees the two restyled surfaces' literal radii with or without the flag, as warnings
-    const literals = [
-      `warning main#main > div.bg-card.grid border-radius is 10px, declared "10px" (rule "[data-slot="card"]"); the nearest token is --radius-panel (10px)`,
-      `warning main#main > div.bg-card.grid border-radius is 6px, declared "6px" (rule "[data-slot="dialog-content"]"); the nearest token is --radius-card (6px)`,
-    ];
-    const radii = (r: AuditResult) => all(r).filter((f) => f.rule === "radius-consistency").map((f) => `${f.severity} ${f.selector} ${f.value}`);
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser);
-    expect(all(without).filter((f) => f.severity !== "review" && f.rule !== "radius-consistency")).toEqual([]);
-    expect(radii(without)).toEqual(literals);
+    expect(all(without).filter((f) => f.severity !== "review")).toEqual([]);
 
     const r = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], { ...desk, richApp: true }), browser);
     expect(r.ok).toBe(false);
-    expect(radii(r)).toEqual(literals);
-    const found = all(r).filter((f) => f.rule !== "radius-consistency");
+    const found = all(r);
     expect(found.every((f) => f.rule === "primitive" && f.severity === "error")).toBe(true);
     expect(found.map((f) => `${slotOf(f)}: ${f.value} (expected ${f.expected})`).sort()).toEqual([
       "badge: border-radius 6px (expected a pill (999px))",
@@ -1545,4 +1649,39 @@ describe("the bin", () => {
     expect(bad.code).toBe(1);
     expect(bad.stdout).toContain("failed: see the errors above");
   }, 180_000);
+});
+
+// D-130 (Peter, the brand guide's side-nav card and hero panel with different corners: "that should be lint-prevented"): a box
+// surface's radius is a --radius-* token, read from the declaration in force; and two surfaces side by side share one radius.
+describe("radius-consistency (D-130)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "radius-consistency");
+
+  test("literal radii (the nav card, a 6px literal in a layer, a rem in a style attribute, a custom property holding a literal, a wide-screen @media rule, the nav card in a region frame) and pairs side by side (the nav card and hero panel, a card above a panel) are reported; tokens, aliases, calc(), an overridden literal, nested surfaces, controls, tags, avatars, marks, images, boxes that draw nothing, pseudo-elements, far surfaces (siblings too), a floating menu, a dialog drawn in flow and a link drawn as a button are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ["warning", "nav#side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+      ["warning", "nav#side", `12px (card), beside section#hero at 10px (panel): siblings in one layout`],
+      ["warning", "div#note", `border-radius is 6px, declared "6px" (rule ".note-box"); the nearest token is --radius-card (6px)`],
+      ["warning", "div#inline", `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-input (8px)`],
+      ["warning", "div#kit", `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-button (3px)`],
+      ["warning", "div#wide", `border-radius is 5px, declared "5px" (rule ".wide-card"); the nearest token is --radius-card (6px)`],
+      ["warning", "article#upper", `6px (card), beside aside#lower at 10px (panel): one above the other in one column, within 48px`],
+      ["warning", "iframe#region > nav#frame-side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+    ]);
+    expect(f[0]!.expected).toBe("use var(--radius-card) (or the --radius-* token of that role)");
+    expect(f[1]!.expected).toBe("one radius for both: var(--radius-card) on nav#side and on section#hero (a box nested inside a surface may be smaller; side by side they match)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(8);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the nav card and hero panel both on var(--radius-card), the card and panel likewise, and the frame's card on the token give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
 });

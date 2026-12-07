@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "radius-consistency";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -65,6 +65,17 @@ export declare function kitLeak(root?: ParentNode): BasicsFinding[];
  */
 export declare function controlWrap(root?: ParentNode): BasicsFinding[];
 /**
+ * viewport-spacing: a margin or padding (any side, physical or logical) declared in a viewport unit (vh, vw, vi, vb, vmin, vmax and
+ * their s, l and d forms), alone or inside calc(), clamp(), min() or max(), or through a custom property that holds one, on an in-flow
+ * block: spacing that changes with the window (a CRM kit's greeting, `margin: 7vh 0 18px`, 4 Dec). The computed value is always px, so
+ * the unit is read from the source: every style rule of the page's readable sheets (through @media, @layer, @supports, @import and
+ * nesting) and every style attribute. Only the declaration in force counts (the same value set on a probe beside the element gives the
+ * element's computed px), so a rule another rule overrides is not reported. Left out: display none or contents, position absolute or
+ * fixed, the html and body roots, a visually hidden box, pseudo-elements, and height or min-height in vh (a hero that sizes itself).
+ * One finding per element and property. Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
+/**
  * radius-consistency (D-128): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
  * it, a border on four sides, or an outer shadow), at least 48 by 32 px and narrower than its document. Controls (button, input,
  * select, textarea, summary, label, .button, a link in a nav, a link that holds words only, the control roles), anything inside one
@@ -80,5 +91,58 @@ export declare function controlWrap(root?: ParentNode): BasicsFinding[];
  * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function radiusConsistency(root?: ParentNode): BasicsFinding[];
-/** All seven, in one list (what ui-audit runs, and what a product's check runs). */
+/** All eight, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
+/** What bar-gap reads in one document (the page or one frame): see barProbe(). */
+export type BarProbe = {
+    /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
+    inFrame: boolean;
+    vw: number;
+    /** The page's --page-top-gap in px (D-121; --space-6, else 24, when the page does not define it). */
+    gap: number;
+    /** A narrow card page (main.narrow keeps its own larger top, 72 px): exempt from the rule. */
+    narrow: boolean;
+    bar: {
+        bottom: number;
+        path: string;
+    } | null;
+    /** The first ink at or below the start (the smallest top over every ink-bearing element, 0.95.1): its y (document coordinates), path, and the margins and paddings that make the way to it; null when there is none. */
+    first: {
+        y: number;
+        path: string;
+        chain: string[];
+    } | null;
+    /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
+    frames: {
+        index: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        path: string;
+        chain: string[];
+    }[];
+};
+/**
+ * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
+ * the first ink inside a region iframe). barProbe() reads one document: the app bar (ui's `header.bar`, or the top-most full-width
+ * `header` / `[role=banner]` at the viewport's top; none in a frame), and the first INK below it: the smallest top over EVERY
+ * ink-bearing element on the page (0.95.1: no sampled columns, so a short breadcrumb line or a short left heading counts wherever
+ * it sits). Ink: an element with visible text in its own text nodes (an inline one from the top of its line, half the leading above
+ * its glyph box), an img, svg, canvas, video, picture, input, button, select, textarea or hr, a visible border, an outer box-shadow, or
+ * a background different from the colour behind it. The bar and what is inside it, fixed and absolutely positioned elements (overlays)
+ * and what is inside them, display none, visibility hidden, opacity 0, visually-hidden (clipped) and zero-size elements, and elements
+ * off the page sideways do not count. One pass over the elements, reads only (the one write, the gap probe, comes first), so the
+ * browser lays the page out once. ui-audit runs it in the page and in each direct frame (Playwright evaluates in the frame, so a
+ * sandboxed region frame is read too); barGapFindings() combines the answers.
+ */
+export declare function barProbe(): BarProbe;
+/**
+ * barGapFindings: combines the page's probe with each direct frame's (its iframe's index among the page's iframes), takes the smallest distance from
+ * the bar's bottom to a first ink, and reports a band larger than --page-top-gap (space-6, 24 px) plus 1 px; a narrow card page (main.narrow) is exempt, naming the element that ends it and the chain of
+ * margins and paddings between (D-121).
+ */
+export declare function barGapFindings(main: BarProbe, frames: {
+    index: number;
+    probe: BarProbe;
+}[]): BasicsFinding[];

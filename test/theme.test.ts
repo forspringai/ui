@@ -146,6 +146,9 @@ const WARNINGS: Code[] = [
   "theme.state.status_clash",
   "theme.chart.dark_derived",
   "theme.chart.close",
+  "theme.accent.tint_fix",
+  "theme.state.tint_fix",
+  "theme.chart.tint_fix",
 ];
 
 // One minimal failing file per refusal code. Where the error names a fix, writing it in at the path

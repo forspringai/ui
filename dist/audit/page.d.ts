@@ -31,6 +31,8 @@ export type BoxObservation = {
     }[];
     /** Inside a [data-product] scope below the page's own (html, body): a product mark or a product's card (D-123). */
     scoped?: boolean;
+    /** Inside a [data-theme] scope below the page's own: a dark panel on a light page, as the brand guide shows both (D-124). */
+    themed?: boolean;
 };
 /** An element shadcn marked with data-slot, measured for the rich-app check (D-33). */
 export type SlotObservation = {
@@ -156,7 +158,10 @@ export type Observations = {
     /** Every text field that draws a box, for field-shape. */
     fields?: FieldObservation[];
 };
-export declare function collect(): Observations;
+export declare function collect(slop: {
+    block: string;
+    skip: string;
+}): Observations;
 /** A border box in page coordinates (viewport ones for popovers), px. */
 export type Box = {
     x: number;

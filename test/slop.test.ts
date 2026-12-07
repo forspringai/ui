@@ -22,7 +22,7 @@ describe("English", () => {
     ["worth-noting", "It's worth noting that prices vary."],
     ["hope-this-helps", "I hope this helps!"],
     ["ai-word", "Delve into a seamless experience."],
-    ["ai-word", "Unlock the full potential of your data."],
+    ["unlock", "Unlock the full potential of your data."], // D-127: its own rule now
   ];
   test.each(hits)("%s: %s", (id, text) => expect(ids(text, "en")).toContain(id));
   const clean = [
@@ -64,6 +64,82 @@ describe("Danish", () => {
   test.each(clean)("clean: %s", (text) => expect(ids(text, "da")).toEqual([]));
 });
 
+// D-127: the patterns cos checked by hand on forspring.ai (3 Dec 2026), each with a hit and a near miss. "real" marks a sentence
+// taken from forspring.ai's live copy; the others are invented, as the site has no such sentence (it was clean of them).
+describe("D-127, the hand-checked patterns", () => {
+  const hits: [string, string, string][] = [
+    ["da", "det-handler-om", "Det handler om at give jer tid til det, der betyder noget."],
+    ["da", "det-handler-om", "Vi har bygget det sammen med jer. Det handler i bund og grund om tillid."],
+    ["da", "kort-sagt", "Kort sagt: I får mere tid."],
+    ["da", "nemt-og-enkelt", "Det er nemt og enkelt at komme i gang."],
+    ["da", "nemt-og-enkelt", "Hurtigt og nemt, uden besvær."],
+    ["da", "loefte", "Vi løfter jeres forretning med AI."],
+    ["da", "loefte", "Løft jeres salg til et nyt niveau."],
+    ["da", "ai-ord", "Skræddersyet integration fra 10.000 kr."], // real (forspring.ai, a comparison page)
+    ["da", "ai-ord", "Vi skræddersyr løsningen til jer."],
+    ["da", "ai-ord", "En sømløs overgang."],
+    ["da", "ai-ord", "Det er en game changer for små virksomheder."],
+    ["da", "i-en-verden", "I en verden hvor alt går hurtigt, skal I kunne svare."],
+    ["da", "ikke-x-men-y", "Det er ikke kun et værktøj, men en kollega."],
+    ["en", "isnt-just", "Spring isn't just a chatbot."],
+    ["en", "isnt-just", "Spring isn’t just a chatbot."],
+    ["en", "isnt-just", "This is not just another dashboard."],
+    // Two sentences that are not one contrast (seed -791181152): the next one points back or prefaces.
+    ["en", "isnt-just", "This is not just another dashboard. That's the power of automation."],
+    ["en", "isnt-just", "This is not just another dashboard. It's worth noting that prices vary."],
+    ["en", "isnt-just", "This is not just another dashboard. This is not just another dashboard."],
+    ["en", "unlock", "Unlock new growth with your data."],
+    ["en", "unlock", "Unlocking the hidden value in your numbers."],
+    ["en", "empower", "We empower your team with AI."],
+    ["en", "empower", "Empowered teams ship faster."],
+    ["en", "ai-word", "A seamless handover."],
+    ["en", "ai-word", "Seamlessly connected."],
+  ];
+  test.each(hits)("%s %s: %s", (lang, id, text) => expect(ids(text, lang)).toContain(id));
+  const clean: [string, string][] = [
+    ["da", "7 handler om levering, 3 om faktura og 1 er en klage."], // real (forspring.ai, an integration page)
+    ["da", "Mødet handler om budgettet."],
+    ["da", "Spørg, hvis du er i tvivl om, hvad det handler om."],
+    ["da", "Hun har sagt op med kort varsel."],
+    ["da", "Pakken er let og vejer to kilo."],
+    ["da", "Løftet skrevet ind i jeres aftale"], // real (forspring.ai: the training promise, a noun)
+    ["da", "Vi løfter kassen op på bordet."],
+    ["da", "Er det ikke bare outsourcing?"], // real (forspring.ai FAQ)
+    ["da", "Vi skriver træningsløftet ind i aftalen med jer, så det ikke kun står på en hjemmeside."], // real (forspring.ai)
+    ["da", "Vi bygger hjemmesider, apps og agenter."], // the brief: no rule for three-item lists
+    ["en", "This is not justified by the numbers."],
+    ["en", "The invoice is just below the limit."],
+    ["en", "Unlock the door with the app."],
+    ["en", "Unlock your phone to approve."],
+    ["en", "The board is empowered to sign on the company's behalf."],
+  ];
+  test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
+});
+
+// D-124: machine text in front of a person (Peter, 4 Dec 2026: "never lead with JSON for humans"), in any language.
+describe("machine-text", () => {
+  const hits: [string, string][] = [
+    ["en", 'The flow finished: {"status":"ok","sent":12}'],
+    ["da", 'Svar: [{"id": 1}]'],
+    ["en", "Proposal flw_01m8xmwznzv19b4v2fzts3txfs was approved."],
+    ["da", "Se audit_event_id i loggen."],
+    ["en", "Deployed 9fe26ea060e3caa379cb092d13d1d8dcd8729e2019807b028c4c26d5d4c72f0e to production."],
+    ["en", "Run $ pnpm publish to ship it."],
+    ["da", "Kør sitespring deploy --site-id forspring for at udgive."],
+  ];
+  test.each(hits)("%s: %s", (lang, text) => expect(ids(text, lang)).toContain("machine-text"));
+  const clean: [string, string][] = [
+    ["en", "The flow ran and sent 12 mails."],
+    ["da", "Flowet kørte og sendte 12 mails."],
+    ["da", "Prisen er 1.234,50 kr. om måneden {inkl. moms}."],
+    ["en", "Your user id is on the settings page."],
+    ["en", "We use git to keep every version of your site."],
+    ["da", "Mødet er kl. 14:00, lokale 2."],
+    ["en", "Order 2026-12-04, invoice 17."],
+  ];
+  test.each(clean)("clean %s: %s", (lang, text) => expect(ids(text, lang)).toEqual([]));
+});
+
 test("a language's patterns stay in it: Danish selve is not read on an English page, and vice versa", () => {
   expect(ids("Selve løsningen.", "en")).toEqual([]);
   expect(ids("Let's dive in.", "da")).toEqual([]);
@@ -103,4 +179,39 @@ test("D-103: the rule is exported as @forspring/ui/slop, and its built file impo
   const mod = await import("../dist/audit/slop.js");
   expect(mod.findSlop("Vi sælger resultater, ikke løfter.", "da").map((h: { id: string }) => h.id)).toEqual(["x-ikke-y"]);
   expect(mod.SLOP_RULES.length).toBeGreaterThan(20);
+});
+
+// D-128: the block selector and its skip list are exported once; page.ts takes them as arguments, so SiteSpring can import them.
+describe("block selector (D-128)", () => {
+  test("the exports are strings with the table roles", async () => {
+    const { SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR } = await import("../src/audit/slop.ts");
+    for (const role of ["cell", "gridcell", "rowheader", "columnheader"]) expect(SLOP_BLOCK_SELECTOR).toContain(`[role=${role}]`);
+    for (const tag of ["p", "li", "td", "th", "button", "legend"]) expect(SLOP_BLOCK_SELECTOR.split(", ")).toContain(tag);
+    expect(SLOP_SKIP_SELECTOR).toContain("code");
+    expect(SLOP_SKIP_SELECTOR).toContain("[data-third-party-words]");
+  });
+
+  test("page.ts defines no selector of its own and audit.ts passes the exports", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync(new URL("../src/audit/page.ts", import.meta.url), "utf8");
+    const audit = readFileSync(new URL("../src/audit/audit.ts", import.meta.url), "utf8");
+    expect(page).toContain("const BLOCK = slop.block;");
+    expect(page).not.toMatch(/closest\("code, kbd/);
+    expect(audit).toContain("{ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR }");
+  });
+});
+
+// A "not just" sentence is one contrast rule's hit or the other's, never both or neither (seed -791181152, D-127).
+describe("isnt-just and not-x-but-y share one hinge", () => {
+  const which = (text: string) => ids(text, "en").filter((id) => id === "isnt-just" || id === "not-x-but-y");
+  test.each([
+    ["It's not just a tool. It's a platform.", "not-x-but-y"],
+    ["This is not just a report. This is your week.", "not-x-but-y"],
+    ["This isn't just a chart — it's the answer.", "isnt-just"],
+    ["It's not just a website, it's a growth engine.", "not-x-but-y"],
+    ["This is not just another dashboard. That's the power of automation.", "isnt-just"],
+    ["This is not just another dashboard. It's worth noting that prices vary.", "isnt-just"],
+    ["This is not just another dashboard. It's important to note that prices vary.", "isnt-just"],
+    ["This is not just another dashboard. This is not just another dashboard.", "isnt-just,isnt-just"],
+  ])("%s", (text, want) => expect(which(text).join(",")).toBe(want));
 });

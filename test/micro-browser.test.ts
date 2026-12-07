@@ -68,8 +68,11 @@ async function open(o: Opts = {}): Promise<Page> {
   // fake time run with real time: under load the page's timers fired between two checks, past the bound a test
   // asserts (the changed tint, D-84; the undo toast and hold flakes before it).
   if (o.clock) {
-    await page.clock.install({ time: new Date(o.clock) });
-    await page.clock.pauseAt(new Date(o.clock));
+    // Install a minute early: install() starts the clock, and under load (seen at load 12) real time passed
+    // the wanted instant before pauseAt ran, so pauseAt threw "Cannot fast-forward to the past".
+    const at = new Date(o.clock);
+    await page.clock.install({ time: new Date(at.getTime() - 60_000) });
+    await page.clock.pauseAt(at);
   }
   await page.goto(`${base}/dist/demo/?product=forspring${o.live === false ? "" : "&live"}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
