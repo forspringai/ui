@@ -199,6 +199,8 @@ describe("block selector (D-128)", () => {
     expect(page).not.toMatch(/closest\("code, kbd/);
     expect(audit).toContain("{ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR }");
   });
+});
+
 // A "not just" sentence is one contrast rule's hit or the other's, never both or neither (seed -791181152, D-127).
 describe("isnt-just and not-x-but-y share one hinge", () => {
   const which = (text: string) => ids(text, "en").filter((id) => id === "isnt-just" || id === "not-x-but-y");
