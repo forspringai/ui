@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-action-size, orphan-glyph, button-gap: a task table drawn wrong</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-135 (the owner's review, 7 Dec: an app's task table): each row's actions are the full-size 44 px button and a small "…" with no margin, stuck to the
+     cell's top, so every row is as tall as the button; the "From meeting" link wraps onto two lines with its chevron in a column of its
+     own; the gap between the two buttons is 0. The shape of the fault, with invented names (Acme, Globex) and invented tasks.
+     .acme .go { white-space: normal } is the product rule that let ui's a.go wrap (its ::after chevron then is a flex item of its own). -->
+<style>
+  .acme .go { white-space: normal; }
+  .tasks td { vertical-align: top; }
+  .tasks .t { display: block; max-width: 18rem; font-weight: 600; }
+  .tasks .narrow { width: 5.5rem; }
+  .tasks .from-flex { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 5.5rem; }
+  .tasks .from-flex a { font-weight: 600; }
+  #r-gaps td { vertical-align: middle; }
+  #r-gaps .more { margin-inline-start: 3px; }
+  .from-col { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--space-6); }
+</style>
+</head>
+<body>
+<main class="acme">
+  <h1>Acme tasks</h1>
+  <div class="table-wrap" role="region" aria-label="Tasks" tabindex="0">
+    <table class="tasks">
+      <thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">From meeting</th><th scope="col">Started</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        <tr id="r-long">
+          <td><span class="t">Decide on the Globex offer (price, timeline, scope), onboarding, roadmap, a free audit and how Acme starts</span></td>
+          <td>Both</td><td>Thu 26 Nov</td>
+          <td><div class="narrow"><a class="go" id="go-wrap" href="#">Weekly 23 Nov</a></div></td>
+          <td>Mon 23 Nov</td>
+          <td><button type="button" id="done-long">Mark done</button><button type="button" class="small ghost icon-only" id="more-long" aria-label="More">…</button></td>
+        </tr>
+        <tr id="r-one">
+          <td><span class="t">Pick five sample cases</span></td>
+          <td>Ann</td><td>Sat 28 Nov</td>
+          <td><a class="go" href="#">Weekly 7 Dec</a></td>
+          <td>Mon 23 Nov</td>
+          <td><button type="button" id="done-one">Mark done</button><button type="button" class="small ghost icon-only" id="more-one" aria-label="More">…</button></td>
+        </tr>
+        <tr id="r-span">
+          <td><span class="t">Set up the Acme ads account</span></td>
+          <td>Ann</td><td>Mon 30 Nov</td>
+          <td><div class="from-flex"><a href="#" id="link-wrap">Weekly 30 Nov</a><span class="chev" id="chev">›</span></div></td>
+          <td>Mon 30 Nov</td>
+          <td class="acts"><button type="button" class="small" id="done-span">Mark done</button> <button type="button" class="small ghost icon-only" id="more-span" aria-label="More">…</button></td>
+        </tr>
+        <tr id="r-gaps">
+          <td><span class="t">Write the Globex case story</span></td>
+          <td>Ben</td><td>Tue 1 Dec</td>
+          <td><a class="go" href="#">Weekly 7 Dec</a></td>
+          <td>Mon 23 Nov</td>
+          <td><div class="actions"><button type="button" class="small" id="done-gaps">Mark done</button><button type="button" class="small ghost" id="edit-gaps">Edit</button><button type="button" class="small ghost icon-only more" id="more-gaps" aria-label="More">…</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Acme follow-ups</h2>
+  <ul class="list">
+    <li id="l-one"><span class="grow"><span class="name">Call Globex about the renewal</span></span><button type="button" id="open-one">Open</button></li>
+  </ul>
+  <!-- a link of one line whose chevron a column layout drops onto a line of its own, under it -->
+  <div class="from-col"><a href="#" id="link-top">Weekly 14 Dec</a><span id="chev-low">›</span></div>
+</main>
+</body>
+</html>
