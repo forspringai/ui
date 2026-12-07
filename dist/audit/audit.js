@@ -1286,7 +1286,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             }, f.index);
             basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
         }
-        // radius-consistency (D-128): the page's surfaces, and each direct frame's (a sandboxed region frame too), named under its iframe
+        // radius-consistency (D-130): the page's surfaces, and each direct frame's (a sandboxed region frame too), named under its iframe
         basics.push(...(await inPage(radiusConsistency)));
         for (const f of await framesInView(page, radiusConsistency)) {
             if (f.result.length === 0)

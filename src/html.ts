@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.99.0";
+export const VERSION = "0.100.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -306,6 +306,11 @@ export type BarOptions = {
   controls?: Content;
   /** @deprecated Use `userMenu`. The person's address and markup for signing out, in the bar itself. */
   user?: { email: string; signOut?: Content };
+  /** At phone width (560px and under) the bar stays on one row instead of wrapping (D-132): the brand
+   *  keeps its width, the person's avatar stays, and the org switcher gives way, its name cut short with
+   *  an ellipsis. For a bar of the brand, the org switcher and the person; anything else in it (the
+   *  product switcher, `controls`) keeps its own width and must fit beside them. Adds `bar-one-row`. */
+  oneRow?: boolean;
 };
 
 export type ShellOptions = BarOptions & {
@@ -522,9 +527,10 @@ export function bar(o: BarOptions): Html {
   const switchers = html`${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
   const nav = barNav(o.nav);
   // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
+  const header = cls("bar", o.oneRow && "bar-one-row")!;
   return nav
-    ? html`<header class="bar"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
-    : html`<header class="bar"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+    ? html`<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
+    : html`<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
 }
 
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
@@ -958,9 +964,16 @@ export function card(body: Content): Html {
 
 export type ListItem = { name: Content; meta?: Content; action?: Content };
 
+export type ListOptions = {
+  /** At phone width (560px and under) each row's action goes on a line of its own under the name and
+   *  meta line, at the row's start, instead of beside a narrowed text (D-132): for rows whose text is
+   *  the point and runs long (things that need the person's attention). Adds `list-stack`. */
+  stack?: boolean;
+};
+
 /** The account's list: a name, an optional meta line under it, and an action at the end. */
-export function list(items: ListItem[]): Html {
-  return html`<ul class="list">${items.map(
+export function list(items: ListItem[], o: ListOptions = {}): Html {
+  return html`<ul class="${cls("list", o.stack && "list-stack")!}">${items.map(
     (i) => html`<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html`<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`,
   )}</ul>`;
 }

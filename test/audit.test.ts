@@ -1091,6 +1091,119 @@ describe("shared baseline on ui's list rows (D-126)", () => {
   });
 });
 
+// D-132 (ticks rsz, olx; t46, the account's phone-width reach-ins). test/fixtures/phone-rows.html is shell()'s own output
+// (test/bar.test.ts holds it so): bar({ oneRow }), list(items, { stack }) and a default list() row whose name is a long tag.
+describe("phone-width bar and list options (D-132)", () => {
+  const at = async <T,>(file: string, width: number, fn: () => T, theme: "light" | "dark" = "light"): Promise<T> => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: theme });
+    try {
+      await page.goto(`${base}/test/fixtures/${file}`);
+      await page.evaluate(() => document.fonts.ready);
+      return await page.evaluate(fn);
+    } finally {
+      await page.close();
+    }
+  };
+
+  // olx: a tag is white-space: nowrap; in a row's name at 380 a long one ran out of .grow and under the action (list-baseline
+  // #terms: the tag to x 345, .grow ending at 197, the button at 213-347). Every box inside .grow stays inside it and off the action.
+  const rowBoxes = () =>
+    [...document.querySelectorAll("ul.list > li")].map((li, n) => {
+      const grow = li.querySelector(":scope > .grow")!;
+      const action = [...li.children].filter((c) => c !== grow).pop();
+      const g = grow.getBoundingClientRect();
+      const a = action?.getBoundingClientRect();
+      const out = [...grow.querySelectorAll("*")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) return false;
+        const overAction = a !== undefined && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+        return r.right > g.right + 0.5 || r.left < g.left - 0.5 || overAction;
+      });
+      return `${li.closest("[id]")?.id ?? n}:${n}: ${out.map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} to x ${Math.round(el.getBoundingClientRect().right)} (.grow ends at ${Math.round(g.right)}, action from ${Math.round(a?.left ?? 0)})`).join(", ")}`;
+    }).filter((s) => !s.endsWith(": "));
+
+  test.each([380, 1280])("olx: at %i px no box in a row's name runs out of .grow or under the action (list-baseline and phone-rows)", async (width) => {
+    expect(await at("list-baseline.html", width, rowBoxes)).toEqual([]);
+    expect(await at("phone-rows.html", width, rowBoxes)).toEqual([]);
+  }, 60_000);
+
+  test("olx: at 380 the long tag in a row's name wraps inside .grow; a tag elsewhere stays one line", async () => {
+    const r = await at("phone-rows.html", 380, () => {
+      const h = (s: string) => Math.round(document.querySelector(s)!.getBoundingClientRect().height);
+      return { row: h("#orgs .grow .tag"), lone: h("#status .tag"), nowrap: getComputedStyle(document.querySelector("#status .tag")!).whiteSpace };
+    });
+    expect(r.lone).toBe(20);
+    expect(r.nowrap).toBe("nowrap");
+    expect(r.row).toBeGreaterThan(20);
+  }, 60_000);
+
+  // rsz 1: the one-row bar. Brand, org switcher and avatar share a row; the brand keeps its width; the org name is cut with an
+  // ellipsis; nothing runs past the bar. Without bar-one-row the same bar wraps at 380 (the default is unchanged).
+  const barRow = () => {
+    const inner = document.querySelector(".bar-inner")!;
+    const parts = [".brand", ".org-switcher > summary", ".user-menu > summary"].map((s) => inner.querySelector(s)!);
+    const measure = () => {
+      const r = parts.map((p) => p.getBoundingClientRect());
+      const brand = parts[0] as HTMLElement;
+      const before = brand.getBoundingClientRect().width;
+      brand.style.flex = "none";
+      const natural = brand.getBoundingClientRect().width;
+      brand.style.flex = "";
+      const name = inner.querySelector<HTMLElement>(".org-switcher .bar-menu-name")!;
+      const pad = parseFloat(getComputedStyle(inner).paddingRight);
+      return {
+        oneRow: r.every((a) => r.every((b) => a.top < b.bottom && b.top < a.bottom)),
+        brandKept: Math.abs(before - natural) < 0.5,
+        cut: name.scrollWidth > name.clientWidth + 0.5 && getComputedStyle(name).textOverflow === "ellipsis",
+        inside: r[2]!.right <= inner.getBoundingClientRect().right - pad + 0.5 && inner.scrollWidth <= inner.clientWidth && document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    };
+    const option = measure();
+    document.querySelector(".bar")!.classList.remove("bar-one-row");
+    const plain = measure();
+    return { option, plain };
+  };
+
+  test.each(["light", "dark"] as const)("rsz: at 380 px (%s) bar({ oneRow }) keeps brand, org switcher and avatar on one row, the org name cut with an ellipsis; the plain bar still wraps", async (theme) => {
+    const r = await at("phone-rows.html", 380, barRow, theme);
+    expect(r.option).toEqual({ oneRow: true, brandKept: true, cut: true, inside: true });
+    expect(r.plain.oneRow).toBe(false);
+  }, 60_000);
+
+  test("rsz: at 1280 px the one-row bar shows the whole org name", async () => {
+    const r = await at("phone-rows.html", 1280, barRow);
+    expect(r.option).toEqual({ oneRow: true, brandKept: true, cut: false, inside: true });
+  }, 60_000);
+
+  // rsz 2: list(items, { stack }): at 380 each row's action is on a line of its own under the text, at the row's start, the
+  // text the row's full width; at 1280 it stays beside. Without list-stack the same rows keep the action beside at 380.
+  const stackRows = () => {
+    const rows = () =>
+      [...document.querySelectorAll("#attention ul.list > li")].map((li) => {
+        const g = li.querySelector(":scope > .grow")!.getBoundingClientRect();
+        const a = li.lastElementChild!.getBoundingClientRect();
+        const cs = getComputedStyle(li);
+        const content = li.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return a.top >= g.bottom - 0.5 && Math.abs(a.left - g.left) < 0.5 && Math.abs(g.width - content) < 0.5 ? "under" : a.top < g.bottom && a.left >= g.right ? "beside" : "other";
+      });
+    const option = rows();
+    document.querySelector("#attention ul.list")!.classList.remove("list-stack");
+    return { option, plain: rows() };
+  };
+
+  test("rsz: list(items, { stack }) puts the action under the text at 380 and beside it at 1280; the plain list keeps it beside at 380", async () => {
+    expect(await at("phone-rows.html", 380, stackRows)).toEqual({ option: ["under", "under"], plain: ["beside", "beside"] });
+    expect((await at("phone-rows.html", 1280, stackRows)).option).toEqual(["beside", "beside"]);
+  }, 60_000);
+
+  test("the three together pass ui-audit at 1280 and 380, light and dark, with --basics-error: no finding at all", async () => {
+    const r = await audit(options([`${base}/test/fixtures/phone-rows.html`], { widths: [1280, 380], themes: ["light", "dark"], basicsError: true }), browser);
+    expect(r.pages).toHaveLength(4);
+    expect(all(r).map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 120_000);
+});
+
 // D-109: ui's button box (height, padding, border) is for a class-less button and ui's own classes; a product's classed button
 // keeps the box its own CSS gives it (Salg's CRM kit: a 16px tick box was 44px tall under ui's components.css).
 describe("button geometry (D-109)", () => {

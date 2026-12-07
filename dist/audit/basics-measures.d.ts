@@ -76,7 +76,7 @@ export declare function controlWrap(root?: ParentNode): BasicsFinding[];
  */
 export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
 /**
- * radius-consistency (D-128): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
+ * radius-consistency (D-130): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
  * it, a border on four sides, or an outer shadow), at least 48 by 32 px and narrower than its document. Controls (button, input,
  * select, textarea, summary, label, .button, a link in a nav, a link that holds words only, the control roles), anything inside one
  * and a box that holds controls only (a segmented control), tags, chips, badges,
