@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.96.0
+pnpm add github:forspringai/ui#v0.97.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -927,6 +927,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.97 (D-129):** `ui-audit`'s `ai-slop` also reads loose text: an element that is not a text tag (a div, a span, a section) but has its own visible text is a block (`<div>Intro <p>Para</p></div>` gives "Intro" and "Para"; a `strong`, `em`, `a` and the like are transparent and belong to their parent, a `span` is not). `@forspring/ui/slop` exports the one definition so SiteSpring keeps no copy: `collectSlopBlocks(config)` (self-contained, runs in a browser or any DOM), `SLOP_BLOCK_CONFIG` (`{ block, skip, transparent }`), `SLOP_TRANSPARENT_SELECTOR`, and the type `SlopBlock`; `collectSlopBlocks` uses the element tree and attributes only (hidden is `[hidden]`, `aria-hidden`, inline `display:none`; plus `checkVisibility` when the DOM has layout and `layoutHidden: true` is set, as ui-audit does), so a DOM without layout such as linkedom gives the same blocks as a browser; `SLOP_SKIP_SELECTOR` now also skips svg, math, select, option, textarea, head and `data-slop-ok`.
 **New in 0.96 (D-128):** `ui-audit`'s `ai-slop` reads copy that sits directly in an element with a table role: `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` count as blocks like `td` and `th` (a comparison row built of spans was never read). `@forspring/ui/slop` exports the two selectors the audit reads with, `SLOP_BLOCK_SELECTOR` and `SLOP_SKIP_SELECTOR`, so SiteSpring imports them instead of copying them.
 **New in 0.95.3 (D-127):** `isnt-just` and `not-x-but-y` read a contrast across a full stop only when the second sentence opens "It's" or "This is" and is not "It's worth/important" or another "not" sentence: "This is not just another dashboard. That's the power of automation." is one `isnt-just` hit, no longer a `not-x-but-y` one. "It's not just a tool. It's a platform." is still `not-x-but-y`; comma, dash, colon and semicolon hinges are unchanged.
 **New in 0.95.2 (D-122):** `validateTheme`'s suggested fixes converge also when no tint at the hue both passes and keeps another colour passing: a colour with no problem on the file's tint that the tint's fix moves under its floor now gets a warning with a fix that passes on both (`theme.accent.tint_fix`, `theme.state.tint_fix`, `theme.chart.tint_fix`, new warning codes). Refusals and accepted themes are unchanged.

@@ -3587,3 +3587,38 @@ selector (D-100) listed `td` and `th` but not the roles that stand in for them.
 - **Not done (undecided):** counting any element with its own visible text as a block.
 - **Tests:** `test/fixtures/slop-roles.html` (rowheader, columnheader, gridcell, cell, the comparison row, a clean cell not flagged);
   `test/slop.test.ts` pins the exports and that page.ts and audit.ts use them. Demo pages: no ai-slop finding changes.
+
+## D-129: loose text is a block; one shared definition of the blocks, exported (0.97.0, 2026-12-04)
+
+cos (4 Dec), after D-128: text in an element that is not a listed tag was still never read. The rule is the shared definition in the
+hub's coordinator note u23, written once so ui-audit and SiteSpring's audit slop cannot read different blocks.
+- **Listed blocks** (D-100, D-128) are unchanged: a listed block holding no listed block is read whole, minus skipped elements.
+- **Loose block:** an element that is not listed and not transparent, with no listed block, skipped element or hidden element
+  (`[hidden]`, `aria-hidden="true"`, an inline `display:none`, or not rendered) as an ancestor or itself, and with own visible text:
+  a non-whitespace text node whose nearest non-transparent ancestor it is. Its text is its own text nodes plus those of its
+  transparent descendants, at any depth, whitespace collapsed. **Transparent:** a, abbr, b, bdi, bdo, cite, data, dfn, em, i, mark,
+  q, s, small, strong, sub, sup, time, u, var, br, wbr (a transparent element that is itself a listed block, such as a `strong`
+  with `role=rowheader`, is that block, not part of its parent). A `span` is not transparent: it is a block of its own.
+- **Point 4:** a loose block may hold listed blocks and other loose blocks; each is read with only its own text (`<div>Intro
+  <p>Para</p></div>` gives "Intro" and "Para"). Blocks are in document order by their first word; 3 to 2,000 characters; 400 a page,
+  loose and listed together.
+- **Exports from `@forspring/ui/slop`:** `collectSlopBlocks(config): SlopBlock[]` (`{ n, tag, lang, text }`; self-contained, so it can
+  go to a browser as `page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG)` or be called where `document` is a DOM), `SLOP_BLOCK_CONFIG`
+  (`{ block, skip, transparent }` from `SLOP_BLOCK_SELECTOR`, `SLOP_SKIP_SELECTOR`, `SLOP_TRANSPARENT_SELECTOR`), the type
+  `SlopBlock`. `mark: "<attribute>"` in the config sets that attribute to the block's `n` on its element so the caller can find it.
+  ui-audit calls it in one `page.evaluate` and hands the result to `collect()` in the next, which turns each marked element into a selector.
+- **Element tree and attributes only (cos, for SiteSpring's audit slop, which runs in plain Node on linkedom):** `collectSlopBlocks` uses
+  the element tree and attributes only; hidden is `[hidden]`, `aria-hidden="true"` and an inline `display:none` (on the element or an
+  ancestor), for listed and loose blocks alike, and no layout or computed style is read, so the browser and linkedom give identical
+  block lists (`collectSlopBlocks(config, doc?)` takes the document as an optional second argument; the global `document` when omitted).
+  Block order comes from one walk of the tree, not `compareDocumentPosition` (linkedom orders it differently). ui-audit keeps what it
+  did before, leaving out text the browser does not render, by setting `layoutHidden: true` in the config (a plain boolean, so it
+  survives `page.evaluate`): then `checkVisibility()` is used when the DOM has it (a closed details' content is still read); audit
+  slop does not set it. One change for ui-audit: a listed block under `aria-hidden="true"` is no longer read (it was).
+  Checked: the u23 rows, `slop-own-text.html`, `slop-roles.html`, `ai-slop.html` and an extra page (listed blocks hidden three ways,
+  closed details, a style-sheet display:none) give the same `n`, `tag`, `lang`, `text` in Chromium and linkedom 0.18.15.
+- **`SLOP_SKIP_SELECTOR` is longer:** it also skips svg, math, select, option, textarea, head and `data-slop-ok` (the spec's list);
+  the internal-words checks (D-95) keep their own shorter list.
+- **Tests:** `test/fixtures/slop-own-text.html` (the u23 comparison row plus loose div, span, transparent text, point 4 and the
+  not-read cases); `collectSlopBlocks` cases in `test/audit.test.ts` (point 4, the row with and without the roles, a span, br, hidden,
+  code, the 400 cap).

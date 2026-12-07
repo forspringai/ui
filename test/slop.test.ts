@@ -191,13 +191,21 @@ describe("block selector (D-128)", () => {
     expect(SLOP_SKIP_SELECTOR).toContain("[data-third-party-words]");
   });
 
-  test("page.ts defines no selector of its own and audit.ts passes the exports", async () => {
+  test("D-129: the config is the three selectors, and the transparent list has no span", async () => {
+    const { SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR, SLOP_TRANSPARENT_SELECTOR } = await import("../src/audit/slop.ts");
+    expect(SLOP_BLOCK_CONFIG).toEqual({ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR, transparent: SLOP_TRANSPARENT_SELECTOR });
+    expect(SLOP_TRANSPARENT_SELECTOR.split(", ")).toEqual(expect.arrayContaining(["a", "strong", "em", "br", "wbr"]));
+    expect(SLOP_TRANSPARENT_SELECTOR.split(", ")).not.toContain("span");
+    for (const x of ["svg", "math", "select", "option", "textarea", "head", "[data-slop-ok]"]) expect(SLOP_SKIP_SELECTOR.split(", ")).toContain(x);
+  });
+
+  test("audit.ts hands page.ts the blocks collectSlopBlocks reads with the exported config; page.ts has no selector of its own", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync(new URL("../src/audit/page.ts", import.meta.url), "utf8");
     const audit = readFileSync(new URL("../src/audit/audit.ts", import.meta.url), "utf8");
-    expect(page).toContain("const BLOCK = slop.block;");
-    expect(page).not.toMatch(/closest\("code, kbd/);
-    expect(audit).toContain("{ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR }");
+    expect(page).not.toContain("noscript, svg");
+    expect(page).not.toMatch(/\bBLOCK\b/);
+    expect(audit).toContain("page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG,");
   });
 });
 
