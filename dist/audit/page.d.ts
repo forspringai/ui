@@ -1,4 +1,5 @@
 import type { Page } from "playwright";
+import type { SlopBlock } from "./slop.js";
 export type Rgba = [number, number, number, number];
 export type TextObservation = {
     selector: string;
@@ -158,10 +159,7 @@ export type Observations = {
     /** Every text field that draws a box, for field-shape. */
     fields?: FieldObservation[];
 };
-export declare function collect(slop: {
-    block: string;
-    skip: string;
-}): Observations;
+export declare function collect(slopBlocks?: SlopBlock[]): Observations;
 /** A border box in page coordinates (viewport ones for popovers), px. */
 export type Box = {
     x: number;

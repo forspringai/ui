@@ -11,7 +11,7 @@ import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
 import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, radiusConsistency, rowActionCentre, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
-import { findSlop, SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR } from "./slop.js";
+import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, type AlignmentFinding, type PageShot, type RawAlignment, type Redline } from "./alignment.js";
@@ -1298,7 +1298,8 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     if (here.origin !== asked.origin || here.pathname !== asked.pathname) throw new Error("because of a navigation");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const obs = await page.evaluate(collect, { block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR });
+    const slopBlocks = await page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, mark: "data-ui-audit-slop", layoutHidden: true });
+    const obs = await page.evaluate(collect, slopBlocks);
     await nameControls(page, obs.labelControls ?? []);
     found.push(...findings(obs, sc, width, theme));
     // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)

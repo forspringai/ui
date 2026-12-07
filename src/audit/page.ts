@@ -4,6 +4,7 @@
 // outside it. It returns measurements, not verdicts; audit.ts holds the rules and the token values.
 
 import type { Page } from "playwright";
+import type { SlopBlock } from "./slop.js";
 
 export type Rgba = [number, number, number, number];
 
@@ -107,7 +108,7 @@ export type Observations = {
   fields?: FieldObservation[];
 };
 
-export function collect(slop: { block: string; skip: string }): Observations {
+export function collect(slopBlocks: SlopBlock[] = []): Observations {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -396,7 +397,7 @@ export function collect(slop: { block: string; skip: string }): Observations {
     const d = el.closest("details:not([open])");
     return !!d && d.checkVisibility({ visibilityProperty: true });
   };
-  const skipWords = (el: Element | null) => !el || !!el.closest(slop.skip);
+  const skipWords = (el: Element | null) => !el || !!el.closest("code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]");
   const wordsIn = (el: Element, text: string) => {
     for (const m of text.matchAll(WORD)) {
       if (words.length >= 20) return;
@@ -511,24 +512,14 @@ export function collect(slop: { block: string; skip: string }): Observations {
     gridOrphans.push({ selector: selector(g), items: items.length, columns });
   }
 
-  // Blocks of text for ai-slop (D-100, D-128): each visible paragraph, list item, heading, cell (a td, th or an element with a table role), quote, caption, summary, label and
-  // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
-  // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
+  // Blocks of text for ai-slop (D-100, D-128, D-129): collectSlopBlocks() (slop.ts, one definition shared with SiteSpring) has
+  // read them in an earlier page.evaluate and marked each element data-ui-audit-slop; here each gets its selector.
   const textBlocks: TextBlockObservation[] = [];
-  const BLOCK = slop.block;
-  for (const b of document.body.querySelectorAll(BLOCK)) {
-    if (textBlocks.length >= 400) break;
-    if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !readable(b)) continue;
-    let text = "";
-    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      const el = n.parentElement;
-      if (el && el !== b && (skipWords(el) || el.closest("[data-slop-ok]"))) continue;
-      text += n.nodeValue ?? "";
-    }
-    text = text.replace(/\s+/g, " ").trim().slice(0, 2000);
-    if (text.length >= 3) textBlocks.push({ selector: selector(b), lang: (b.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase(), text });
+  for (const b of slopBlocks) {
+    const el = document.querySelector(`[data-ui-audit-slop="${b.n}"]`);
+    if (el) textBlocks.push({ selector: selector(el), lang: b.lang, text: b.text });
   }
+  for (const el of document.querySelectorAll("[data-ui-audit-slop]")) el.removeAttribute("data-ui-audit-slop");
 
   const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
   // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
