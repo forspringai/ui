@@ -66,6 +66,8 @@ export function collectSlopBlocks(cfg: SlopBlockConfig, doc?: Document): SlopBlo
     }
     return false;
   };
+  // The element itself is statically hidden (its ancestors are checked where a block is chosen); a hidden descendant adds no text.
+  const hiddenSelf = (n: Element) => n.hasAttribute("hidden") || n.getAttribute("aria-hidden") === "true" || /(?:^|;)\s*display\s*:\s*none/i.test(n.getAttribute("style") ?? "");
   const readable = (el: Element) => {
     if (!cfg.layoutHidden || typeof el.checkVisibility !== "function") return true;
     if (el.checkVisibility({ visibilityProperty: true })) return true;
@@ -85,7 +87,7 @@ export function collectSlopBlocks(cfg: SlopBlockConfig, doc?: Document): SlopBlo
           text += t;
         } else if (c.nodeType === 1) {
           const e = c as Element;
-          if (e.matches(cfg.skip)) continue;
+          if (e.matches(cfg.skip) || hiddenSelf(e)) continue;
           if (all || (e.matches(cfg.transparent) && !e.matches(cfg.block))) {
             if (e.matches("br, wbr")) text += " ";
             else walk(e);
@@ -101,7 +103,7 @@ export function collectSlopBlocks(cfg: SlopBlockConfig, doc?: Document): SlopBlo
       for (let c = n.firstChild; c; c = c.nextSibling) {
         if (c.nodeType === 3) {
           if (/\S/.test(c.nodeValue ?? "")) return true;
-        } else if (c.nodeType === 1 && (c as Element).matches(cfg.transparent) && !(c as Element).matches(cfg.block) && !(c as Element).matches(cfg.skip) && look(c)) return true;
+        } else if (c.nodeType === 1 && (c as Element).matches(cfg.transparent) && !(c as Element).matches(cfg.block) && !(c as Element).matches(cfg.skip) && !hiddenSelf(c as Element) && look(c)) return true;
       }
       return false;
     };
@@ -277,6 +279,19 @@ export const SLOP_RULES: readonly SlopRule[] = (
   { id: "kort-sagt", lang: "da", re: /\bkort sagt\b/giu, fix: "slet 'kort sagt': sig pointen" },
   { id: "nemt-og-enkelt", lang: "da", re: /\b(?:nemt|let|enkelt|hurtigt|simpelt) og (?:nemt|let|enkelt|hurtigt|simpelt|bekvemt|smertefrit|ubesværet)\b/giu, fix: "sig, hvad der er nemt, og hvor lang tid det tager" },
   { id: "loefte", lang: "da", re: /\bløft(?:e|er|es|ede|et)? (?:din|dit|dine|jeres|vores|deres|virksomhedens|forretningens|kundernes) (?:forretning|virksomhed|salg|omsætning|brand|marketing|kundeoplevelse|indsats|bundlinje|resultater|synlighed|hjemmeside)\b|\bløft(?:e|er|es|ede|et)? [^.!?]{0,40}?til (?:et nyt|næste|det næste) niveau\b/giu, fix: "sig, hvad der bliver bedre, og hvor meget" },
+  // D-133 (tick l5o): stock phrases from the website check's AI paragraphs. "Dette kunne" opens a hedged suggestion; with a pronoun
+  // or "ikke" after the verb it is a plain statement ("Dette kunne vi ikke levere"), which stays quiet.
+  { id: "dette-kunne", lang: "da", re: /(?:^|[.!?:]\s+)dette kunne(?!\s+(?:vi|jeg|du|han|hun|de|man|i|jer|dem|os|ikke)\b)/giu, fix: "sig, hvad der skal gøres, uden 'Dette kunne'" },
+  { id: "styrke-position", lang: "da", re: /\bstyrk(?:e|er|es|ede|et)\s+(?:yderligere\s+)?(?:sin|deres|din|jeres|vores|virksomhedens)\s+position\b/giu, fix: "sig, hvad positionen er, og hvad der gør den stærkere" },
+  { id: "paalidelig-partner", lang: "da", re: /\bpålidelig(?:e)?\s+partner(?:e|en|s)?\b/giu, fix: "vis beviset (år, kunder, tal) i stedet for at kalde jer pålidelige" },
+  // "effektiv" as filler: a noun phrase of the stock kind, or a pair of stock adjectives. A figure or a concrete task keeps the word quiet.
+  {
+    id: "effektiv-fyld",
+    lang: "da",
+    re: /\b(?:(?:øge|øger|øgede|øget|forbedre|forbedrer|forbedrede|forbedret|maksimere|maksimerer|styrke|styrker)\s+(?:sin|deres|din|jeres|vores|virksomhedens)\s+effektivitet|effektiv(?:e|t)?\s+(?:og\s+\p{L}+\s+)?(?:løsning(?:er)?|processer?|værktøj(?:er)?|arbejdsgange?|workflows?|platforme?|systemer?)|(?:præcis|præcise|pålidelig|pålidelige|hurtig|hurtige|fleksibel|fleksible|skalerbar|skalerbare|intelligent|intelligente|enkel|enkle|smart|smarte|nem|nemme)\s+og\s+effektiv(?:e|t)?)\b/giu,
+    fix: "sig, hvad der bliver hurtigere eller billigere, og hvor meget"
+  },
+  { id: "chatbot-anbefaling", lang: "da", re: /\b(?:gennem|via|ved hjælp af|med|implementer\p{L}*|indfør\p{L}*|integrer\p{L}*|opret\p{L}*|bruge|anvend\p{L}*|tilføj\p{L}*)\s+(?:en|en ny|en simpel|en intelligent|en ai-?)\s*(?:ai-?)?chatbot\b/giu, fix: "sig, hvad kunden får hjælp til, ikke hvilket værktøj der kan bygges" },
   {
     id: "ai-ord",
     lang: "da",
