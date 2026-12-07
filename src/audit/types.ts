@@ -46,6 +46,7 @@ export type Rule =
   | "control-wrap"
   | "viewport-spacing"
   | "radius-consistency"
+  | "measure"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"

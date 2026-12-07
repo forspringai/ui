@@ -56,11 +56,22 @@ test("geometry is the fixed ladder", () => {
 
 test("the menu column is a token every output carries (D-38)", () => {
   const m = model(dir);
-  expect(m.layout).toEqual({ menu: 216 });
+  expect(m.layout.menu).toBe(216);
   const out = build(dir);
   expect(out["tokens.css"]).toContain("--layout-menu: 216px;");
-  expect(out["tokens.js"]).toMatch(/export const layout = Object\.freeze\(\{\s*"menu": 216\s*\}\);/);
-  expect(out["tokens.d.ts"]).toContain('export declare const layout: Deep<{"menu":216}>;');
+  expect(out["tokens.js"]).toMatch(/export const layout = Object\.freeze\(\{\s*"menu": 216,/);
+  expect(out["tokens.d.ts"]).toContain('export declare const layout: Deep<{"menu":216,');
+});
+
+// D-134: the measure, the widest a block of running text sets. 448 px holds about 65 characters of 15 px Archivo (content body), and
+// stays under ui-audit's 80 for every ladder step down to 12.5 px; on the 4px grid (28rem at the 16 px root).
+test("the measure is a layout token every output carries (D-134)", () => {
+  const m = model(dir);
+  expect(m.layout).toEqual({ menu: 216, measure: 448 });
+  const out = build(dir);
+  expect(out["tokens.css"]).toContain("--layout-measure: 448px;");
+  expect(out["tokens.js"]).toMatch(/export const layout = Object\.freeze\(\{\s*"menu": 216,\s*"measure": 448\s*\}\);/);
+  expect(out["tokens.d.ts"]).toContain('export declare const layout: Deep<{"menu":216,"measure":448}>;');
 });
 
 test("the page's top gap is one token, 24 px, every output carries it (D-121)", () => {

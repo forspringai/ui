@@ -1895,3 +1895,34 @@ describe("radius-consistency (D-130)", () => {
     expect(found(r)).toEqual([]);
   }, 60_000);
 });
+
+// D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
+// lines (one Range rect per character), so it holds whatever the font, the size or the column.
+describe("measure (D-134)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "measure");
+
+  test("a paragraph, a list item, a description and a quote over 80 characters a line, and the paragraph in a region frame, are reported at 1280; a single long line, short text, code, a table cell, a label, a flex row, a nav and hidden text are not; nothing at 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/measure.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.width, x.severity, x.selector, x.value])).toEqual([
+      [1280, "warning", "p#wide", `154 characters on the longest line (2 lines, 15px text, 1000px wide): "Every order you take at the counter or o…"`],
+      [1280, "warning", "li#wide-li", `143 characters on the longest line (2 lines, 15px text, 960px wide): "When a customer asks for a cake with a m…"`],
+      [1280, "warning", "dd#wide-dd", `144 characters on the longest line (2 lines, 15px text, 960px wide): "A wedding cake or an order over two thou…"`],
+      [1280, "warning", "blockquote#wide-quote", `138 characters on the longest line (2 lines, 15px text, 920px wide): "We started taking orders on the site in…"`],
+      [1280, "warning", "iframe#region > p#frame-wide", `138 characters on the longest line (2 lines, 15px text, 968px wide): "An app drawn in a region frame sets its…"`],
+    ]);
+    expect(f[0]!.expected).toBe("at most 80 characters a line: put the text in .prose, or limit its width to var(--layout-measure)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/measure.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(5);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the same page on ui's components.css (a paragraph at the measure with no class, the rest in .prose) gives nothing, at 1280 and 380, light and dark", async () => {
+    const r = await audit(options([`${base}/test/fixtures/measure-green.html`], { widths: [1280, 380] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
+});
