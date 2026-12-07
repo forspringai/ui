@@ -24,7 +24,7 @@ export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "ap
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export declare const VERSION = "0.102.0";
+export declare const VERSION = "0.104.0";
 export type Theme = "light" | "dark";
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
@@ -72,7 +72,7 @@ export type Favicon = {
 };
 /** Where shell() expects the package's dist/brand/ by default: /assets/ui/<version>/brand/, the path
  *  products copy the package's files to (account D-20), versioned so a year-long cache stays right. */
-export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.102.0/brand/";
+export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.104.0/brand/";
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export declare function faviconFor(product: Product, base?: string): Favicon;
 /**
@@ -209,6 +209,9 @@ export type BarOptions = {
      *  an ellipsis. For a bar of the brand, the org switcher and the person; anything else in it (the
      *  product switcher, `controls`) keeps its own width and must fit beside them. Adds `bar-one-row`. */
     oneRow?: boolean;
+    /** The suite's help button, "Hjælp", right before the person's avatar, and its panel (D-136; help()). The
+     *  product wires what it does with forspringHelp.configure() from its own script (helpScript() on the page). */
+    help?: HelpOptions;
 };
 export type ShellOptions = BarOptions & {
     /** The page's own title; " · <product name>" is added (" · Forspring" on Forspring's own pages). */
@@ -794,6 +797,88 @@ export type ConfirmDestructiveOptions = {
  * is the browser's, and a request can come from anywhere.
  */
 export declare function confirmDestructive(o: ConfirmDestructiveOptions): Html;
+/** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
+export type HelpLang = Lang | "es";
+/** The context a report carries, as the panel shows it read-only. Every field is a string; one the page has no value
+ *  for (no org, no version) is "". */
+export type HelpContext = {
+    product: string;
+    url: string;
+    org: string;
+    time: string;
+    browser: string;
+    appVersion: string;
+};
+/** What submit() is given: the person's words, the context, and the screenshot when they ticked the box (what capture()
+ *  returned, unchanged). */
+export type HelpReport = {
+    text: string;
+    context: HelpContext;
+    screenshot?: Blob | string;
+};
+/** One of the person's cases, as list() returns it: the title, the status in the person's language, and a link to it. */
+export type HelpCase = {
+    title: string;
+    status: string;
+    href?: string;
+};
+/**
+ * What the product does, given to forspringHelp.configure() (or the React Help's props). ui posts nothing itself.
+ * - submit: send the report. Resolve when it is received; throw or reject and the panel says it failed and keeps the text.
+ * - list: the person's cases, for "Mine sager". Without it the panel has no "Mine sager".
+ * - capture: a screenshot of the page, as a Blob or a data: URL. Without it the panel offers no screenshot. It is called
+ *   only when the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the
+ *   picture. ui never draws the page itself.
+ */
+export type HelpCallbacks = {
+    submit: (report: HelpReport) => unknown;
+    list?: () => readonly HelpCase[] | Promise<readonly HelpCase[]>;
+    capture?: (o: {
+        panel: unknown;
+    }) => Blob | string | Promise<Blob | string>;
+};
+/** forspringHelp.configure()'s argument: the callbacks, for every help panel on the page or the one with `id`. Each call
+ *  sets the callbacks it names and keeps the others. */
+export type HelpConfig = Partial<HelpCallbacks> & {
+    id?: string;
+};
+export type HelpOptions = {
+    lang: HelpLang;
+    /** The product's name as the person knows it ("SiteSpring"); shown and sent as context.product. */
+    product: string;
+    /** The organisation's name; shown and sent as context.org. */
+    org?: string;
+    /** The app's version or build; shown and sent as context.appVersion. */
+    appVersion?: string;
+    /** The panel's id, unique on the page; every id inside derives from it. Default "forspring-help". */
+    id?: string;
+    /** For a browser with no script: the trigger is a link here (a support page, a mailto:). Without it the trigger is a
+     *  button that needs helpScript(). */
+    href?: string;
+    /** A slot above the text field, empty by default: kept for "ask Spring first, then file" (an answer, a suggestion). */
+    before?: Content;
+};
+/**
+ * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
+ * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context it
+ * sends as read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager"
+ * (loading, the list, empty or failed). All of it is drawn here; helpScript() on the page wires it, and the product gives
+ * it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no screenshot itself.
+ */
+export declare function help(o: HelpOptions): Html;
+/**
+ * The help panel's script, as text (helpScript(nonce) writes the tag). It defines window.forspringHelp: configure(config)
+ * sets the product's callbacks (HelpConfig) for every panel, or the one named by config.id; push is the same function, so a
+ * product's script that runs first can queue its config with (window.forspringHelp = window.forspringHelp || []).push(...)
+ * and this script takes it. It listens on the document, so a panel drawn later (React) works too. A click on the trigger
+ * fills the page's url, the time (ISO 8601) and the browser into the panel and opens it as a modal: the rest of the page is
+ * inert, Escape closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's),
+ * calls capture() only when the box is ticked, then submit(); a rejection shows the error and keeps the text, and the
+ * button says "Prøv igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
+ */
+export declare const HELP_SCRIPT = "(() => {\n  const w = window;\n  if (w.forspringHelp && typeof w.forspringHelp.configure === \"function\") return;\n  const queued = Array.isArray(w.forspringHelp) ? w.forspringHelp : [];\n  const configs = new Map();\n  const fn = (f) => (typeof f === \"function\" ? f : undefined);\n  const cfg = (d) => Object.assign({}, configs.get(\"*\"), configs.get(d.id));\n  const panels = () => document.querySelectorAll(\"dialog[data-help]\");\n  const sync = (d) => {\n    const c = cfg(d);\n    const slot = d.querySelector(\"[data-help-shot]\");\n    const tpl = d.querySelector(\"template[data-help-shot-tpl]\");\n    if (slot && tpl) {\n      if (!fn(c.capture)) slot.replaceChildren();\n      else if (!slot.firstElementChild) slot.append(tpl.content.cloneNode(true));\n      slot.hidden = !fn(c.capture);\n    }\n    d.querySelectorAll(\"[data-help-cases-open]\").forEach((b) => { b.hidden = !fn(c.list); });\n  };\n  const api = {\n    configure(c) {\n      if (!c || typeof c !== \"object\") return;\n      const key = typeof c.id === \"string\" && c.id ? c.id : \"*\";\n      const next = Object.assign({}, configs.get(key));\n      for (const k of [\"submit\", \"list\", \"capture\"]) if (k in c) next[k] = fn(c[k]);\n      configs.set(key, next);\n      panels().forEach(sync);\n    },\n  };\n  api.push = api.configure;\n  w.forspringHelp = api;\n  queued.forEach((c) => api.configure(c));\n  const tpl = (d, name) => d.querySelector('template[data-help-tpl=\"' + name + '\"]').content.cloneNode(true);\n  const show = (d, name) => {\n    d.querySelectorAll(\"[data-help-view]\").forEach((v) => { v.hidden = v.getAttribute(\"data-help-view\") !== name; });\n    const h = d.querySelector('[data-help-view=\"' + name + '\"] h2');\n    if (h) d.setAttribute(\"aria-labelledby\", h.id);\n    return h;\n  };\n  const fill = (d) => {\n    const set = (k, v) => { const e = d.querySelector('[data-help-fill=\"' + k + '\"]'); if (e) e.textContent = v; };\n    set(\"url\", location.href);\n    set(\"time\", new Date().toISOString());\n    set(\"browser\", navigator.userAgent);\n  };\n  const shown = (d, k) => (d.querySelector('[data-help-fill=\"' + k + '\"]') || {}).textContent || \"\";\n  const safe = (href) => {\n    const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, \"\");\n    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : \"#\";\n  };\n  const report = (d) => {\n    show(d, \"report\");\n    const ta = d.querySelector(\"textarea\");\n    if (ta) ta.focus();\n  };\n  const tickets = new WeakMap();\n  const cases = async (d) => {\n    const box = d.querySelector(\"[data-help-cases]\");\n    const h = show(d, \"cases\");\n    if (h) h.focus();\n    if (!box) return;\n    const ticket = (tickets.get(d) || 0) + 1;\n    tickets.set(d, ticket);\n    box.replaceChildren(tpl(d, \"loading\"));\n    box.setAttribute(\"aria-busy\", \"true\");\n    let rows;\n    try {\n      const list = cfg(d).list;\n      if (!list) throw new Error(\"forspringHelp: no list callback\");\n      rows = await list();\n    } catch (x) {\n      rows = null;\n    }\n    if (tickets.get(d) !== ticket) return;\n    box.removeAttribute(\"aria-busy\");\n    if (rows === null || (rows !== undefined && !Array.isArray(rows))) return void box.replaceChildren(tpl(d, \"failed\"));\n    if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, \"empty\"));\n    const ul = tpl(d, \"list\");\n    const into = ul.querySelector(\"ul\");\n    for (const r of rows) {\n      const li = tpl(d, \"row\");\n      const name = li.querySelector(\".name\");\n      const title = String((r && r.title) || \"\");\n      if (r && typeof r.href === \"string\" && r.href) {\n        const a = document.createElement(\"a\");\n        a.href = safe(r.href);\n        a.textContent = title;\n        name.append(a);\n      } else name.textContent = title;\n      li.querySelector(\".tag\").textContent = String((r && r.status) || \"\");\n      into.append(li);\n    }\n    box.replaceChildren(ul);\n  };\n  document.addEventListener(\"click\", (e) => {\n    const el = e.target instanceof Element ? e.target : null;\n    if (!el) return;\n    const opener = el.closest(\"[data-help-open]\");\n    if (opener) {\n      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n      const d = document.getElementById(opener.getAttribute(\"data-help-open\"));\n      if (!(d instanceof HTMLDialogElement) || d.open || typeof d.showModal !== \"function\") return;\n      e.preventDefault();\n      sync(d);\n      fill(d);\n      show(d, \"report\");\n      d.addEventListener(\"close\", () => opener.focus(), { once: true });\n      d.showModal();\n      report(d);\n      return;\n    }\n    const d = el.closest(\"dialog[data-help]\");\n    if (!d) return;\n    if (el.closest(\"[data-help-close]\")) d.close();\n    else if (el.closest(\"[data-help-cases-open], [data-help-cases-retry]\")) cases(d);\n    else if (el.closest(\"[data-help-report-open]\")) report(d);\n  });\n  document.addEventListener(\"submit\", async (e) => {\n    const f = e.target;\n    if (!(f instanceof HTMLFormElement) || !f.matches(\"form[data-help-form]\")) return;\n    e.preventDefault();\n    const d = f.closest(\"dialog[data-help]\");\n    if (!d || f.getAttribute(\"aria-busy\") === \"true\") return;\n    const ta = f.querySelector(\"textarea\");\n    const missing = f.querySelector(\"[data-help-text-error]\");\n    const text = ta.value.trim();\n    if (!text) {\n      ta.setAttribute(\"aria-invalid\", \"true\");\n      if (missing) { missing.hidden = false; ta.setAttribute(\"aria-describedby\", missing.id); }\n      ta.focus();\n      return;\n    }\n    ta.removeAttribute(\"aria-invalid\");\n    ta.removeAttribute(\"aria-describedby\");\n    if (missing) missing.hidden = true;\n    const c = cfg(d);\n    const send = f.querySelector(\"[data-help-send]\");\n    const failed = f.querySelector(\"[data-help-error]\");\n    const context = { product: d.getAttribute(\"data-help-product\") || \"\", url: shown(d, \"url\"), org: d.getAttribute(\"data-help-org\") || \"\", time: shown(d, \"time\"), browser: shown(d, \"browser\"), appVersion: d.getAttribute(\"data-help-version\") || \"\" };\n    f.setAttribute(\"aria-busy\", \"true\");\n    if (send) send.textContent = send.getAttribute(\"data-sending\");\n    try {\n      if (!c.submit) throw new Error(\"forspringHelp: no submit callback; call forspringHelp.configure({ submit })\");\n      const r = { text, context };\n      const box = f.querySelector('input[name=\"screenshot\"]');\n      if (box && box.checked && c.capture) r.screenshot = await c.capture({ panel: d });\n      await c.submit(r);\n      f.reset();\n      if (failed) failed.hidden = true;\n      if (send) send.textContent = send.getAttribute(\"data-send\");\n      const h = show(d, \"sent\");\n      if (h && d.open) h.focus();\n    } catch (x) {\n      if (send) send.textContent = send.getAttribute(\"data-retry\");\n      if (failed) {\n        // Put the alert back in the tree, so a screen reader announces it again on a second failure.\n        const n = failed.firstElementChild;\n        failed.hidden = false;\n        if (n) failed.replaceChildren(n);\n      }\n    } finally {\n      f.removeAttribute(\"aria-busy\");\n    }\n  });\n})();";
+/** HELP_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
+export declare const helpScript: (nonce?: string) => Html;
 /** What a toast reports: done, a warning, a failure, or a fact. Not notice()'s Tone: a toast says
  *  danger, as tag() does, because it reports something that went wrong elsewhere, not a form's error. */
 export type ToastTone = "success" | "warning" | "danger" | "info";

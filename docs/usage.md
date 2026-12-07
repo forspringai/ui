@@ -304,6 +304,31 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   in the toast instead. The server checks the name and the CSRF token again.
 - **`dialogScript()`** (or **`DIALOG_SCRIPT`** as a file) once per page with a dialog: it turns the
   trigger's click into `showModal()`. Without it the trigger's link leads to the confirm page.
+- **`help()`** is the suite's help button and its panel (D-136): "Hjælp" beside the person, the same in every product.
+  Give it to the bar as `bar({ help })` (or `shell()`), which puts it right before the avatar; call `help()` alone only for a
+  frame of your own. Its options: `lang` ("da", "en" or "es": only the help's words have Spanish), `product` (the name as
+  the person knows it), `org`, `appVersion`, `id` (default "forspring-help"), `href` (a support page or `mailto:` the
+  trigger links to when there is no script) and `before`, an empty slot above the text field kept for "ask Spring first,
+  then file" (an answer or a suggestion drawn there). Never reword it, add fields or draw your own help button: the panel
+  is one text field on purpose, and the context rows are what support needs.
+- **`helpScript()`** (or **`HELP_SCRIPT`** as a file) once per page with a help button. It defines
+  `window.forspringHelp`; the product gives it what to do from its own script, after the ui script with
+  `forspringHelp.configure({ submit, list, capture })`, or before it with
+  `(window.forspringHelp = window.forspringHelp || []).push({ submit, list, capture })` (the script takes the queue).
+  Each call sets the callbacks it names and keeps the others; `id` limits it to one panel. The contract (types
+  `HelpCallbacks`, `HelpReport`, `HelpContext`, `HelpCase`, `HelpConfig`):
+  - `submit(report)`: `report` is `{ text, context: { product, url, org, time, browser, appVersion }, screenshot? }`, every
+    context field a string (`url` is `location.href`, `time` ISO 8601, `browser` `navigator.userAgent`, "" for an org or
+    version the page has none of). Resolve when it is received: the panel says "Tak, vi vender tilbage" and clears the
+    text. Throw or reject and it shows the error inline, keeps the text and the button says "Prøv igen".
+  - `list()`: the person's cases, `[{ title, status, href? }]`, `status` already in their language. Without it the panel
+    has no "Mine sager". Empty is the empty state; a rejection is the failed state with a retry, never "none".
+  - `capture({ panel })`: a screenshot of the page, a Blob or a `data:` URL, passed to `submit` unchanged as `screenshot`.
+    Without it there is no screenshot box at all. It is called only when the person ticked the box (off by default, with
+    the note that it can show data on the page), while the panel is open: leave `panel` (the dialog) out of the picture.
+    ui never draws the page and ships no screenshot library; the product chooses its own, or none.
+  The React **`Help`** takes `help()`'s options and the three callbacks as props, and the React `Bar`'s `help` takes the
+  same; the page still needs the script once. ui posts nothing itself: where a report goes is the product's.
 - A tooltip is an overlay too (above, under Inputs); a menu is the bar's or the shell's, never a
   dialog.
 

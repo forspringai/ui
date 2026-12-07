@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.102.0";
+export const VERSION = "0.104.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -292,9 +292,11 @@ export function bar(o) {
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
     const header = cls("bar", o.oneRow && "bar-one-row");
+    // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
+    const helpButton = o.help ? help(o.help) : "";
     return nav
-        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
-        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
+        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
 }
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
 function appMark(a) {
@@ -808,6 +810,307 @@ export function confirmDestructive(o) {
         page: o.page ? { closeHref: o.page.keepHref } : undefined,
     });
 }
+// The help's words are the suite's, as the bar's are (D-17): every product's panel asks the same way.
+const HELP = {
+    da: {
+        trigger: "Hjælp",
+        title: "Hvad skete der?",
+        field: "Fortæl os, hvad der skete",
+        missing: "Skriv, hvad der skete.",
+        context: "Det sender vi med",
+        product: "Produkt",
+        url: "Side",
+        org: "Organisation",
+        time: "Tidspunkt",
+        browser: "Browser",
+        version: "Version",
+        shot: "Vedhæft et skærmbillede af siden",
+        shotNote: "Skærmbilledet kan vise data, der står på siden, fx navne og beløb.",
+        send: "Send",
+        sending: "Sender…",
+        retry: "Prøv igen",
+        errorLabel: "Fejl",
+        failed: "Vi kunne ikke sende din besked. Din tekst er her stadig, så du kan prøve igen.",
+        close: "Luk",
+        sent: "Tak, vi vender tilbage",
+        sentText: "Vi har fået din besked. Du kan følge sagen under Mine sager.",
+        cases: "Mine sager",
+        newCase: "Ny sag",
+        loading: "Henter dine sager…",
+        empty: "Du har ingen sager endnu",
+        emptyText: "Når du skriver til os, kan du følge sagen her.",
+        casesFailed: "Vi kunne ikke hente dine sager",
+        casesFailedText: "Dine sager er ikke væk. Prøv igen om lidt.",
+    },
+    en: {
+        trigger: "Help",
+        title: "What happened?",
+        field: "Tell us what happened",
+        missing: "Write what happened.",
+        context: "Sent with your message",
+        product: "Product",
+        url: "Page",
+        org: "Organisation",
+        time: "Time",
+        browser: "Browser",
+        version: "App version",
+        shot: "Attach a screenshot of the page",
+        shotNote: "The screenshot can show data on the page, such as names and amounts.",
+        send: "Send",
+        sending: "Sending…",
+        retry: "Try again",
+        errorLabel: "Error",
+        failed: "We could not send your message. Your text is still here, so you can try again.",
+        close: "Close",
+        sent: "Thank you, we will get back to you",
+        sentText: "We have your message. You can follow the case under My cases.",
+        cases: "My cases",
+        newCase: "New case",
+        loading: "Loading your cases…",
+        empty: "You have no cases yet",
+        emptyText: "When you write to us, you can follow the case here.",
+        casesFailed: "We could not load your cases",
+        casesFailedText: "Your cases are not lost. Try again in a moment.",
+    },
+    es: {
+        trigger: "Ayuda",
+        title: "¿Qué ha pasado?",
+        field: "Cuéntanos qué ha pasado",
+        missing: "Escribe qué ha pasado.",
+        context: "Se envía con tu mensaje",
+        product: "Producto",
+        url: "Página",
+        org: "Organización",
+        time: "Hora",
+        browser: "Navegador",
+        version: "Versión",
+        shot: "Adjuntar una captura de la página",
+        shotNote: "La captura puede mostrar datos de la página, como nombres e importes.",
+        send: "Enviar",
+        sending: "Enviando…",
+        retry: "Reintentar",
+        errorLabel: "Error",
+        failed: "No hemos podido enviar tu mensaje. Tu texto sigue aquí para que lo intentes de nuevo.",
+        close: "Cerrar",
+        sent: "Gracias, te responderemos",
+        sentText: "Hemos recibido tu mensaje. Puedes seguir el caso en Mis casos.",
+        cases: "Mis casos",
+        newCase: "Nuevo caso",
+        loading: "Cargando tus casos…",
+        empty: "Todavía no tienes casos",
+        emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
+        casesFailed: "No hemos podido cargar tus casos",
+        casesFailedText: "Tus casos no se han perdido. Inténtalo de nuevo en un momento.",
+    },
+};
+/**
+ * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
+ * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context it
+ * sends as read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager"
+ * (loading, the list, empty or failed). All of it is drawn here; helpScript() on the page wires it, and the product gives
+ * it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no screenshot itself.
+ */
+export function help(o) {
+    const t = HELP[o.lang];
+    const id = o.id ?? "forspring-help";
+    const ids = { report: `${id}-report-title`, sent: `${id}-sent-title`, cases: `${id}-cases-title`, text: `${id}-text`, context: `${id}-context`, shot: `${id}-shot` };
+    const word = html `${icon("help-circle")}<span class="help-trigger-word">${t.trigger}</span>`;
+    const trigger = o.href !== undefined
+        ? html `<a class="button ghost small help-trigger" href="${safeHref(o.href)}" data-help-open="${id}" aria-haspopup="dialog">${word}</a>`
+        : html `<button type="button" class="ghost small help-trigger" data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
+    const row = (label, value, fill) => html `<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : "")}>${value}</dd></div>`;
+    const context = html `<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, "", "url")}${o.org ? row(t.org, o.org) : ""}${row(t.time, "", "time")}${row(t.browser, "", "browser")}${o.appVersion ? row(t.version, o.appVersion) : ""}</dl></div>`;
+    const field = html `<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
+    const shot = html `<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
+    // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it.
+    const failed = html `<div class="help-error" data-help-error hidden>${notice({ tone: "error", label: t.errorLabel, text: t.failed, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+    const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
+    const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
+    const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
+    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}</div></div></form></section>`;
+    const sent = html `<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
+    const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}</div></div></section>`;
+    const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${state({ kind: "failed", title: t.casesFailed, text: t.casesFailedText, action: html `<button type="button" class="ghost small" data-help-cases-retry>${t.retry}</button>` })}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span></span><span class="tag"></span></li></template>`;
+    const data = raw(attrs({ "data-help": true, "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
+    return html `<div class="help">${trigger}<dialog class="dialog help-panel" id="${id}" aria-labelledby="${ids.report}"${data}>${report}${sent}${cases}${templates}</dialog></div>`;
+}
+/**
+ * The help panel's script, as text (helpScript(nonce) writes the tag). It defines window.forspringHelp: configure(config)
+ * sets the product's callbacks (HelpConfig) for every panel, or the one named by config.id; push is the same function, so a
+ * product's script that runs first can queue its config with (window.forspringHelp = window.forspringHelp || []).push(...)
+ * and this script takes it. It listens on the document, so a panel drawn later (React) works too. A click on the trigger
+ * fills the page's url, the time (ISO 8601) and the browser into the panel and opens it as a modal: the rest of the page is
+ * inert, Escape closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's),
+ * calls capture() only when the box is ticked, then submit(); a rejection shows the error and keeps the text, and the
+ * button says "Prøv igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
+ */
+export const HELP_SCRIPT = `(() => {
+  const w = window;
+  if (w.forspringHelp && typeof w.forspringHelp.configure === "function") return;
+  const queued = Array.isArray(w.forspringHelp) ? w.forspringHelp : [];
+  const configs = new Map();
+  const fn = (f) => (typeof f === "function" ? f : undefined);
+  const cfg = (d) => Object.assign({}, configs.get("*"), configs.get(d.id));
+  const panels = () => document.querySelectorAll("dialog[data-help]");
+  const sync = (d) => {
+    const c = cfg(d);
+    const slot = d.querySelector("[data-help-shot]");
+    const tpl = d.querySelector("template[data-help-shot-tpl]");
+    if (slot && tpl) {
+      if (!fn(c.capture)) slot.replaceChildren();
+      else if (!slot.firstElementChild) slot.append(tpl.content.cloneNode(true));
+      slot.hidden = !fn(c.capture);
+    }
+    d.querySelectorAll("[data-help-cases-open]").forEach((b) => { b.hidden = !fn(c.list); });
+  };
+  const api = {
+    configure(c) {
+      if (!c || typeof c !== "object") return;
+      const key = typeof c.id === "string" && c.id ? c.id : "*";
+      const next = Object.assign({}, configs.get(key));
+      for (const k of ["submit", "list", "capture"]) if (k in c) next[k] = fn(c[k]);
+      configs.set(key, next);
+      panels().forEach(sync);
+    },
+  };
+  api.push = api.configure;
+  w.forspringHelp = api;
+  queued.forEach((c) => api.configure(c));
+  const tpl = (d, name) => d.querySelector('template[data-help-tpl="' + name + '"]').content.cloneNode(true);
+  const show = (d, name) => {
+    d.querySelectorAll("[data-help-view]").forEach((v) => { v.hidden = v.getAttribute("data-help-view") !== name; });
+    const h = d.querySelector('[data-help-view="' + name + '"] h2');
+    if (h) d.setAttribute("aria-labelledby", h.id);
+    return h;
+  };
+  const fill = (d) => {
+    const set = (k, v) => { const e = d.querySelector('[data-help-fill="' + k + '"]'); if (e) e.textContent = v; };
+    set("url", location.href);
+    set("time", new Date().toISOString());
+    set("browser", navigator.userAgent);
+  };
+  const shown = (d, k) => (d.querySelector('[data-help-fill="' + k + '"]') || {}).textContent || "";
+  const safe = (href) => {
+    const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, "");
+    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : "#";
+  };
+  const report = (d) => {
+    show(d, "report");
+    const ta = d.querySelector("textarea");
+    if (ta) ta.focus();
+  };
+  const tickets = new WeakMap();
+  const cases = async (d) => {
+    const box = d.querySelector("[data-help-cases]");
+    const h = show(d, "cases");
+    if (h) h.focus();
+    if (!box) return;
+    const ticket = (tickets.get(d) || 0) + 1;
+    tickets.set(d, ticket);
+    box.replaceChildren(tpl(d, "loading"));
+    box.setAttribute("aria-busy", "true");
+    let rows;
+    try {
+      const list = cfg(d).list;
+      if (!list) throw new Error("forspringHelp: no list callback");
+      rows = await list();
+    } catch (x) {
+      rows = null;
+    }
+    if (tickets.get(d) !== ticket) return;
+    box.removeAttribute("aria-busy");
+    if (rows === null || (rows !== undefined && !Array.isArray(rows))) return void box.replaceChildren(tpl(d, "failed"));
+    if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, "empty"));
+    const ul = tpl(d, "list");
+    const into = ul.querySelector("ul");
+    for (const r of rows) {
+      const li = tpl(d, "row");
+      const name = li.querySelector(".name");
+      const title = String((r && r.title) || "");
+      if (r && typeof r.href === "string" && r.href) {
+        const a = document.createElement("a");
+        a.href = safe(r.href);
+        a.textContent = title;
+        name.append(a);
+      } else name.textContent = title;
+      li.querySelector(".tag").textContent = String((r && r.status) || "");
+      into.append(li);
+    }
+    box.replaceChildren(ul);
+  };
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    const opener = el.closest("[data-help-open]");
+    if (opener) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const d = document.getElementById(opener.getAttribute("data-help-open"));
+      if (!(d instanceof HTMLDialogElement) || d.open || typeof d.showModal !== "function") return;
+      e.preventDefault();
+      sync(d);
+      fill(d);
+      show(d, "report");
+      d.addEventListener("close", () => opener.focus(), { once: true });
+      d.showModal();
+      report(d);
+      return;
+    }
+    const d = el.closest("dialog[data-help]");
+    if (!d) return;
+    if (el.closest("[data-help-close]")) d.close();
+    else if (el.closest("[data-help-cases-open], [data-help-cases-retry]")) cases(d);
+    else if (el.closest("[data-help-report-open]")) report(d);
+  });
+  document.addEventListener("submit", async (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLFormElement) || !f.matches("form[data-help-form]")) return;
+    e.preventDefault();
+    const d = f.closest("dialog[data-help]");
+    if (!d || f.getAttribute("aria-busy") === "true") return;
+    const ta = f.querySelector("textarea");
+    const missing = f.querySelector("[data-help-text-error]");
+    const text = ta.value.trim();
+    if (!text) {
+      ta.setAttribute("aria-invalid", "true");
+      if (missing) { missing.hidden = false; ta.setAttribute("aria-describedby", missing.id); }
+      ta.focus();
+      return;
+    }
+    ta.removeAttribute("aria-invalid");
+    ta.removeAttribute("aria-describedby");
+    if (missing) missing.hidden = true;
+    const c = cfg(d);
+    const send = f.querySelector("[data-help-send]");
+    const failed = f.querySelector("[data-help-error]");
+    const context = { product: d.getAttribute("data-help-product") || "", url: shown(d, "url"), org: d.getAttribute("data-help-org") || "", time: shown(d, "time"), browser: shown(d, "browser"), appVersion: d.getAttribute("data-help-version") || "" };
+    f.setAttribute("aria-busy", "true");
+    if (send) send.textContent = send.getAttribute("data-sending");
+    try {
+      if (!c.submit) throw new Error("forspringHelp: no submit callback; call forspringHelp.configure({ submit })");
+      const r = { text, context };
+      const box = f.querySelector('input[name="screenshot"]');
+      if (box && box.checked && c.capture) r.screenshot = await c.capture({ panel: d });
+      await c.submit(r);
+      f.reset();
+      if (failed) failed.hidden = true;
+      if (send) send.textContent = send.getAttribute("data-send");
+      const h = show(d, "sent");
+      if (h && d.open) h.focus();
+    } catch (x) {
+      if (send) send.textContent = send.getAttribute("data-retry");
+      if (failed) {
+        // Put the alert back in the tree, so a screen reader announces it again on a second failure.
+        const n = failed.firstElementChild;
+        failed.hidden = false;
+        if (n) failed.replaceChildren(n);
+      }
+    } finally {
+      f.removeAttribute("aria-busy");
+    }
+  });
+})();`;
+/** HELP_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
+export const helpScript = (nonce) => scriptTag(HELP_SCRIPT, nonce);
 // The package's words, as the bar's and the confirm's are (D-17, D-23). The tone's word is read
 // before the text, so a screen reader hears what kind of message it is, as an eye sees from the icon.
 const TOAST = {

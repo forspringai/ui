@@ -6,8 +6,8 @@
 //
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
-import { createElement } from "react";
-import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip } from "./html.js";
+import { createElement, useEffect } from "react";
+import { actions, approval, bar, button, help, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip } from "./html.js";
 import { connectPanel } from "./connect.js";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage } from "./pages.js";
 const UNESCAPE = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
@@ -31,8 +31,37 @@ export function fromHtml(h, key) {
     }
     return createElement(m[1], props);
 }
-/** The bar: wordmark, org switcher, product switcher, user menu (bar() in @forspring/ui/html). */
-export const Bar = (props) => fromHtml(bar(props));
+/** Gives the help panel the product's callbacks: through window.forspringHelp.configure() when helpScript() (HELP_SCRIPT)
+ *  has run, else onto its queue, which the script takes when it runs. With no callback given it does nothing. */
+function useHelp(p) {
+    const id = p?.id;
+    const submit = p?.submit;
+    const list = p?.list;
+    const capture = p?.capture;
+    useEffect(() => {
+        if (!submit && !list && !capture)
+            return;
+        const g = globalThis;
+        const c = { submit, list, capture, ...(id === undefined ? {} : { id }) };
+        const h = g.forspringHelp;
+        if (h && !Array.isArray(h) && typeof h.configure === "function")
+            h.configure(c);
+        else
+            (g.forspringHelp = Array.isArray(h) ? h : []).push(c);
+    }, [id, submit, list, capture]);
+}
+/** The bar: wordmark, org switcher, product switcher, help, user menu (bar() in @forspring/ui/html). `help` takes the
+ *  product's submit, list and capture too (D-136); put helpScript() (or HELP_SCRIPT) on the page once. */
+export const Bar = (props) => {
+    useHelp(props.help);
+    return fromHtml(bar(props));
+};
+/** The help button and its panel alone (help() in @forspring/ui/html, D-136), for an app's own frame. Its props are
+ *  help()'s options and the product's submit, list and capture; put helpScript() (or HELP_SCRIPT) on the page once. */
+export const Help = (props) => {
+    useHelp(props);
+    return fromHtml(help(props));
+};
 /** Choose an organisation (chooseOrgPage). The app sets the response status itself, if it has one. */
 export const ChooseOrg = (props) => fromHtml(chooseOrgPage(props).body);
 /** Choose an organisation at sign-in (orgPicker): one POST form and button per org, no handlers needed. An app's

@@ -1,0 +1,174 @@
+// The help button and its panel (D-136): "Hjælp" beside the person in the bar, "Hvad skete der?" with one text field, the
+// context it sends shown read-only, an optional screenshot only when the product can take one, the confirmation, a failed
+// send that keeps the text, and "Mine sager". The markup and its words here; the behaviour (the client script) is driven in
+// Chromium in test/audit.test.ts ("the help panel (D-136)").
+
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { bar, help, HELP_SCRIPT, helpScript, type BarOptions, type HelpOptions } from "../src/html.ts";
+import { Bar, Help } from "../src/react.ts";
+import { helpPage } from "./fixtures/help.page.ts";
+
+const evil = `<script>alert("x")</script>&'`;
+
+const base: HelpOptions = { lang: "da", product: "SiteSpring", org: "Acme Energi", appVersion: "4.2.0" };
+
+const words = {
+  da: { trigger: "Hjælp", title: "Hvad skete der?", sent: "Tak, vi vender tilbage", cases: "Mine sager", close: "Luk", send: "Send" },
+  en: { trigger: "Help", title: "What happened?", sent: "Thank you, we will get back to you", cases: "My cases", close: "Close", send: "Send" },
+  es: { trigger: "Ayuda", title: "¿Qué ha pasado?", sent: "Gracias, te responderemos", cases: "Mis casos", close: "Cerrar", send: "Enviar" },
+} as const;
+
+describe("help(): the trigger and the panel", () => {
+  test.each(["da", "en", "es"] as const)("%s: the trigger's word, the panel's title, the confirmation and My cases", (lang) => {
+    const out = String(help({ ...base, lang }));
+    const w = words[lang];
+    expect(out).toMatch(new RegExp(`^<div class="help"><button type="button" class="ghost small help-trigger" data-help-open="forspring-help" aria-haspopup="dialog"><svg[^>]*class="icon"[^>]*aria-hidden="true"[\\s\\S]*?</svg><span class="help-trigger-word">${w.trigger}</span></button><dialog class="dialog help-panel" id="forspring-help" aria-labelledby="forspring-help-report-title" data-help`));
+    expect(out).toContain(`<h2 class="dialog-title" id="forspring-help-report-title">${w.title}</h2>`);
+    expect(out).toContain(`<h2 class="dialog-title" id="forspring-help-sent-title" tabindex="-1">${w.sent}</h2>`);
+    expect(out).toContain(`<h2 class="dialog-title" id="forspring-help-cases-title" tabindex="-1">${w.cases}</h2>`);
+    expect(out).toContain(`>${w.close}</button>`);
+    expect(out).toContain(`>${w.send}</button>`);
+    expect(out.endsWith("</dialog></div>")).toBe(true);
+  });
+
+  test("one text field: a labelled, required textarea; the form validates in its own words (novalidate)", () => {
+    const out = String(help(base));
+    expect(out.match(/<textarea/g)).toHaveLength(1);
+    expect(out.match(/<input(?![^>]*type="checkbox")/g)).toBeNull();
+    expect(out).toContain('<form class="help-form" novalidate data-help-form>');
+    expect(out).toContain('<label for="forspring-help-text">Fortæl os, hvad der skete</label><textarea id="forspring-help-text" name="text" required autofocus></textarea>');
+    expect(out).toContain('<p class="field-error" id="forspring-help-text-error" data-help-text-error hidden>Skriv, hvad der skete.</p>');
+  });
+
+  test("the context is read-only text rows: product, org and version from the options, url, time and browser filled by the script", () => {
+    const out = String(help(base));
+    const dl = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(out)![1]!;
+    expect(dl).toBe(
+      "<div><dt>Produkt</dt><dd>SiteSpring</dd></div>" +
+        '<div><dt>Side</dt><dd data-help-fill="url"></dd></div>' +
+        "<div><dt>Organisation</dt><dd>Acme Energi</dd></div>" +
+        '<div><dt>Tidspunkt</dt><dd data-help-fill="time"></dd></div>' +
+        '<div><dt>Browser</dt><dd data-help-fill="browser"></dd></div>' +
+        "<div><dt>Version</dt><dd>4.2.0</dd></div>",
+    );
+    expect(out).toContain('data-help-product="SiteSpring" data-help-org="Acme Energi" data-help-version="4.2.0"');
+    // no org, no version: those rows are left out, and the script sends them as ""
+    const bare = String(help({ lang: "en", product: "DataSpring" }));
+    expect(bare).not.toContain("<dt>Organisation</dt>");
+    expect(bare).not.toContain("<dt>App version</dt>");
+    expect(bare).toContain("<dt>Product</dt><dd>DataSpring</dd>");
+  });
+
+  test("the screenshot box is only a template: nothing is drawn until the product passes capture()", () => {
+    const out = String(help(base));
+    const outsideTemplates = out.replace(/<template[\s\S]*?<\/template>/g, "");
+    expect(outsideTemplates).not.toContain('type="checkbox"');
+    expect(out).toContain('<div class="help-shot" data-help-shot hidden></div>');
+    const tpl = /<template data-help-shot-tpl>([\s\S]*?)<\/template>/.exec(out)![1]!;
+    expect(tpl).toContain('<input type="checkbox" name="screenshot" id="forspring-help-shot" aria-describedby="forspring-help-shot-note"><label for="forspring-help-shot">Vedhæft et skærmbillede af siden</label>');
+    expect(tpl).not.toContain("checked");
+    expect(tpl).toContain('<p class="hint" id="forspring-help-shot-note">Skærmbilledet kan vise data, der står på siden, fx navne og beløb.</p>');
+  });
+
+  test("the failed send is an error notice, hidden until a send fails; the button's words for sending and retry ride on it", () => {
+    const out = String(help(base));
+    expect(out).toMatch(/<div class="help-error" data-help-error hidden><div class="notice error" role="alert">[\s\S]*?Vi kunne ikke sende din besked\. Din tekst er her stadig, så du kan prøve igen\.[\s\S]*?<\/div><\/div>/);
+    expect(out).toContain('<button type="submit" data-help-send data-send="Send" data-sending="Sender…" data-retry="Prøv igen">Send</button>');
+  });
+
+  test("My cases: the button is hidden until the product passes list(); loading, empty and failed are ui's state() patterns", () => {
+    const out = String(help(base));
+    expect(out).toContain('<button type="button" class="ghost" data-help-cases-open hidden>Mine sager</button>');
+    expect(out).toMatch(/<template data-help-tpl="loading"><div class="data-state loading" role="status" aria-live="polite"><span class="visually-hidden">Henter dine sager…<\/span>/);
+    expect(out).toMatch(/<template data-help-tpl="empty"><div class="data-state empty"><p class="data-state-title">Du har ingen sager endnu<\/p>/);
+    expect(out).toMatch(/<template data-help-tpl="failed"><div class="data-state failed" role="alert"><p class="data-state-title">Vi kunne ikke hente dine sager<\/p>[\s\S]*?<button type="button" class="ghost small" data-help-cases-retry>Prøv igen<\/button>/);
+    expect(out).toContain('<template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="forspring-help-cases-title"></ul></template>');
+    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span></span><span class="tag"></span></li></template>');
+  });
+
+  test("Spanish has every string (help strings only: the bar stays da/en)", () => {
+    const out = String(help({ ...base, lang: "es" }));
+    for (const s of ["Cuéntanos qué ha pasado", "Se envía con tu mensaje", "Producto", "Página", "Organización", "Hora", "Navegador", "Versión", "Adjuntar una captura de la página", "La captura puede mostrar datos de la página, como nombres e importes.", "Enviando…", "Reintentar", "No hemos podido enviar tu mensaje.", "Hemos recibido tu mensaje.", "Nuevo caso", "Cargando tus casos…", "Todavía no tienes casos", "No hemos podido cargar tus casos", "Escribe qué ha pasado."]) {
+      expect(out, s).toContain(s);
+    }
+    expect(out).not.toMatch(/Hjælp|Luk<|Send</);
+  });
+
+  test("the before slot (Ask Spring first): empty by default, drawn above the field when given", () => {
+    expect(String(help(base))).not.toContain("help-before");
+    const out = String(help({ ...base, before: "Spring kan måske svare med det samme." }));
+    expect(out).toContain('<div class="dialog-body"><div class="help-before">Spring kan måske svare med det samme.</div><div class="field">');
+  });
+
+  test("with href, the trigger is a link there for a browser with no script; the script opens the panel instead", () => {
+    const out = String(help({ ...base, href: "mailto:support@example.com" }));
+    expect(out).toContain('<a class="button ghost small help-trigger" href="mailto:support@example.com" data-help-open="forspring-help" aria-haspopup="dialog">');
+    expect(String(help({ ...base, href: "javascript:alert(1)" }))).toContain('href="#"');
+  });
+
+  test("its own id: every id in the panel derives from it", () => {
+    const out = String(help({ ...base, id: "acme-help" }));
+    expect(out).toContain('data-help-open="acme-help"');
+    expect(out).toContain('id="acme-help"');
+    expect(out).not.toContain("forspring-help");
+  });
+
+  test("escapes what it is given", () => {
+    const out = String(help({ lang: "en", product: evil, org: evil, appVersion: evil, href: evil, id: "x" }));
+    expect(out).not.toContain("<script>");
+    expect(out).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;&#39;");
+  });
+});
+
+describe("bar({ help }): next to the person", () => {
+  const opts: BarOptions = {
+    lang: "da",
+    product: "sitespring",
+    productLabel: "SiteSpring",
+    org: { current: { slug: "acme", name: "Acme Energi", role: "owner" } },
+    userMenu: { name: "Karen Holm", email: "karen@example.com", accountHref: "#", signOut: { action: "#" } },
+  };
+
+  test("the help sits right before the user menu, in both bar layouts; without it the bar is unchanged", () => {
+    const plain = String(bar(opts));
+    expect(plain).not.toContain("help");
+    const withHelp = String(bar({ ...opts, help: base }));
+    expect(withHelp).toContain(`</dialog></div><details class="switcher bar-menu user-menu">`);
+    expect(withHelp.replace(String(help(base)), "")).toBe(plain);
+    const nav = { label: "Sider", toggle: "Menu", items: [{ label: "A", href: "#a", current: true }, { label: "B", href: "#b" }] };
+    expect(String(bar({ ...opts, nav, help: base }))).toContain(`</dialog></div><details class="switcher bar-menu user-menu">`);
+  });
+});
+
+describe("the client script", () => {
+  test("helpScript() writes HELP_SCRIPT with the page's nonce, cleaned", () => {
+    expect(String(helpScript())).toBe(`<script>${HELP_SCRIPT}</script>`);
+    expect(String(helpScript(`n0nce"><b>`))).toBe(`<script nonce="n0nceb">${HELP_SCRIPT}</script>`);
+  });
+
+  test("it parses, defines window.forspringHelp with configure and push, and posts nothing itself", () => {
+    expect(() => new Function(HELP_SCRIPT)).not.toThrow();
+    expect(HELP_SCRIPT).toContain("forspringHelp");
+    expect(HELP_SCRIPT).toContain("configure");
+    expect(HELP_SCRIPT).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|html2canvas|toDataURL/);
+  });
+});
+
+describe("React", () => {
+  test("Help and Bar draw the helpers' own markup", () => {
+    expect(renderToStaticMarkup(createElement(Help, base))).toBe(String(help(base)));
+    const submit = async () => undefined;
+    expect(renderToStaticMarkup(createElement(Help, { ...base, submit }))).toBe(String(help(base)));
+    const b: BarOptions = { lang: "en", productLabel: "DataSpring", product: "dataspring", help: { ...base, lang: "en" } };
+    expect(renderToStaticMarkup(createElement(Bar, b))).toBe(String(bar(b)));
+  });
+});
+
+describe("the fixture", () => {
+  test("test/fixtures/help.html is the helpers' own output (node test/fixtures/help.page.ts writes it)", () => {
+    expect(readFileSync(new URL("./fixtures/help.html", import.meta.url), "utf8")).toBe(helpPage());
+  });
+});

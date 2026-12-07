@@ -161,7 +161,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -2814,6 +2814,114 @@
     cursor: not-allowed;
   }
 
+  /* --- Help: the bar's "Hjælp" and its panel (D-136) ------------------------------------------ */
+
+  /* The wrapper draws nothing: the trigger is the bar's own flex item, and the dialog sits in the top layer when open. */
+  .help {
+    display: contents;
+  }
+
+  /* The trigger is a small ghost button, the switchers' face beside the person: the icon and the word on one line, never
+     squeezed by the org switcher's ellipsis. */
+  .help-trigger {
+    flex: none;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  /* The panel's views, the screenshot box and the failed send come and go by the hidden attribute; a display rule of
+     their own (the grid, a button's flex) must not bring one back. */
+  .help-panel [hidden] {
+    display: none;
+  }
+
+  /* "Mine sager" / "Ny sag" goes to the other view: apart at the start of the row, the safe action and Send at its end. */
+  .help-panel .dialog-actions > :is([data-help-cases-open], [data-help-report-open]) {
+    margin-inline-end: auto;
+  }
+
+  /* A window too short for the panel scrolls it; the foot stays in reach, stuck to the panel's bottom edge on the card's
+     own surface (over the dialog's bottom padding): the actions, and a failed send's error right above its retry, never
+     scroll out of view. 24px above it, as above a dialog's actions. */
+  .help-panel .help-foot {
+    position: sticky;
+    bottom: calc(-1 * var(--space-7));
+    margin: var(--space-4) 0 calc(-1 * var(--space-7));
+    padding-block: var(--space-2) var(--space-7);
+    background: var(--card);
+  }
+
+  .help-foot > .dialog-actions {
+    margin-top: 0;
+  }
+
+  .help-foot > .help-error:not([hidden]) + .dialog-actions {
+    margin-top: var(--space-4);
+  }
+
+  /* A view's heading takes the focus only to move the reader there (the confirmation, My cases); it is not a control,
+     so it draws no ring. */
+  .help-panel h2[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  /* What is sent with the message: read-only rows on the muted surface, quieter than the field above them. */
+  .help-context {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
+    background: var(--muted);
+  }
+
+  .help-context-label {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--text-chrome-label)/var(--leading-chrome-label) var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .help-context dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
+  }
+
+  .help-context dl > div {
+    display: contents;
+  }
+
+  .help-context dt {
+    color: var(--muted-foreground);
+  }
+
+  /* A page's address and a browser's name are long words: they wrap anywhere rather than widen the panel. */
+  .help-context dd {
+    margin: 0;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+
+  /* The screenshot box: the checkbox, its label beside it, and the note under the label's words. */
+  .help-shot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+
+  .help-shot > label {
+    display: flex;
+    align-items: center;
+    min-height: var(--space-6);
+    cursor: pointer;
+  }
+
+  .help-shot > .hint {
+    grid-column: 2;
+  }
+
   /* --- Icons, toast and tooltip (D-26) ------------------------------------------------------- */
 
   /* An icon is 1em of the text it sits in, so its size comes from the type ladders through that
@@ -3733,6 +3841,40 @@
       flex: none;
     }
 
+    /* In a one-row bar the help button is its icon alone, a touch-floor square (D-136), so the org switcher keeps room for
+       its name; the word stays its accessible name. A bar that wraps keeps the word. */
+    .bar-one-row .help-trigger {
+      padding-inline: 0;
+      min-inline-size: var(--control-touch);
+    }
+
+    .bar-one-row .help-trigger-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Alone, the glyph is the button: the content ladder's h3 (18px), the control's line at the touch floor, so it reads
+       beside the avatar's letters and the box stays 44px. */
+    .bar-one-row .help-trigger .icon {
+      font-size: var(--text-content-h3);
+    }
+
+    /* A phone's panel: the dialog's narrower padding under the sticky foot too, and each case's status on a line of its
+       own under its title. */
+    .help-panel .help-foot {
+      bottom: calc(-1 * var(--space-5));
+      margin-bottom: calc(-1 * var(--space-5));
+      padding-bottom: var(--space-5);
+    }
+
+    .help-cases-list > li > .grow {
+      flex: 1 1 100%;
+    }
+
     .user-menu > summary {
       min-width: var(--control-touch);
     }
@@ -3905,7 +4047,7 @@
 
     /* Small controls and the bar's grow to the touch floor; the default size is already there. A product's own classed button
        keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button):not(.switch, .gsi),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .chip,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),

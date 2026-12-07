@@ -3780,3 +3780,53 @@ lands here first. ui's own pages set about 110 characters a line: `.app > main` 
   the sections below a taller one move by a fraction of a pixel (a body line is 23.25 px), which shifts text antialiasing in
   tables, lists and the toolbar. At 380 only `pretty` moves breaks (a lone "sig." joins "for sig."). Each diff was looked at; 20
   PNGs the update rewrote within the test's tolerance were left as they were.
+
+## D-136: the suite's help button, `help()` and `bar({ help })`; "Hvad skete der?" and "Mine sager" (0.104.0, 2026-12-07)
+
+Peter said yes (via the orchestrator, kw56): one shared "Hjælp" button in every suite product, built here once, so each product
+gets it on its next ui bump. The class is "a person needs to tell us something went wrong, from wherever they are": one component,
+the same words in every product, never a product's own form.
+- **Where:** `bar({ help })` (so `shell()` and the React `Bar`) draws it right before the person's avatar, the last thing in the bar
+  but the person, in both bar layouts (with and without `nav`). `help(o)` draws it alone for a frame of one's own. A small ghost
+  button, the switchers' face: the help-circle icon and the word. In a one-row bar at 560 px and under (D-132) it is the icon alone,
+  a 44 px square (the glyph 18 px, `--text-content-h3`, the control's line at the touch floor), the word visually hidden and still its accessible name,
+  so the org switcher keeps room for its name; a bar that wraps keeps the word. `.help-trigger` joins the button box list (D-109).
+- **The panel** is a native modal `<dialog>` on `.dialog` (D-23), three views: "Hvad skete der?" (one required textarea, labelled;
+  the context as read-only rows in a small `dl` on the muted surface: product, page, org, time, browser, app version; the
+  screenshot box; Send), the confirmation ("Tak, vi vender tilbage", focus on its heading), and "Mine sager" (ui's `state()`
+  loading, a `list()` of rows with the status as a tag, empty, failed with a retry; at 560 px and under the status goes under the
+  title). A failed send shows an error `notice()` right above the button, which says "Prøv igen"; the text stays. The form is
+  `novalidate`: an empty send says "Skriv, hvad der skete." in the panel's language, not the browser's. The foot (the error and the
+  actions) is sticky on the card's surface, so on a window too short for the panel the retry and its error never scroll away. A
+  view's heading takes the focus without a ring (it is not a control).
+- **The screenshot** exists only when the product passes `capture()`: the box is a `<template>` until then, so without it nothing is
+  drawn at all. Off by default, with the note that it can show data on the page. ui never rasterises the page and ships no
+  screenshot library; `capture({ panel })` is called only when the box is ticked, while the panel is open, so the product leaves
+  the panel out of its picture. What it returns (a Blob or a `data:` URL) rides to `submit` unchanged.
+- **The contract:** ui posts nothing. `HELP_SCRIPT` / `helpScript(nonce)` defines `window.forspringHelp`; the product calls
+  `configure({ submit, list, capture, id? })` after it, or pushes the same object onto `window.forspringHelp` (an array) before
+  it; each call sets the callbacks it names. `submit({ text, context: { product, url, org, time, browser, appVersion },
+  screenshot? })` resolves or rejects; `list()` returns `[{ title, status, href? }]` (an href that is not relative, http(s) or
+  mailto becomes "#", and every value is set as text); without `list` there is no "Mine sager". url, time (ISO 8601) and browser
+  (`navigator.userAgent`) are filled by the script when the panel opens, product, org and version come from the options, and the
+  report carries exactly what the panel showed. The React `Help` (and `Bar`'s `help`) take the options and the callbacks as props
+  and configure the script from an effect (or its queue). Types: `HelpLang`, `HelpOptions`, `HelpCallbacks`, `HelpConfig`,
+  `HelpReport`, `HelpContext`, `HelpCase`, `HelpProps`.
+- **Languages:** the help's own words have Danish, English and Spanish (`HelpLang`, "da" | "en" | "es"); the global `Lang`, the bar's
+  and the pages' words are unchanged. `notice()` is given the error label, so its two languages suffice.
+- **`before`:** an empty slot above the text field, kept for "ask Spring first, then file" (an answer or suggestion there).
+- **Not in it:** a no-script panel (the panel needs the product's callbacks, which are script); `href` makes the trigger a link to a
+  support page or `mailto:` for a browser with no script. The dialog component itself still has no scroll cue when a modal is taller
+  than the window (true of every `.dialog`; a local background as .table-wrap has would put the dialog's text under a background
+  image, which the contrast check reports for review), so the help keeps its foot in reach instead.
+- **Tests, red first:** `test/help.test.ts` (18: the words in three languages, the one field, the context rows, the template-only
+  screenshot box, the error and the retry words, the cases templates, `before`, `href`, ids, escaping, the bar's placement, the
+  script tag and nonce, React, the fixture equal to its page); before the code it failed at import (`helpScript is not a
+  function`). `test/fixtures/help.html` is `shell()`'s own output (`test/fixtures/help.page.ts` writes it) with the real script and a
+  few lines standing in for a product (`?state=`). test/audit.test.ts "the help panel (D-136)" (10): keyboard (Enter opens a
+  modal with the focus in the field, Escape closes and returns the focus), no capture no box, no list no "Mine sager", the empty
+  send, a send with the context as shown and capture only when ticked, a failed send and its retry, the cases' loading, rows,
+  empty, failed and retry (configured through the queue), the one-row bar at 380 (light and dark) and at 1280, and ui-audit
+  with `--basics-error` over ten states at 1280 and 380, light and dark: no finding. Before the CSS was built the bar tests
+  failed (the trigger 83 px wide, its word shown) and the audit had 22 findings (the `dl`'s margins, the stacked rows clipping the
+  dialog); on the way the audit caught a 46 px trigger (a 20 px glyph) and a 96 px textarea (field-shape), both fixed in the CSS.
