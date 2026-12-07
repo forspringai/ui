@@ -71,8 +71,8 @@ describe("D-133, Danish stock phrases from the website check", () => {
     ["dette-kunne", "Dette kunne også hjælpe med at fylde huller i hjemmesidens indhold."], // real
     ["dette-kunne", "Dette kunne gøres gennem en chatbot, der spørger kunderne om deres specifikke behov."], // real
     ["chatbot-anbefaling", "Dette kunne gøres gennem en chatbot, der spørger kunderne om deres specifikke behov."], // real
-    ["styrke-position", "Ved at integrere AI i deres arbejde kan Valtor Energy yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
-    ["paalidelig-partner", "Ved at integrere AI i deres arbejde kan Valtor Energy yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
+    ["styrke-position", "Ved at integrere AI i deres arbejde kan Nordlys Energi yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
+    ["paalidelig-partner", "Ved at integrere AI i deres arbejde kan Nordlys Energi yderligere styrke sin position som en pålidelig partner i energisektoren."], // real
     ["effektiv-fyld", "Derved kunne kunderne få en bedre oplevelse og virksomheden kunne øge sin effektivitet."], // real
     ["effektiv-fyld", "så de kan levere mere præcise og effektive løsninger til deres kunder."], // real
     ["styrke-position", "Vi styrker jeres position på markedet."],
