@@ -708,7 +708,7 @@ export function viewportSpacing(root: ParentNode = document): BasicsFinding[] {
  * with a probe beside the element. A declaration the audit cannot read (another origin's sheet) is not reported.
  * SIDE BY SIDE: two surfaces that are siblings at most 48 px apart (a grid's diagonal too), or neighbours in one row or one column
  * (their bands overlap and they are at most 48 px apart), with radii more than 0.5 px apart, are reported once per pair. A surface
- * nested in another is not compared with it (an inner box may be smaller by design, a card's own header shares its corners), and a
+ * nested in another is not compared with it, nor with a surface that has another enclosing surface (an inner box may be smaller by design, a card's own header shares its corners), and a
  * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function radiusConsistency(root: ParentNode = document): BasicsFinding[] {
@@ -944,11 +944,20 @@ export function radiusConsistency(root: ParentNode = document): BasicsFinding[] 
   // SIDE BY SIDE
   const roleOf = (el: Element) => /(panel|pane|card|menu|popover|dialog|notice|toast|sheet|drawer)/.exec(`${[...el.classList].join(" ")} ${el.tagName.toLowerCase()} ${el.getAttribute("role") ?? ""}`)?.[1] ?? null;
   const tokenOf = (role: string | null) => (role === null ? null : /panel|dialog|sheet|drawer/.test(role) ? "panel" : "card");
+  // peers share the surface that encloses them (or none): an inner box is never set against a surface of another box, a card's
+  // tile against the next card's own corners (found on the brand guide, 7 Dec)
+  const surfaceEls = new Set<Element>(surfaces.map((x) => x.el));
+  const outerOf = (el: Element): Element | null => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (surfaceEls.has(p)) return p;
+    return null;
+  };
+  const outers = new Map<Element, Element | null>(surfaces.map((x) => [x.el, outerOf(x.el)]));
   for (let i = 0; i < surfaces.length; i++) {
     for (let j = i + 1; j < surfaces.length; j++) {
       const a = surfaces[i]!;
       const b = surfaces[j]!;
       if (Math.abs(a.radius - b.radius) <= 0.5 || a.layer !== b.layer || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (outers.get(a.el) !== outers.get(b.el)) continue;
       const rows = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
       const cols = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
       const relation =

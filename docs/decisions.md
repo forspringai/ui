@@ -3651,7 +3651,7 @@ token, or not its neighbour's", so the rule checks both.
   or one column (horizontal bands overlap, at most 48 px apart), whose drawn radii (the largest corner, at most half the shorter
   side) differ by more than 0.5 px: one finding per pair, naming both, their radii, the role a class tells (card, pane, panel,
   menu, popover, dialog, notice, toast, sheet, drawer) and the token both should use (`--radius-card`, or `--radius-panel` when
-  neither is a card and one is a panel or dialog). A surface nested in another is never compared with it: an inner box may have a
+  neither is a card and one is a panel or dialog). A surface nested in another is never compared with it, nor with a surface that has a different enclosing surface (the brand guide's product cards each hold a 0 px tile: a tile is not set against the next card, 7 Dec): peers share the surface that encloses them, or none. An inner box may have a
   smaller radius by design, and a card's own header shares its corners. A floating layer (absolute, fixed, a dialog or
   `role="dialog"`, a popover) is compared only with what floats inside it: a dialog floats by meaning, even where a page or a
   fixture draws one in flow.

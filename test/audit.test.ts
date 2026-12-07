@@ -1392,11 +1392,13 @@ describe("a rich app's primitives (--rich-app)", () => {
   test("restyled copies fail on every off-family radius, height and size, naming the slot; without the flag they pass", async () => {
     const desk = { widths: [1280], themes: ["light" as const] };
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser);
-    expect(all(without).filter((f) => f.severity !== "review")).toEqual([]);
+    // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them
+    expect(all(without).filter((f) => f.severity !== "review" && f.rule !== "radius-consistency")).toEqual([]);
 
     const r = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], { ...desk, richApp: true }), browser);
     expect(r.ok).toBe(false);
-    const found = all(r);
+    // the same literal radii also draw radius-consistency warnings (D-130); this test is about the primitive errors
+    const found = all(r).filter((f) => f.rule !== "radius-consistency");
     expect(found.every((f) => f.rule === "primitive" && f.severity === "error")).toBe(true);
     expect(found.map((f) => `${slotOf(f)}: ${f.value} (expected ${f.expected})`).sort()).toEqual([
       "badge: border-radius 6px (expected a pill (999px))",

@@ -87,7 +87,7 @@ export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
  * with a probe beside the element. A declaration the audit cannot read (another origin's sheet) is not reported.
  * SIDE BY SIDE: two surfaces that are siblings at most 48 px apart (a grid's diagonal too), or neighbours in one row or one column
  * (their bands overlap and they are at most 48 px apart), with radii more than 0.5 px apart, are reported once per pair. A surface
- * nested in another is not compared with it (an inner box may be smaller by design, a card's own header shares its corners), and a
+ * nested in another is not compared with it, nor with a surface that has another enclosing surface (an inner box may be smaller by design, a card's own header shares its corners), and a
  * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function radiusConsistency(root?: ParentNode): BasicsFinding[];
