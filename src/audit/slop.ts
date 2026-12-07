@@ -66,10 +66,13 @@ export const SLOP_RULES: readonly SlopRule[] = (
   },
 
   // --- English: contrast formulas ("X, not Y") -----------------------------------------------------------------------
+  // Across a full stop the second sentence is the contrast only when it opens "It's"/"This is" and says what it is:
+  // "That's ..." points back ("That's the power of"), "It's worth/important" is a preface, "This is not" is a new claim.
+  // isnt-just's lookahead mirrors this hinge, so a sentence is one rule's hit or the other's, never both or neither.
   {
     id: "not-x-but-y",
     lang: "en",
-    re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}?[,;:—.] (?:it|this|that)(?:'s| is|’s) [^.!?]{1,60}/giu,
+    re: /\b(?:it|this|that)(?:'s| is|’s) not (?:just |only |merely |simply |really |about |just about )[^.!?;:—]{1,60}?(?:[,;:—] (?:it|this|that)(?:'s| is|’s) |\. (?:it|this)(?:'s| is|’s) (?!(?:worth|important|not)\b))[^.!?]{1,60}/giu,
     fix: "say what it is; drop the thing it is not",
   },
   { id: "not-just-but", lang: "en", re: /\bnot (?:just|only|merely|simply) [^,.;:!?]{1,50}, but (?:also )?/giu, fix: "say what it is; drop the thing it is not" },
@@ -86,7 +89,7 @@ export const SLOP_RULES: readonly SlopRule[] = (
   { id: "worth-noting", lang: "en", re: /\bit['’]?s (?:important|worth) (?:to note|noting|mentioning|remembering)\b/giu, fix: "say it; the preface adds nothing" },
   { id: "hope-this-helps", lang: "en", re: /\b(?:i hope this helps|hope this helps|feel free to (?:reach out|ask|contact))\b/giu, fix: "end with the content" },
   // The hand-checked patterns (D-127, cos 3 Dec 2026: a pattern an agent checks by hand becomes a rule with tests).
-  { id: "isnt-just", lang: "en", re: /\b(?:it|this|that)(?:['’]s| is) not just\b(?![^.!?;:—]{1,60}[,;:—.] (?:it|this|that)(?:['’]s| is) )|\b(?:is|are|was|were)n['’]t just\b|\b(?:are|was|were) not just\b|(?<!\b(?:it|this|that) )\bis not just\b/giu, fix: "say what it is; drop the 'just'" },
+  { id: "isnt-just", lang: "en", re: /\b(?:it|this|that)(?:['’]s| is) not just\b(?![^.!?;:—]{1,60}(?:[,;:—] (?:it|this|that)(?:['’]s| is) |\. (?:it|this)(?:['’]s| is) (?!(?:worth|important|not)\b)))|\b(?:is|are|was|were)n['’]t just\b|\b(?:are|was|were) not just\b|(?<!\b(?:it|this|that) )\bis not just\b/giu, fix: "say what it is; drop the 'just'" },
   { id: "unlock", lang: "en", re: /\bunlock(?:s|ed|ing)? (?:(?:the|your|new|more|real|hidden|its|their|full) )*(?:power|potential|growth|insights?|value|opportunit(?:y|ies)|revenue|efficienc(?:y|ies)|possibilit(?:y|ies)|success|productivity)\b/giu, fix: "say what they get: 'see', 'find', 'sell more'" },
   { id: "empower", lang: "en", re: /\bempower(?:s|ing|ment)?\b|\bempowered\b(?! (?:to|by)\b)/giu, fix: "say what they can do now" },
   {
