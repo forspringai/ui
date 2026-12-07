@@ -3668,6 +3668,24 @@ token, or not its neighbour's", so the rule checks both.
   link drawn as a button beside a card give none. `radius-consistency-green.html`, both on
   `var(--radius-card)`, gives none at 1280 and 380.
 
+## D-131: the brand guide's one-page summary, printed to a PDF (0.99.0, 2026-12-07)
+
+The redesign brief (4 Dec) asked for a one-page PDF among the guide's downloads, for someone who prints the brand or attaches it to
+a brief. `demo/brand-onepage.ts` builds `dist/demo/brand/one-page.html`: an A4 sheet (210 x 297 mm, nothing scrolls) with the
+brand idea, the mark and its rules (clear space, smallest size, never stretch or recolour), Paper, Graphite, Indigo and the four
+status colours, every product's doll in its colour, the three type families, and the four voice traits. Like the guide it is
+drawn from the sources, so it cannot drift: the dolls from `src/html.ts`, every colour from the tokens, the brand idea and each
+trait's "which means" sentence from `brand/voice.md` through the guide's `publicText`.
+- **Printing:** `scripts/brand-pdf.ts` opens the built page in Chromium with the package's fonts and prints it (`preferCSSPageSize`,
+  backgrounds on). `scripts/publish-demo.sh` runs it after the build: the PDF goes into the brand pack and beside the guide on
+  ui.appspring.app and brand.forspring.ai, as `forspring-brand.pdf`. The guide's Downloads has a "One-page summary" card (PDF and
+  the page).
+- **Tests:** `test/brand-onepage.test.ts` (the idea and the traits word for word, every colour the token's value, only shipped
+  files linked, no internal reference, price or customer name); `test/brand-pdf-browser.test.ts` (prints to exactly one page;
+  nothing past the sheet; the three families loaded). `test/components.test.ts` accepts the sheet's own `op-*` classes, each with a
+  rule in its own style, as it does the guide's `bg-*`.
+
+
 ## D-132: two phone-width options, `bar({ oneRow })` and `list(items, { stack })`; a tag in a list row's name wraps (0.100.0, 2026-12-07)
 
 t46 (the account product), ticks rsz and olx: the account kept four phone-width reach-ins in its own CSS (account cb4492a, cos 4 Dec:

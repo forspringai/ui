@@ -28,7 +28,7 @@ test("every relative link and image is a file the package ships (host-agnostic: 
   expect(refs.length).toBeGreaterThan(10);
   for (const u of refs) {
     expect(u, "no root-absolute path").not.toMatch(/^\//);
-    if (u === "forspring-brand.zip") continue; // made by the publish step
+    if (u === "forspring-brand.zip" || u === "forspring-brand.pdf") continue; // made by the publish step
     const file = resolve(here, u);
     const shipped = existsSync(file) || existsSync(file.replace(join(root, "dist/fonts"), join(root, "fonts"))) || existsSync(join(root, u.replace(/^(\.\.\/)+/, "")));
     expect(shipped, u).toBe(true);

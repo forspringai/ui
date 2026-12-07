@@ -46,6 +46,9 @@ cp -R dist/brand "$pack/forspring-brand/brand"
 cp fonts/*.woff2 fonts/OFL-*.txt "$pack/forspring-brand/fonts/"
 cp dist/tokens.css dist/fonts.css "$pack/forspring-brand/"
 cp tokens/*.json "$pack/forspring-brand/tokens/"
+# The one-page summary (demo/brand-onepage.ts), printed with the package's fonts; beside the guide and in the pack.
+node scripts/brand-pdf.ts dist/demo/brand/one-page.html "$pack/forspring-brand/forspring-brand.pdf"
+cp "$pack/forspring-brand/forspring-brand.pdf" "$site/dist/demo/brand/forspring-brand.pdf"
 (cd "$pack" && python3 -m zipfile -c forspring-brand.zip forspring-brand)
 cp "$pack/forspring-brand.zip" "$site/dist/demo/brand/forspring-brand.zip"
 cat >"$site/_redirects" <<'EOF'
@@ -80,7 +83,7 @@ echo "published ui v${version}: https://ui.appspring.app/theme-preview, red-line
 # The brand guide on its own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). The page links only relative paths, so its
 # folder is the site root here, with the files it links beside it. The custom domain adds that one hostname's record in the
 # forspring.ai zone; nothing else in the zone, and not forspring.ai's own site or Worker, is touched.
-cp dist/demo/brand/index.html "$pack/forspring-brand.zip" "$guide/"
+cp dist/demo/brand/index.html dist/demo/brand/one-page.html "$pack/forspring-brand.zip" "$pack/forspring-brand/forspring-brand.pdf" "$guide/"
 cp dist/tokens.css dist/fonts.css dist/components.css "$guide/"
 cp -R dist/brand "$guide/brand"
 mkdir -p "$guide/fonts" && cp fonts/*.woff2 "$guide/fonts/"
