@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { parseArgs, parseSize, redactor } from "../src/audit/args.ts";
 import { audit, SETTLE_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, layoutFindings, layoutScale, marketingLadder, oklabL, popoverFindings, primitives, rowInsetFindings, NO_ANCHOR, RICH_SLOTS, withoutAnchorPositioning } from "../src/audit/audit.ts";
 import { collectLayout, type LayoutObservations } from "../src/audit/page.ts";
+import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from "../src/audit/slop.ts";
 import { consentHeaders, fontFaces, orgList } from "../src/html.ts";
 import type { AuditOptions, AuditResult, Finding } from "../src/audit/types.ts";
 import * as tokens from "../dist/tokens.js";
@@ -378,6 +379,115 @@ describe("ai-slop (D-100)", () => {
       ["warning", "p#faq", '"Selve" (selve)'],
     ]);
   }, 60_000);
+});
+
+// D-128 (cos, via lead-brand): copy directly in an element with a table role is read like a td or th.
+describe("ai-slop in ARIA table cells (D-128)", () => {
+  test("a role=cell, gridcell, rowheader or columnheader is read; a clean cell is not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/slop-roles.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([
+      ["span#colh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#rowh", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#cell", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#alt-us", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["span#grid", '"resultater, ikke løfter." (x-ikke-y)'],
+    ]);
+  }, 60_000);
+});
+
+// D-129 (cos, 4 Dec): an element with its own visible text is a block, not only the listed tags (u23, shared with SiteSpring).
+describe("ai-slop in loose text (D-129)", () => {
+  test("a div or span with its own text, text through transparent elements and a loose block holding a block are read; hidden, code, svg and marked text are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/slop-own-text.html`], { widths: [1280], themes: ["light"] }), browser);
+    const found = all(r).filter((f) => f.rule === "ai-slop");
+    expect(found.map((f) => [f.selector, f.value])).toEqual([
+      ["span#alt-us", '"virksomheden, ikke pr." (x-ikke-y)'],
+      ["div#loose", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["span#sp", '"Kort sagt" (kort-sagt)'],
+      ["div#tr", '"resultater, ikke løfter." (x-ikke-y)'],
+      ["div#mixed", '"Det handler om" (det-handler-om)'],
+      ["p#para", '"Kort sagt" (kort-sagt)'],
+      ["span#inner", '"resultater, ikke løfter." (x-ikke-y)'],
+    ]);
+  }, 60_000);
+});
+
+// D-129: the blocks of the shared definition (u23), read straight from collectSlopBlocks().
+describe("collectSlopBlocks (D-129)", () => {
+  const ROW = `<div lang="da" role="row"><strong role="rowheader">Pris</strong>
+    <span role="cell"><span class="m">Vores</span> <svg aria-hidden="true"><path d="M3 8l3 3 6-7"/></svg> <span>Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.</span></span>
+    <span role="cell"><span class="m">Konkurrent A</span> Fuld-bruger 549 kr./md ved årlig betaling. <a href="#">Se priser</a>.</span></div>`;
+  const read = async (html: string, cfg = SLOP_BLOCK_CONFIG) => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<!doctype html><html lang="da"><body>${html}</body></html>`);
+      return (await page.evaluate(collectSlopBlocks, cfg)).map((b) => b.text);
+    } finally {
+      await page.close();
+    }
+  };
+  test("point 4: a loose block holding a block gives its own text and the block's", async () => {
+    expect(await read("<div>Intro <p>Para</p></div>")).toEqual(["Intro", "Para"]);
+    expect(await read("<div>Before <p>Mid</p> after</div>")).toEqual(["Before after", "Mid"]);
+  });
+  test("the comparison row: with the roles the cells are the blocks", async () => {
+    expect(await read(ROW)).toEqual([
+      "Pris",
+      "Vores Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.",
+      "Konkurrent A Fuld-bruger 549 kr./md ved årlig betaling. Se priser.",
+    ]);
+  });
+  test("the comparison row: with the own-text rule alone each span with its own text is one", async () => {
+    const noRoles = { ...SLOP_BLOCK_CONFIG, block: SLOP_BLOCK_SELECTOR.split(", [role=")[0]! };
+    expect(await read(ROW, noRoles)).toEqual([
+      "Pris",
+      "Vores",
+      "Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.",
+      "Konkurrent A",
+      "Fuld-bruger 549 kr./md ved årlig betaling. Se priser.",
+    ]);
+  });
+  test("a span is not transparent; a strong, em and a are; a br is a space", async () => {
+    expect(await read("<div>Fri <span>Nemt</span> levering</div>")).toEqual(["Fri levering", "Nemt"]);
+    expect(await read("<div>Fri <em>og <b>nem</b></em> levering<br>i dag</div>")).toEqual(["Fri og nem levering i dag"]);
+  });
+  test("skipped, hidden and listed-inside text is not a loose block's", async () => {
+    expect(await read('<div>Se <code>x_id</code> nu</div><div hidden>Skjult</div><div aria-hidden="true">Skjult</div><div style="display:none">Skjult</div><div data-slop-ok>Citat</div><svg><text>Logo</text></svg>')).toEqual(["Se nu"]);
+    expect(await read("<p>Et afsnit <span>med en span</span></p>")).toEqual(["Et afsnit med en span"]);
+  });
+  const SHEET = '<style>.gone{display:none}</style><p class="gone">Skjult af stil.</p><div class="gone">Skjult div af stil</div><p>Synlig tekst her.</p>';
+  test("D-129: a style sheet's display:none is read by default (the element tree only) and left out with layoutHidden", async () => {
+    expect(await read(SHEET)).toEqual(["Skjult af stil.", "Skjult div af stil", "Synlig tekst her."]);
+    expect(await read(SHEET, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).toEqual(["Synlig tekst her."]);
+  });
+  test("D-129: [hidden], aria-hidden and an inline display:none leave out a listed block as well as a loose one, with or without layoutHidden", async () => {
+    const html = '<p hidden>Skjult a</p><p aria-hidden="true">Skjult b</p><div style="display: none"><p>Skjult c</p></div><p>Synlig tekst her.</p>';
+    expect(await read(html)).toEqual(["Synlig tekst her."]);
+    expect(await read(html, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).toEqual(["Synlig tekst her."]);
+  });
+  test("D-129: the default path touches no layout: with checkVisibility, getComputedStyle and getBoundingClientRect throwing it gives the same list", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<!doctype html><html lang="da"><body>${ROW}${SHEET}<div>Intro <p>Para</p></div><details><summary>Spørgsmål?</summary><p>Svar her.</p></details></body></html>`);
+      const normal = await page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG);
+      await page.evaluate(() => {
+        const boom = () => {
+          throw new Error("layout used");
+        };
+        Element.prototype.checkVisibility = boom;
+        Element.prototype.getBoundingClientRect = boom;
+        window.getComputedStyle = boom;
+      });
+      expect(await page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG)).toEqual(normal);
+      await expect(page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, layoutHidden: true })).rejects.toThrow(/layout used/);
+    } finally {
+      await page.close();
+    }
+  });
+  test("at most 400 blocks, and a block of fewer than 3 characters is none", async () => {
+    expect((await read("<div>ab</div>" + "<div>abc</div>".repeat(450))).length).toBe(400);
+  });
 });
 
 // D-108 (Peter, 2 Dec, a Salg app): three shapes no rule measured. Each bad case is the fault's shape, each good one the fix.
@@ -1282,11 +1392,13 @@ describe("a rich app's primitives (--rich-app)", () => {
   test("restyled copies fail on every off-family radius, height and size, naming the slot; without the flag they pass", async () => {
     const desk = { widths: [1280], themes: ["light" as const] };
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser);
-    expect(all(without).filter((f) => f.severity !== "review")).toEqual([]);
+    // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them
+    expect(all(without).filter((f) => f.severity !== "review" && f.rule !== "radius-consistency")).toEqual([]);
 
     const r = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], { ...desk, richApp: true }), browser);
     expect(r.ok).toBe(false);
-    const found = all(r);
+    // the same literal radii also draw radius-consistency warnings (D-130); this test is about the primitive errors
+    const found = all(r).filter((f) => f.rule !== "radius-consistency");
     expect(found.every((f) => f.rule === "primitive" && f.severity === "error")).toBe(true);
     expect(found.map((f) => `${slotOf(f)}: ${f.value} (expected ${f.expected})`).sort()).toEqual([
       "badge: border-radius 6px (expected a pill (999px))",
@@ -1634,4 +1746,39 @@ describe("the bin", () => {
     expect(bad.code).toBe(1);
     expect(bad.stdout).toContain("failed: see the errors above");
   }, 180_000);
+});
+
+// D-130 (Peter, the brand guide's side-nav card and hero panel with different corners: "that should be lint-prevented"): a box
+// surface's radius is a --radius-* token, read from the declaration in force; and two surfaces side by side share one radius.
+describe("radius-consistency (D-130)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "radius-consistency");
+
+  test("literal radii (the nav card, a 6px literal in a layer, a rem in a style attribute, a custom property holding a literal, a wide-screen @media rule, the nav card in a region frame) and pairs side by side (the nav card and hero panel, a card above a panel) are reported; tokens, aliases, calc(), an overridden literal, nested surfaces, controls, tags, avatars, marks, images, boxes that draw nothing, pseudo-elements, far surfaces (siblings too), a floating menu, a dialog drawn in flow and a link drawn as a button are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ["warning", "nav#side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+      ["warning", "nav#side", `12px (card), beside section#hero at 10px (panel): siblings in one layout`],
+      ["warning", "div#note", `border-radius is 6px, declared "6px" (rule ".note-box"); the nearest token is --radius-card (6px)`],
+      ["warning", "div#inline", `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-input (8px)`],
+      ["warning", "div#kit", `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-button (3px)`],
+      ["warning", "div#wide", `border-radius is 5px, declared "5px" (rule ".wide-card"); the nearest token is --radius-card (6px)`],
+      ["warning", "article#upper", `6px (card), beside aside#lower at 10px (panel): one above the other in one column, within 48px`],
+      ["warning", "iframe#region > nav#frame-side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+    ]);
+    expect(f[0]!.expected).toBe("use var(--radius-card) (or the --radius-* token of that role)");
+    expect(f[1]!.expected).toBe("one radius for both: var(--radius-card) on nav#side and on section#hero (a box nested inside a surface may be smaller; side by side they match)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(8);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the nav card and hero panel both on var(--radius-card), the card and panel likewise, and the frame's card on the token give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
 });

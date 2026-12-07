@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, rowActionCentre, viewportSpacing } from "./basics-measures.js";
-import { findSlop } from "./slop.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, lineClip, radiusConsistency, rowActionCentre, viewportSpacing } from "./basics-measures.js";
+import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -1262,7 +1262,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         if (here.origin !== asked.origin || here.pathname !== asked.pathname)
             throw new Error("because of a navigation");
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const obs = await page.evaluate(collect);
+        const slopBlocks = await page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG, mark: "data-ui-audit-slop", layoutHidden: true });
+        const obs = await page.evaluate(collect, slopBlocks);
         await nameControls(page, obs.labelControls ?? []);
         found.push(...findings(obs, sc, width, theme));
         // UI basics (D-108): the same functions a product imports from @forspring/ui/basics-measures, run in the page (D-110)
@@ -1275,6 +1276,19 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // viewport-spacing (D-125): the page's sheets, and each direct frame's (a sandboxed region frame too), named under its iframe
         basics.push(...(await inPage(viewportSpacing)));
         for (const f of await framesInView(page, viewportSpacing)) {
+            if (f.result.length === 0)
+                continue;
+            const at = await page.evaluate((i) => {
+                const el = document.querySelectorAll("iframe")[i];
+                if (!el)
+                    return "iframe";
+                return el.id ? `iframe#${el.id}` : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === "IFRAME").indexOf(el) + 1})`;
+            }, f.index);
+            basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+        }
+        // radius-consistency (D-128): the page's surfaces, and each direct frame's (a sandboxed region frame too), named under its iframe
+        basics.push(...(await inPage(radiusConsistency)));
+        for (const f of await framesInView(page, radiusConsistency)) {
             if (f.result.length === 0)
                 continue;
             const at = await page.evaluate((i) => {

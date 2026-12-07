@@ -181,6 +181,34 @@ test("D-103: the rule is exported as @forspring/ui/slop, and its built file impo
   expect(mod.SLOP_RULES.length).toBeGreaterThan(20);
 });
 
+// D-128: the block selector and its skip list are exported once; page.ts takes them as arguments, so SiteSpring can import them.
+describe("block selector (D-128)", () => {
+  test("the exports are strings with the table roles", async () => {
+    const { SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR } = await import("../src/audit/slop.ts");
+    for (const role of ["cell", "gridcell", "rowheader", "columnheader"]) expect(SLOP_BLOCK_SELECTOR).toContain(`[role=${role}]`);
+    for (const tag of ["p", "li", "td", "th", "button", "legend"]) expect(SLOP_BLOCK_SELECTOR.split(", ")).toContain(tag);
+    expect(SLOP_SKIP_SELECTOR).toContain("code");
+    expect(SLOP_SKIP_SELECTOR).toContain("[data-third-party-words]");
+  });
+
+  test("D-129: the config is the three selectors, and the transparent list has no span", async () => {
+    const { SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR, SLOP_SKIP_SELECTOR, SLOP_TRANSPARENT_SELECTOR } = await import("../src/audit/slop.ts");
+    expect(SLOP_BLOCK_CONFIG).toEqual({ block: SLOP_BLOCK_SELECTOR, skip: SLOP_SKIP_SELECTOR, transparent: SLOP_TRANSPARENT_SELECTOR });
+    expect(SLOP_TRANSPARENT_SELECTOR.split(", ")).toEqual(expect.arrayContaining(["a", "strong", "em", "br", "wbr"]));
+    expect(SLOP_TRANSPARENT_SELECTOR.split(", ")).not.toContain("span");
+    for (const x of ["svg", "math", "select", "option", "textarea", "head", "[data-slop-ok]"]) expect(SLOP_SKIP_SELECTOR.split(", ")).toContain(x);
+  });
+
+  test("audit.ts hands page.ts the blocks collectSlopBlocks reads with the exported config; page.ts has no selector of its own", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync(new URL("../src/audit/page.ts", import.meta.url), "utf8");
+    const audit = readFileSync(new URL("../src/audit/audit.ts", import.meta.url), "utf8");
+    expect(page).not.toContain("noscript, svg");
+    expect(page).not.toMatch(/\bBLOCK\b/);
+    expect(audit).toContain("page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG,");
+  });
+});
+
 // A "not just" sentence is one contrast rule's hit or the other's, never both or neither (seed -791181152, D-127).
 describe("isnt-just and not-x-but-y share one hinge", () => {
   const which = (text: string) => ids(text, "en").filter((id) => id === "isnt-just" || id === "not-x-but-y");

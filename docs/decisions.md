@@ -3572,3 +3572,98 @@ one contrast. Both rules took a full stop and any pronoun as the contrast's hing
 the contrast only when it opens "It's" or "This is" and is not "It's worth/important" (a preface) or another "not" sentence
 ("That's ..." points back). `isnt-just`'s lookahead is the same hinge, so a "not just" sentence is one rule's hit or the
 other's. Comma, dash, colon and semicolon hinges are unchanged; "This is not about tools. It's about results." still hits.
+
+## D-128: ai-slop reads ARIA table cells; the block selector and skip list are exported (0.96.0, 2026-12-04)
+
+cos (via lead-brand): copy that sits directly in an element with a table role was never read. forspring.ai's comparison row is
+`<span role=cell>Fast pris til hele virksomheden, ikke pr. bruger.</span>`: an x-ikke-y that no check flagged, because the block
+selector (D-100) listed `td` and `th` but not the roles that stand in for them.
+- **Selector:** `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` join the blocks. Everything else is
+  unchanged: a block that holds another block is skipped (its inner blocks are read), 3 to 2,000 characters, 400 blocks a page.
+- **Exports from `@forspring/ui/slop`:** `SLOP_BLOCK_SELECTOR` (the tag list plus the four roles) and `SLOP_SKIP_SELECTOR`
+  (`code, kbd, samp, pre, script, style, template, noscript, [data-third-party-words]`, used with `Element.closest()`). `collect()` in
+  page.ts runs inside Chromium as stringified source and cannot import, so audit.ts passes both as the argument of
+  `page.evaluate(collect, { block, skip })`; the page code has no copy of either. SiteSpring imports the two constants.
+- **Not done (undecided):** counting any element with its own visible text as a block.
+- **Tests:** `test/fixtures/slop-roles.html` (rowheader, columnheader, gridcell, cell, the comparison row, a clean cell not flagged);
+  `test/slop.test.ts` pins the exports and that page.ts and audit.ts use them. Demo pages: no ai-slop finding changes.
+
+## D-129: loose text is a block; one shared definition of the blocks, exported (0.97.0, 2026-12-04)
+
+cos (4 Dec), after D-128: text in an element that is not a listed tag was still never read. The rule is the shared definition in the
+hub's coordinator note u23, written once so ui-audit and SiteSpring's audit slop cannot read different blocks.
+- **Listed blocks** (D-100, D-128) are unchanged: a listed block holding no listed block is read whole, minus skipped elements.
+- **Loose block:** an element that is not listed and not transparent, with no listed block, skipped element or hidden element
+  (`[hidden]`, `aria-hidden="true"`, an inline `display:none`, or not rendered) as an ancestor or itself, and with own visible text:
+  a non-whitespace text node whose nearest non-transparent ancestor it is. Its text is its own text nodes plus those of its
+  transparent descendants, at any depth, whitespace collapsed. **Transparent:** a, abbr, b, bdi, bdo, cite, data, dfn, em, i, mark,
+  q, s, small, strong, sub, sup, time, u, var, br, wbr (a transparent element that is itself a listed block, such as a `strong`
+  with `role=rowheader`, is that block, not part of its parent). A `span` is not transparent: it is a block of its own.
+- **Point 4:** a loose block may hold listed blocks and other loose blocks; each is read with only its own text (`<div>Intro
+  <p>Para</p></div>` gives "Intro" and "Para"). Blocks are in document order by their first word; 3 to 2,000 characters; 400 a page,
+  loose and listed together.
+- **Exports from `@forspring/ui/slop`:** `collectSlopBlocks(config): SlopBlock[]` (`{ n, tag, lang, text }`; self-contained, so it can
+  go to a browser as `page.evaluate(collectSlopBlocks, SLOP_BLOCK_CONFIG)` or be called where `document` is a DOM), `SLOP_BLOCK_CONFIG`
+  (`{ block, skip, transparent }` from `SLOP_BLOCK_SELECTOR`, `SLOP_SKIP_SELECTOR`, `SLOP_TRANSPARENT_SELECTOR`), the type
+  `SlopBlock`. `mark: "<attribute>"` in the config sets that attribute to the block's `n` on its element so the caller can find it.
+  ui-audit calls it in one `page.evaluate` and hands the result to `collect()` in the next, which turns each marked element into a selector.
+- **Element tree and attributes only (cos, for SiteSpring's audit slop, which runs in plain Node on linkedom):** `collectSlopBlocks` uses
+  the element tree and attributes only; hidden is `[hidden]`, `aria-hidden="true"` and an inline `display:none` (on the element or an
+  ancestor), for listed and loose blocks alike, and no layout or computed style is read, so the browser and linkedom give identical
+  block lists (`collectSlopBlocks(config, doc?)` takes the document as an optional second argument; the global `document` when omitted).
+  Block order comes from one walk of the tree, not `compareDocumentPosition` (linkedom orders it differently). ui-audit keeps what it
+  did before, leaving out text the browser does not render, by setting `layoutHidden: true` in the config (a plain boolean, so it
+  survives `page.evaluate`): then `checkVisibility()` is used when the DOM has it (a closed details' content is still read); audit
+  slop does not set it. One change for ui-audit: a listed block under `aria-hidden="true"` is no longer read (it was).
+  Checked: the u23 rows, `slop-own-text.html`, `slop-roles.html`, `ai-slop.html` and an extra page (listed blocks hidden three ways,
+  closed details, a style-sheet display:none) give the same `n`, `tag`, `lang`, `text` in Chromium and linkedom 0.18.15.
+- **`SLOP_SKIP_SELECTOR` is longer:** it also skips svg, math, select, option, textarea, head and `data-slop-ok` (the spec's list);
+  the internal-words checks (D-95) keep their own shorter list.
+- **Tests:** `test/fixtures/slop-own-text.html` (the u23 comparison row plus loose div, span, transparent text, point 4 and the
+  not-read cases); `collectSlopBlocks` cases in `test/audit.test.ts` (point 4, the row with and without the roles, a span, br, hidden,
+  code, the 400 cap).
+
+## D-130: ui-audit `radius-consistency`, a literal radius or two surfaces side by side with different corners (0.98.0, 2026-12-04)
+
+Peter, on the brand guide redesign (via cos): the side-nav card and the hero panel have different corner radii, "that should be
+lint-prevented". The existing `radius` rule (D-8) only refuses a value off the scale (3, 6, 8, 10, 0, 50%, a pill); a 6 px card beside
+a 10 px panel, or a literal `6px` that happens to equal a token, passes it. The class is "a surface's corners are not the family's
+token, or not its neighbour's", so the rule checks both.
+- **Surfaces:** an element that draws a box (a fill that differs from the ground behind it, a border on all four sides, or an
+  outer shadow), at least 48 by 32 px and narrower than its document (a full-width band's corners do not show): cards, panes,
+  panels, menus, popovers, dialogs, notices, list and table wrappers. Not surfaces: controls (button, input, select, textarea,
+  summary, label, option, `.button`, a link in a nav, a link that holds words only (a link drawn as a button; a card that is a
+  link holds blocks and stays a surface), `[aria-current]`, the control roles), anything inside one, and a box that holds pressable controls only (a segmented
+  control, a button group; a nav card of links stays a surface); tags, chips,
+  badges, pills and avatars (by class and by size: under 48 by 32 px is a mark); images, svg, canvas, iframes, progress and meter;
+  table cells; pseudo-elements; a box that draws nothing (a radius alone is not a box).
+- **Literal:** the radius declaration in force is a `--radius-*` token, a custom property that resolves to one (followed to the
+  declaration the element inherits, or to its fallback), calc() of those, or 0. A literal (px, rem, em, %) is reported, even on a
+  token's value. The computed value is px, so the declaration is read from the source as `viewport-spacing` (D-124) reads it:
+  every readable style rule (through @media, @layer, @supports, @import and nesting) and every style attribute; each one's value,
+  set on a probe beside the element, says whether it is the one in force (an overridden literal, a wide-screen rule that does not
+  apply, are not reported). Known limit: when a literal and a token rule give the same px, the token is assumed in force. A
+  declaration in a sheet the audit cannot read is not reported (`radius` still checks the value).
+  Finding: `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`; expected:
+  "use var(--radius-card) (or the --radius-* token of that role)".
+- **Side by side:** two surfaces that are siblings at most 48 px apart (a grid's diagonal too: siblings scattered down a
+  long page are not one layout), or neighbours in one row (their vertical bands overlap, at most 48 px apart)
+  or one column (horizontal bands overlap, at most 48 px apart), whose drawn radii (the largest corner, at most half the shorter
+  side) differ by more than 0.5 px: one finding per pair, naming both, their radii, the role a class tells (card, pane, panel,
+  menu, popover, dialog, notice, toast, sheet, drawer) and the token both should use (`--radius-card`, or `--radius-panel` when
+  neither is a card and one is a panel or dialog). A surface nested in another is never compared with it, nor with a surface that has a different enclosing surface (the brand guide's product cards each hold a 0 px tile: a tile is not set against the next card, 7 Dec): peers share the surface that encloses them, or none. An inner box may have a
+  smaller radius by design, and a card's own header shares its corners. A floating layer (absolute, fixed, a dialog or
+  `role="dialog"`, a popover) is compared only with what floats inside it: a dialog floats by meaning, even where a page or a
+  fixture draws one in flow.
+- **Flags:** a warning; an error with `--basics-error` (D-110), as `control-wrap` and `line-clip`. Run in the page and in each
+  direct frame (`framesInView`, the helper D-121 and D-124 add, copied as is). `radiusConsistency(root)` in
+  `@forspring/ui/basics-measures` and in `basicsMeasures(root)`; it carries the four token values itself (a region frame need not
+  load tokens.css) and `test/basics-measures.test.ts` holds them equal to `tokens/geometry.json`.
+- **Test, red first:** `test/fixtures/radius-consistency.html` (the guide's nav card on a literal 12 px beside its hero panel on
+  `--radius-panel`, names invented) gives eight findings: six literals (the nav card, a 6 px literal in a layer, a rem in a style
+  attribute, a custom property holding 4 px, a wide-screen @media rule over a token rule, the nav card in a sandboxed region frame)
+  and two pairs (the nav card and the hero panel, a card above a panel in one column). Tokens, an alias of a token, calc() of a
+  token, an overridden literal, nested surfaces, controls, a tag, a chip, an avatar, a mark, an svg, a radius on a box that draws
+  nothing, a pseudo-element, far surfaces (siblings 96 px apart too), a floating menu, a dialog drawn in flow beside a card and a
+  link drawn as a button beside a card give none. `radius-consistency-green.html`, both on
+  `var(--radius-card)`, gives none at 1280 and 380.

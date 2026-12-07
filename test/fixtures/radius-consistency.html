@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hjørner der ikke passer</title>
+<!-- For ui-audit's radius-consistency (test/audit.test.ts, D-128): box surfaces (a fill of their own, a border or a shadow) whose
+     corners are a literal radius, or whose neighbour's corners differ. The shape of a brand guide's side-nav card (a literal 12px)
+     beside its hero panel (--radius-panel), names invented. Reported, literal: the nav card, a 6px literal in a layer (on a token's
+     value, still a literal), a rem in a style attribute, a custom property holding a literal, a wide-screen @media rule over a token
+     rule, and the nav card inside a sandboxed region frame. Reported, side by side: the nav card and the hero panel (siblings in one
+     row), and a card above a panel in one column (different parents, 24px apart).
+     Not reported: a custom property that holds a token, calc() of a token, a literal overridden by a token rule, a header nested in
+     its card (sharing its top edge) and a card nested in a panel, controls and a segmented control's box, a tag, a chip, an avatar, an icon mark, an svg, a radius
+     on a box that draws nothing, a pseudo-element, surfaces far apart (siblings 96px apart too), a floating menu beside a panel, a
+     dialog drawn in flow beside a card, and a link drawn as a button (words only) beside a card. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<style>
+  :root { --kit-radius: 4px; --side-radius: var(--radius-card); }
+  body { margin: 0; padding: 0 16px 48px; background: #f6f5f1; color: #14151a; font: 15px/24px Arial, sans-serif; }
+  .case { margin-top: 96px; position: relative; }
+  .box { background: #ffffff; border: 1px solid #e4e5e1; padding: 16px; }
+  .guide { display: grid; grid-template-columns: 240px 1fr; gap: 24px; }
+  .side-card { border-radius: 12px; }
+  .hero-panel { border-radius: var(--radius-panel); min-height: 160px; }
+  @layer kit {
+    .note-box { border-radius: 6px; }
+  }
+  .kit-pane { border-radius: var(--kit-radius); }
+  .wide-card { border-radius: var(--radius-card); }
+  @media (min-width: 1000px) {
+    .wide-card { border-radius: 5px; }
+  }
+  .stack { display: flex; flex-direction: column; gap: 24px; }
+  .card-a { border-radius: var(--radius-card); }
+  .info-panel { border-radius: var(--radius-panel); }
+  /* not reported */
+  .alias-card { border-radius: var(--side-radius); }
+  .double { border-radius: calc(var(--radius-card) * 2); }
+  .over { border-radius: 12px; }
+  #over.over { border-radius: var(--radius-card); }
+  .outer { border-radius: var(--radius-card); padding: 0; }
+  .outer-head { background: #efeee9; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 8px 16px; border-bottom: 1px solid #e4e5e1; }
+  .big-panel { border-radius: var(--radius-panel); }
+  .controls button, .controls input, .controls select, .controls textarea, .controls summary, .controls [role="button"], .controls .button { border-radius: 6px; border: 1px solid #c6c8c2; background: #ffffff; font: inherit; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; background: #e7e5f6; }
+  .chip { display: inline-block; padding: 0 8px; border-radius: 7px; background: #e1efe6; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #d9e4f5; display: inline-block; }
+  .mark { width: 24px; height: 24px; border-radius: 5px; background: #f3d9c9; display: inline-block; }
+  .pic { border-radius: 7px; background: #eeeeee; border: 1px solid #cccccc; }
+  .plain { border-radius: 7px; padding: 16px; }
+  .deco::before { content: ""; display: block; width: 80px; height: 40px; background: #dddddd; border-radius: 5px; }
+  .menu-pop { position: absolute; left: 0; top: 0; width: 200px; border-radius: var(--radius-card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); background: #ffffff; padding: 8px; }
+  .beside-menu { margin-left: 216px; border-radius: var(--radius-panel); }
+  .far-pair { display: flex; flex-direction: column; gap: 96px; }
+  #region { width: 600px; height: 240px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Brandguide</h1>
+
+<div class="case guide">
+  <nav id="side" class="side-card box" aria-label="Sider"><a href="#farver">Farver</a><br><a href="#typer">Typografi</a></nav>
+  <section id="hero" class="hero-panel box"><h2>Velkommen til guiden</h2><p>Farver, typer og former for hele familien.</p></section>
+</div>
+
+<div class="case"><div id="note" class="note-box box">Husk at gemme.</div></div>
+<div class="case"><div id="inline" class="box" style="border-radius: 0.5rem">Indstillinger</div></div>
+<div class="case"><div id="kit" class="kit-pane box">Kundekort</div></div>
+<div class="case"><div id="wide" class="wide-card box">Bred skærm</div></div>
+
+<div class="case stack">
+  <div><article id="upper" class="card-a box">Ugens tal</article></div>
+  <div><aside id="lower" class="info-panel box">Næste skridt</aside></div>
+</div>
+
+<!-- not reported -->
+<div class="case"><div id="alias" class="alias-card box">Alias til et token</div></div>
+<div class="case"><div id="double" class="double box">Dobbelt token</div></div>
+<div class="case"><div id="over" class="over box">Overskrevet</div></div>
+<div class="case">
+  <section id="outer" class="outer box"><header id="outer-head" class="outer-head">Kort med hoved</header><p style="margin: 16px">Indhold</p></section>
+</div>
+<div class="case">
+  <section id="big" class="big-panel box"><div id="inner-card" class="card-a box">Kort i et panel</div></section>
+</div>
+<div class="case controls">
+  <button type="button">Gem</button> <input aria-label="Navn" value="Ada"> <select aria-label="Valg"><option>Et</option></select>
+  <textarea aria-label="Note">Hej</textarea> <details><summary>Mere</summary>Tekst</details>
+  <div role="button" tabindex="0" style="display: inline-block; padding: 8px 16px">Rolle</div> <a class="button" href="#" style="display: inline-block; padding: 8px 16px">Link</a>
+  <div id="segmented" style="display: inline-flex; padding: 4px; border: 1px solid #c6c8c2; border-radius: 7px; background: #ffffff"><button type="button">Dag</button><button type="button">Uge</button></div>
+</div>
+<div class="case">
+  <span id="tag" class="tag">Ny</span> <span id="chip" class="chip">Filter</span> <span id="avatar" class="avatar" role="img" aria-label="AL"></span> <span id="mark" class="mark"></span>
+  <svg id="pic" class="pic" width="120" height="80" role="img" aria-label="Billede"></svg>
+</div>
+<div class="case"><div id="plain" class="plain">Ingen kasse</div></div>
+<div class="case"><p id="deco" class="deco">Pynt</p></div>
+<div class="case"><div id="far" class="box" style="border-radius: var(--radius-input)">Langt væk</div></div>
+<div class="case">
+  <div id="menu" class="menu-pop" role="menu"><a role="menuitem" href="#">Åbn</a></div>
+  <section id="beside" class="beside-menu box">Ved siden af menuen</section>
+</div>
+
+<div class="case far-pair">
+  <div id="far-a" class="box" style="border-radius: var(--radius-card)">Øverst</div>
+  <div id="far-b" class="box" style="border-radius: var(--radius-panel)">Nederst, langt under</div>
+</div>
+<div class="case guide">
+  <div id="flow-dialog" class="box" role="dialog" aria-label="Bekræft" style="border-radius: var(--radius-panel)">Slet kunden?</div>
+  <div id="beside-dialog" class="box" style="border-radius: var(--radius-card)">Kunder</div>
+</div>
+<div class="case guide">
+  <a id="cta" href="#" style="display: block; padding: 12px 24px; background: #3b3f9a; color: #ffffff; border-radius: 8px; text-decoration: none">Prøv <strong>gratis</strong></a>
+  <div id="beside-cta" class="box" style="border-radius: var(--radius-card)">Priser</div>
+</div>
+
+<div class="case">
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="da" data-kit><head><meta charset="utf-8"><title>Region</title><style>body{margin:0;padding:16px;font:15px/24px Arial,sans-serif;color:#14151a;background:#f6f5f1}.side-card{background:#fff;border:1px solid #e4e5e1;padding:16px;border-radius:12px;width:200px}</style></head><body><nav id="frame-side" class="side-card" aria-label="Sider"><a href="#a">Farver</a></nav></body></html>'></iframe>
+</div>
+</main>
+</body>
+</html>

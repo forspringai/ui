@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priser</title>
+<!-- For ui-audit's ai-slop rule (test/audit.test.ts, D-128): copy that sits directly in an element with a table role is read. Inline styles only. The copy is invented. -->
+<style>
+  body { margin: 0; padding: 16px; background: #ffffff; color: #14151a; font: 16px/1.5 Arial, sans-serif; }
+  [role=row] { display: flex; gap: 16px; }
+  [role=row] > span { flex: 1; }
+</style>
+</head>
+<body>
+<main>
+<h1>Priser</h1>
+<div role="table" aria-label="Sammenligning">
+  <div role="row"><span role="columnheader" id="colh">Vi sælger resultater, ikke løfter.</span><span role="columnheader">Pris</span></div>
+  <div role="row"><span role="rowheader" id="rowh">Vi sælger resultater, ikke løfter.</span><span role="cell">Fra 100 kr.</span></div>
+  <div role="row"><span role="cell" id="cell">Fast pris til hele virksomheden, ikke pr. bruger.</span><span role="cell">Ja</span></div>
+  <div role="row"><span role="cell" id="clean">Fast pris for hele virksomheden og alle brugere.</span><span role="cell">Ja</span></div>
+</div>
+<!-- The comparison row of lead-sitespring's u23 note: the cell holds a span and loose text. -->
+<div class="alt-row" role="row">
+  <strong role="rowheader">Pris</strong>
+  <span role="cell" id="alt-us"><span>Vores</span> <svg aria-hidden="true" width="12" height="12"><path d="M3 8l3 3 6-7"/></svg> <span>Fast pris til hele virksomheden, ikke pr. bruger. Svende koster ikke ekstra.</span></span>
+  <span role="cell" id="alt-them"><span>Konkurrent A</span> Fuld-bruger 549 kr./md ved årlig betaling. <a href="#">Se priser</a>.</span>
+</div>
+<div role="grid" aria-label="Plan">
+  <div role="row"><span role="gridcell" id="grid">Vi sælger resultater, ikke løfter.</span><span role="gridcell">Nej</span></div>
+</div>
+</main>
+</body>
+</html>

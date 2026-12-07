@@ -2,7 +2,7 @@
 // What the audit measures inside the page. collect() runs in Chromium through page.evaluate, so it
 // is one self-contained function: Playwright sends its source text, and nothing it calls may live
 // outside it. It returns measurements, not verdicts; audit.ts holds the rules and the token values.
-export function collect() {
+export function collect(slopBlocks = []) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -447,28 +447,16 @@ export function collect() {
             continue;
         gridOrphans.push({ selector: selector(g), items: items.length, columns });
     }
-    // Blocks of text for ai-slop (D-100): each visible paragraph, list item, heading, cell, quote, caption, summary, label and
-    // button that holds no such block itself, its text read as a reader reads it (code, a marked third-party label and an
-    // element marked data-slop-ok left out), with its language (the nearest lang). At most 400 blocks of 2,000 characters.
+    // Blocks of text for ai-slop (D-100, D-128, D-129): collectSlopBlocks() (slop.ts, one definition shared with SiteSpring) has
+    // read them in an earlier page.evaluate and marked each element data-ui-audit-slop; here each gets its selector.
     const textBlocks = [];
-    const BLOCK = "p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, caption, dd, dt, summary, label, button, legend";
-    for (const b of document.body.querySelectorAll(BLOCK)) {
-        if (textBlocks.length >= 400)
-            break;
-        if (b.querySelector(BLOCK) || skipWords(b) || b.closest("[data-slop-ok]") || !readable(b))
-            continue;
-        let text = "";
-        const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-            const el = n.parentElement;
-            if (el && el !== b && (skipWords(el) || el.closest("[data-slop-ok]")))
-                continue;
-            text += n.nodeValue ?? "";
-        }
-        text = text.replace(/\s+/g, " ").trim().slice(0, 2000);
-        if (text.length >= 3)
-            textBlocks.push({ selector: selector(b), lang: (b.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase(), text });
+    for (const b of slopBlocks) {
+        const el = document.querySelector(`[data-ui-audit-slop="${b.n}"]`);
+        if (el)
+            textBlocks.push({ selector: selector(el), lang: b.lang, text: b.text });
     }
+    for (const el of document.querySelectorAll("[data-ui-audit-slop]"))
+        el.removeAttribute("data-ui-audit-slop");
     const fonts = [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/^["']|["']$/g, "")))];
     // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
     // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
