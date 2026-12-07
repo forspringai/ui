@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-action-size, orphan-glyph, button-gap: the task table drawn right</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-135: row-actions.html fixed. ui's table cells as they come (vertical-align: middle), the row's actions small buttons (class small) in one
+     .actions group (the actions gap, 8 px), ui's a.go kept on one line (its own white-space: nowrap), a link and its chevron in a nowrap
+     cell, so the row's height comes from its content. A list row of one line with a small button; a list row whose text is two lines (a
+     name over a meta line) holding a full-size button, which fits in the text's height; a whole-row link with a trailing chevron centred on
+     its two lines (D-69). Invented names (Acme, Globex) and invented tasks. -->
+<style>
+  .tasks .t { display: block; max-width: 18rem; font-weight: 600; }
+  .tasks .from { white-space: nowrap; }
+  .tasks .from a { font-weight: 600; }
+  .row-link { display: flex; align-items: center; gap: var(--space-4); flex: 1; color: inherit; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="acme">
+  <h1>Acme tasks</h1>
+  <div class="table-wrap" role="region" aria-label="Tasks" tabindex="0">
+    <table class="tasks">
+      <thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">From meeting</th><th scope="col">Started</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        <tr id="r-long">
+          <td><span class="t">Decide on the Globex offer (price, timeline, scope), onboarding, roadmap, a free audit and how Acme starts</span></td>
+          <td>Both</td><td>Thu 26 Nov</td>
+          <td><a class="go" href="#">Weekly 23 Nov</a></td>
+          <td>Mon 23 Nov</td>
+          <td><div class="actions"><button type="button" class="small">Mark done</button><button type="button" class="small ghost icon-only" aria-label="More">…</button></div></td>
+        </tr>
+        <tr id="r-one">
+          <td><span class="t">Pick five sample cases</span></td>
+          <td>Ann</td><td>Sat 28 Nov</td>
+          <td><a class="go" href="#">Weekly 7 Dec</a></td>
+          <td>Mon 23 Nov</td>
+          <td><div class="actions"><button type="button" class="small">Mark done</button><button type="button" class="small ghost icon-only" aria-label="More">…</button></div></td>
+        </tr>
+        <tr id="r-span">
+          <td><span class="t">Set up the Acme ads account</span></td>
+          <td>Ann</td><td>Mon 30 Nov</td>
+          <td class="from"><a href="#">Weekly 30 Nov</a> <span class="chev" aria-hidden="true">›</span></td>
+          <td>Mon 30 Nov</td>
+          <td><div class="actions"><button type="button" class="small">Mark done</button><button type="button" class="small ghost">Edit</button><button type="button" class="small ghost icon-only" aria-label="More">…</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Acme follow-ups</h2>
+  <ul class="list">
+    <li id="l-one"><span class="grow"><span class="name">Call Globex about the renewal</span></span><button type="button" class="small">Open</button></li>
+    <li id="l-two"><span class="grow"><span class="name">Send the Globex offer</span><br><span class="meta">Due Fri 4 Dec</span></span><button type="button">Open</button></li>
+    <li id="l-link"><a class="row-link" href="#"><span class="grow"><span class="name">Acme weekly meeting</span><br><span class="meta">Mon 7 Dec, 3 tasks</span></span><span aria-hidden="true">›</span></a></li>
+  </ul>
+</main>
+</body>
+</html>
