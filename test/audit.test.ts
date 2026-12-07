@@ -1392,11 +1392,13 @@ describe("a rich app's primitives (--rich-app)", () => {
   test("restyled copies fail on every off-family radius, height and size, naming the slot; without the flag they pass", async () => {
     const desk = { widths: [1280], themes: ["light" as const] };
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser);
-    expect(all(without).filter((f) => f.severity !== "review")).toEqual([]);
+    // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them
+    expect(all(without).filter((f) => f.severity !== "review" && f.rule !== "radius-consistency")).toEqual([]);
 
     const r = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], { ...desk, richApp: true }), browser);
     expect(r.ok).toBe(false);
-    const found = all(r);
+    // the same literal radii also draw radius-consistency warnings (D-130); this test is about the primitive errors
+    const found = all(r).filter((f) => f.rule !== "radius-consistency");
     expect(found.every((f) => f.rule === "primitive" && f.severity === "error")).toBe(true);
     expect(found.map((f) => `${slotOf(f)}: ${f.value} (expected ${f.expected})`).sort()).toEqual([
       "badge: border-radius 6px (expected a pill (999px))",
@@ -1744,4 +1746,39 @@ describe("the bin", () => {
     expect(bad.code).toBe(1);
     expect(bad.stdout).toContain("failed: see the errors above");
   }, 180_000);
+});
+
+// D-130 (Peter, the brand guide's side-nav card and hero panel with different corners: "that should be lint-prevented"): a box
+// surface's radius is a --radius-* token, read from the declaration in force; and two surfaces side by side share one radius.
+describe("radius-consistency (D-130)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "radius-consistency");
+
+  test("literal radii (the nav card, a 6px literal in a layer, a rem in a style attribute, a custom property holding a literal, a wide-screen @media rule, the nav card in a region frame) and pairs side by side (the nav card and hero panel, a card above a panel) are reported; tokens, aliases, calc(), an overridden literal, nested surfaces, controls, tags, avatars, marks, images, boxes that draw nothing, pseudo-elements, far surfaces (siblings too), a floating menu, a dialog drawn in flow and a link drawn as a button are not", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"] }), browser);
+    const f = found(r);
+    expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ["warning", "nav#side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+      ["warning", "nav#side", `12px (card), beside section#hero at 10px (panel): siblings in one layout`],
+      ["warning", "div#note", `border-radius is 6px, declared "6px" (rule ".note-box"); the nearest token is --radius-card (6px)`],
+      ["warning", "div#inline", `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-input (8px)`],
+      ["warning", "div#kit", `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-button (3px)`],
+      ["warning", "div#wide", `border-radius is 5px, declared "5px" (rule ".wide-card"); the nearest token is --radius-card (6px)`],
+      ["warning", "article#upper", `6px (card), beside aside#lower at 10px (panel): one above the other in one column, within 48px`],
+      ["warning", "iframe#region > nav#frame-side", `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`],
+    ]);
+    expect(f[0]!.expected).toBe("use var(--radius-card) (or the --radius-* token of that role)");
+    expect(f[1]!.expected).toBe("one radius for both: var(--radius-card) on nav#side and on section#hero (a box nested inside a surface may be smaller; side by side they match)");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(8);
+    expect(new Set(found(r).map((x) => x.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("the nav card and hero panel both on var(--radius-card), the card and panel likewise, and the frame's card on the token give nothing, at 1280 and 380", async () => {
+    const r = await audit(options([`${base}/test/fixtures/radius-consistency-green.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r)).toEqual([]);
+  }, 60_000);
 });

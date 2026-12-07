@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -696,9 +696,301 @@ export function viewportSpacing(root: ParentNode = document): BasicsFinding[] {
   return hits.slice(0, 20).map((h) => h.finding);
 }
 
-/** All seven, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * radius-consistency (D-128): the corners of a box SURFACE, an element that draws a box (a fill that differs from the ground behind
+ * it, a border on four sides, or an outer shadow), at least 48 by 32 px and narrower than its document. Controls (button, input,
+ * select, textarea, summary, label, .button, a link in a nav, a link that holds words only, the control roles), anything inside one
+ * and a box that holds controls only (a segmented control), tags, chips, badges,
+ * avatars, images, table cells, pseudo-elements and boxes that draw nothing are not surfaces. Two checks:
+ * LITERAL: the radius declaration in force is a --radius-* token, a custom property that resolves to one, calc() of those, or 0; a
+ * literal (px, rem, em, %) is reported, even on a token's value, with the nearest token. The computed value is px, so the declaration
+ * is read from the source like viewport-spacing (D-124): every readable style rule and style attribute, the declaration in force found
+ * with a probe beside the element. A declaration the audit cannot read (another origin's sheet) is not reported.
+ * SIDE BY SIDE: two surfaces that are siblings at most 48 px apart (a grid's diagonal too), or neighbours in one row or one column
+ * (their bands overlap and they are at most 48 px apart), with radii more than 0.5 px apart, are reported once per pair. A surface
+ * nested in another is not compared with it, nor with a surface that has another enclosing surface (an inner box may be smaller by design, a card's own header shares its corners), and a
+ * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function radiusConsistency(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  // the package's radius tokens (tokens/geometry.json radius.*, px; test/basics-measures.test.ts holds them equal): a page or a
+  // region frame need not load tokens.css for the nearest token to be named
+  const TOKENS = { button: 3, card: 6, input: 8, panel: 10 };
+  const CORNERS = ["top-left", "top-right", "bottom-right", "bottom-left"];
+  // a corner's logical longhand, for a horizontal, left-to-right box
+  const LOGICAL: Record<string, string> = { "top-left": "start-start", "top-right": "start-end", "bottom-right": "end-end", "bottom-left": "end-start" };
+  // the shorthand first, so a longhand in the same block is set after it as the cascade would
+  const PROPS = ["border-radius", ...CORNERS.map((c) => `border-${LOGICAL[c]}-radius`), ...CORNERS.map((c) => `border-${c}-radius`)];
+  // a style rule (selector) or a style attribute (el)
+  type Block = { style: CSSStyleDeclaration; selector: string | null; where: string; el?: Element };
+  const blocks: Block[] = [];
+  // custom properties declared anywhere: a var() naming one is followed to its source text
+  const customProps = new Set<string>();
+  const vars = (style: CSSStyleDeclaration) => {
+    for (const name of [...style]) if (name.startsWith("--")) customProps.add(name);
+  };
+  const walk = (list: CSSRuleList, parent: string | null) => {
+    for (const r of [...list]) {
+      if (r instanceof CSSStyleRule) {
+        // a nested rule's selector is relative to its parent's: & is the parent, no & means a descendant
+        const sel = parent === null ? r.selectorText : r.selectorText.includes("&") ? r.selectorText.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${r.selectorText}`;
+        vars(r.style);
+        blocks.push({ style: r.style, selector: sel, where: `rule "${r.selectorText.replace(/\s+/g, " ").slice(0, 80)}"` });
+        if (r.cssRules?.length) walk(r.cssRules, sel);
+      } else if (r instanceof CSSImportRule) {
+        try {
+          if (r.styleSheet) walk(r.styleSheet.cssRules, parent);
+        } catch {
+          // another origin's sheet
+        }
+      } else if (!(r instanceof CSSKeyframesRule) && "cssRules" in r && (r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules, parent);
+    }
+  };
+  for (const sheet of [...document.styleSheets]) {
+    try {
+      walk(sheet.cssRules, null);
+    } catch {
+      // another origin's sheet cannot be read
+    }
+  }
+  for (const el of root.querySelectorAll("[style]")) {
+    const style = (el as HTMLElement).style;
+    if (!style) continue;
+    vars(style);
+    blocks.push({ style, selector: null, where: "style attribute", el });
+  }
+  // a var() resolved against the element's computed custom properties (computed values are substituted already)
+  const resolve = (v: string, el: Element) => {
+    const cs = getComputedStyle(el);
+    let out = v;
+    for (let i = 0; i < 8 && out.includes("var("); i++) {
+      const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/, (_m, name: string, fb?: string) => cs.getPropertyValue(name).trim() || (fb ?? "").trim());
+      if (next === out) break;
+      out = next;
+    }
+    return out;
+  };
+  const applies = (b: Block, el: Element) => {
+    if (b.selector === null) return b.el === el;
+    if (b.selector.includes("::")) return false; // a pseudo-element is not an element of the page
+    try {
+      return el.matches(b.selector);
+    } catch {
+      return false; // a selector this browser does not know
+    }
+  };
+  // true when a declared value is made of --radius-* tokens, 0 and plain numbers only (calc(var(--radius-card) * 2) is); a var() of
+  // another custom property is followed to the declaration the element inherits, or to its fallback when the property has no value
+  const tokenOnly = (text: string, el: Element, depth: number): boolean => {
+    if (depth > 8) return true;
+    let rest = text;
+    for (let at = rest.indexOf("var("); at >= 0; at = rest.indexOf("var(")) {
+      let open = 0;
+      let end = -1;
+      for (let j = at + 3; j < rest.length; j++) {
+        if (rest[j] === "(") open++;
+        else if (rest[j] === ")" && --open === 0) {
+          end = j;
+          break;
+        }
+      }
+      if (end < 0) return true;
+      const inner = rest.slice(at + 4, end);
+      const comma = inner.indexOf(",");
+      const name = (comma < 0 ? inner : inner.slice(0, comma)).trim();
+      const fallback = comma < 0 ? null : inner.slice(comma + 1);
+      if (!name.startsWith("--radius-")) {
+        let ok: boolean | null = null;
+        for (let e: Element | null = el; e && ok === null && customProps.has(name); e = e.parentElement) {
+          const here = blocks.filter((b) => b.style.getPropertyValue(name) !== "" && applies(b, e!));
+          if (here.length === 0) continue;
+          // the one in force: its value, resolved, is the element's computed value (a rule in an @media that does not apply is not)
+          const computed = getComputedStyle(e).getPropertyValue(name).trim();
+          const live = here.filter((b) => resolve(b.style.getPropertyValue(name).trim(), e!) === computed);
+          ok = tokenOnly((live.at(-1) ?? here.at(-1)!).style.getPropertyValue(name), e, depth + 1);
+        }
+        if (ok === null) ok = getComputedStyle(el).getPropertyValue(name).trim() === "" ? fallback === null || tokenOnly(fallback, el, depth + 1) : true;
+        if (!ok) return false;
+      }
+      rest = `${rest.slice(0, at)} 0 ${rest.slice(end + 1)}`;
+    }
+    return ![...rest.matchAll(/(?:^|[^\w.-])([+-]?(?:\d*\.)?\d+)(%|[a-z]+)/gi)].some((m) => parseFloat(m[1]!) !== 0);
+  };
+  const visible = (c: string) => c !== "" && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+  const CONTROL = 'button, input, select, textarea, summary, label, option, .button, nav a, [aria-current], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]';
+  const NOT_SURFACE = 'html, body, img, svg, video, canvas, picture, iframe, object, embed, hr, progress, meter, td, th, tr, thead, tbody, tfoot, caption, [role="img"], .tag, .chip, .badge, .pill, .avatar, [data-slot="badge"], [data-slot="avatar"]';
+  // what a control group holds: pressable controls, not links (a nav card of links is a surface)
+  const GROUPED = 'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]';
+  const PHRASING = "span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img";
+  const ground = (el: Element) => {
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (visible(bg)) return bg;
+    }
+    return "rgb(255, 255, 255)";
+  };
+  type Surface = { el: Element; rect: DOMRect; corners: string[]; radius: number; layer: Element | null };
+  const surfaces: Surface[] = [];
+  const docWidth = document.documentElement.clientWidth;
+  for (const el of root.querySelectorAll("*")) {
+    if (el.matches(NOT_SURFACE) || el.closest(CONTROL)) continue;
+    // a link that holds words only (no block of its own inside) is a link drawn as a button, a control; a card that is a link is not
+    // a box that holds pressable controls only (a segmented control, a button group) is part of them
+    if (el.children.length > 0 && [...el.children].every((c) => c.matches(GROUPED))) continue;
+    const link = el.closest("a");
+    if (link && [...link.querySelectorAll("*")].every((c) => c.matches(PHRASING))) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const rect = el.getBoundingClientRect();
+    // a mark, a tag or a rule is not a surface; nor is a band as wide as its document, whose corners do not show
+    if (rect.width < 48 || rect.height < 32 || rect.width >= docWidth - 1) continue;
+    const cs = getComputedStyle(el);
+    const border = ["top", "right", "bottom", "left"].every((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 && !/none|hidden/.test(cs.getPropertyValue(`border-${s}-style`)) && visible(cs.getPropertyValue(`border-${s}-color`)));
+    const shadow = cs.boxShadow !== "none" && cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/inset/.test(s));
+    const fill = (visible(cs.backgroundColor) && cs.backgroundColor !== ground(el)) || cs.backgroundImage !== "none";
+    if (!border && !shadow && !fill) continue;
+    const corners = CORNERS.map((c) => cs.getPropertyValue(`border-${c}-radius`));
+    // the drawn radius: the largest corner, a percentage of the shorter side, never more than half of it (a pill's 999px)
+    const half = Math.min(rect.width, rect.height) / 2;
+    const radius = Math.max(...corners.map((v) => Math.min(half, v.trim().endsWith("%") ? (parseFloat(v) / 100) * half * 2 : parseFloat(v) || 0)));
+    let layer: Element | null = null;
+    for (let e: Element | null = el; e && !layer; e = e.parentElement) {
+      const ps: string = getComputedStyle(e).position;
+      // a dialog floats over the page by meaning, even where a page draws one in flow
+      if (ps === "absolute" || ps === "fixed" || e.matches('dialog, [role="dialog"], [role="alertdialog"], [popover]')) layer = e;
+    }
+    surfaces.push({ el, rect, corners, radius, layer });
+  }
+  const hits: { el: Element; finding: BasicsFinding }[] = [];
+  // LITERAL: the blocks that declare a radius, by the elements they reach
+  const reach = new Map<Element, Block[]>();
+  for (const b of blocks) {
+    if (!PROPS.some((p) => b.style.getPropertyValue(p) !== "")) continue;
+    let els: Element[] = [];
+    if (b.selector === null) els = [b.el!];
+    else {
+      if (b.selector.includes("::")) continue;
+      try {
+        els = [...root.querySelectorAll(b.selector)];
+      } catch {
+        continue;
+      }
+    }
+    for (const el of els) reach.set(el, [...(reach.get(el) ?? []), b]);
+  }
+  for (const s of surfaces) {
+    const mine = reach.get(s.el);
+    if (!mine || s.radius === 0) continue;
+    const { el } = s;
+    // each block's declared values, resolved, set on a probe beside the element: a corner whose value equals the element's is the
+    // declaration in force for that corner
+    const probe = document.createElement("div");
+    const font = getComputedStyle(el).fontSize;
+    let literal: { corner: string; text: string; where: string } | null = null;
+    const ok = new Set<string>();
+    el.parentElement!.insertBefore(probe, el);
+    for (const b of mine) {
+      probe.style.cssText = "display:block;height:0;overflow:hidden;visibility:hidden;border:0";
+      probe.style.fontSize = font;
+      for (const p of PROPS) {
+        const v = b.style.getPropertyValue(p);
+        if (v !== "") probe.style.setProperty(p, resolve(v, el));
+      }
+      const pcs = getComputedStyle(probe);
+      CORNERS.forEach((c, i) => {
+        const want = s.corners[i]!;
+        if (parseFloat(want) === 0 || ok.has(c)) return;
+        const text = (b.style.getPropertyValue(`border-${c}-radius`) || b.style.getPropertyValue(`border-${LOGICAL[c]}-radius`) || b.style.getPropertyValue("border-radius")).trim();
+        if (text === "") return;
+        const got = pcs.getPropertyValue(`border-${c}-radius`);
+        const same = got === want || (got.endsWith("px") && want.endsWith("px") && Math.abs(parseFloat(got) - parseFloat(want)) <= 0.5);
+        if (!same) return;
+        if (tokenOnly(text, el, 0)) ok.add(c);
+        else if (!literal || literal.corner === c) literal = { corner: c, text, where: b.where };
+      });
+    }
+    probe.remove();
+    const found = literal as { corner: string; text: string; where: string } | null;
+    if (!found || ok.has(found.corner)) continue;
+    const value = s.corners[CORNERS.indexOf(found.corner)]!.split(" ")[0]!;
+    const px = parseFloat(value);
+    const [name, at] = Object.entries(TOKENS).reduce((best, t) => (Math.abs(t[1] - px) < Math.abs(best[1] - px) ? t : best));
+    const resolved = resolve(found.text, el);
+    hits.push({
+      el,
+      finding: {
+        rule: "radius-consistency",
+        selector: path(el),
+        message: `border-radius is ${value.endsWith("px") ? `${r1(px)}px` : value}, declared "${found.text}"${resolved !== found.text ? ` = "${resolved}"` : ""} (${found.where}); the nearest token is --radius-${name} (${at}px)`,
+        expected: "use var(--radius-card) (or the --radius-* token of that role)",
+        note: "a literal radius drifts from the family's four (3, 6, 8, 10 px) and from the surfaces beside it (D-128)",
+        rect: { x: r1(s.rect.x), y: r1(s.rect.y), width: r1(s.rect.width), height: r1(s.rect.height) },
+      },
+    });
+  }
+  // SIDE BY SIDE
+  const roleOf = (el: Element) => /(panel|pane|card|menu|popover|dialog|notice|toast|sheet|drawer)/.exec(`${[...el.classList].join(" ")} ${el.tagName.toLowerCase()} ${el.getAttribute("role") ?? ""}`)?.[1] ?? null;
+  const tokenOf = (role: string | null) => (role === null ? null : /panel|dialog|sheet|drawer/.test(role) ? "panel" : "card");
+  // peers share the surface that encloses them (or none): an inner box is never set against a surface of another box, a card's
+  // tile against the next card's own corners (found on the brand guide, 7 Dec)
+  const surfaceEls = new Set<Element>(surfaces.map((x) => x.el));
+  const outerOf = (el: Element): Element | null => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (surfaceEls.has(p)) return p;
+    return null;
+  };
+  const outers = new Map<Element, Element | null>(surfaces.map((x) => [x.el, outerOf(x.el)]));
+  for (let i = 0; i < surfaces.length; i++) {
+    for (let j = i + 1; j < surfaces.length; j++) {
+      const a = surfaces[i]!;
+      const b = surfaces[j]!;
+      if (Math.abs(a.radius - b.radius) <= 0.5 || a.layer !== b.layer || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (outers.get(a.el) !== outers.get(b.el)) continue;
+      const rows = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+      const cols = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+      const relation =
+        a.el.parentElement === b.el.parentElement && -rows <= 48 && -cols <= 48 ? "siblings in one layout"
+        : rows > 0 && -cols <= 48 ? "side by side in one row, within 48px"
+        : cols > 0 && -rows <= 48 ? "one above the other in one column, within 48px"
+        : null;
+      if (!relation) continue;
+      const [ra, rb] = [roleOf(a.el), roleOf(b.el)];
+      const [ta, tb] = [tokenOf(ra), tokenOf(rb)];
+      const shared = ta === "card" || tb === "card" || (ta === null && tb === null) ? "card" : (ta ?? tb)!;
+      const [pa, pb] = [path(a.el), path(b.el)];
+      hits.push({
+        el: a.el,
+        finding: {
+          rule: "radius-consistency",
+          selector: pa,
+          message: `${r1(a.radius)}px${ra ? ` (${ra})` : ""}, beside ${pb} at ${r1(b.radius)}px${rb ? ` (${rb})` : ""}: ${relation}`,
+          expected: `one radius for both: var(--radius-${shared}) on ${pa} and on ${pb} (a box nested inside a surface may be smaller; side by side they match)`,
+          note: "two surfaces side by side with different corners read as two kits (Peter, a brand guide's side-nav card and hero panel, D-128)",
+          rect: { x: r1(a.rect.x), y: r1(a.rect.y), width: r1(a.rect.width), height: r1(a.rect.height) },
+        },
+      });
+    }
+  }
+  // in document order (a literal before its pair), so a report reads top to bottom
+  hits.sort((a, b) => (a.el === b.el ? 0 : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  return hits.slice(0, 20).map((h) => h.finding);
+}
+
+/** All eight, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root)];
+  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root)];
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

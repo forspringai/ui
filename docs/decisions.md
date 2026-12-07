@@ -3622,3 +3622,48 @@ hub's coordinator note u23, written once so ui-audit and SiteSpring's audit slop
 - **Tests:** `test/fixtures/slop-own-text.html` (the u23 comparison row plus loose div, span, transparent text, point 4 and the
   not-read cases); `collectSlopBlocks` cases in `test/audit.test.ts` (point 4, the row with and without the roles, a span, br, hidden,
   code, the 400 cap).
+
+## D-130: ui-audit `radius-consistency`, a literal radius or two surfaces side by side with different corners (0.98.0, 2026-12-04)
+
+Peter, on the brand guide redesign (via cos): the side-nav card and the hero panel have different corner radii, "that should be
+lint-prevented". The existing `radius` rule (D-8) only refuses a value off the scale (3, 6, 8, 10, 0, 50%, a pill); a 6 px card beside
+a 10 px panel, or a literal `6px` that happens to equal a token, passes it. The class is "a surface's corners are not the family's
+token, or not its neighbour's", so the rule checks both.
+- **Surfaces:** an element that draws a box (a fill that differs from the ground behind it, a border on all four sides, or an
+  outer shadow), at least 48 by 32 px and narrower than its document (a full-width band's corners do not show): cards, panes,
+  panels, menus, popovers, dialogs, notices, list and table wrappers. Not surfaces: controls (button, input, select, textarea,
+  summary, label, option, `.button`, a link in a nav, a link that holds words only (a link drawn as a button; a card that is a
+  link holds blocks and stays a surface), `[aria-current]`, the control roles), anything inside one, and a box that holds pressable controls only (a segmented
+  control, a button group; a nav card of links stays a surface); tags, chips,
+  badges, pills and avatars (by class and by size: under 48 by 32 px is a mark); images, svg, canvas, iframes, progress and meter;
+  table cells; pseudo-elements; a box that draws nothing (a radius alone is not a box).
+- **Literal:** the radius declaration in force is a `--radius-*` token, a custom property that resolves to one (followed to the
+  declaration the element inherits, or to its fallback), calc() of those, or 0. A literal (px, rem, em, %) is reported, even on a
+  token's value. The computed value is px, so the declaration is read from the source as `viewport-spacing` (D-124) reads it:
+  every readable style rule (through @media, @layer, @supports, @import and nesting) and every style attribute; each one's value,
+  set on a probe beside the element, says whether it is the one in force (an overridden literal, a wide-screen rule that does not
+  apply, are not reported). Known limit: when a literal and a token rule give the same px, the token is assumed in force. A
+  declaration in a sheet the audit cannot read is not reported (`radius` still checks the value).
+  Finding: `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`; expected:
+  "use var(--radius-card) (or the --radius-* token of that role)".
+- **Side by side:** two surfaces that are siblings at most 48 px apart (a grid's diagonal too: siblings scattered down a
+  long page are not one layout), or neighbours in one row (their vertical bands overlap, at most 48 px apart)
+  or one column (horizontal bands overlap, at most 48 px apart), whose drawn radii (the largest corner, at most half the shorter
+  side) differ by more than 0.5 px: one finding per pair, naming both, their radii, the role a class tells (card, pane, panel,
+  menu, popover, dialog, notice, toast, sheet, drawer) and the token both should use (`--radius-card`, or `--radius-panel` when
+  neither is a card and one is a panel or dialog). A surface nested in another is never compared with it, nor with a surface that has a different enclosing surface (the brand guide's product cards each hold a 0 px tile: a tile is not set against the next card, 7 Dec): peers share the surface that encloses them, or none. An inner box may have a
+  smaller radius by design, and a card's own header shares its corners. A floating layer (absolute, fixed, a dialog or
+  `role="dialog"`, a popover) is compared only with what floats inside it: a dialog floats by meaning, even where a page or a
+  fixture draws one in flow.
+- **Flags:** a warning; an error with `--basics-error` (D-110), as `control-wrap` and `line-clip`. Run in the page and in each
+  direct frame (`framesInView`, the helper D-121 and D-124 add, copied as is). `radiusConsistency(root)` in
+  `@forspring/ui/basics-measures` and in `basicsMeasures(root)`; it carries the four token values itself (a region frame need not
+  load tokens.css) and `test/basics-measures.test.ts` holds them equal to `tokens/geometry.json`.
+- **Test, red first:** `test/fixtures/radius-consistency.html` (the guide's nav card on a literal 12 px beside its hero panel on
+  `--radius-panel`, names invented) gives eight findings: six literals (the nav card, a 6 px literal in a layer, a rem in a style
+  attribute, a custom property holding 4 px, a wide-screen @media rule over a token rule, the nav card in a sandboxed region frame)
+  and two pairs (the nav card and the hero panel, a card above a panel in one column). Tokens, an alias of a token, calc() of a
+  token, an overridden literal, nested surfaces, controls, a tag, a chip, an avatar, a mark, an svg, a radius on a box that draws
+  nothing, a pseudo-element, far surfaces (siblings 96 px apart too), a floating menu, a dialog drawn in flow beside a card and a
+  link drawn as a button beside a card give none. `radius-consistency-green.html`, both on
+  `var(--radius-card)`, gives none at 1280 and 380.
