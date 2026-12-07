@@ -3667,3 +3667,40 @@ token, or not its neighbour's", so the rule checks both.
   nothing, a pseudo-element, far surfaces (siblings 96 px apart too), a floating menu, a dialog drawn in flow beside a card and a
   link drawn as a button beside a card give none. `radius-consistency-green.html`, both on
   `var(--radius-card)`, gives none at 1280 and 380.
+
+## D-132: two phone-width options, `bar({ oneRow })` and `list(items, { stack })`; a tag in a list row's name wraps (0.100.0, 2026-12-07)
+
+t46 (the account product), ticks rsz and olx: the account kept four phone-width reach-ins in its own CSS (account cb4492a, cos 4 Dec:
+"the top bar stays one row at phone width; attention rows stack their action"), which `forspring-ui-check overrides` (D-85) counts as
+reaching into the bar and the list. The class is "a layout a product needs at phone width that ui's component cannot be asked for", so
+the fix is an option on the component, never a product's rule on its insides. The defaults do not change.
+- **`oneRow`** on `BarOptions` (so on `bar()`, `shell()` and the React `Bar`): the header gets `bar-one-row`. At 560 px and under,
+  `.bar-one-row .bar-inner` stops wrapping and its gap is `--space-2`; the brand and the user menu are `flex: none`; the org switcher
+  is `flex: 0 1 auto; min-width: 0` and its summary `max-width: 100%; min-width: 0` (over the phone's 11rem), so `.bar-menu-name`
+  cuts the name with its ellipsis; the summary's chevron keeps its size. The account's rules, moved here as they were. It is for a bar
+  of the brand, the org switcher and the person: the product switcher and `controls` keep their own width (a one-row bar with them
+  can run past the window at 380, which `clip` would report), and the pages in the bar (`nav`) are folded under 800 px anyway. Above
+  560 px nothing changes: the bar is one row there already.
+- **`stack`** on a new `ListOptions`, `list(items, o?)`: the list gets `list-stack`; at 560 px and under its rows' `.grow` is
+  `flex: 1 1 100%`, so the row (which wraps already) puts the action on a flex line of its own under the text, at the row's start.
+  `alignment-shared-baseline` does not count an action on its own flex line (D-126), and the action keeps the touch floor.
+- **olx, a long tag in a row's name:** `.tag` is `white-space: nowrap` and `.grow` has a fixed least width (12rem, 8rem on a phone),
+  so at 380 a tag longer than `.grow` ran out of it and under the action (list-baseline `#tagged`: the tag to x 345, `.grow` ending
+  at 197, the button from 213; on phone-rows.html `clip` reported the name "33px past the window's end"). `.grow .tag` now wraps
+  (`white-space: normal; overflow-wrap: anywhere`), and its corners are `--radius-panel`, 10 px, half the tag's 20 px one-line
+  height: one line is the same pill as before, and two or more lines keep their words clear of the curve (a 999px radius on a tag
+  of three lines makes each end a half circle as tall as the tag, which cuts into the 8 px inset). A removable tag keeps its pill radius (its height is the 24 px x's). Wrap, not truncate:
+  the tag is the row's name (the terms to accept, for which org), and an ellipsis would hide the part that differs. A tag anywhere
+  else (a paragraph, a table, a std page's name) stays one line.
+- **Not in the option:** the bar's other items. Shrinking the product switcher's word or the controls would hide what they are;
+  a bar that needs them on a phone wraps, as it does today.
+- **Tests, red first:** `test/fixtures/phone-rows.html` is `shell()`'s own output (`test/fixtures/phone-rows.page.ts` draws it;
+  test/bar.test.ts holds the file equal), the three together: a one-row bar with a long org name, a stacked list of two rows, a
+  default list row whose name is a long tag, and a tag in a paragraph. test/audit.test.ts (D-132 block): at 380 the brand, org
+  summary and avatar overlap in one band, the brand is its natural width, the org name is cut with an ellipsis, nothing runs past
+  the bar or the window, and with `bar-one-row` removed the same bar wraps (light and dark); at 1280 the whole name shows; the
+  stacked rows' actions sit under the text at 380 and beside it at 1280, and beside it at 380 without `list-stack`; in list-baseline
+  and phone-rows no box inside `.grow` runs out of it or over the action, at 380 and 1280; the paragraph's tag stays 20 px tall.
+  Before the CSS, six of the eight failed (the bar wrapped, the actions stayed beside, `#tagged` and `#terms` overflowed, the audit
+  had two `clip` findings). ui-audit on phone-rows.html at 1280 and 380, light and dark, with `--basics-error`: no finding at all.
+- Also: the radius-consistency comments and finding notes said D-128; they say D-130.

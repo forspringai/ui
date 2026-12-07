@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.98.0";
+export const VERSION = "0.100.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -291,9 +291,10 @@ export function bar(o) {
     const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
+    const header = cls("bar", o.oneRow && "bar-one-row");
     return nav
-        ? html `<header class="bar"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
-        : html `<header class="bar"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
+        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
 }
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
 function appMark(a) {
@@ -535,8 +536,8 @@ export function card(body) {
     return html `<div class="card">${body}</div>`;
 }
 /** The account's list: a name, an optional meta line under it, and an action at the end. */
-export function list(items) {
-    return html `<ul class="list">${items.map((i) => html `<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html `<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`)}</ul>`;
+export function list(items, o = {}) {
+    return html `<ul class="${cls("list", o.stack && "list-stack")}">${items.map((i) => html `<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html `<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`)}</ul>`;
 }
 const TABLE = {
     da: {
