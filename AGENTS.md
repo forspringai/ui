@@ -218,3 +218,9 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   After the tag, publish the demo from the tagged commit (`doppler run --project forspring --config
   prd_deploy -- pnpm publish:demo`, D-64): https://ui.appspring.app/theme-preview is where a customer previews a theme.
 - Commit messages: `tick <id>: <summary>`, a body explaining why.
+- **No real names in this public repo, tests and fixtures included** (D-55, D-57; lesson from #145, 7 Dec 2026). A test
+  sentence, a fixture or a demo page uses invented names ("Acme Energi", "Holm Snedkeri"): never a customer's, a prospect's or a
+  business drawn for the website check, not even quoted from a real report. ui-ci's name guard (`scripts/name-guard.ts`, hashes in
+  `UI_NAME_GUARD`) fails on the names it knows, but it cannot know every business, so grep the diff, the commit messages and the PR
+  body yourself before you push. A name that reached a pushed branch stays in that PR's history: no force-push; squash-merge and
+  delete the branch.
