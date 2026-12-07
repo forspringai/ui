@@ -11,6 +11,7 @@ import { REFUSAL_REASONS, type Refusal } from "../src/refusals.ts";
 import { themePreviewPage } from "./theme-preview.ts";
 import { buttonsPage } from "./buttons.ts";
 import { brandGuidePage } from "./brand-guide.ts";
+import { brandOnePage } from "./brand-onepage.ts";
 
 const PRODUCTS = [
   ["forspring", "Forspring"],
@@ -743,5 +744,6 @@ export function standardPages(): Record<string, string> {
   out["theme-preview.html"] = themePreviewPage();
   out["buttons.html"] = buttonsPage();
   out["brand/index.html"] = brandGuidePage();
+  out["brand/one-page.html"] = brandOnePage();
   return out;
 }
