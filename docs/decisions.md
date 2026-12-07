@@ -3564,6 +3564,15 @@ warning, `theme.accent.tint_fix`, `theme.state.tint_fix` or `theme.chart.tint_fi
 suggested fix gives an accepted theme. These are new warning codes (warnings never refuse); refusals and accepted themes are
 unchanged. The case is a constructed history in `test/theme.oracle.test.ts`.
 
+### D-127, 0.95.3 (2026-12-07): the two "not just" rules share one hinge
+
+A random run of the slop oracle (S1 caught, seed -791181152, on main 0.95.2) put the catalog's `isnt-just` sentence "This is not
+just another dashboard." before "That's the power of automation.": `isnt-just` went quiet and `not-x-but-y` reported the pair as
+one contrast. Both rules took a full stop and any pronoun as the contrast's hinge. Across a full stop the second sentence is now
+the contrast only when it opens "It's" or "This is" and is not "It's worth/important" (a preface) or another "not" sentence
+("That's ..." points back). `isnt-just`'s lookahead is the same hinge, so a "not just" sentence is one rule's hit or the
+other's. Comma, dash, colon and semicolon hinges are unchanged; "This is not about tools. It's about results." still hits.
+
 ## D-128: ai-slop reads ARIA table cells; the block selector and skip list are exported (0.96.0, 2026-12-04)
 
 cos (via lead-brand): copy that sits directly in an element with a table role was never read. forspring.ai's comparison row is

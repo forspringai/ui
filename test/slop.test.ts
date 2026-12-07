@@ -84,6 +84,10 @@ describe("D-127, the hand-checked patterns", () => {
     ["en", "isnt-just", "Spring isn't just a chatbot."],
     ["en", "isnt-just", "Spring isn’t just a chatbot."],
     ["en", "isnt-just", "This is not just another dashboard."],
+    // Two sentences that are not one contrast (seed -791181152): the next one points back or prefaces.
+    ["en", "isnt-just", "This is not just another dashboard. That's the power of automation."],
+    ["en", "isnt-just", "This is not just another dashboard. It's worth noting that prices vary."],
+    ["en", "isnt-just", "This is not just another dashboard. This is not just another dashboard."],
     ["en", "unlock", "Unlock new growth with your data."],
     ["en", "unlock", "Unlocking the hidden value in your numbers."],
     ["en", "empower", "We empower your team with AI."],
@@ -203,4 +207,19 @@ describe("block selector (D-128)", () => {
     expect(page).not.toMatch(/\bBLOCK\b/);
     expect(audit).toContain("page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG,");
   });
+});
+
+// A "not just" sentence is one contrast rule's hit or the other's, never both or neither (seed -791181152, D-127).
+describe("isnt-just and not-x-but-y share one hinge", () => {
+  const which = (text: string) => ids(text, "en").filter((id) => id === "isnt-just" || id === "not-x-but-y");
+  test.each([
+    ["It's not just a tool. It's a platform.", "not-x-but-y"],
+    ["This is not just a report. This is your week.", "not-x-but-y"],
+    ["This isn't just a chart — it's the answer.", "isnt-just"],
+    ["It's not just a website, it's a growth engine.", "not-x-but-y"],
+    ["This is not just another dashboard. That's the power of automation.", "isnt-just"],
+    ["This is not just another dashboard. It's worth noting that prices vary.", "isnt-just"],
+    ["This is not just another dashboard. It's important to note that prices vary.", "isnt-just"],
+    ["This is not just another dashboard. This is not just another dashboard.", "isnt-just,isnt-just"],
+  ])("%s", (text, want) => expect(which(text).join(",")).toBe(want));
 });
