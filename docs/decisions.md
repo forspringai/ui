@@ -3803,15 +3803,31 @@ the same words in every product, never a product's own form.
   drawn at all. Off by default, with the note that it can show data on the page. ui never rasterises the page and ships no
   screenshot library; `capture({ panel })` is called only when the box is ticked, while the panel is open, so the product leaves
   the panel out of its picture. What it returns (a Blob or a `data:` URL) rides to `submit` unchanged.
-- **The contract:** ui posts nothing. `HELP_SCRIPT` / `helpScript(nonce)` defines `window.forspringHelp`; the product calls
-  `configure({ submit, list, capture, id? })` after it, or pushes the same object onto `window.forspringHelp` (an array) before
-  it; each call sets the callbacks it names. `submit({ text, context: { product, url, org, time, browser, appVersion },
-  screenshot? })` resolves or rejects; `list()` returns `[{ title, status, href? }]` (an href that is not relative, http(s) or
-  mailto becomes "#", and every value is set as text); without `list` there is no "Mine sager". url, time (ISO 8601) and browser
-  (`navigator.userAgent`) are filled by the script when the panel opens, product, org and version come from the options, and the
-  report carries exactly what the panel showed. The React `Help` (and `Bar`'s `help`) take the options and the callbacks as props
-  and configure the script from an effect (or its queue). Types: `HelpLang`, `HelpOptions`, `HelpCallbacks`, `HelpConfig`,
-  `HelpReport`, `HelpContext`, `HelpCase`, `HelpProps`.
+- **The contract** is the helpdesk intake's (`@forspring/helpdesk-intake`, lead-appspring, appspring PR #1941; coordinator
+  `areas/support/helpdesk-intake-module-interface.md` and `helpdesk-intake-wire.md`), so a product passes it through. ui posts
+  nothing. `HELP_SCRIPT` / `helpScript(nonce)` defines `window.forspringHelp`; the product calls `configure({ submit, list,
+  capture, id? })` after it, or pushes the same object onto `window.forspringHelp` (an array) before it; each call sets the
+  callbacks it names. `submit(body, extra)`: `body` is the intake's HelpBody, `{ kind: "help", submission_id, text, language,
+  page_url?, app_version?, browser? }`, for the product's `POST /api/help` as it is. `submission_id` is a UUID (v4, from
+  `crypto.getRandomValues`, so it works on an http page too) made once per report and sent again on every retry, dropped once
+  received. `page_url` is origin and path only, and left out on a page that is not https (the intake takes https only and
+  drops query and fragment). `browser` is a short label from `navigator.userAgentData` (the named brand over Chromium, never
+  the "Not A Brand" filler) or a small parse of the User-Agent ("Chrome 131, macOS"), at most 80 characters and never holding
+  "Mozilla/" (the intake refuses that); `forspringHelp.browserLabel()` exposes it. Optional keys are left out, never "".
+  Org, product, name and email are never in the body: the server takes them from the person's session; the panel shows
+  product and org from the options and the time it opened, which the server stamps itself. `kind` is typed open for "error"
+  with a `trace_id` (the failure component, a later release). `extra.screenshot` is capture()'s picture: the intake's body
+  has no screenshot, so the product decides where it goes. The result is the intake's: `{ ok: true, case_id, created }` shows
+  the confirmation; `{ ok: false, status, reason, note, retry_after_s? }` shows "Vi kunne ikke sende din besked" as the
+  notice's title and as its text the server's note, then what to do (429 with `retry_after_s`: "Prøv igen om {n} min.",
+  rounded up; 401 or `not_signed_in`: "Log ind igen, og send den så."), then "Din tekst er her stadig."; a throw shows the
+  last alone. `list()` returns the intake's MyCase, `{ id, title, status, first_seen, last_seen, answer? }`, status one of
+  `HELP_CASE_STATUSES` (received, in_progress, answered, waiting_for_you, resolved, closed), each with words in da, en and es
+  (waiting for you a warning tag, answered the accent, resolved success, the rest plain; one the panel does not know reads as
+  received, as the intake maps it), and `answer` under the case on a 1px divider with its label "Vores svar" once sent; every
+  value is set as text. Without `list` there is no "Mine sager". The React `Help` (and `Bar`'s `help`) take the options and
+  the callbacks as props and configure the script from an effect (or its queue). Types: `HelpLang`, `HelpKind`, `HelpOptions`,
+  `HelpCallbacks`, `HelpConfig`, `HelpBody`, `HelpResult`, `HelpCase`, `HelpCaseStatus`, `HelpProps`.
 - **Languages:** the help's own words have Danish, English and Spanish (`HelpLang`, "da" | "en" | "es"); the global `Lang`, the bar's
   and the pages' words are unchanged. `notice()` is given the error label, so its two languages suffice.
 - **`before`:** an empty slot above the text field, kept for "ask Spring first, then file" (an answer or suggestion there).
@@ -3819,14 +3835,19 @@ the same words in every product, never a product's own form.
   support page or `mailto:` for a browser with no script. The dialog component itself still has no scroll cue when a modal is taller
   than the window (true of every `.dialog`; a local background as .table-wrap has would put the dialog's text under a background
   image, which the contrast check reports for review), so the help keeps its foot in reach instead.
-- **Tests, red first:** `test/help.test.ts` (18: the words in three languages, the one field, the context rows, the template-only
+- **The intake's shapes, red first:** the first cut handed submit() `{ text, context, screenshot? }` with the full
+  User-Agent. Against that commit the new tests failed: test/help.test.ts 24 of 38 (the body's words, the six statuses, the
+  browser labels: `browserLabel` did not exist) and the help block in test/audit.test.ts 7 of 13 (the body, the four
+  failures, the cases' statuses and answers).
+- **Tests, red first:** `test/help.test.ts` (18 in the first cut, 38 now: the label table of ten User-Agents and three
+  userAgentData cases, the six statuses in three languages, the queue; the words in three languages, the one field, the context rows, the template-only
   screenshot box, the error and the retry words, the cases templates, `before`, `href`, ids, escaping, the bar's placement, the
   script tag and nonce, React, the fixture equal to its page); before the code it failed at import (`helpScript is not a
   function`). `test/fixtures/help.html` is `shell()`'s own output (`test/fixtures/help.page.ts` writes it) with the real script and a
-  few lines standing in for a product (`?state=`). test/audit.test.ts "the help panel (D-136)" (10): keyboard (Enter opens a
+  few lines standing in for a product (`?state=`). test/audit.test.ts "the help panel (D-136)" (13): keyboard (Enter opens a
   modal with the focus in the field, Escape closes and returns the focus), no capture no box, no list no "Mine sager", the empty
-  send, a send with the context as shown and capture only when ticked, a failed send and its retry, the cases' loading, rows,
+  send, a send with the intake's body and capture only when ticked, four failures (502, 429, 401, a throw) and a retry with the same submission_id, the cases' loading, rows,
   empty, failed and retry (configured through the queue), the one-row bar at 380 (light and dark) and at 1280, and ui-audit
-  with `--basics-error` over ten states at 1280 and 380, light and dark: no finding. Before the CSS was built the bar tests
+  with `--basics-error` over twelve states (a 429 and a 401 among them) at 1280 and 380, light and dark: no finding. Before the CSS was built the bar tests
   failed (the trigger 83 px wide, its word shown) and the audit had 22 findings (the `dl`'s margins, the stacked rows clipping the
   dialog); on the way the audit caught a 46 px trigger (a 20 px glyph) and a 96 px textarea (field-shape), both fixed in the CSS.

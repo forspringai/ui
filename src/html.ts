@@ -1466,27 +1466,52 @@ export function confirmDestructive(o: ConfirmDestructiveOptions): Html {
 /** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
 export type HelpLang = Lang | "es";
 
-/** The context a report carries, as the panel shows it read-only. Every field is a string; one the page has no value
- *  for (no org, no version) is "". */
-export type HelpContext = { product: string; url: string; org: string; time: string; browser: string; appVersion: string };
+/** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
+ *  with a trace_id; not drawn by this release). */
+export type HelpKind = "help" | "error";
 
-/** What submit() is given: the person's words, the context, and the screenshot when they ticked the box (what capture()
- *  returned, unchanged). */
-export type HelpReport = { text: string; context: HelpContext; screenshot?: Blob | string };
+/**
+ * What submit() is given to post as it is (the helpdesk intake's HelpBody, @forspring/helpdesk-intake): the product's own
+ * backend adds who and where from the person's session, so org, product, name and email are never in it. Optional keys are
+ * left out when the page has no value, never "" or null.
+ */
+export type HelpBody = {
+  kind: HelpKind;
+  /** A UUID the panel makes once per report and sends again on every retry of it, so a retry never opens a second case. */
+  submission_id: string;
+  /** The person's words, trimmed (1 to 4000 characters). */
+  text: string;
+  title?: string;
+  /** The page's https address without its query or fragment; left out on any other page (the intake takes https only). */
+  page_url?: string;
+  app_version?: string;
+  /** A short label, "Chrome 131, macOS" (80 characters at most): never the full User-Agent. */
+  browser?: string;
+  language: HelpLang;
+  /** A request's trace id, 32 hex: required for kind "error". */
+  trace_id?: string;
+};
 
-/** One of the person's cases, as list() returns it: the title, the status in the person's language, and a link to it. */
-export type HelpCase = { title: string; status: string; href?: string };
+/** submit()'s answer, the intake's Result: ok with the case, or a failure with the server's note to show. */
+export type HelpResult = { ok: true; case_id: string; created: boolean; dropped?: true } | { ok: false; status: number; reason: string; note: string; retry_after_s?: number };
+
+/** A case's status as the person sees it (the intake's customer_status). */
+export type HelpCaseStatus = "received" | "in_progress" | "answered" | "waiting_for_you" | "resolved" | "closed";
+
+/** One of the person's cases, as list() returns it (the intake's MyCase). `answer` is there only once support sent it. */
+export type HelpCase = { id: string; title: string; status: HelpCaseStatus; first_seen: string; last_seen: string; answer?: string };
 
 /**
  * What the product does, given to forspringHelp.configure() (or the React Help's props). ui posts nothing itself.
- * - submit: send the report. Resolve when it is received; throw or reject and the panel says it failed and keeps the text.
- * - list: the person's cases, for "Mine sager". Without it the panel has no "Mine sager".
- * - capture: a screenshot of the page, as a Blob or a data: URL. Without it the panel offers no screenshot. It is called
- *   only when the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the
- *   picture. ui never draws the page itself.
+ * - submit(body, extra): post `body` to the product's own backend (POST /api/help) and return its HelpResult. A failure shows
+ *   the server's note with a retry and keeps the text; so does a throw. `extra.screenshot` is capture()'s picture when the
+ *   person ticked the box: it is not part of the intake's body, so the product decides where it goes.
+ * - list: the person's cases (the product maps GET /api/help/cases). Without it the panel has no "Mine sager".
+ * - capture: a screenshot of the page, a Blob or a data: URL. Without it the panel offers no screenshot. It is called only when
+ *   the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the picture.
  */
 export type HelpCallbacks = {
-  submit: (report: HelpReport) => unknown;
+  submit: (body: HelpBody, extra: { screenshot?: Blob | string }) => HelpResult | Promise<HelpResult>;
   list?: () => readonly HelpCase[] | Promise<readonly HelpCase[]>;
   capture?: (o: { panel: unknown }) => Blob | string | Promise<Blob | string>;
 };
@@ -1497,11 +1522,11 @@ export type HelpConfig = Partial<HelpCallbacks> & { id?: string };
 
 export type HelpOptions = {
   lang: HelpLang;
-  /** The product's name as the person knows it ("SiteSpring"); shown and sent as context.product. */
+  /** The product's name as the person knows it ("SiteSpring"). Shown; the server adds the product itself. */
   product: string;
-  /** The organisation's name; shown and sent as context.org. */
+  /** The organisation's name. Shown; the server takes the org from the person's session. */
   org?: string;
-  /** The app's version or build; shown and sent as context.appVersion. */
+  /** The app's version or build (40 characters at most); shown and sent as app_version. */
   appVersion?: string;
   /** The panel's id, unique on the page; every id inside derives from it. Default "forspring-help". */
   id?: string;
@@ -1531,6 +1556,9 @@ type HelpText = {
   retry: string;
   errorLabel: string;
   failed: string;
+  kept: string;
+  signIn: string;
+  waitMinutes: string;
   close: string;
   sent: string;
   sentText: string;
@@ -1541,9 +1569,12 @@ type HelpText = {
   emptyText: string;
   casesFailed: string;
   casesFailedText: string;
+  answer: string;
+  status: Record<HelpCaseStatus, string>;
 };
 
-// The help's words are the suite's, as the bar's are (D-17): every product's panel asks the same way.
+// The help's words are the suite's, as the bar's are (D-17): every product's panel asks the same way. waitMinutes keeps
+// "{n}" for the script to fill.
 const HELP: Record<HelpLang, HelpText> = {
   da: {
     trigger: "Hjælp",
@@ -1563,7 +1594,10 @@ const HELP: Record<HelpLang, HelpText> = {
     sending: "Sender…",
     retry: "Prøv igen",
     errorLabel: "Fejl",
-    failed: "Vi kunne ikke sende din besked. Din tekst er her stadig, så du kan prøve igen.",
+    failed: "Vi kunne ikke sende din besked",
+    kept: "Din tekst er her stadig.",
+    signIn: "Log ind igen, og send den så.",
+    waitMinutes: "Prøv igen om {n} min.",
     close: "Luk",
     sent: "Tak, vi vender tilbage",
     sentText: "Vi har fået din besked. Du kan følge sagen under Mine sager.",
@@ -1574,6 +1608,8 @@ const HELP: Record<HelpLang, HelpText> = {
     emptyText: "Når du skriver til os, kan du følge sagen her.",
     casesFailed: "Vi kunne ikke hente dine sager",
     casesFailedText: "Dine sager er ikke væk. Prøv igen om lidt.",
+    answer: "Vores svar",
+    status: { received: "Modtaget", in_progress: "Vi arbejder på den", answered: "Besvaret", waiting_for_you: "Venter på dig", resolved: "Løst", closed: "Lukket" },
   },
   en: {
     trigger: "Help",
@@ -1593,7 +1629,10 @@ const HELP: Record<HelpLang, HelpText> = {
     sending: "Sending…",
     retry: "Try again",
     errorLabel: "Error",
-    failed: "We could not send your message. Your text is still here, so you can try again.",
+    failed: "We could not send your message",
+    kept: "Your text is still here.",
+    signIn: "Sign in again, then send it.",
+    waitMinutes: "Try again in {n} min.",
     close: "Close",
     sent: "Thank you, we will get back to you",
     sentText: "We have your message. You can follow the case under My cases.",
@@ -1604,6 +1643,8 @@ const HELP: Record<HelpLang, HelpText> = {
     emptyText: "When you write to us, you can follow the case here.",
     casesFailed: "We could not load your cases",
     casesFailedText: "Your cases are not lost. Try again in a moment.",
+    answer: "Our answer",
+    status: { received: "Received", in_progress: "We are working on it", answered: "Answered", waiting_for_you: "Waiting for you", resolved: "Resolved", closed: "Closed" },
   },
   es: {
     trigger: "Ayuda",
@@ -1623,7 +1664,10 @@ const HELP: Record<HelpLang, HelpText> = {
     sending: "Enviando…",
     retry: "Reintentar",
     errorLabel: "Error",
-    failed: "No hemos podido enviar tu mensaje. Tu texto sigue aquí para que lo intentes de nuevo.",
+    failed: "No hemos podido enviar tu mensaje",
+    kept: "Tu texto sigue aquí.",
+    signIn: "Vuelve a iniciar sesión y envíalo.",
+    waitMinutes: "Inténtalo de nuevo en {n} min.",
     close: "Cerrar",
     sent: "Gracias, te responderemos",
     sentText: "Hemos recibido tu mensaje. Puedes seguir el caso en Mis casos.",
@@ -1634,15 +1678,25 @@ const HELP: Record<HelpLang, HelpText> = {
     emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
     casesFailed: "No hemos podido cargar tus casos",
     casesFailedText: "Tus casos no se han perdido. Inténtalo de nuevo en un momento.",
+    answer: "Nuestra respuesta",
+    status: { received: "Recibido", in_progress: "Estamos en ello", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
   },
 };
 
+/** The six case statuses, in the order a case moves through them. */
+export const HELP_CASE_STATUSES: readonly HelpCaseStatus[] = ["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"];
+
+// A status that needs the person is a warning, an answer the accent, a resolved case success; the rest are plain. The word
+// is always there (status colours mean status, never alone).
+const HELP_STATUS_TONE: Partial<Record<HelpCaseStatus, "primary" | "success" | "warning">> = { answered: "primary", waiting_for_you: "warning", resolved: "success" };
+
 /**
  * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
- * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context it
- * sends as read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager"
- * (loading, the list, empty or failed). All of it is drawn here; helpScript() on the page wires it, and the product gives
- * it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no screenshot itself.
+ * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context as
+ * read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager" (loading, the
+ * list with each case's status and the answer once sent, empty or failed). All of it is drawn here; helpScript() on the page
+ * wires it, and the product gives it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no
+ * screenshot itself.
  */
 export function help(o: HelpOptions): Html {
   const t = HELP[o.lang];
@@ -1655,18 +1709,20 @@ export function help(o: HelpOptions): Html {
       : html`<button type="button" class="ghost small help-trigger" data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
   const row = (label: string, value: Content, fill?: string) => html`<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : "")}>${value}</dd></div>`;
   const context = html`<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, "", "url")}${o.org ? row(t.org, o.org) : ""}${row(t.time, "", "time")}${row(t.browser, "", "browser")}${o.appVersion ? row(t.version, o.appVersion) : ""}</dl></div>`;
-  const field = html`<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
+  const field = html`<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required maxlength="4000" autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
   const shot = html`<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
-  // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it.
-  const failed = html`<div class="help-error" data-help-error hidden>${notice({ tone: "error", label: t.errorLabel, text: t.failed, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+  // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it. The script writes
+  // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
+  const failed = html`<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html`<span data-help-error-text>${t.kept}</span>`, lang: o.lang === "da" ? "da" : "en" })}</div>`;
   const casesButton = html`<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
   const close = html`<button type="button" class="ghost" data-help-close>${t.close}</button>`;
   const send = html`<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
   const report = html`<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html`<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}</div></div></form></section>`;
   const sent = html`<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
   const cases = html`<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}</div></div></section>`;
-  const templates = html`<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${state({ kind: "failed", title: t.casesFailed, text: t.casesFailedText, action: html`<button type="button" class="ghost small" data-help-cases-retry>${t.retry}</button>` })}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span></span><span class="tag"></span></li></template>`;
-  const data = raw(attrs({ "data-help": true, "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
+  const statuses = HELP_CASE_STATUSES.map((s) => tag(html`<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
+  const templates = html`<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${state({ kind: "failed", title: t.casesFailed, text: t.casesFailedText, action: html`<button type="button" class="ghost small" data-help-cases-retry>${t.retry}</button>` })}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
+  const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
   return html`<div class="help">${trigger}<dialog class="dialog help-panel" id="${id}" aria-labelledby="${ids.report}"${data}>${report}${sent}${cases}${templates}</dialog></div>`;
 }
 
@@ -1674,11 +1730,13 @@ export function help(o: HelpOptions): Html {
  * The help panel's script, as text (helpScript(nonce) writes the tag). It defines window.forspringHelp: configure(config)
  * sets the product's callbacks (HelpConfig) for every panel, or the one named by config.id; push is the same function, so a
  * product's script that runs first can queue its config with (window.forspringHelp = window.forspringHelp || []).push(...)
- * and this script takes it. It listens on the document, so a panel drawn later (React) works too. A click on the trigger
- * fills the page's url, the time (ISO 8601) and the browser into the panel and opens it as a modal: the rest of the page is
- * inert, Escape closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's),
- * calls capture() only when the box is ticked, then submit(); a rejection shows the error and keeps the text, and the
- * button says "Prøv igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
+ * and this script takes it. browserLabel(userAgent, userAgentData) is the short label the panel sends. It listens on the
+ * document, so a panel drawn later (React) works too. A click on the trigger fills the page (its address without query or
+ * fragment), the time and the browser label into the panel and opens it as a modal: the rest of the page is inert, Escape
+ * closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's), makes the report's
+ * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). A
+ * failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
+ * igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
  */
 export const HELP_SCRIPT = `(() => {
   const w = window;
@@ -1688,6 +1746,33 @@ export const HELP_SCRIPT = `(() => {
   const fn = (f) => (typeof f === "function" ? f : undefined);
   const cfg = (d) => Object.assign({}, configs.get("*"), configs.get(d.id));
   const panels = () => document.querySelectorAll("dialog[data-help]");
+  // The browser as a short label, "Chrome 131, macOS": never the User-Agent itself (the intake refuses one).
+  const browserLabel = (ua, data) => {
+    ua = String(ua || "");
+    let name = "", major = "", os = "";
+    const brands = data && Array.isArray(data.brands) ? data.brands.filter((b) => b && b.brand && !/not.?a.?brand/i.test(b.brand)) : [];
+    const brand = brands.find((b) => !/^chromium$/i.test(b.brand)) || brands[0];
+    if (brand) {
+      name = String(brand.brand).replace(/^Google /, "").replace(/^Microsoft /, "");
+      major = String(brand.version || "").split(".")[0];
+    } else {
+      const tests = [[/Edg(?:e|A|iOS)?\\/(\\d+)/, "Edge"], [/(?:OPR|Opera)\\/(\\d+)/, "Opera"], [/SamsungBrowser\\/(\\d+)/, "Samsung Internet"], [/(?:Firefox|FxiOS)\\/(\\d+)/, "Firefox"], [/(?:HeadlessChrome|Chrome|CriOS)\\/(\\d+)/, "Chrome"], [/Version\\/(\\d+)[^ ]* (?:Mobile\\/\\S+ )?Safari\\//, "Safari"]];
+      for (const [re, n] of tests) {
+        const m = re.exec(ua);
+        if (m) { name = n; major = m[1]; break; }
+      }
+    }
+    const platform = data && typeof data.platform === "string" ? data.platform : "";
+    if (platform) os = platform === "macOS" || platform === "Windows" || platform === "Linux" || platform === "Android" ? platform : platform.replace(/^Chrome OS$/, "ChromeOS");
+    else if (/iPhone|iPad|iPod/.test(ua)) os = "iOS";
+    else if (/Android/.test(ua)) os = "Android";
+    else if (/CrOS/.test(ua)) os = "ChromeOS";
+    else if (/Mac OS X|Macintosh/.test(ua)) os = "macOS";
+    else if (/Windows/.test(ua)) os = "Windows";
+    else if (/Linux/.test(ua)) os = "Linux";
+    const label = [name ? name + (major ? " " + major : "") : "", os].filter(Boolean).join(", ");
+    return label.replace(/mozilla\\//gi, "").replace(/[\\u0000-\\u001f\\u007f]/g, "").slice(0, 80);
+  };
   const sync = (d) => {
     const c = cfg(d);
     const slot = d.querySelector("[data-help-shot]");
@@ -1708,6 +1793,7 @@ export const HELP_SCRIPT = `(() => {
       configs.set(key, next);
       panels().forEach(sync);
     },
+    browserLabel,
   };
   api.push = api.configure;
   w.forspringHelp = api;
@@ -1719,13 +1805,21 @@ export const HELP_SCRIPT = `(() => {
     if (h) d.setAttribute("aria-labelledby", h.id);
     return h;
   };
+  const page = () => location.origin + location.pathname;
   const fill = (d) => {
     const set = (k, v) => { const e = d.querySelector('[data-help-fill="' + k + '"]'); if (e) e.textContent = v; };
-    set("url", location.href);
+    set("url", page());
     set("time", new Date().toISOString());
-    set("browser", navigator.userAgent);
+    set("browser", browserLabel(navigator.userAgent, navigator.userAgentData));
   };
-  const shown = (d, k) => (d.querySelector('[data-help-fill="' + k + '"]') || {}).textContent || "";
+  const shown = (d, k) => ((d.querySelector('[data-help-fill="' + k + '"]') || {}).textContent || "").trim();
+  const uuid = () => {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64;
+    b[8] = (b[8] & 63) | 128;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  };
   const safe = (href) => {
     const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, "");
     return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : "#";
@@ -1759,17 +1853,19 @@ export const HELP_SCRIPT = `(() => {
     if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, "empty"));
     const ul = tpl(d, "list");
     const into = ul.querySelector("ul");
+    const words = tpl(d, "statuses");
     for (const r of rows) {
       const li = tpl(d, "row");
       const name = li.querySelector(".name");
-      const title = String((r && r.title) || "");
-      if (r && typeof r.href === "string" && r.href) {
-        const a = document.createElement("a");
-        a.href = safe(r.href);
-        a.textContent = title;
-        name.append(a);
-      } else name.textContent = title;
-      li.querySelector(".tag").textContent = String((r && r.status) || "");
+      name.textContent = String((r && r.title) || "");
+      const status = String((r && r.status) || "received");
+      const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
+      li.querySelector("li").append(word.parentElement.cloneNode(true));
+      if (r && typeof r.answer === "string" && r.answer.trim()) {
+        const a = li.querySelector(".help-case-answer");
+        a.querySelector("[data-help-answer]").textContent = r.answer;
+        a.hidden = false;
+      }
       into.append(li);
     }
     box.replaceChildren(ul);
@@ -1797,6 +1893,22 @@ export const HELP_SCRIPT = `(() => {
     else if (el.closest("[data-help-cases-open], [data-help-cases-retry]")) cases(d);
     else if (el.closest("[data-help-report-open]")) report(d);
   });
+  // One submission_id per report: made at its first Send, sent again on every retry, dropped once it is received.
+  const pending = new WeakMap();
+  const failure = (f, r) => {
+    const box = f.querySelector("[data-help-error]");
+    if (!box) return;
+    const ok = r && typeof r === "object";
+    const note = ok && typeof r.note === "string" ? r.note.trim() : "";
+    const s = ok ? Number(r.retry_after_s) : NaN;
+    const hint = ok && (r.status === 401 || r.reason === "not_signed_in") ? box.getAttribute("data-sign-in") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
+    const text = box.querySelector("[data-help-error-text]");
+    if (text) text.textContent = [note, hint, box.getAttribute("data-kept")].filter(Boolean).join(" ");
+    // Put the alert back in the tree, so a screen reader announces it again on a second failure.
+    const n = box.firstElementChild;
+    box.hidden = false;
+    if (n) box.replaceChildren(n);
+  };
   document.addEventListener("submit", async (e) => {
     const f = e.target;
     if (!(f instanceof HTMLFormElement) || !f.matches("form[data-help-form]")) return;
@@ -1805,7 +1917,7 @@ export const HELP_SCRIPT = `(() => {
     if (!d || f.getAttribute("aria-busy") === "true") return;
     const ta = f.querySelector("textarea");
     const missing = f.querySelector("[data-help-text-error]");
-    const text = ta.value.trim();
+    const text = ta.value.trim().slice(0, 4000);
     if (!text) {
       ta.setAttribute("aria-invalid", "true");
       if (missing) { missing.hidden = false; ta.setAttribute("aria-describedby", missing.id); }
@@ -1817,31 +1929,37 @@ export const HELP_SCRIPT = `(() => {
     if (missing) missing.hidden = true;
     const c = cfg(d);
     const send = f.querySelector("[data-help-send]");
-    const failed = f.querySelector("[data-help-error]");
-    const context = { product: d.getAttribute("data-help-product") || "", url: shown(d, "url"), org: d.getAttribute("data-help-org") || "", time: shown(d, "time"), browser: shown(d, "browser"), appVersion: d.getAttribute("data-help-version") || "" };
+    if (!pending.get(f)) pending.set(f, uuid());
+    const body = { kind: "help", submission_id: pending.get(f), text, language: d.getAttribute("data-help-lang") || "en" };
+    if (location.protocol === "https:") body.page_url = page();
+    const version = (d.getAttribute("data-help-version") || "").trim().slice(0, 40);
+    if (version) body.app_version = version;
+    const browser = shown(d, "browser");
+    if (browser) body.browser = browser;
     f.setAttribute("aria-busy", "true");
     if (send) send.textContent = send.getAttribute("data-sending");
+    let r;
     try {
       if (!c.submit) throw new Error("forspringHelp: no submit callback; call forspringHelp.configure({ submit })");
-      const r = { text, context };
+      const extra = {};
       const box = f.querySelector('input[name="screenshot"]');
-      if (box && box.checked && c.capture) r.screenshot = await c.capture({ panel: d });
-      await c.submit(r);
+      if (box && box.checked && c.capture) extra.screenshot = await c.capture({ panel: d });
+      r = await c.submit(body, extra);
+    } catch (x) {
+      r = null;
+    }
+    f.removeAttribute("aria-busy");
+    if (r && r.ok === true) {
+      pending.delete(f);
       f.reset();
+      const failed = f.querySelector("[data-help-error]");
       if (failed) failed.hidden = true;
       if (send) send.textContent = send.getAttribute("data-send");
       const h = show(d, "sent");
       if (h && d.open) h.focus();
-    } catch (x) {
+    } else {
       if (send) send.textContent = send.getAttribute("data-retry");
-      if (failed) {
-        // Put the alert back in the tree, so a screen reader announces it again on a second failure.
-        const n = failed.firstElementChild;
-        failed.hidden = false;
-        if (n) failed.replaceChildren(n);
-      }
-    } finally {
-      f.removeAttribute("aria-busy");
+      failure(f, r);
     }
   });
 })();`;

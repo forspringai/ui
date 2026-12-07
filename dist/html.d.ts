@@ -799,39 +799,67 @@ export type ConfirmDestructiveOptions = {
 export declare function confirmDestructive(o: ConfirmDestructiveOptions): Html;
 /** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
 export type HelpLang = Lang | "es";
-/** The context a report carries, as the panel shows it read-only. Every field is a string; one the page has no value
- *  for (no org, no version) is "". */
-export type HelpContext = {
-    product: string;
-    url: string;
-    org: string;
-    time: string;
-    browser: string;
-    appVersion: string;
-};
-/** What submit() is given: the person's words, the context, and the screenshot when they ticked the box (what capture()
- *  returned, unchanged). */
-export type HelpReport = {
+/** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
+ *  with a trace_id; not drawn by this release). */
+export type HelpKind = "help" | "error";
+/**
+ * What submit() is given to post as it is (the helpdesk intake's HelpBody, @forspring/helpdesk-intake): the product's own
+ * backend adds who and where from the person's session, so org, product, name and email are never in it. Optional keys are
+ * left out when the page has no value, never "" or null.
+ */
+export type HelpBody = {
+    kind: HelpKind;
+    /** A UUID the panel makes once per report and sends again on every retry of it, so a retry never opens a second case. */
+    submission_id: string;
+    /** The person's words, trimmed (1 to 4000 characters). */
     text: string;
-    context: HelpContext;
-    screenshot?: Blob | string;
+    title?: string;
+    /** The page's https address without its query or fragment; left out on any other page (the intake takes https only). */
+    page_url?: string;
+    app_version?: string;
+    /** A short label, "Chrome 131, macOS" (80 characters at most): never the full User-Agent. */
+    browser?: string;
+    language: HelpLang;
+    /** A request's trace id, 32 hex: required for kind "error". */
+    trace_id?: string;
 };
-/** One of the person's cases, as list() returns it: the title, the status in the person's language, and a link to it. */
+/** submit()'s answer, the intake's Result: ok with the case, or a failure with the server's note to show. */
+export type HelpResult = {
+    ok: true;
+    case_id: string;
+    created: boolean;
+    dropped?: true;
+} | {
+    ok: false;
+    status: number;
+    reason: string;
+    note: string;
+    retry_after_s?: number;
+};
+/** A case's status as the person sees it (the intake's customer_status). */
+export type HelpCaseStatus = "received" | "in_progress" | "answered" | "waiting_for_you" | "resolved" | "closed";
+/** One of the person's cases, as list() returns it (the intake's MyCase). `answer` is there only once support sent it. */
 export type HelpCase = {
+    id: string;
     title: string;
-    status: string;
-    href?: string;
+    status: HelpCaseStatus;
+    first_seen: string;
+    last_seen: string;
+    answer?: string;
 };
 /**
  * What the product does, given to forspringHelp.configure() (or the React Help's props). ui posts nothing itself.
- * - submit: send the report. Resolve when it is received; throw or reject and the panel says it failed and keeps the text.
- * - list: the person's cases, for "Mine sager". Without it the panel has no "Mine sager".
- * - capture: a screenshot of the page, as a Blob or a data: URL. Without it the panel offers no screenshot. It is called
- *   only when the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the
- *   picture. ui never draws the page itself.
+ * - submit(body, extra): post `body` to the product's own backend (POST /api/help) and return its HelpResult. A failure shows
+ *   the server's note with a retry and keeps the text; so does a throw. `extra.screenshot` is capture()'s picture when the
+ *   person ticked the box: it is not part of the intake's body, so the product decides where it goes.
+ * - list: the person's cases (the product maps GET /api/help/cases). Without it the panel has no "Mine sager".
+ * - capture: a screenshot of the page, a Blob or a data: URL. Without it the panel offers no screenshot. It is called only when
+ *   the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the picture.
  */
 export type HelpCallbacks = {
-    submit: (report: HelpReport) => unknown;
+    submit: (body: HelpBody, extra: {
+        screenshot?: Blob | string;
+    }) => HelpResult | Promise<HelpResult>;
     list?: () => readonly HelpCase[] | Promise<readonly HelpCase[]>;
     capture?: (o: {
         panel: unknown;
@@ -844,11 +872,11 @@ export type HelpConfig = Partial<HelpCallbacks> & {
 };
 export type HelpOptions = {
     lang: HelpLang;
-    /** The product's name as the person knows it ("SiteSpring"); shown and sent as context.product. */
+    /** The product's name as the person knows it ("SiteSpring"). Shown; the server adds the product itself. */
     product: string;
-    /** The organisation's name; shown and sent as context.org. */
+    /** The organisation's name. Shown; the server takes the org from the person's session. */
     org?: string;
-    /** The app's version or build; shown and sent as context.appVersion. */
+    /** The app's version or build (40 characters at most); shown and sent as app_version. */
     appVersion?: string;
     /** The panel's id, unique on the page; every id inside derives from it. Default "forspring-help". */
     id?: string;
@@ -858,25 +886,30 @@ export type HelpOptions = {
     /** A slot above the text field, empty by default: kept for "ask Spring first, then file" (an answer, a suggestion). */
     before?: Content;
 };
+/** The six case statuses, in the order a case moves through them. */
+export declare const HELP_CASE_STATUSES: readonly HelpCaseStatus[];
 /**
  * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
- * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context it
- * sends as read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager"
- * (loading, the list, empty or failed). All of it is drawn here; helpScript() on the page wires it, and the product gives
- * it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no screenshot itself.
+ * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context as
+ * read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager" (loading, the
+ * list with each case's status and the answer once sent, empty or failed). All of it is drawn here; helpScript() on the page
+ * wires it, and the product gives it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no
+ * screenshot itself.
  */
 export declare function help(o: HelpOptions): Html;
 /**
  * The help panel's script, as text (helpScript(nonce) writes the tag). It defines window.forspringHelp: configure(config)
  * sets the product's callbacks (HelpConfig) for every panel, or the one named by config.id; push is the same function, so a
  * product's script that runs first can queue its config with (window.forspringHelp = window.forspringHelp || []).push(...)
- * and this script takes it. It listens on the document, so a panel drawn later (React) works too. A click on the trigger
- * fills the page's url, the time (ISO 8601) and the browser into the panel and opens it as a modal: the rest of the page is
- * inert, Escape closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's),
- * calls capture() only when the box is ticked, then submit(); a rejection shows the error and keeps the text, and the
- * button says "Prøv igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
+ * and this script takes it. browserLabel(userAgent, userAgentData) is the short label the panel sends. It listens on the
+ * document, so a panel drawn later (React) works too. A click on the trigger fills the page (its address without query or
+ * fragment), the time and the browser label into the panel and opens it as a modal: the rest of the page is inert, Escape
+ * closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's), makes the report's
+ * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). A
+ * failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
+ * igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
  */
-export declare const HELP_SCRIPT = "(() => {\n  const w = window;\n  if (w.forspringHelp && typeof w.forspringHelp.configure === \"function\") return;\n  const queued = Array.isArray(w.forspringHelp) ? w.forspringHelp : [];\n  const configs = new Map();\n  const fn = (f) => (typeof f === \"function\" ? f : undefined);\n  const cfg = (d) => Object.assign({}, configs.get(\"*\"), configs.get(d.id));\n  const panels = () => document.querySelectorAll(\"dialog[data-help]\");\n  const sync = (d) => {\n    const c = cfg(d);\n    const slot = d.querySelector(\"[data-help-shot]\");\n    const tpl = d.querySelector(\"template[data-help-shot-tpl]\");\n    if (slot && tpl) {\n      if (!fn(c.capture)) slot.replaceChildren();\n      else if (!slot.firstElementChild) slot.append(tpl.content.cloneNode(true));\n      slot.hidden = !fn(c.capture);\n    }\n    d.querySelectorAll(\"[data-help-cases-open]\").forEach((b) => { b.hidden = !fn(c.list); });\n  };\n  const api = {\n    configure(c) {\n      if (!c || typeof c !== \"object\") return;\n      const key = typeof c.id === \"string\" && c.id ? c.id : \"*\";\n      const next = Object.assign({}, configs.get(key));\n      for (const k of [\"submit\", \"list\", \"capture\"]) if (k in c) next[k] = fn(c[k]);\n      configs.set(key, next);\n      panels().forEach(sync);\n    },\n  };\n  api.push = api.configure;\n  w.forspringHelp = api;\n  queued.forEach((c) => api.configure(c));\n  const tpl = (d, name) => d.querySelector('template[data-help-tpl=\"' + name + '\"]').content.cloneNode(true);\n  const show = (d, name) => {\n    d.querySelectorAll(\"[data-help-view]\").forEach((v) => { v.hidden = v.getAttribute(\"data-help-view\") !== name; });\n    const h = d.querySelector('[data-help-view=\"' + name + '\"] h2');\n    if (h) d.setAttribute(\"aria-labelledby\", h.id);\n    return h;\n  };\n  const fill = (d) => {\n    const set = (k, v) => { const e = d.querySelector('[data-help-fill=\"' + k + '\"]'); if (e) e.textContent = v; };\n    set(\"url\", location.href);\n    set(\"time\", new Date().toISOString());\n    set(\"browser\", navigator.userAgent);\n  };\n  const shown = (d, k) => (d.querySelector('[data-help-fill=\"' + k + '\"]') || {}).textContent || \"\";\n  const safe = (href) => {\n    const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, \"\");\n    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : \"#\";\n  };\n  const report = (d) => {\n    show(d, \"report\");\n    const ta = d.querySelector(\"textarea\");\n    if (ta) ta.focus();\n  };\n  const tickets = new WeakMap();\n  const cases = async (d) => {\n    const box = d.querySelector(\"[data-help-cases]\");\n    const h = show(d, \"cases\");\n    if (h) h.focus();\n    if (!box) return;\n    const ticket = (tickets.get(d) || 0) + 1;\n    tickets.set(d, ticket);\n    box.replaceChildren(tpl(d, \"loading\"));\n    box.setAttribute(\"aria-busy\", \"true\");\n    let rows;\n    try {\n      const list = cfg(d).list;\n      if (!list) throw new Error(\"forspringHelp: no list callback\");\n      rows = await list();\n    } catch (x) {\n      rows = null;\n    }\n    if (tickets.get(d) !== ticket) return;\n    box.removeAttribute(\"aria-busy\");\n    if (rows === null || (rows !== undefined && !Array.isArray(rows))) return void box.replaceChildren(tpl(d, \"failed\"));\n    if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, \"empty\"));\n    const ul = tpl(d, \"list\");\n    const into = ul.querySelector(\"ul\");\n    for (const r of rows) {\n      const li = tpl(d, \"row\");\n      const name = li.querySelector(\".name\");\n      const title = String((r && r.title) || \"\");\n      if (r && typeof r.href === \"string\" && r.href) {\n        const a = document.createElement(\"a\");\n        a.href = safe(r.href);\n        a.textContent = title;\n        name.append(a);\n      } else name.textContent = title;\n      li.querySelector(\".tag\").textContent = String((r && r.status) || \"\");\n      into.append(li);\n    }\n    box.replaceChildren(ul);\n  };\n  document.addEventListener(\"click\", (e) => {\n    const el = e.target instanceof Element ? e.target : null;\n    if (!el) return;\n    const opener = el.closest(\"[data-help-open]\");\n    if (opener) {\n      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n      const d = document.getElementById(opener.getAttribute(\"data-help-open\"));\n      if (!(d instanceof HTMLDialogElement) || d.open || typeof d.showModal !== \"function\") return;\n      e.preventDefault();\n      sync(d);\n      fill(d);\n      show(d, \"report\");\n      d.addEventListener(\"close\", () => opener.focus(), { once: true });\n      d.showModal();\n      report(d);\n      return;\n    }\n    const d = el.closest(\"dialog[data-help]\");\n    if (!d) return;\n    if (el.closest(\"[data-help-close]\")) d.close();\n    else if (el.closest(\"[data-help-cases-open], [data-help-cases-retry]\")) cases(d);\n    else if (el.closest(\"[data-help-report-open]\")) report(d);\n  });\n  document.addEventListener(\"submit\", async (e) => {\n    const f = e.target;\n    if (!(f instanceof HTMLFormElement) || !f.matches(\"form[data-help-form]\")) return;\n    e.preventDefault();\n    const d = f.closest(\"dialog[data-help]\");\n    if (!d || f.getAttribute(\"aria-busy\") === \"true\") return;\n    const ta = f.querySelector(\"textarea\");\n    const missing = f.querySelector(\"[data-help-text-error]\");\n    const text = ta.value.trim();\n    if (!text) {\n      ta.setAttribute(\"aria-invalid\", \"true\");\n      if (missing) { missing.hidden = false; ta.setAttribute(\"aria-describedby\", missing.id); }\n      ta.focus();\n      return;\n    }\n    ta.removeAttribute(\"aria-invalid\");\n    ta.removeAttribute(\"aria-describedby\");\n    if (missing) missing.hidden = true;\n    const c = cfg(d);\n    const send = f.querySelector(\"[data-help-send]\");\n    const failed = f.querySelector(\"[data-help-error]\");\n    const context = { product: d.getAttribute(\"data-help-product\") || \"\", url: shown(d, \"url\"), org: d.getAttribute(\"data-help-org\") || \"\", time: shown(d, \"time\"), browser: shown(d, \"browser\"), appVersion: d.getAttribute(\"data-help-version\") || \"\" };\n    f.setAttribute(\"aria-busy\", \"true\");\n    if (send) send.textContent = send.getAttribute(\"data-sending\");\n    try {\n      if (!c.submit) throw new Error(\"forspringHelp: no submit callback; call forspringHelp.configure({ submit })\");\n      const r = { text, context };\n      const box = f.querySelector('input[name=\"screenshot\"]');\n      if (box && box.checked && c.capture) r.screenshot = await c.capture({ panel: d });\n      await c.submit(r);\n      f.reset();\n      if (failed) failed.hidden = true;\n      if (send) send.textContent = send.getAttribute(\"data-send\");\n      const h = show(d, \"sent\");\n      if (h && d.open) h.focus();\n    } catch (x) {\n      if (send) send.textContent = send.getAttribute(\"data-retry\");\n      if (failed) {\n        // Put the alert back in the tree, so a screen reader announces it again on a second failure.\n        const n = failed.firstElementChild;\n        failed.hidden = false;\n        if (n) failed.replaceChildren(n);\n      }\n    } finally {\n      f.removeAttribute(\"aria-busy\");\n    }\n  });\n})();";
+export declare const HELP_SCRIPT = "(() => {\n  const w = window;\n  if (w.forspringHelp && typeof w.forspringHelp.configure === \"function\") return;\n  const queued = Array.isArray(w.forspringHelp) ? w.forspringHelp : [];\n  const configs = new Map();\n  const fn = (f) => (typeof f === \"function\" ? f : undefined);\n  const cfg = (d) => Object.assign({}, configs.get(\"*\"), configs.get(d.id));\n  const panels = () => document.querySelectorAll(\"dialog[data-help]\");\n  // The browser as a short label, \"Chrome 131, macOS\": never the User-Agent itself (the intake refuses one).\n  const browserLabel = (ua, data) => {\n    ua = String(ua || \"\");\n    let name = \"\", major = \"\", os = \"\";\n    const brands = data && Array.isArray(data.brands) ? data.brands.filter((b) => b && b.brand && !/not.?a.?brand/i.test(b.brand)) : [];\n    const brand = brands.find((b) => !/^chromium$/i.test(b.brand)) || brands[0];\n    if (brand) {\n      name = String(brand.brand).replace(/^Google /, \"\").replace(/^Microsoft /, \"\");\n      major = String(brand.version || \"\").split(\".\")[0];\n    } else {\n      const tests = [[/Edg(?:e|A|iOS)?\\/(\\d+)/, \"Edge\"], [/(?:OPR|Opera)\\/(\\d+)/, \"Opera\"], [/SamsungBrowser\\/(\\d+)/, \"Samsung Internet\"], [/(?:Firefox|FxiOS)\\/(\\d+)/, \"Firefox\"], [/(?:HeadlessChrome|Chrome|CriOS)\\/(\\d+)/, \"Chrome\"], [/Version\\/(\\d+)[^ ]* (?:Mobile\\/\\S+ )?Safari\\//, \"Safari\"]];\n      for (const [re, n] of tests) {\n        const m = re.exec(ua);\n        if (m) { name = n; major = m[1]; break; }\n      }\n    }\n    const platform = data && typeof data.platform === \"string\" ? data.platform : \"\";\n    if (platform) os = platform === \"macOS\" || platform === \"Windows\" || platform === \"Linux\" || platform === \"Android\" ? platform : platform.replace(/^Chrome OS$/, \"ChromeOS\");\n    else if (/iPhone|iPad|iPod/.test(ua)) os = \"iOS\";\n    else if (/Android/.test(ua)) os = \"Android\";\n    else if (/CrOS/.test(ua)) os = \"ChromeOS\";\n    else if (/Mac OS X|Macintosh/.test(ua)) os = \"macOS\";\n    else if (/Windows/.test(ua)) os = \"Windows\";\n    else if (/Linux/.test(ua)) os = \"Linux\";\n    const label = [name ? name + (major ? \" \" + major : \"\") : \"\", os].filter(Boolean).join(\", \");\n    return label.replace(/mozilla\\//gi, \"\").replace(/[\\u0000-\\u001f\\u007f]/g, \"\").slice(0, 80);\n  };\n  const sync = (d) => {\n    const c = cfg(d);\n    const slot = d.querySelector(\"[data-help-shot]\");\n    const tpl = d.querySelector(\"template[data-help-shot-tpl]\");\n    if (slot && tpl) {\n      if (!fn(c.capture)) slot.replaceChildren();\n      else if (!slot.firstElementChild) slot.append(tpl.content.cloneNode(true));\n      slot.hidden = !fn(c.capture);\n    }\n    d.querySelectorAll(\"[data-help-cases-open]\").forEach((b) => { b.hidden = !fn(c.list); });\n  };\n  const api = {\n    configure(c) {\n      if (!c || typeof c !== \"object\") return;\n      const key = typeof c.id === \"string\" && c.id ? c.id : \"*\";\n      const next = Object.assign({}, configs.get(key));\n      for (const k of [\"submit\", \"list\", \"capture\"]) if (k in c) next[k] = fn(c[k]);\n      configs.set(key, next);\n      panels().forEach(sync);\n    },\n    browserLabel,\n  };\n  api.push = api.configure;\n  w.forspringHelp = api;\n  queued.forEach((c) => api.configure(c));\n  const tpl = (d, name) => d.querySelector('template[data-help-tpl=\"' + name + '\"]').content.cloneNode(true);\n  const show = (d, name) => {\n    d.querySelectorAll(\"[data-help-view]\").forEach((v) => { v.hidden = v.getAttribute(\"data-help-view\") !== name; });\n    const h = d.querySelector('[data-help-view=\"' + name + '\"] h2');\n    if (h) d.setAttribute(\"aria-labelledby\", h.id);\n    return h;\n  };\n  const page = () => location.origin + location.pathname;\n  const fill = (d) => {\n    const set = (k, v) => { const e = d.querySelector('[data-help-fill=\"' + k + '\"]'); if (e) e.textContent = v; };\n    set(\"url\", page());\n    set(\"time\", new Date().toISOString());\n    set(\"browser\", browserLabel(navigator.userAgent, navigator.userAgentData));\n  };\n  const shown = (d, k) => ((d.querySelector('[data-help-fill=\"' + k + '\"]') || {}).textContent || \"\").trim();\n  const uuid = () => {\n    const b = crypto.getRandomValues(new Uint8Array(16));\n    b[6] = (b[6] & 15) | 64;\n    b[8] = (b[8] & 63) | 128;\n    const h = [...b].map((x) => x.toString(16).padStart(2, \"0\")).join(\"\");\n    return h.slice(0, 8) + \"-\" + h.slice(8, 12) + \"-\" + h.slice(12, 16) + \"-\" + h.slice(16, 20) + \"-\" + h.slice(20);\n  };\n  const safe = (href) => {\n    const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, \"\");\n    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : \"#\";\n  };\n  const report = (d) => {\n    show(d, \"report\");\n    const ta = d.querySelector(\"textarea\");\n    if (ta) ta.focus();\n  };\n  const tickets = new WeakMap();\n  const cases = async (d) => {\n    const box = d.querySelector(\"[data-help-cases]\");\n    const h = show(d, \"cases\");\n    if (h) h.focus();\n    if (!box) return;\n    const ticket = (tickets.get(d) || 0) + 1;\n    tickets.set(d, ticket);\n    box.replaceChildren(tpl(d, \"loading\"));\n    box.setAttribute(\"aria-busy\", \"true\");\n    let rows;\n    try {\n      const list = cfg(d).list;\n      if (!list) throw new Error(\"forspringHelp: no list callback\");\n      rows = await list();\n    } catch (x) {\n      rows = null;\n    }\n    if (tickets.get(d) !== ticket) return;\n    box.removeAttribute(\"aria-busy\");\n    if (rows === null || (rows !== undefined && !Array.isArray(rows))) return void box.replaceChildren(tpl(d, \"failed\"));\n    if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, \"empty\"));\n    const ul = tpl(d, \"list\");\n    const into = ul.querySelector(\"ul\");\n    const words = tpl(d, \"statuses\");\n    for (const r of rows) {\n      const li = tpl(d, \"row\");\n      const name = li.querySelector(\".name\");\n      name.textContent = String((r && r.title) || \"\");\n      const status = String((r && r.status) || \"received\");\n      const word = [...words.querySelectorAll(\"[data-status]\")].find((s) => s.getAttribute(\"data-status\") === status) || words.querySelector('[data-status=\"received\"]');\n      li.querySelector(\"li\").append(word.parentElement.cloneNode(true));\n      if (r && typeof r.answer === \"string\" && r.answer.trim()) {\n        const a = li.querySelector(\".help-case-answer\");\n        a.querySelector(\"[data-help-answer]\").textContent = r.answer;\n        a.hidden = false;\n      }\n      into.append(li);\n    }\n    box.replaceChildren(ul);\n  };\n  document.addEventListener(\"click\", (e) => {\n    const el = e.target instanceof Element ? e.target : null;\n    if (!el) return;\n    const opener = el.closest(\"[data-help-open]\");\n    if (opener) {\n      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n      const d = document.getElementById(opener.getAttribute(\"data-help-open\"));\n      if (!(d instanceof HTMLDialogElement) || d.open || typeof d.showModal !== \"function\") return;\n      e.preventDefault();\n      sync(d);\n      fill(d);\n      show(d, \"report\");\n      d.addEventListener(\"close\", () => opener.focus(), { once: true });\n      d.showModal();\n      report(d);\n      return;\n    }\n    const d = el.closest(\"dialog[data-help]\");\n    if (!d) return;\n    if (el.closest(\"[data-help-close]\")) d.close();\n    else if (el.closest(\"[data-help-cases-open], [data-help-cases-retry]\")) cases(d);\n    else if (el.closest(\"[data-help-report-open]\")) report(d);\n  });\n  // One submission_id per report: made at its first Send, sent again on every retry, dropped once it is received.\n  const pending = new WeakMap();\n  const failure = (f, r) => {\n    const box = f.querySelector(\"[data-help-error]\");\n    if (!box) return;\n    const ok = r && typeof r === \"object\";\n    const note = ok && typeof r.note === \"string\" ? r.note.trim() : \"\";\n    const s = ok ? Number(r.retry_after_s) : NaN;\n    const hint = ok && (r.status === 401 || r.reason === \"not_signed_in\") ? box.getAttribute(\"data-sign-in\") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute(\"data-wait\").replace(\"{n}\", String(Math.max(1, Math.ceil(s / 60)))) : \"\";\n    const text = box.querySelector(\"[data-help-error-text]\");\n    if (text) text.textContent = [note, hint, box.getAttribute(\"data-kept\")].filter(Boolean).join(\" \");\n    // Put the alert back in the tree, so a screen reader announces it again on a second failure.\n    const n = box.firstElementChild;\n    box.hidden = false;\n    if (n) box.replaceChildren(n);\n  };\n  document.addEventListener(\"submit\", async (e) => {\n    const f = e.target;\n    if (!(f instanceof HTMLFormElement) || !f.matches(\"form[data-help-form]\")) return;\n    e.preventDefault();\n    const d = f.closest(\"dialog[data-help]\");\n    if (!d || f.getAttribute(\"aria-busy\") === \"true\") return;\n    const ta = f.querySelector(\"textarea\");\n    const missing = f.querySelector(\"[data-help-text-error]\");\n    const text = ta.value.trim().slice(0, 4000);\n    if (!text) {\n      ta.setAttribute(\"aria-invalid\", \"true\");\n      if (missing) { missing.hidden = false; ta.setAttribute(\"aria-describedby\", missing.id); }\n      ta.focus();\n      return;\n    }\n    ta.removeAttribute(\"aria-invalid\");\n    ta.removeAttribute(\"aria-describedby\");\n    if (missing) missing.hidden = true;\n    const c = cfg(d);\n    const send = f.querySelector(\"[data-help-send]\");\n    if (!pending.get(f)) pending.set(f, uuid());\n    const body = { kind: \"help\", submission_id: pending.get(f), text, language: d.getAttribute(\"data-help-lang\") || \"en\" };\n    if (location.protocol === \"https:\") body.page_url = page();\n    const version = (d.getAttribute(\"data-help-version\") || \"\").trim().slice(0, 40);\n    if (version) body.app_version = version;\n    const browser = shown(d, \"browser\");\n    if (browser) body.browser = browser;\n    f.setAttribute(\"aria-busy\", \"true\");\n    if (send) send.textContent = send.getAttribute(\"data-sending\");\n    let r;\n    try {\n      if (!c.submit) throw new Error(\"forspringHelp: no submit callback; call forspringHelp.configure({ submit })\");\n      const extra = {};\n      const box = f.querySelector('input[name=\"screenshot\"]');\n      if (box && box.checked && c.capture) extra.screenshot = await c.capture({ panel: d });\n      r = await c.submit(body, extra);\n    } catch (x) {\n      r = null;\n    }\n    f.removeAttribute(\"aria-busy\");\n    if (r && r.ok === true) {\n      pending.delete(f);\n      f.reset();\n      const failed = f.querySelector(\"[data-help-error]\");\n      if (failed) failed.hidden = true;\n      if (send) send.textContent = send.getAttribute(\"data-send\");\n      const h = show(d, \"sent\");\n      if (h && d.open) h.focus();\n    } else {\n      if (send) send.textContent = send.getAttribute(\"data-retry\");\n      failure(f, r);\n    }\n  });\n})();";
 /** HELP_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare const helpScript: (nonce?: string) => Html;
 /** What a toast reports: done, a warning, a failure, or a fact. Not notice()'s Tone: a toast says

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { bar, help, HELP_SCRIPT, helpScript, type BarOptions, type HelpOptions } from "../src/html.ts";
+import { bar, help, HELP_CASE_STATUSES, HELP_SCRIPT, helpScript, type BarOptions, type HelpOptions, type HelpResult } from "../src/html.ts";
 import { Bar, Help } from "../src/react.ts";
 import { helpPage } from "./fixtures/help.page.ts";
 
@@ -39,7 +39,7 @@ describe("help(): the trigger and the panel", () => {
     expect(out.match(/<textarea/g)).toHaveLength(1);
     expect(out.match(/<input(?![^>]*type="checkbox")/g)).toBeNull();
     expect(out).toContain('<form class="help-form" novalidate data-help-form>');
-    expect(out).toContain('<label for="forspring-help-text">Fortæl os, hvad der skete</label><textarea id="forspring-help-text" name="text" required autofocus></textarea>');
+    expect(out).toContain('<label for="forspring-help-text">Fortæl os, hvad der skete</label><textarea id="forspring-help-text" name="text" required maxlength="4000" autofocus></textarea>');
     expect(out).toContain('<p class="field-error" id="forspring-help-text-error" data-help-text-error hidden>Skriv, hvad der skete.</p>');
   });
 
@@ -54,7 +54,7 @@ describe("help(): the trigger and the panel", () => {
         '<div><dt>Browser</dt><dd data-help-fill="browser"></dd></div>' +
         "<div><dt>Version</dt><dd>4.2.0</dd></div>",
     );
-    expect(out).toContain('data-help-product="SiteSpring" data-help-org="Acme Energi" data-help-version="4.2.0"');
+    expect(out).toContain('data-help-lang="da" data-help-product="SiteSpring" data-help-org="Acme Energi" data-help-version="4.2.0"');
     // no org, no version: those rows are left out, and the script sends them as ""
     const bare = String(help({ lang: "en", product: "DataSpring" }));
     expect(bare).not.toContain("<dt>Organisation</dt>");
@@ -73,9 +73,9 @@ describe("help(): the trigger and the panel", () => {
     expect(tpl).toContain('<p class="hint" id="forspring-help-shot-note">Skærmbilledet kan vise data, der står på siden, fx navne og beløb.</p>');
   });
 
-  test("the failed send is an error notice, hidden until a send fails; the button's words for sending and retry ride on it", () => {
+  test("the failed send is an error notice, hidden until a send fails, with the words the script needs for the server's note; the button's words for sending and retry ride on it", () => {
     const out = String(help(base));
-    expect(out).toMatch(/<div class="help-error" data-help-error hidden><div class="notice error" role="alert">[\s\S]*?Vi kunne ikke sende din besked\. Din tekst er her stadig, så du kan prøve igen\.[\s\S]*?<\/div><\/div>/);
+    expect(out).toMatch(/<div class="help-error" data-help-error data-kept="Din tekst er her stadig\." data-sign-in="Log ind igen, og send den så\." data-wait="Prøv igen om \{n\} min\." hidden><div class="notice error" role="alert">[\s\S]*?<strong class="notice-title">Vi kunne ikke sende din besked<\/strong><span data-help-error-text>Din tekst er her stadig\.<\/span>[\s\S]*?<\/div><\/div>/);
     expect(out).toContain('<button type="submit" data-help-send data-send="Send" data-sending="Sender…" data-retry="Prøv igen">Send</button>');
   });
 
@@ -86,12 +86,29 @@ describe("help(): the trigger and the panel", () => {
     expect(out).toMatch(/<template data-help-tpl="empty"><div class="data-state empty"><p class="data-state-title">Du har ingen sager endnu<\/p>/);
     expect(out).toMatch(/<template data-help-tpl="failed"><div class="data-state failed" role="alert"><p class="data-state-title">Vi kunne ikke hente dine sager<\/p>[\s\S]*?<button type="button" class="ghost small" data-help-cases-retry>Prøv igen<\/button>/);
     expect(out).toContain('<template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="forspring-help-cases-title"></ul></template>');
-    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span></span><span class="tag"></span></li></template>');
+    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">Vores svar</span><span data-help-answer></span></span></span></li></template>');
+  });
+
+  test.each([
+    ["da", ["Modtaget", "Vi arbejder på den", "Besvaret", "Venter på dig", "Løst", "Lukket"]],
+    ["en", ["Received", "We are working on it", "Answered", "Waiting for you", "Resolved", "Closed"]],
+    ["es", ["Recibido", "Estamos en ello", "Respondido", "Esperando tu respuesta", "Resuelto", "Cerrado"]],
+  ] as const)("%s: a word for each of the six case statuses, in the intake's order; waiting for you is a warning, answered the accent, resolved success", (lang, w) => {
+    const tpl = /<template data-help-tpl="statuses">([\s\S]*?)<\/template>/.exec(String(help({ ...base, lang })))![1]!;
+    expect(HELP_CASE_STATUSES).toEqual(["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"]);
+    expect([...tpl.matchAll(/<span class="([^"]+)"><span data-status="([a-z_]+)">([^<]+)<\/span><\/span>/g)].map((m) => [m[2], m[3], m[1]])).toEqual([
+      ["received", w[0], "tag"],
+      ["in_progress", w[1], "tag"],
+      ["answered", w[2], "tag primary"],
+      ["waiting_for_you", w[3], "tag warning"],
+      ["resolved", w[4], "tag success"],
+      ["closed", w[5], "tag"],
+    ]);
   });
 
   test("Spanish has every string (help strings only: the bar stays da/en)", () => {
     const out = String(help({ ...base, lang: "es" }));
-    for (const s of ["Cuéntanos qué ha pasado", "Se envía con tu mensaje", "Producto", "Página", "Organización", "Hora", "Navegador", "Versión", "Adjuntar una captura de la página", "La captura puede mostrar datos de la página, como nombres e importes.", "Enviando…", "Reintentar", "No hemos podido enviar tu mensaje.", "Hemos recibido tu mensaje.", "Nuevo caso", "Cargando tus casos…", "Todavía no tienes casos", "No hemos podido cargar tus casos", "Escribe qué ha pasado."]) {
+    for (const s of ["Cuéntanos qué ha pasado", "Se envía con tu mensaje", "Producto", "Página", "Organización", "Hora", "Navegador", "Versión", "Adjuntar una captura de la página", "La captura puede mostrar datos de la página, como nombres e importes.", "Enviando…", "Reintentar", "No hemos podido enviar tu mensaje", "Tu texto sigue aquí.", "Vuelve a iniciar sesión y envíalo.", "Inténtalo de nuevo en {n} min.", "Nuestra respuesta", "Hemos recibido tu mensaje.", "Nuevo caso", "Cargando tus casos…", "Todavía no tienes casos", "No hemos podido cargar tus casos", "Escribe qué ha pasado."]) {
       expect(out, s).toContain(s);
     }
     expect(out).not.toMatch(/Hjælp|Luk<|Send</);
@@ -157,10 +174,71 @@ describe("the client script", () => {
   });
 });
 
+// The script in a sandbox: a window and a document that hold nothing, so it only defines forspringHelp. Its browserLabel()
+// is what the panel sends as `browser` (the intake refuses a full User-Agent: anything holding "Mozilla/").
+const sandbox = () => {
+  const win: Record<string, unknown> = {};
+  const doc = { addEventListener: () => undefined, querySelectorAll: () => [] };
+  new Function("window", "document", HELP_SCRIPT)(win, doc);
+  return win.forspringHelp as { browserLabel: (ua: string, data?: unknown) => string; configure: unknown; push: unknown };
+};
+
+describe("the browser label", () => {
+  const UA = {
+    chromeMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    edgeWin: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.86",
+    firefoxLinux: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    safariIphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    safariMac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    chromeIos: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
+    samsung: "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+    headless: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+    opera: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 OPR/115.0.0.0",
+    chromeos: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  };
+  test.each([
+    [UA.chromeMac, undefined, "Chrome 131, macOS"],
+    [UA.edgeWin, undefined, "Edge 131, Windows"],
+    [UA.firefoxLinux, undefined, "Firefox 133, Linux"],
+    [UA.safariIphone, undefined, "Safari 18, iOS"],
+    [UA.safariMac, undefined, "Safari 18, macOS"],
+    [UA.chromeIos, undefined, "Chrome 131, iOS"],
+    [UA.samsung, undefined, "Samsung Internet 26, Android"],
+    [UA.headless, undefined, "Chrome 156, Linux"],
+    [UA.opera, undefined, "Opera 115, Windows"],
+    [UA.chromeos, undefined, "Chrome 131, ChromeOS"],
+    // userAgentData wins where the browser has it: the named brand over Chromium, never the "Not A Brand" filler
+    [UA.chromeMac, { brands: [{ brand: "Not_A Brand", version: "24" }, { brand: "Chromium", version: "131" }, { brand: "Google Chrome", version: "131" }], platform: "macOS" }, "Chrome 131, macOS"],
+    [UA.edgeWin, { brands: [{ brand: "Microsoft Edge", version: "131" }, { brand: "Chromium", version: "131" }, { brand: "Not?A_Brand", version: "99" }], platform: "Windows" }, "Edge 131, Windows"],
+    [UA.headless, { brands: [{ brand: "Chromium", version: "156" }, { brand: "Not)A;Brand", version: "8" }], platform: "Linux" }, "Chromium 156, Linux"],
+    ["", undefined, ""],
+    ["Mozilla/5.0 (compatible; Some odd bot)", undefined, ""],
+  ])("%s -> %s", (ua, data, label) => {
+    const out = sandbox().browserLabel(ua, data);
+    expect(out).toBe(label);
+    expect(out.length).toBeLessThanOrEqual(80);
+    expect(out.toLowerCase()).not.toContain("mozilla/");
+  });
+
+  test("a long brand is cut to 80 characters, never a User-Agent", () => {
+    const out = sandbox().browserLabel("x", { brands: [{ brand: "Mozilla/".repeat(20), version: "1" }], platform: "Linux" });
+    expect(out.length).toBeLessThanOrEqual(80);
+    expect(out.toLowerCase()).not.toContain("mozilla/");
+  });
+
+  test("the queue: a config pushed before the script is taken, and push is configure after it", () => {
+    const win: Record<string, unknown> = { forspringHelp: [{ submit: () => undefined }] };
+    new Function("window", "document", HELP_SCRIPT)(win, { addEventListener: () => undefined, querySelectorAll: () => [] });
+    const api = win.forspringHelp as { configure: unknown; push: unknown };
+    expect(typeof api.configure).toBe("function");
+    expect(api.push).toBe(api.configure);
+  });
+});
+
 describe("React", () => {
   test("Help and Bar draw the helpers' own markup", () => {
     expect(renderToStaticMarkup(createElement(Help, base))).toBe(String(help(base)));
-    const submit = async () => undefined;
+    const submit = async (): Promise<HelpResult> => ({ ok: true, case_id: "hel_1", created: true });
     expect(renderToStaticMarkup(createElement(Help, { ...base, submit }))).toBe(String(help(base)));
     const b: BarOptions = { lang: "en", productLabel: "DataSpring", product: "dataspring", help: { ...base, lang: "en" } };
     expect(renderToStaticMarkup(createElement(Bar, b))).toBe(String(bar(b)));

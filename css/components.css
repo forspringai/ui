@@ -2901,6 +2901,31 @@
     overflow-wrap: anywhere;
   }
 
+  /* A case's status sits on its title's line, also when the answer under the title makes the row tall. */
+  ul.list.help-cases-list > li {
+    align-items: baseline;
+  }
+
+  /* Support's answer under a case, once it was sent: beside a 1px divider (D-46) under the title, its own small label above it, the
+     answer's line breaks kept. */
+  .help-case-answer {
+    display: block;
+    margin-top: var(--space-2);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 1px solid var(--border);
+    font-size: var(--text-content-small);
+    color: var(--foreground);
+    white-space: pre-line;
+  }
+
+  .help-case-answer-label {
+    display: block;
+    font: 600 var(--text-chrome-label)/var(--leading-chrome-label) var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
   /* The screenshot box: the checkbox, its label beside it, and the note under the label's words. */
   .help-shot {
     display: grid;

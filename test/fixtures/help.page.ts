@@ -6,7 +6,8 @@
 // the panel to one state, so the audit and the screenshots see each state as a person would reach it.
 //   (none)        the bar with the help button, nothing configured
 //   form          the panel open on "Hvad skete der?"            invalid  Send pressed with no text
-//   sent          a send that worked: the confirmation           failed   a send that failed: the error, the text kept
+//   sent          a send that worked: the confirmation           failed   the intake did not answer (502): the error, the text kept
+//   limited       429 with retry_after_s: when to try again      signin   401: sign in again
 //   cases         "Mine sager" with three cases                  empty    "Mine sager" with none
 //   cases-failed  the list failed                                loading  the list still on its way
 // &capture=0 leaves capture() out (no screenshot box), &list=0 leaves list() out (no "Mine sager").
@@ -20,19 +21,25 @@ const PRODUCT = `<script>
   const state = q.get("state");
   if (!state) return;
   const rows = [
-    { title: "Fakturaen for november viser forkert moms", status: "Under behandling", href: "#sag-1" },
-    { title: "Logoet kan ikke uploades", status: "Venter på dig", href: "#sag-2" },
-    { title: "Eksporten til regnskab stopper ved 500 rækker", status: "Løst" },
+    { id: "hel_1", title: "Fakturaen for november viser forkert moms", status: "answered", first_seen: "2026-12-01T09:12:00Z", last_seen: "2026-12-02T14:03:00Z", answer: "Momsen var sat til 0 % på én linje. Vi har rettet den, og fakturaen er sendt igen." },
+    { id: "hel_2", title: "Logoet kan ikke uploades", status: "waiting_for_you", first_seen: "2026-12-04T10:00:00Z", last_seen: "2026-12-05T08:30:00Z" },
+    { id: "hel_3", title: "Eksporten til regnskab stopper ved 500 rækker", status: "in_progress", first_seen: "2026-12-06T16:40:00Z", last_seen: "2026-12-06T16:40:00Z" },
   ];
+  const failures = {
+    failed: { ok: false, status: 502, reason: "intake_unavailable", note: "Supporten svarer ikke lige nu." },
+    limited: { ok: false, status: 429, reason: "person_rate_limited", note: "Du har sendt mange beskeder på kort tid.", retry_after_s: 1500 },
+    signin: { ok: false, status: 401, reason: "not_signed_in", note: "Du er ikke logget ind." },
+  };
   forspringHelp.configure({
-    submit: () => (state === "failed" ? Promise.reject(new Error("offline")) : Promise.resolve()),
+    submit: () => failures[state] || { ok: true, case_id: "hel_4", created: true },
     list: q.get("list") === "0" ? undefined : () => (state === "empty" ? [] : state === "cases-failed" ? Promise.reject(new Error("offline")) : state === "loading" ? new Promise(() => {}) : rows),
     capture: q.get("capture") === "0" ? undefined : () => "data:image/png;base64,iVBORw0KGgo=",
   });
   document.querySelector("[data-help-open]").click();
   const d = document.getElementById("forspring-help");
-  if (state === "sent" || state === "failed") d.querySelector("textarea").value = "Jeg trykker Gem på fakturaen, og siden bliver hvid.";
-  if (state === "sent" || state === "failed" || state === "invalid") d.querySelector("form").requestSubmit();
+  const send = ["sent", "failed", "limited", "signin"].includes(state);
+  if (send) d.querySelector("textarea").value = "Jeg trykker Gem på fakturaen, og siden bliver hvid.";
+  if (send || state === "invalid") d.querySelector("form").requestSubmit();
   if (["cases", "empty", "cases-failed", "loading"].includes(state)) d.querySelector("[data-help-cases-open]").click();
 })();
 </script>`;

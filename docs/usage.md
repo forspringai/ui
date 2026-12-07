@@ -315,20 +315,38 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   `window.forspringHelp`; the product gives it what to do from its own script, after the ui script with
   `forspringHelp.configure({ submit, list, capture })`, or before it with
   `(window.forspringHelp = window.forspringHelp || []).push({ submit, list, capture })` (the script takes the queue).
-  Each call sets the callbacks it names and keeps the others; `id` limits it to one panel. The contract (types
-  `HelpCallbacks`, `HelpReport`, `HelpContext`, `HelpCase`, `HelpConfig`):
-  - `submit(report)`: `report` is `{ text, context: { product, url, org, time, browser, appVersion }, screenshot? }`, every
-    context field a string (`url` is `location.href`, `time` ISO 8601, `browser` `navigator.userAgent`, "" for an org or
-    version the page has none of). Resolve when it is received: the panel says "Tak, vi vender tilbage" and clears the
-    text. Throw or reject and it shows the error inline, keeps the text and the button says "Prøv igen".
-  - `list()`: the person's cases, `[{ title, status, href? }]`, `status` already in their language. Without it the panel
-    has no "Mine sager". Empty is the empty state; a rejection is the failed state with a retry, never "none".
-  - `capture({ panel })`: a screenshot of the page, a Blob or a `data:` URL, passed to `submit` unchanged as `screenshot`.
+  Each call sets the callbacks it names and keeps the others; `id` limits it to one panel. The shapes are the helpdesk
+  intake's (`@forspring/helpdesk-intake`, server only; the product's backend holds its key), so the product passes them
+  through. Types: `HelpBody`, `HelpResult`, `HelpCase`, `HelpCaseStatus`, `HelpCallbacks`, `HelpConfig`, `HelpKind`.
+  - `submit(body, extra)`: POST `body` as it is to your own backend (`POST /api/help`, which calls the intake's
+    `submit(identityFromSession(req), body)`) and return its result. `body` is the intake's HelpBody:
+    `{ kind: "help", submission_id, text, language, page_url?, app_version?, browser? }`. `submission_id` is a UUID the
+    panel makes once per report and sends again on every retry of it, so a retry never opens a second case. `text` is
+    trimmed, 1 to 4000 characters. `page_url` is the page's https address without query or fragment, left out on any
+    other page. `browser` is a short label ("Chrome 131, macOS", at most 80 characters; never the User-Agent, which the
+    intake refuses). `language` is the panel's ("da", "en", "es"). Org, product, name and email are never in it: the
+    server takes them from the person's session, and the panel only shows product and org. `kind` is open for "error"
+    with a `trace_id`, for the error component that files a failure by itself (a later release). `extra.screenshot` is
+    capture()'s picture when the person ticked the box; it is not in the intake's body, so you decide where it goes.
+    Return `{ ok: true, case_id, created }` and the panel says "Tak, vi vender tilbage" and clears the text (a repeat
+    with `created: false` is the same case). Return `{ ok: false, status, reason, note, retry_after_s? }` and it shows
+    "Vi kunne ikke sende din besked", the server's `note`, what to do (for 429 with `retry_after_s`, "Prøv igen om 25
+    min."; for 401 `not_signed_in`, "Log ind igen, og send den så."), keeps the text, and the button says "Prøv igen". A
+    throw is shown the same way without a note.
+  - `list()`: the person's cases as the intake's `listMine` gives them (map `GET /api/help/cases`):
+    `[{ id, title, status, first_seen, last_seen, answer? }]`, `status` one of **`HELP_CASE_STATUSES`** (received,
+    in_progress, answered, waiting_for_you, resolved, closed). The panel writes each status in the person's words
+    (waiting for you as a warning, answered in the accent, resolved as success; one it does not know reads as received)
+    and support's `answer` under the case once it was sent. Without `list` the panel has no "Mine sager". Empty is the
+    empty state; a rejection is the failed state with a retry, never "none".
+  - `capture({ panel })`: a screenshot of the page, a Blob or a `data:` URL, handed to `submit` as `extra.screenshot`.
     Without it there is no screenshot box at all. It is called only when the person ticked the box (off by default, with
     the note that it can show data on the page), while the panel is open: leave `panel` (the dialog) out of the picture.
     ui never draws the page and ships no screenshot library; the product chooses its own, or none.
-  The React **`Help`** takes `help()`'s options and the three callbacks as props, and the React `Bar`'s `help` takes the
-  same; the page still needs the script once. ui posts nothing itself: where a report goes is the product's.
+  `forspringHelp.browserLabel(userAgent, userAgentData)` is the label function the panel uses, for a product that sends
+  the same label elsewhere. The React **`Help`** takes `help()`'s options and the three callbacks as props, and the React
+  `Bar`'s `help` takes the same; the page still needs the script once. ui posts nothing itself: where a report goes is the
+  product's.
 - A tooltip is an overlay too (above, under Inputs); a menu is the bar's or the shell's, never a
   dialog.
 
