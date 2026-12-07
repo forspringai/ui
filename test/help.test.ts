@@ -84,10 +84,12 @@ describe("help(): the trigger and the panel", () => {
     expect(out).toContain('<button type="button" class="ghost" data-help-cases-open hidden>Mine sager</button>');
     expect(out).toMatch(/<template data-help-tpl="loading"><div class="data-state loading" role="status" aria-live="polite"><span class="visually-hidden">Henter dine sager…<\/span>/);
     expect(out).toMatch(/<template data-help-tpl="empty"><div class="data-state empty"><p class="data-state-title">Du har ingen sager endnu<\/p>/);
-    // a failed list is the same error notice as a failed send, its retry inside it as the notice's action (Fable, D-136)
-    expect(out).toMatch(/<template data-help-tpl="failed"><div class="notice error" role="alert"><svg[^>]*>[\s\S]*?<\/svg><div class="notice-body"><span class="notice-label">Fejl<\/span><strong class="notice-title">Vi kunne ikke hente dine sager<\/strong>Dine sager er ikke væk\. Prøv igen om lidt\.<\/div><button type="button" class="small critical" data-help-cases-retry>Prøv igen<\/button><\/div><\/template>/);
+    // a failed list is the same error notice as a failed send, words only; its retry is the foot's primary, hidden until then
+    expect(out).toMatch(/<template data-help-tpl="failed"><div class="notice error" role="alert"><svg[^>]*>[\s\S]*?<\/svg><div class="notice-body"><span class="notice-label">Fejl<\/span><strong class="notice-title">Vi kunne ikke hente dine sager<\/strong>Dine sager er ikke væk\. Prøv igen om lidt\.<\/div><\/div><\/template>/);
+    expect(out).toContain('<div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>Ny sag</button><button type="button" class="ghost" data-help-close>Luk</button><button type="button" data-help-cases-retry hidden>Prøv igen</button></div></div>');
+    expect(out.match(/data-help-cases-retry/g)).toHaveLength(1);
     expect(out).toContain('<template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="forspring-help-cases-title"></ul></template>');
-    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">Vores svar</span><span data-help-answer></span></span></span></li></template>');
+    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="Vi har stillet dig et spørgsmål:" data-asked-open="åbn sagen" hidden><span class="help-case-answer-label" data-question="Vores spørgsmål">Vores svar</span><span data-help-answer></span></span></span></li></template>');
   });
 
   test.each([
@@ -128,6 +130,14 @@ describe("help(): the trigger and the panel", () => {
     const out = String(help({ ...base, href: "mailto:support@example.com" }));
     expect(out).toContain('<a class="button ghost small help-trigger" href="mailto:support@example.com" data-help-open="forspring-help" aria-haspopup="dialog">');
     expect(String(help({ ...base, href: "javascript:alert(1)" }))).toContain('href="#"');
+  });
+
+  test.each([
+    ["da", "Vores svar", "Vores spørgsmål", "Vi har stillet dig et spørgsmål:", "åbn sagen"],
+    ["en", "Our answer", "Our question", "We have asked you something:", "open the case"],
+    ["es", "Nuestra respuesta", "Nuestra pregunta", "Te hicimos una pregunta:", "abre el caso"],
+  ] as const)("%s: support's text under a case is labelled as an answer, and as a question for a case waiting for the person, with a fixed line for a waiting case with no question", (lang, answer, question, lead, open) => {
+    expect(String(help({ ...base, lang }))).toContain(`<span class="help-case-answer" data-asked-lead="${lead}" data-asked-open="${open}" hidden><span class="help-case-answer-label" data-question="${question}">${answer}</span>`);
   });
 
   test("signInHref: an https URL or a path on this site becomes a hidden Log ind link beside Send (the script shows it on a 401); anything else is left out", () => {

@@ -3927,6 +3927,21 @@ the same words in every product, never a product's own form.
   Nits: the one-row phone bar's spacer gives back one gap (`margin-inline-start: calc(-1 * var(--space-2))`), so every item
   is 8px from the next; the screenshot label takes the field label's size (`--text-chrome-body`). The pictures' fixture has
   a `cases-all` state, one case of each status. Against 66f108b six unit tests and eleven help browser tests failed.
+- **Fable's second read (2 should-fix), red first against 64091f8 (main 0.103.0 merged in):**
+  1. A failed list had its retry as a solid critical button inside the notice, a failed send as the foot's primary: one
+     action, two looks, and the red read as destructive. The list's notice is words only now, and its "Prøv igen" is the
+     cases foot's primary (a class-less button after "Luk", hidden until the list fails); it takes the focus, Luk stays.
+  2. A case "Venter på dig" said nothing of what to do. In the intake a waiting_for_you case carries support's question in
+     `answer` (customer_answer), so the fixture's row now has an invented question, usage.md says a waiting_for_you case
+     should carry it, and its label reads "Vores spørgsmål" / "Our question" / "Nuestra pregunta" (`data-question` on the
+     label; "Vores svar" for the rest). lead-appspring: the intake sets waiting_for_you only once the question was sent, so
+     customer_answer always holds it; as a fallback only, a waiting case with an empty `answer` shows a fixed line, "Vi
+     har stillet dig et spørgsmål: åbn sagen" / "We have asked you something: open the case" / "Te hicimos una pregunta:
+     abre el caso", the last words a link to the case's `href` when it has one, plain words when not.
+  Nits: where the browser has scroll-state queries (the dialog is a `container-type: scroll-state` container), the fade
+  above the foot is 32px while the panel has more below, else the 16px that lies over empty card. The time row is the
+  viewer's own zone (Intl.DateTimeFormat with no timeZone): the 16.13 / 17.12 Fable saw were two capture contexts, one in
+  UTC and one in Europe/Copenhagen, not the component. Against 64091f8 four unit tests and three help browser tests failed.
 - **The intake's shapes, red first:** the first cut handed submit() `{ text, context, screenshot? }` with the full
   User-Agent. Against that commit the new tests failed: test/help.test.ts 24 of 38 (the body's words, the six statuses, the
   browser labels: `browserLabel` did not exist) and the help block in test/audit.test.ts 7 of 13 (the body, the four

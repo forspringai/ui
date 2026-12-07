@@ -344,8 +344,13 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
     in_progress, answered, waiting_for_you, resolved, closed). Each case reads title, status, answer: the status in the
     person's words on ui's outline tag under the title (waiting for you the warning outline, resolved the success outline,
     the rest plain, no dot; one the panel does not know reads as received), and support's `answer` under it once it was
-    sent. Without `list` the panel has no "Mine sager". Empty is the empty state; a rejection is the same error notice as a
-    failed send, with its retry inside it, never "none".
+    sent, labelled "Vores svar". A `waiting_for_you` case carries support's question to the person in `answer` (the intake's
+    customer_answer: it sets the status only once the question was sent): the panel labels it "Vores spørgsmål" / "Our
+    question" / "Nuestra pregunta", so the row says what the person is asked to do. Only as a fallback, a waiting case
+    with an empty `answer` shows a fixed line, "Vi har stillet dig et spørgsmål: åbn sagen" ("åbn sagen" a link to the
+    case's `href` when it has one); pass the question, never rely on the line. Without `list` the panel has no "Mine sager". Empty is the empty state; a
+    rejection is the same error notice as a failed send, words only, with "Prøv igen" as the foot's primary (where a failed
+    send's retry is), never "none".
   - `capture({ panel })`: a screenshot of the page, a Blob or a `data:` URL, handed to `submit` as `extra.screenshot`.
     Without it there is no screenshot box at all. It is called only when the person ticked the box (off by default, with
     the note that it can show data on the page), while the panel is open: leave `panel` (the dialog) out of the picture.

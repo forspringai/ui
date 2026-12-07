@@ -1376,9 +1376,14 @@ describe("the help panel (D-136)", () => {
         const foot = d.querySelector<HTMLElement>('[data-help-view="report"] .help-foot')!;
         const edge = getComputedStyle(foot, "::before");
         const f = foot.getBoundingClientRect(), dr = d.getBoundingClientRect();
-        return { scrolls: d.scrollHeight > d.clientHeight, sticky: getComputedStyle(foot).position, edge: edge.borderBottomWidth, fade: edge.backgroundImage.startsWith("linear-gradient"), atBottom: Math.abs(f.bottom - dr.bottom + 1) < 1.5, buttons: [...foot.querySelectorAll<HTMLElement>("button")].filter((b) => b.checkVisibility()).every((b) => b.getBoundingClientRect().bottom <= dr.bottom) };
+        const fadeAt = () => parseFloat(getComputedStyle(foot, "::before").height);
+        const scrolling = fadeAt();
+        d.scrollTop = d.scrollHeight;
+        return { scrolls: d.scrollHeight > d.clientHeight, sticky: getComputedStyle(foot).position, edge: edge.borderBottomWidth, fade: edge.backgroundImage.startsWith("linear-gradient"), atBottom: Math.abs(f.bottom - dr.bottom + 1) < 1.5, buttons: [...foot.querySelectorAll<HTMLElement>("button")].filter((b) => b.checkVisibility()).every((b) => b.getBoundingClientRect().bottom <= dr.bottom), scrolling };
       });
-      expect(r).toEqual({ scrolls: true, sticky: "sticky", edge: "1px", fade: true, atBottom: true, buttons: true });
+      // the fade is 32px tall while there is more below (scroll-state queries), the foot's 16px margin otherwise
+      expect(r).toEqual({ scrolls: true, sticky: "sticky", edge: "1px", fade: true, atBottom: true, buttons: true, scrolling: 32 });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#forspring-help [data-help-view="report"] .help-foot')!, "::before").height === "16px");
     } finally {
       await page.close();
     }
@@ -1487,8 +1492,11 @@ describe("the help panel (D-136)", () => {
         (s) =>
           (window as unknown as W).done([
             { id: "a", title: "Fakturaen viser forkert moms", status: "answered", answer: "Rettet.\nFakturaen er sendt igen.", href: "#sag-a", ...s },
-            { id: "b", title: "<b>Logo</b>", status: "waiting_for_you", ...s },
+            { id: "b", title: "<b>Logo</b>", status: "waiting_for_you", answer: "Hvilket format har logoet?", ...s },
             { id: "c", title: "Eksport", status: "something_new", answer: "  ", href: "javascript:alert(1)" },
+            // waiting for you with no question (the intake never sends one; the panel's fixed line is the fallback)
+            { id: "d", title: "Domænet", status: "waiting_for_you", answer: "", href: "#sag-d", ...s },
+            { id: "e", title: "Fakturaadresse", status: "waiting_for_you", ...s },
           ]),
         seen,
       );
@@ -1496,14 +1504,19 @@ describe("the help panel (D-136)", () => {
       const rows = await page.evaluate(() =>
         [...document.querySelectorAll(".help-cases-list li")].map((li) => {
           const a = li.querySelector<HTMLElement>(".help-case-answer")!;
-          return [li.querySelector(".name")!.textContent, li.querySelector(".name a")?.getAttribute("href") ?? null, li.querySelector(".tag")!.textContent, li.querySelector(".tag")!.className, a.checkVisibility() ? a.querySelector("[data-help-answer]")!.textContent : null, li.querySelector("b") ? "markup!" : ""];
+          const link = a.querySelector("[data-help-answer] a");
+          return [li.querySelector(".name")!.textContent, li.querySelector(".name a")?.getAttribute("href") ?? null, li.querySelector(".tag")!.textContent, li.querySelector(".tag")!.className, a.checkVisibility() ? `${a.querySelector(".help-case-answer-label")!.textContent}: ${a.querySelector("[data-help-answer]")!.textContent}${link ? ` [${link.textContent} -> ${link.getAttribute("href")}]` : ""}` : null, li.querySelector("b") ? "markup!" : ""];
         }),
       );
       expect(rows).toEqual([
-        ["Fakturaen viser forkert moms", "#sag-a", "Besvaret", "tag", "Rettet.\nFakturaen er sendt igen.", ""],
-        ["<b>Logo</b>", null, "Venter på dig", "tag warning", null, ""],
+        ["Fakturaen viser forkert moms", "#sag-a", "Besvaret", "tag", "Vores svar: Rettet.\nFakturaen er sendt igen.", ""],
+        // waiting for you: support's text is a question to the person, and its label says so
+        ["<b>Logo</b>", null, "Venter på dig", "tag warning", "Vores spørgsmål: Hvilket format har logoet?", ""],
         // a status the panel has no word for reads as received, as the intake maps it; a script href becomes "#"
         ["Eksport", "#", "Modtaget", "tag", null, ""],
+        // the fallback: "åbn sagen" a link to the case's page when it has one, plain words when not
+        ["Domænet", "#sag-d", "Venter på dig", "tag warning", "Vores spørgsmål: Vi har stillet dig et spørgsmål: åbn sagen [åbn sagen -> #sag-d]", ""],
+        ["Fakturaadresse", null, "Venter på dig", "tag warning", "Vores spørgsmål: Vi har stillet dig et spørgsmål: åbn sagen", ""],
       ]);
       await page.click("[data-help-report-open]");
       expect(await page.evaluate(() => document.activeElement?.id)).toBe("forspring-help-text");
@@ -1516,10 +1529,17 @@ describe("the help panel (D-136)", () => {
       await page.click('[data-help-view="report"] [data-help-cases-open]');
       await page.waitForSelector("[data-help-cases] .notice.error");
       expect(await page.textContent("[data-help-cases] .notice-title")).toBe("Vi kunne ikke hente dine sager");
+      // one retry look: no button in the notice; the foot's primary "Prøv igen" takes the focus, and Luk stays
+      const foot = await page.evaluate(() => {
+        const v = document.querySelector('[data-help-view="cases"]')!;
+        const retry = v.querySelector<HTMLElement>(".help-foot [data-help-cases-retry]")!;
+        return { inNotice: v.querySelectorAll("[data-help-cases] button").length, retry: retry.checkVisibility(), primary: !retry.className, focus: document.activeElement === retry, close: v.querySelector<HTMLElement>(".help-foot [data-help-close]")!.checkVisibility() };
+      });
+      expect(foot).toEqual({ inNotice: 0, retry: true, primary: true, focus: true, close: true });
       await page.evaluate((s) => (window as unknown as W).forspringHelp.configure({ list: () => [{ id: "d", title: "Ny eksport", status: "received", ...s }] }), seen);
       await page.click("[data-help-cases-retry]");
       await page.waitForSelector(".help-cases-list li");
-      expect(await page.evaluate(() => ({ n: document.querySelectorAll(".help-cases-list li").length, focus: document.activeElement?.id }))).toEqual({ n: 1, focus: "forspring-help-cases-title" });
+      expect(await page.evaluate(() => ({ n: document.querySelectorAll(".help-cases-list li").length, focus: document.activeElement?.id, retry: document.querySelector<HTMLElement>("[data-help-cases-retry]")!.checkVisibility() }))).toEqual({ n: 1, focus: "forspring-help-cases-title", retry: false });
     } finally {
       await page.close();
     }

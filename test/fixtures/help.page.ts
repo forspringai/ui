@@ -23,7 +23,7 @@ const PRODUCT = `<script>
   if (!state) return;
   const rows = [
     { id: "hel_1", title: "Fakturaen for november viser forkert moms", status: "answered", first_seen: "2026-12-01T09:12:00Z", last_seen: "2026-12-02T14:03:00Z", answer: "Momsen var sat til 0 % på én linje. Vi har rettet den, og fakturaen er sendt igen." },
-    { id: "hel_2", title: "Logoet kan ikke uploades", status: "waiting_for_you", first_seen: "2026-12-04T10:00:00Z", last_seen: "2026-12-05T08:30:00Z" },
+    { id: "hel_2", title: "Logoet kan ikke uploades", status: "waiting_for_you", first_seen: "2026-12-04T10:00:00Z", last_seen: "2026-12-05T08:30:00Z", answer: "Hvilket filformat har logoet, og hvor stort er det?" },
     { id: "hel_3", title: "Eksporten til regnskab stopper ved 500 rækker", status: "in_progress", first_seen: "2026-12-06T16:40:00Z", last_seen: "2026-12-06T16:40:00Z" },
   ];
   // cases-all: one case of each of the six statuses, the three above and three more.

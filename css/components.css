@@ -2343,7 +2343,7 @@
   /* The notice's action: a small button in the tone. Success, warning and critical are filled (the
      label is the primary-foreground role, white or the dark ground); .danger stays the red outline
      that means destructive; info is the neutral ghost button. */
-  .notice > :is(.button, button) {
+  .notice > .button {
     flex: none;
   }
 
@@ -2872,6 +2872,20 @@
     border-bottom: 1px solid var(--border);
     background: linear-gradient(to bottom, transparent, var(--card));
     pointer-events: none;
+  }
+
+  /* Where the browser can ask whether the panel has more below (scroll-state queries), the fade grows to 32px while it does,
+     so a cut row reads as going under the foot; with nothing below it stays the 16px that lies over empty card. */
+  @supports (container-type: scroll-state) {
+    .help-panel {
+      container-type: scroll-state;
+    }
+
+    @container scroll-state(scrollable: bottom) {
+      .help-panel .help-foot::before {
+        height: var(--space-8);
+      }
+    }
   }
 
   .help-foot > .dialog-actions {
