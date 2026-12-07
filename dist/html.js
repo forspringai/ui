@@ -883,11 +883,12 @@ const HELP = {
         answer: "Our answer",
         status: { received: "Received", in_progress: "We are working on it", answered: "Answered", waiting_for_you: "Waiting for you", resolved: "Resolved", closed: "Closed" },
     },
+    // Mexican Spanish (the brand's es voice is es-MX): tú, "pasó", "montos", "pudimos", "computadora", never vosotros.
     es: {
         trigger: "Ayuda",
-        title: "¿Qué ha pasado?",
-        field: "Cuéntanos qué ha pasado",
-        missing: "Escribe qué ha pasado.",
+        title: "¿Qué pasó?",
+        field: "Cuéntanos qué pasó",
+        missing: "Escribe qué pasó.",
         context: "Se envía con tu mensaje",
         product: "Producto",
         url: "Página",
@@ -895,28 +896,28 @@ const HELP = {
         time: "Hora",
         browser: "Navegador",
         version: "Versión",
-        shot: "Adjuntar una captura de la página",
-        shotNote: "La captura puede mostrar datos de la página, como nombres e importes.",
+        shot: "Adjuntar una captura de pantalla de la página",
+        shotNote: "La captura puede mostrar datos de la página, como nombres y montos.",
         send: "Enviar",
         sending: "Enviando…",
-        retry: "Reintentar",
+        retry: "Intentar de nuevo",
         errorLabel: "Error",
-        failed: "No hemos podido enviar tu mensaje",
-        kept: "Tu texto sigue aquí.",
+        failed: "No pudimos enviar tu mensaje",
+        kept: "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.",
         signIn: "Vuelve a iniciar sesión y envíalo.",
-        waitMinutes: "Inténtalo de nuevo en {n} min.",
+        waitMinutes: "Intenta de nuevo en {n} min.",
         close: "Cerrar",
-        sent: "Gracias, te responderemos",
-        sentText: "Hemos recibido tu mensaje. Puedes seguir el caso en Mis casos.",
+        sent: "Gracias, te vamos a responder",
+        sentText: "Recibimos tu mensaje. Puedes ver cómo va en Mis casos.",
         cases: "Mis casos",
         newCase: "Nuevo caso",
         loading: "Cargando tus casos…",
         empty: "Todavía no tienes casos",
         emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
-        casesFailed: "No hemos podido cargar tus casos",
-        casesFailedText: "Tus casos no se han perdido. Inténtalo de nuevo en un momento.",
+        casesFailed: "No pudimos cargar tus casos",
+        casesFailedText: "Tus casos siguen ahí. Intenta de nuevo en un momento.",
         answer: "Nuestra respuesta",
-        status: { received: "Recibido", in_progress: "Estamos en ello", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
+        status: { received: "Recibido", in_progress: "En proceso", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
     },
 };
 /** The six case statuses, in the order a case moves through them. */
@@ -966,8 +967,8 @@ export function help(o) {
  * document, so a panel drawn later (React) works too. A click on the trigger fills the page (its address without query or
  * fragment), the time and the browser label into the panel and opens it as a modal: the rest of the page is inert, Escape
  * closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's), makes the report's
- * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). A
- * failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
+ * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). An
+ * ok:true result or no value is a success; a failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
  * igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
  */
 export const HELP_SCRIPT = `(() => {
@@ -1089,7 +1090,13 @@ export const HELP_SCRIPT = `(() => {
     for (const r of rows) {
       const li = tpl(d, "row");
       const name = li.querySelector(".name");
-      name.textContent = String((r && r.title) || "");
+      const title = String((r && r.title) || "");
+      if (r && typeof r.href === "string" && r.href) {
+        const a = document.createElement("a");
+        a.href = safe(r.href);
+        a.textContent = title;
+        name.append(a);
+      } else name.textContent = title;
       const status = String((r && r.status) || "received");
       const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
       li.querySelector("li").append(word.parentElement.cloneNode(true));
@@ -1181,7 +1188,8 @@ export const HELP_SCRIPT = `(() => {
       r = null;
     }
     f.removeAttribute("aria-busy");
-    if (r && r.ok === true) {
+    // A plain resolve (no value) is a success, for a product that only throws on failure; null is a throw.
+    if (r === undefined || (r && r.ok === true)) {
       pending.delete(f);
       f.reset();
       const failed = f.querySelector("[data-help-error]");

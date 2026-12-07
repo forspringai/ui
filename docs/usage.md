@@ -332,9 +332,11 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
     with `created: false` is the same case). Return `{ ok: false, status, reason, note, retry_after_s? }` and it shows
     "Vi kunne ikke sende din besked", the server's `note`, what to do (for 429 with `retry_after_s`, "Prøv igen om 25
     min."; for 401 `not_signed_in`, "Log ind igen, og send den så."), keeps the text, and the button says "Prøv igen". A
-    throw is shown the same way without a note.
+    throw is shown the same way without a note. A plain resolve with no value is a success too, for a simple product
+    that only throws on failure.
   - `list()`: the person's cases as the intake's `listMine` gives them (map `GET /api/help/cases`):
-    `[{ id, title, status, first_seen, last_seen, answer? }]`, `status` one of **`HELP_CASE_STATUSES`** (received,
+    `[{ id, title, status, first_seen?, last_seen?, answer?, href? }]` (`href`, your page for the case, makes the title a
+    link), `status` one of **`HELP_CASE_STATUSES`** (received,
     in_progress, answered, waiting_for_you, resolved, closed). The panel writes each status in the person's words
     (waiting for you as a warning, answered in the accent, resolved as success; one it does not know reads as received)
     and support's `answer` under the case once it was sent. Without `list` the panel has no "Mine sager". Empty is the
@@ -345,7 +347,9 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
     ui never draws the page and ships no screenshot library; the product chooses its own, or none.
   `forspringHelp.browserLabel(userAgent, userAgentData)` is the label function the panel uses, for a product that sends
   the same label elsewhere. The React **`Help`** takes `help()`'s options and the three callbacks as props, and the React
-  `Bar`'s `help` takes the same; the page still needs the script once. ui posts nothing itself: where a report goes is the
+  `Bar`'s `help` takes the same; the page still needs the script once. It hands configure() only the callbacks it is
+  given (`helpConfigOf()`), so a Help with only `list` keeps a `submit` your own script set. It configures again only when
+  a callback is a new function: memoise them (`useCallback`), or an inline arrow configures on every render. ui posts nothing itself: where a report goes is the
   product's.
 - A tooltip is an overlay too (above, under Inputs); a menu is the bar's or the shell's, never a
   dialog.

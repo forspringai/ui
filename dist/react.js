@@ -31,18 +31,37 @@ export function fromHtml(h, key) {
     }
     return createElement(m[1], props);
 }
+/** The configure() argument for a Help's props: only the callbacks given, so a Help with only `list` never clears a
+ *  `submit` the product set elsewhere (configure() sets every key it is handed, undefined too); null when none is given. */
+export function helpConfigOf(p) {
+    const c = {};
+    if (p.submit)
+        c.submit = p.submit;
+    if (p.list)
+        c.list = p.list;
+    if (p.capture)
+        c.capture = p.capture;
+    if (!c.submit && !c.list && !c.capture)
+        return null;
+    if (p.id !== undefined)
+        c.id = p.id;
+    return c;
+}
 /** Gives the help panel the product's callbacks: through window.forspringHelp.configure() when helpScript() (HELP_SCRIPT)
- *  has run, else onto its queue, which the script takes when it runs. With no callback given it does nothing. */
+ *  has run, else onto its queue, which the script takes when it runs. The effect's dependencies are the callbacks
+ *  themselves, compared by identity: it configures again only when one of them is a new function, so memoise them
+ *  (useCallback) or an inline arrow configures on every render. No cleanup: an unmount leaves the callbacks in place
+ *  (the next Help replaces them), as taking them away could take a `submit` the product's own script set. */
 function useHelp(p) {
     const id = p?.id;
     const submit = p?.submit;
     const list = p?.list;
     const capture = p?.capture;
     useEffect(() => {
-        if (!submit && !list && !capture)
+        const c = helpConfigOf({ id, submit, list, capture });
+        if (!c)
             return;
         const g = globalThis;
-        const c = { submit, list, capture, ...(id === undefined ? {} : { id }) };
         const h = g.forspringHelp;
         if (h && !Array.isArray(h) && typeof h.configure === "function")
             h.configure(c);

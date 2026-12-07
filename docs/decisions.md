@@ -3821,13 +3821,16 @@ the same words in every product, never a product's own form.
   the confirmation; `{ ok: false, status, reason, note, retry_after_s? }` shows "Vi kunne ikke sende din besked" as the
   notice's title and as its text the server's note, then what to do (429 with `retry_after_s`: "Prøv igen om {n} min.",
   rounded up; 401 or `not_signed_in`: "Log ind igen, og send den så."), then "Din tekst er her stadig."; a throw shows the
-  last alone. `list()` returns the intake's MyCase, `{ id, title, status, first_seen, last_seen, answer? }`, status one of
+  last alone. `list()` returns the intake's MyCase, `{ id, title, status, first_seen?, last_seen?, answer?, href? }`, status one of
   `HELP_CASE_STATUSES` (received, in_progress, answered, waiting_for_you, resolved, closed), each with words in da, en and es
   (waiting for you a warning tag, answered the accent, resolved success, the rest plain; one the panel does not know reads as
   received, as the intake maps it), and `answer` under the case on a 1px divider with its label "Vores svar" once sent; every
   value is set as text. Without `list` there is no "Mine sager". The React `Help` (and `Bar`'s `help`) take the options and
   the callbacks as props and configure the script from an effect (or its queue). Types: `HelpLang`, `HelpKind`, `HelpOptions`,
   `HelpCallbacks`, `HelpConfig`, `HelpBody`, `HelpResult`, `HelpCase`, `HelpCaseStatus`, `HelpProps`.
+- **es is es-MX** (lead-brand, t23: the brand's Spanish voice is Mexican): tú, "¿Qué pasó?", "pudimos", "montos",
+  "Intentar de nuevo", "computadora"; never vosotros, usted or Spain's perfect for a finished past ("hemos podido").
+  test/help.test.ts holds the words and refuses those forms.
 - **Languages:** the help's own words have Danish, English and Spanish (`HelpLang`, "da" | "en" | "es"); the global `Lang`, the bar's
   and the pages' words are unchanged. `notice()` is given the error label, so its two languages suffice.
 - **`before`:** an empty slot above the text field, kept for "ask Spring first, then file" (an answer or suggestion there).
@@ -3835,6 +3838,15 @@ the same words in every product, never a product's own form.
   support page or `mailto:` for a browser with no script. The dialog component itself still has no scroll cue when a modal is taller
   than the window (true of every `.dialog`; a local background as .table-wrap has would put the dialog's text under a background
   image, which the contrast check reports for review), so the help keeps its foot in reach instead.
+- **Follow-up (lead-ui, lead-brand t23), red first against 5ec9e0e:** a plain resolve with no value is a success (a simple
+  product that only throws); a case may carry `href` (the title links there, a script URL becomes "#"), and `first_seen`
+  and `last_seen` are optional; the React hook hands configure() only the callbacks given (`helpConfigOf()` in
+  @forspring/ui/react), so a Help with only `list` no longer clears a `submit` set elsewhere (configure() sets every key it
+  is handed, undefined too), and its effect depends on the callbacks' identities (usage.md: memoise them); es is es-MX
+  (above). Against 5ec9e0e three es tests and two browser tests (the plain resolve, the case link) failed; the hook's test
+  drives `helpConfigOf` against the real script in Chromium (configure submit, then a Help's config with only list: the
+  send still reaches submit). The es pictures showed the screenshot label wrapping to two lines with the box centred between
+  them: the row now starts at the top and the 18px box is nudged (`translate`) to the middle of the label's 24px first line.
 - **The intake's shapes, red first:** the first cut handed submit() `{ text, context, screenshot? }` with the full
   User-Agent. Against that commit the new tests failed: test/help.test.ts 24 of 38 (the body's words, the six statuses, the
   browser labels: `browserLabel` did not exist) and the help block in test/audit.test.ts 7 of 13 (the body, the four

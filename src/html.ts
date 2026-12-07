@@ -1498,20 +1498,22 @@ export type HelpResult = { ok: true; case_id: string; created: boolean; dropped?
 /** A case's status as the person sees it (the intake's customer_status). */
 export type HelpCaseStatus = "received" | "in_progress" | "answered" | "waiting_for_you" | "resolved" | "closed";
 
-/** One of the person's cases, as list() returns it (the intake's MyCase). `answer` is there only once support sent it. */
-export type HelpCase = { id: string; title: string; status: HelpCaseStatus; first_seen: string; last_seen: string; answer?: string };
+/** One of the person's cases, as list() returns it (the intake's MyCase). `answer` is there only once support sent it;
+ *  `href`, when the product has a page for the case, makes the title a link there. */
+export type HelpCase = { id: string; title: string; status: HelpCaseStatus; first_seen?: string; last_seen?: string; answer?: string; href?: string };
 
 /**
  * What the product does, given to forspringHelp.configure() (or the React Help's props). ui posts nothing itself.
  * - submit(body, extra): post `body` to the product's own backend (POST /api/help) and return its HelpResult. A failure shows
- *   the server's note with a retry and keeps the text; so does a throw. `extra.screenshot` is capture()'s picture when the
+ *   the server's note with a retry and keeps the text; so does a throw. Resolving with no value is a success too, for a
+ *   product that only throws on failure. `extra.screenshot` is capture()'s picture when the
  *   person ticked the box: it is not part of the intake's body, so the product decides where it goes.
  * - list: the person's cases (the product maps GET /api/help/cases). Without it the panel has no "Mine sager".
  * - capture: a screenshot of the page, a Blob or a data: URL. Without it the panel offers no screenshot. It is called only when
  *   the person ticked the box, while the panel is open: leave `panel` (the open dialog element) out of the picture.
  */
 export type HelpCallbacks = {
-  submit: (body: HelpBody, extra: { screenshot?: Blob | string }) => HelpResult | Promise<HelpResult>;
+  submit: (body: HelpBody, extra: { screenshot?: Blob | string }) => HelpResult | void | Promise<HelpResult | void>;
   list?: () => readonly HelpCase[] | Promise<readonly HelpCase[]>;
   capture?: (o: { panel: unknown }) => Blob | string | Promise<Blob | string>;
 };
@@ -1646,11 +1648,12 @@ const HELP: Record<HelpLang, HelpText> = {
     answer: "Our answer",
     status: { received: "Received", in_progress: "We are working on it", answered: "Answered", waiting_for_you: "Waiting for you", resolved: "Resolved", closed: "Closed" },
   },
+  // Mexican Spanish (the brand's es voice is es-MX): tú, "pasó", "montos", "pudimos", "computadora", never vosotros.
   es: {
     trigger: "Ayuda",
-    title: "¿Qué ha pasado?",
-    field: "Cuéntanos qué ha pasado",
-    missing: "Escribe qué ha pasado.",
+    title: "¿Qué pasó?",
+    field: "Cuéntanos qué pasó",
+    missing: "Escribe qué pasó.",
     context: "Se envía con tu mensaje",
     product: "Producto",
     url: "Página",
@@ -1658,28 +1661,28 @@ const HELP: Record<HelpLang, HelpText> = {
     time: "Hora",
     browser: "Navegador",
     version: "Versión",
-    shot: "Adjuntar una captura de la página",
-    shotNote: "La captura puede mostrar datos de la página, como nombres e importes.",
+    shot: "Adjuntar una captura de pantalla de la página",
+    shotNote: "La captura puede mostrar datos de la página, como nombres y montos.",
     send: "Enviar",
     sending: "Enviando…",
-    retry: "Reintentar",
+    retry: "Intentar de nuevo",
     errorLabel: "Error",
-    failed: "No hemos podido enviar tu mensaje",
-    kept: "Tu texto sigue aquí.",
+    failed: "No pudimos enviar tu mensaje",
+    kept: "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.",
     signIn: "Vuelve a iniciar sesión y envíalo.",
-    waitMinutes: "Inténtalo de nuevo en {n} min.",
+    waitMinutes: "Intenta de nuevo en {n} min.",
     close: "Cerrar",
-    sent: "Gracias, te responderemos",
-    sentText: "Hemos recibido tu mensaje. Puedes seguir el caso en Mis casos.",
+    sent: "Gracias, te vamos a responder",
+    sentText: "Recibimos tu mensaje. Puedes ver cómo va en Mis casos.",
     cases: "Mis casos",
     newCase: "Nuevo caso",
     loading: "Cargando tus casos…",
     empty: "Todavía no tienes casos",
     emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
-    casesFailed: "No hemos podido cargar tus casos",
-    casesFailedText: "Tus casos no se han perdido. Inténtalo de nuevo en un momento.",
+    casesFailed: "No pudimos cargar tus casos",
+    casesFailedText: "Tus casos siguen ahí. Intenta de nuevo en un momento.",
     answer: "Nuestra respuesta",
-    status: { received: "Recibido", in_progress: "Estamos en ello", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
+    status: { received: "Recibido", in_progress: "En proceso", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
   },
 };
 
@@ -1734,8 +1737,8 @@ export function help(o: HelpOptions): Html {
  * document, so a panel drawn later (React) works too. A click on the trigger fills the page (its address without query or
  * fragment), the time and the browser label into the panel and opens it as a modal: the rest of the page is inert, Escape
  * closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's), makes the report's
- * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). A
- * failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
+ * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). An
+ * ok:true result or no value is a success; a failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
  * igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
  */
 export const HELP_SCRIPT = `(() => {
@@ -1857,7 +1860,13 @@ export const HELP_SCRIPT = `(() => {
     for (const r of rows) {
       const li = tpl(d, "row");
       const name = li.querySelector(".name");
-      name.textContent = String((r && r.title) || "");
+      const title = String((r && r.title) || "");
+      if (r && typeof r.href === "string" && r.href) {
+        const a = document.createElement("a");
+        a.href = safe(r.href);
+        a.textContent = title;
+        name.append(a);
+      } else name.textContent = title;
       const status = String((r && r.status) || "received");
       const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
       li.querySelector("li").append(word.parentElement.cloneNode(true));
@@ -1949,7 +1958,8 @@ export const HELP_SCRIPT = `(() => {
       r = null;
     }
     f.removeAttribute("aria-busy");
-    if (r && r.ok === true) {
+    // A plain resolve (no value) is a success, for a product that only throws on failure; null is a throw.
+    if (r === undefined || (r && r.ok === true)) {
       pending.delete(f);
       f.reset();
       const failed = f.querySelector("[data-help-error]");

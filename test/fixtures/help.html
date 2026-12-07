@@ -123,7 +123,13 @@
     for (const r of rows) {
       const li = tpl(d, "row");
       const name = li.querySelector(".name");
-      name.textContent = String((r && r.title) || "");
+      const title = String((r && r.title) || "");
+      if (r && typeof r.href === "string" && r.href) {
+        const a = document.createElement("a");
+        a.href = safe(r.href);
+        a.textContent = title;
+        name.append(a);
+      } else name.textContent = title;
       const status = String((r && r.status) || "received");
       const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
       li.querySelector("li").append(word.parentElement.cloneNode(true));
@@ -215,7 +221,8 @@
       r = null;
     }
     f.removeAttribute("aria-busy");
-    if (r && r.ok === true) {
+    // A plain resolve (no value) is a success, for a product that only throws on failure; null is a throw.
+    if (r === undefined || (r && r.ok === true)) {
       pending.delete(f);
       f.reset();
       const failed = f.querySelector("[data-help-error]");

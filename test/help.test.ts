@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { bar, help, HELP_CASE_STATUSES, HELP_SCRIPT, helpScript, type BarOptions, type HelpOptions, type HelpResult } from "../src/html.ts";
-import { Bar, Help } from "../src/react.ts";
+import { Bar, Help, helpConfigOf } from "../src/react.ts";
 import { helpPage } from "./fixtures/help.page.ts";
 
 const evil = `<script>alert("x")</script>&'`;
@@ -18,7 +18,7 @@ const base: HelpOptions = { lang: "da", product: "SiteSpring", org: "Acme Energi
 const words = {
   da: { trigger: "Hjælp", title: "Hvad skete der?", sent: "Tak, vi vender tilbage", cases: "Mine sager", close: "Luk", send: "Send" },
   en: { trigger: "Help", title: "What happened?", sent: "Thank you, we will get back to you", cases: "My cases", close: "Close", send: "Send" },
-  es: { trigger: "Ayuda", title: "¿Qué ha pasado?", sent: "Gracias, te responderemos", cases: "Mis casos", close: "Cerrar", send: "Enviar" },
+  es: { trigger: "Ayuda", title: "¿Qué pasó?", sent: "Gracias, te vamos a responder", cases: "Mis casos", close: "Cerrar", send: "Enviar" },
 } as const;
 
 describe("help(): the trigger and the panel", () => {
@@ -92,7 +92,7 @@ describe("help(): the trigger and the panel", () => {
   test.each([
     ["da", ["Modtaget", "Vi arbejder på den", "Besvaret", "Venter på dig", "Løst", "Lukket"]],
     ["en", ["Received", "We are working on it", "Answered", "Waiting for you", "Resolved", "Closed"]],
-    ["es", ["Recibido", "Estamos en ello", "Respondido", "Esperando tu respuesta", "Resuelto", "Cerrado"]],
+    ["es", ["Recibido", "En proceso", "Respondido", "Esperando tu respuesta", "Resuelto", "Cerrado"]],
   ] as const)("%s: a word for each of the six case statuses, in the intake's order; waiting for you is a warning, answered the accent, resolved success", (lang, w) => {
     const tpl = /<template data-help-tpl="statuses">([\s\S]*?)<\/template>/.exec(String(help({ ...base, lang })))![1]!;
     expect(HELP_CASE_STATUSES).toEqual(["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"]);
@@ -106,11 +106,14 @@ describe("help(): the trigger and the panel", () => {
     ]);
   });
 
-  test("Spanish has every string (help strings only: the bar stays da/en)", () => {
+  test("Spanish is Mexican Spanish (the brand's es voice is es-MX) and has every string (help strings only: the bar stays da/en)", () => {
     const out = String(help({ ...base, lang: "es" }));
-    for (const s of ["Cuéntanos qué ha pasado", "Se envía con tu mensaje", "Producto", "Página", "Organización", "Hora", "Navegador", "Versión", "Adjuntar una captura de la página", "La captura puede mostrar datos de la página, como nombres e importes.", "Enviando…", "Reintentar", "No hemos podido enviar tu mensaje", "Tu texto sigue aquí.", "Vuelve a iniciar sesión y envíalo.", "Inténtalo de nuevo en {n} min.", "Nuestra respuesta", "Hemos recibido tu mensaje.", "Nuevo caso", "Cargando tus casos…", "Todavía no tienes casos", "No hemos podido cargar tus casos", "Escribe qué ha pasado."]) {
-      expect(out, s).toContain(s);
+    for (const w of ["¿Qué pasó?", "Cuéntanos qué pasó", "Escribe qué pasó.", "Se envía con tu mensaje", "Producto", "Página", "Organización", "Hora", "Navegador", "Versión", "Adjuntar una captura de pantalla de la página", "La captura puede mostrar datos de la página, como nombres y montos.", "Enviando…", "Intentar de nuevo", "No pudimos enviar tu mensaje", "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.", "Vuelve a iniciar sesión y envíalo.", "Intenta de nuevo en {n} min.", "Gracias, te vamos a responder", "Recibimos tu mensaje.", "Nuevo caso", "Cargando tus casos…", "Todavía no tienes casos", "No pudimos cargar tus casos", "Nuestra respuesta"]) {
+      expect(out, w).toContain(w);
     }
+    // Spain's forms: the perfect for a finished past ("hemos podido", "ha pasado"), vosotros, importes, ordenador, Reintentar
+    expect(out).not.toMatch(/\b(hemos|ha pasado|vosotros|vuestr[oa]s?|importes?|ordenador|Reintentar|os )\b/i);
+    expect(out).not.toMatch(/\busted\b/i);
     expect(out).not.toMatch(/Hjælp|Luk<|Send</);
   });
 
@@ -236,6 +239,15 @@ describe("the browser label", () => {
 });
 
 describe("React", () => {
+  test("helpConfigOf hands configure() only the callbacks given, so a Help with only list keeps a submit set elsewhere", () => {
+    const list = () => [];
+    const submit = () => undefined;
+    expect(helpConfigOf({ list })).toEqual({ list });
+    expect(Object.keys(helpConfigOf({ list, submit: undefined, capture: undefined })!)).toEqual(["list"]);
+    expect(helpConfigOf({ submit, id: "acme-help" })).toEqual({ submit, id: "acme-help" });
+    expect(helpConfigOf({ id: "acme-help" })).toBeNull();
+  });
+
   test("Help and Bar draw the helpers' own markup", () => {
     expect(renderToStaticMarkup(createElement(Help, base))).toBe(String(help(base)));
     const submit = async (): Promise<HelpResult> => ({ ok: true, case_id: "hel_1", created: true });

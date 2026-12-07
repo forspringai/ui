@@ -2926,11 +2926,13 @@
     color: var(--muted-foreground);
   }
 
-  /* The screenshot box: the checkbox, its label beside it, and the note under the label's words. */
+  /* The screenshot box: the checkbox, its label beside it, and the note under the label's words. The box is centred on the
+     label's first line, also when a long label wraps to two: the row starts at the top, and the 18px box is nudged down to
+     the middle of the label's 24px first line. */
   .help-shot {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+    align-items: start;
     gap: 0 var(--space-2);
   }
 
@@ -2943,6 +2945,10 @@
 
   .help-shot > .hint {
     grid-column: 2;
+  }
+
+  .help-shot > input {
+    translate: 0 calc((var(--space-6) - 18px) / 2);
   }
 
   /* --- Icons, toast and tooltip (D-26) ------------------------------------------------------- */

@@ -19,6 +19,7 @@ import { audit, SETTLE_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS, dedupe, findings, la
 import { collectLayout, type LayoutObservations } from "../src/audit/page.ts";
 import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from "../src/audit/slop.ts";
 import { consentHeaders, fontFaces, orgList } from "../src/html.ts";
+import { helpConfigOf } from "../src/react.ts";
 import type { AuditOptions, AuditResult, Finding } from "../src/audit/types.ts";
 import * as tokens from "../dist/tokens.js";
 
@@ -1322,6 +1323,43 @@ describe("the help panel (D-136)", () => {
     }
   }, 60_000);
 
+  test("a plain resolve with no value is a success (a simple product that only throws on failure)", async () => {
+    const page = await open(1280);
+    try {
+      await page.evaluate(() => (window as unknown as W).forspringHelp.configure({ submit: async () => undefined }));
+      await page.click(".help-trigger");
+      await page.fill("#forspring-help-text", "Hej.");
+      await page.click("[data-help-send]");
+      await page.waitForSelector('[data-help-view="sent"]:not([hidden])');
+      expect(await page.evaluate(() => document.querySelector<HTMLElement>("[data-help-error]")!.hidden)).toBe(true);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  // lead-brand (t23): the React hook handed configure() undefined for the callbacks a Help was not given, which cleared them.
+  // helpConfigOf (the hook's builder) runs here against the real script: submit set by the product's own script stays.
+  test("a React Help with only list keeps the submit the product set elsewhere (helpConfigOf against the real script)", async () => {
+    const page = await open(1280);
+    try {
+      await page.addScriptTag({ content: `window.helpConfigOf = ${helpConfigOf.toString()};` });
+      await page.evaluate(() => {
+        const w = window as unknown as W & { helpConfigOf: (p: object) => object };
+        w.calls = [];
+        w.forspringHelp.configure({ submit: (b: Body, x: { screenshot?: string }) => (w.calls.push([b, x]), { ok: true, case_id: "hel_1", created: true }) });
+        w.forspringHelp.configure(w.helpConfigOf({ lang: "da", product: "SiteSpring", list: () => [] }));
+      });
+      await page.click(".help-trigger");
+      expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-help-view="report"] [data-help-cases-open]')!.checkVisibility())).toBe(true);
+      await page.fill("#forspring-help-text", "Hej.");
+      await page.click("[data-help-send]");
+      await page.waitForSelector('[data-help-view="sent"]:not([hidden])');
+      expect(await page.evaluate(() => (window as unknown as W).calls.length)).toBe(1);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   // A failure keeps the text and shows the server's note, with what to do: the intake's reasons, and a throw.
   test.each([
     ["502 intake_unavailable", { ok: false, status: 502, reason: "intake_unavailable", note: "Supporten svarer ikke lige nu." }, "Supporten svarer ikke lige nu. Din tekst er her stadig."],
@@ -1374,9 +1412,9 @@ describe("the help panel (D-136)", () => {
       await page.evaluate(
         (s) =>
           (window as unknown as W).done([
-            { id: "a", title: "Fakturaen viser forkert moms", status: "answered", answer: "Rettet.\nFakturaen er sendt igen.", ...s },
+            { id: "a", title: "Fakturaen viser forkert moms", status: "answered", answer: "Rettet.\nFakturaen er sendt igen.", href: "#sag-a", ...s },
             { id: "b", title: "<b>Logo</b>", status: "waiting_for_you", ...s },
-            { id: "c", title: "Eksport", status: "something_new", answer: "  ", ...s },
+            { id: "c", title: "Eksport", status: "something_new", answer: "  ", href: "javascript:alert(1)" },
           ]),
         seen,
       );
@@ -1384,14 +1422,14 @@ describe("the help panel (D-136)", () => {
       const rows = await page.evaluate(() =>
         [...document.querySelectorAll(".help-cases-list li")].map((li) => {
           const a = li.querySelector<HTMLElement>(".help-case-answer")!;
-          return [li.querySelector(".name")!.textContent, li.querySelector(".tag")!.textContent, li.querySelector(".tag")!.className, a.checkVisibility() ? a.querySelector("[data-help-answer]")!.textContent : null, li.querySelector("b") ? "markup!" : ""];
+          return [li.querySelector(".name")!.textContent, li.querySelector(".name a")?.getAttribute("href") ?? null, li.querySelector(".tag")!.textContent, li.querySelector(".tag")!.className, a.checkVisibility() ? a.querySelector("[data-help-answer]")!.textContent : null, li.querySelector("b") ? "markup!" : ""];
         }),
       );
       expect(rows).toEqual([
-        ["Fakturaen viser forkert moms", "Besvaret", "tag primary", "Rettet.\nFakturaen er sendt igen.", ""],
-        ["<b>Logo</b>", "Venter på dig", "tag warning", null, ""],
-        // a status the panel has no word for reads as received, as the intake maps it
-        ["Eksport", "Modtaget", "tag", null, ""],
+        ["Fakturaen viser forkert moms", "#sag-a", "Besvaret", "tag primary", "Rettet.\nFakturaen er sendt igen.", ""],
+        ["<b>Logo</b>", null, "Venter på dig", "tag warning", null, ""],
+        // a status the panel has no word for reads as received, as the intake maps it; a script href becomes "#"
+        ["Eksport", "#", "Modtaget", "tag", null, ""],
       ]);
       await page.click("[data-help-report-open]");
       expect(await page.evaluate(() => document.activeElement?.id)).toBe("forspring-help-text");
