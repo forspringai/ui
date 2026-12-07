@@ -3730,3 +3730,53 @@ lead-sitespring (cos review of SiteSpring's website-check samples, tick l5o) fou
 - **Hidden descendants (xae):** `collectSlopBlocks` skips a descendant that is itself `[hidden]`, `aria-hidden="true"` or inline `display:none`, in `textOf` (loose and listed blocks) and in `hasOwnText`, so `<div><i aria-hidden="true">x</i></div>` is no block and `Se vores priser <i aria-hidden="true">skjult</i>nu` reads "Se vores priser nu". Ancestors were already checked.
 - **Tests, red first:** `test/slop.test.ts` "D-133" (the five must-flag sentences from the website check, six invented hits, eight clean sentences; 11 failed before the rules); `test/audit.test.ts` "a hidden descendant ..." (failed with "Se vores priser skjult tekstnu").
 
+
+## D-134: the measure, `--layout-measure` 448 px, paragraphs and `.prose` held to it, `text-wrap: pretty`; ui-audit `measure` (0.102.0, 2026-12-07)
+
+Peter's UI terms (6 Dec, via cos, coordinator `areas/ui/ui-terms-gaps-2026-12-06.md`, picks 1 and 12): content width and line
+length had no token and no rule, and `text-wrap: pretty` was missing. Every suite product inherits ui's paragraphs, so the fix
+lands here first. ui's own pages set about 110 characters a line: `.app > main` is 760 px, and a 15 px paragraph across it holds
+102 to 116 characters (the demo, the theme preview, the brand guide, `connect()`); `buttons.html`'s lede set 180 at 1240 px.
+- **The token:** `layout.measure`, 448 px (`--layout-measure`; 28rem at the 16 px root; in `tokens.css`, `tokens.js`,
+  `tokens.d.ts`). The DTCG format has no `ch` or `em` and ui's geometry is px (emit.ts refuses anything else), so the value is
+  chosen in characters measured in Chromium with Archivo: prose averages 6.9 px a character at 15 px (`1ch`, the width of "0",
+  is 9 px, so "65ch" would set about 85 real characters, over the rule). 448 px holds about 65 characters of content body (15 px),
+  64 of the lede (16 px), 75 of small (13 px), and stays under the rule's 80 down to 12.5 px. It sits under the frame widths
+  already in use for one column of reading: `main.narrow` and `.form` are 480 px.
+- **Paragraphs:** the base `p` rule (with the data-kit guard, D-112) sets `max-inline-size: var(--layout-measure)` and
+  `text-wrap: pretty`. A cap on the paragraph's box only: `main` and its tables, forms and lists keep their width. A paragraph
+  in a narrower box is unchanged. A centred block of text centres its paragraphs itself (`margin-inline: auto`); none of ui's own
+  does. Headings keep `balance`.
+- **`.prose`:** a new class for a block of running text that is more than paragraphs (a rendered document, a list or quote
+  between paragraphs, a description list): the block takes the measure, so its lists line up with its paragraphs, and
+  `text-wrap: pretty`, which inherits (headings keep their own `balance`). A list item is not capped bare: `.list li` is a row
+  with an action at its end.
+- **The rule, `measure`:** a p, li, dd or blockquote laid out as flow (a flex or grid li is a list row, not text), visible, two
+  lines or more, that sets more than 80 characters on one line. Read from the rendered lines: a Range rect per character of the
+  text that sits in the block through inline elements only (a nested block is measured on its own; an inline-block such as a tag
+  or button, and a control's or label's words, are not the block's text); a character below the line's bottom starts the next
+  line; a line counts its drawn characters, spaces too (collapsed white space draws nothing); a line of one character or less is
+  not a line. Not measured: a block in a control, a label, code or pre, a table cell (a row is read across), or a nav. A single long
+  line is not reading and is not reported. A marketing hero is not exempt: no existing rule exempts one, and a long line in a hero
+  is as hard to follow. One finding per block, at most 20: `154 characters on the longest line (2 lines, 15px text, 1000px wide):
+  "Every order you take at the counter or o…"`; expected: "at most 80 characters a line: put the text in .prose, or limit its
+  width to var(--layout-measure)". Warning, error with `--basics-error` (D-110); the page and each direct frame (`framesInView`,
+  as D-130). `measure(root)` in `@forspring/ui/basics-measures` and in `basicsMeasures(root)`. In audit.ts it is imported as
+  `textMeasure`: `auditPage` has a parameter named `measure` (the alignment script).
+- **Questioned first:** run on ui's own pages before the CSS, the rule gave 34 findings at 1280 (light; the same in dark), every
+  one a real line of 102 to 180 characters in ui's own paragraphs (the demo's section intros, `connect()`'s lede and panel text,
+  the brand guide, the theme preview's frame, the buttons and theme-preview ledes) and none at 380. The rule was right; the fault
+  was the component (a bare paragraph had no measure), so the fix is the `p` rule above, no allow-list. After it: none on the demo
+  pages, the standard pages and test/fixtures. A prototype over test/fixtures flagged one list row in list-baseline.html (a meta
+  line of 107 characters in a flex `li`); the rule leaves flex and grid rows out, as above.
+- **Tests, red first:** `test/fixtures/measure.html` (a bakery's ordering notes, names invented, in a 1000 px column on Arial):
+  a paragraph, a list item, a description, a quote and a paragraph in a sandboxed region frame are reported at 1280 with their
+  counts; a long single line, short text, pre, a table cell, a label in a paragraph, a flex list row, a nav and hidden text are not;
+  nothing at 380. `measure-green.html` is the same page on ui's CSS (the paragraph with no class, the rest in `.prose`, the frame
+  capped by its own rule): nothing at 1280 and 380, light and dark. test/tokens.test.ts holds the token in every output;
+  test/components.test.ts the `p` rule and `.prose`; test/basics-measures.test.ts the export.
+- **Visual baselines (D-32), meant:** 108 of test/visual/'s PNGs, both products, light and dark. At 1280 every section with a
+  paragraph across main grows by the lines the measure adds (the dialog 148 to 194 px, connect 459 to 528, toast 1761 to 1854), and
+  the sections below a taller one move by a fraction of a pixel (a body line is 23.25 px), which shifts text antialiasing in
+  tables, lists and the toolbar. At 380 only `pretty` moves breaks (a lone "sig." joins "for sig."). Each diff was looked at; 20
+  PNGs the update rewrote within the test's tolerance were left as they were.

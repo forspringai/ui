@@ -22,8 +22,8 @@ export declare const radius: Deep<{"button":3,"card":6,"input":8,"panel":10}>;
 export declare const space: Deep<{"1":4,"2":8,"3":12,"4":16,"5":20,"6":24,"7":28,"8":32,"10":40,"11":44,"12":48,"16":64}>;
 /** Control heights in px (D-14): height (default), height-small, touch (the phone floor). */
 export declare const control: Deep<{"height":44,"height-small":32,"touch":44}>;
-/** Fixed widths of the page frame in px (D-38): menu, the sidebar's column. */
-export declare const layout: Deep<{"menu":216}>;
+/** Fixed widths of the page frame in px (D-38): menu, the sidebar's column; measure, the widest running text sets (D-134). */
+export declare const layout: Deep<{"menu":216,"measure":448}>;
 /** Page frame vertical start in px (D-121): top-gap, the empty band between the app bar and an app page's first line (the --page-top-gap token). */
 export declare const page: Deep<{"top-gap":24}>;
 /** The named vertical gaps in px (D-41): field (label to control), help (control to hint), stack (between fields), flow (between blocks), section, actions (inside a button row). */

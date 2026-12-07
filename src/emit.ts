@@ -29,7 +29,7 @@ export type Model = {
   space: Record<string, number>;
   // control heights (D-14): steps of the space scale, so a row of controls shares one height
   control: Record<string, number>;
-  // fixed widths of the page frame (D-38): the menu column
+  // fixed widths of the page frame (D-38): the menu column, and the measure of running text (D-134)
   layout: Record<string, number>;
   // where an app page's first line starts under the app bar (D-121)
   page: Record<string, number>;
@@ -319,7 +319,7 @@ export declare const radius: Deep<${JSON.stringify(v.radius)}>;
 export declare const space: Deep<${JSON.stringify(v.space)}>;
 /** Control heights in px (D-14): height (default), height-small, touch (the phone floor). */
 export declare const control: Deep<${JSON.stringify(v.control)}>;
-/** Fixed widths of the page frame in px (D-38): menu, the sidebar's column. */
+/** Fixed widths of the page frame in px (D-38): menu, the sidebar's column; measure, the widest running text sets (D-134). */
 export declare const layout: Deep<${JSON.stringify(v.layout)}>;
 /** Page frame vertical start in px (D-121): top-gap, the empty band between the app bar and an app page's first line (the --page-top-gap token). */
 export declare const page: Deep<${JSON.stringify(v.page)}>;
