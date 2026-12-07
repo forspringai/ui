@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.103.0";
+export const VERSION = "0.104.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -292,9 +292,11 @@ export function bar(o) {
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
     const header = cls("bar", o.oneRow && "bar-one-row");
+    // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
+    const helpButton = o.help ? help(o.help) : "";
     return nav
-        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
-        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
+        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
 }
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
 function appMark(a) {
@@ -808,6 +810,481 @@ export function confirmDestructive(o) {
         page: o.page ? { closeHref: o.page.keepHref } : undefined,
     });
 }
+// The help's words are the suite's, as the bar's are (D-17): every product's panel asks the same way. waitMinutes keeps
+// "{n}" for the script to fill.
+const HELP = {
+    da: {
+        trigger: "Hjælp",
+        title: "Hvad skete der?",
+        field: "Fortæl os, hvad der skete",
+        missing: "Skriv, hvad der skete.",
+        context: "Det sender vi med",
+        product: "Produkt",
+        url: "Side",
+        org: "Organisation",
+        time: "Tidspunkt",
+        browser: "Browser",
+        version: "Version",
+        shot: "Vedhæft et skærmbillede af siden",
+        shotNote: "Skærmbilledet kan vise data, der står på siden, fx navne og beløb.",
+        send: "Send",
+        sending: "Sender…",
+        retry: "Prøv igen",
+        errorLabel: "Fejl",
+        failed: "Vi kunne ikke sende din besked",
+        kept: "Din tekst er her stadig.",
+        signIn: "Log ind igen, og send den så.",
+        signInButton: "Log ind",
+        waitMinutes: "Prøv igen om {n} min.",
+        close: "Luk",
+        sent: "Tak, vi vender tilbage",
+        sentText: "Vi har fået din besked. Du kan følge sagen under Mine sager.",
+        cases: "Mine sager",
+        newCase: "Ny sag",
+        loading: "Henter dine sager…",
+        empty: "Du har ingen sager endnu",
+        emptyText: "Når du skriver til os, kan du følge sagen her.",
+        casesFailed: "Vi kunne ikke hente dine sager",
+        casesFailedText: "Dine sager er ikke væk. Prøv igen om lidt.",
+        answer: "Vores svar",
+        question: "Vores spørgsmål",
+        askedLead: "Vi har stillet dig et spørgsmål:",
+        askedOpen: "åbn sagen",
+        status: { received: "Modtaget", in_progress: "Vi arbejder på den", answered: "Besvaret", waiting_for_you: "Venter på dig", resolved: "Løst", closed: "Lukket" },
+    },
+    en: {
+        trigger: "Help",
+        title: "What happened?",
+        field: "Tell us what happened",
+        missing: "Write what happened.",
+        context: "Sent with your message",
+        product: "Product",
+        url: "Page",
+        org: "Organisation",
+        time: "Time",
+        browser: "Browser",
+        version: "App version",
+        shot: "Attach a screenshot of the page",
+        shotNote: "The screenshot can show data on the page, such as names and amounts.",
+        send: "Send",
+        sending: "Sending…",
+        retry: "Try again",
+        errorLabel: "Error",
+        failed: "We could not send your message",
+        kept: "Your text is still here.",
+        signIn: "Sign in again, then send it.",
+        signInButton: "Sign in",
+        waitMinutes: "Try again in {n} min.",
+        close: "Close",
+        sent: "Thank you, we will get back to you",
+        sentText: "We have your message. You can follow the case under My cases.",
+        cases: "My cases",
+        newCase: "New case",
+        loading: "Loading your cases…",
+        empty: "You have no cases yet",
+        emptyText: "When you write to us, you can follow the case here.",
+        casesFailed: "We could not load your cases",
+        casesFailedText: "Your cases are not lost. Try again in a moment.",
+        answer: "Our answer",
+        question: "Our question",
+        askedLead: "We have asked you something:",
+        askedOpen: "open the case",
+        status: { received: "Received", in_progress: "We are working on it", answered: "Answered", waiting_for_you: "Waiting for you", resolved: "Resolved", closed: "Closed" },
+    },
+    // Mexican Spanish (the brand's es voice is es-MX): tú, "pasó", "montos", "pudimos", "computadora", never vosotros.
+    es: {
+        trigger: "Ayuda",
+        title: "¿Qué pasó?",
+        field: "Cuéntanos qué pasó",
+        missing: "Escribe qué pasó.",
+        context: "Se envía con tu mensaje",
+        product: "Producto",
+        url: "Página",
+        org: "Organización",
+        time: "Hora",
+        browser: "Navegador",
+        version: "Versión",
+        shot: "Adjuntar una captura de pantalla de la página",
+        shotNote: "La captura puede mostrar datos de la página, como nombres y montos.",
+        send: "Enviar",
+        sending: "Enviando…",
+        retry: "Intentar de nuevo",
+        errorLabel: "Error",
+        failed: "No pudimos enviar tu mensaje",
+        kept: "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.",
+        signIn: "Vuelve a iniciar sesión y envíalo.",
+        signInButton: "Iniciar sesión",
+        waitMinutes: "Intenta de nuevo en {n} min.",
+        close: "Cerrar",
+        sent: "Gracias, te vamos a responder",
+        sentText: "Recibimos tu mensaje. Puedes ver cómo va en Mis casos.",
+        cases: "Mis casos",
+        newCase: "Nuevo caso",
+        loading: "Cargando tus casos…",
+        empty: "Todavía no tienes casos",
+        emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
+        casesFailed: "No pudimos cargar tus casos",
+        casesFailedText: "Tus casos siguen ahí. Intenta de nuevo en un momento.",
+        answer: "Nuestra respuesta",
+        question: "Nuestra pregunta",
+        askedLead: "Te hicimos una pregunta:",
+        askedOpen: "abre el caso",
+        status: { received: "Recibido", in_progress: "En proceso", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
+    },
+};
+/** The six case statuses, in the order a case moves through them. */
+export const HELP_CASE_STATUSES = ["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"];
+// One tag for every status, ui's outline tag (no tone draws a dot): a status that needs the person is the warning outline, a
+// resolved case the success outline, the rest plain. The word is always there (status colours mean status, never alone).
+const HELP_STATUS_TONE = { waiting_for_you: "warning", resolved: "success" };
+// The locale the panel writes its time in: the person's language, Mexican Spanish for es.
+const HELP_LOCALE = { da: "da-DK", en: "en-GB", es: "es-MX" };
+/**
+ * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
+ * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context as
+ * read-only rows, the screenshot box when the product can take one, Send), the confirmation, and "Mine sager" (loading, the
+ * list with each case's status and the answer once sent, empty or failed). All of it is drawn here; helpScript() on the page
+ * wires it, and the product gives it submit, list and capture with forspringHelp.configure(). ui posts nothing and draws no
+ * screenshot itself.
+ */
+export function help(o) {
+    const t = HELP[o.lang];
+    const id = o.id ?? "forspring-help";
+    const ids = { report: `${id}-report-title`, sent: `${id}-sent-title`, cases: `${id}-cases-title`, text: `${id}-text`, context: `${id}-context`, shot: `${id}-shot` };
+    const word = html `${icon("help-circle")}<span class="help-trigger-word">${t.trigger}</span>`;
+    const trigger = o.href !== undefined
+        ? html `<a class="button ghost small help-trigger" href="${safeHref(o.href)}" data-help-open="${id}" aria-haspopup="dialog">${word}</a>`
+        : html `<button type="button" class="ghost small help-trigger" data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
+    const row = (label, value, fill) => html `<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : "")}>${value}</dd></div>`;
+    const context = html `<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, "", "url")}${o.org ? row(t.org, o.org) : ""}${row(t.time, "", "time")}${row(t.browser, "", "browser")}${o.appVersion ? row(t.version, o.appVersion) : ""}</dl></div>`;
+    const field = html `<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required maxlength="4000" autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
+    const shot = html `<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
+    // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it. The script writes
+    // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
+    const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+    const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
+    const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
+    const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
+    // Only an https URL or a path on this site: a sign-in link must not lead off to anything else.
+    const signInHref = o.signInHref !== undefined && (/^https:\/\/[^\s]+$/i.test(o.signInHref) || /^\/(?![/\\])\S*$/.test(o.signInHref)) ? o.signInHref : undefined;
+    const signIn = signInHref ? html `<a class="button" href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>` : "";
+    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}${signIn}</div></div></form></section>`;
+    const sent = html `<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
+    const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}<button type="button" data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
+    // The list that failed looks like the send that failed: the same error notice, words only; its retry is the foot's primary,
+    // where a failed send's is.
+    const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang === "da" ? "da" : "en" });
+    const statuses = HELP_CASE_STATUSES.map((s) => tag(html `<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
+    const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="${t.askedLead}" data-asked-open="${t.askedOpen}" hidden><span class="help-case-answer-label" data-question="${t.question}">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
+    const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-locale": HELP_LOCALE[o.lang], "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
+    return html `<div class="help">${trigger}<dialog class="dialog help-panel" id="${id}" aria-labelledby="${ids.report}"${data}>${report}${sent}${cases}${templates}</dialog></div>`;
+}
+/**
+ * The help panel's script, as text (helpScript(nonce) writes the tag). It defines window.forspringHelp: configure(config)
+ * sets the product's callbacks (HelpConfig) for every panel, or the one named by config.id; push is the same function, so a
+ * product's script that runs first can queue its config with (window.forspringHelp = window.forspringHelp || []).push(...)
+ * and this script takes it. browserLabel(userAgent, userAgentData) is the short label the panel sends. It listens on the
+ * document, so a panel drawn later (React) works too. A click on the trigger fills the page (its address without query or
+ * fragment), the time and the browser label into the panel and opens it as a modal: the rest of the page is inert, Escape
+ * closes it, and focus goes back to the trigger. Send checks the text (its own words, not the browser's), makes the report's
+ * submission_id once (a retry sends the same one), calls capture() only when the box is ticked, then submit(body, extra). An
+ * ok:true result or no value is a success; a failure (an ok:false result or a throw) shows the server's note, what to do, keeps the text, and the button says "Prøv
+ * igen". "Mine sager" shows loading, then the list, empty or failed with a retry. Nothing is posted by ui.
+ */
+export const HELP_SCRIPT = `(() => {
+  const w = window;
+  if (w.forspringHelp && typeof w.forspringHelp.configure === "function") return;
+  const queued = Array.isArray(w.forspringHelp) ? w.forspringHelp : [];
+  const configs = new Map();
+  const fn = (f) => (typeof f === "function" ? f : undefined);
+  const cfg = (d) => Object.assign({}, configs.get("*"), configs.get(d.id));
+  const panels = () => document.querySelectorAll("dialog[data-help]");
+  // The browser as a short label, "Chrome 131, macOS": never the User-Agent itself (the intake refuses one).
+  const browserLabel = (ua, data) => {
+    ua = String(ua || "");
+    let name = "", major = "", os = "";
+    const brands = data && Array.isArray(data.brands) ? data.brands.filter((b) => b && b.brand && !/not.?a.?brand/i.test(b.brand)) : [];
+    const brand = brands.find((b) => !/^chromium$/i.test(b.brand)) || brands[0];
+    if (brand) {
+      name = String(brand.brand).replace(/^Google /, "").replace(/^Microsoft /, "");
+      major = String(brand.version || "").split(".")[0];
+    } else {
+      const tests = [[/Edg(?:e|A|iOS)?\\/(\\d+)/, "Edge"], [/(?:OPR|Opera)\\/(\\d+)/, "Opera"], [/SamsungBrowser\\/(\\d+)/, "Samsung Internet"], [/(?:Firefox|FxiOS)\\/(\\d+)/, "Firefox"], [/(?:HeadlessChrome|Chrome|CriOS)\\/(\\d+)/, "Chrome"], [/Version\\/(\\d+)[^ ]* (?:Mobile\\/\\S+ )?Safari\\//, "Safari"]];
+      for (const [re, n] of tests) {
+        const m = re.exec(ua);
+        if (m) { name = n; major = m[1]; break; }
+      }
+    }
+    const platform = data && typeof data.platform === "string" ? data.platform : "";
+    if (platform) os = platform === "macOS" || platform === "Windows" || platform === "Linux" || platform === "Android" ? platform : platform.replace(/^Chrome OS$/, "ChromeOS");
+    else if (/iPhone|iPad|iPod/.test(ua)) os = "iOS";
+    else if (/Android/.test(ua)) os = "Android";
+    else if (/CrOS/.test(ua)) os = "ChromeOS";
+    else if (/Mac OS X|Macintosh/.test(ua)) os = "macOS";
+    else if (/Windows/.test(ua)) os = "Windows";
+    else if (/Linux/.test(ua)) os = "Linux";
+    const label = [name ? name + (major ? " " + major : "") : "", os].filter(Boolean).join(", ");
+    return label.replace(/mozilla\\//gi, "").replace(/[\\u0000-\\u001f\\u007f]/g, "").slice(0, 80);
+  };
+  const sync = (d) => {
+    const c = cfg(d);
+    const slot = d.querySelector("[data-help-shot]");
+    const tpl = d.querySelector("template[data-help-shot-tpl]");
+    if (slot && tpl) {
+      if (!fn(c.capture)) slot.replaceChildren();
+      else if (!slot.firstElementChild) slot.append(tpl.content.cloneNode(true));
+      slot.hidden = !fn(c.capture);
+    }
+    d.querySelectorAll("[data-help-cases-open]").forEach((b) => { b.hidden = !fn(c.list); });
+  };
+  const api = {
+    configure(c) {
+      if (!c || typeof c !== "object") return;
+      const key = typeof c.id === "string" && c.id ? c.id : "*";
+      const next = Object.assign({}, configs.get(key));
+      for (const k of ["submit", "list", "capture"]) if (k in c) next[k] = fn(c[k]);
+      configs.set(key, next);
+      panels().forEach(sync);
+    },
+    browserLabel,
+  };
+  api.push = api.configure;
+  w.forspringHelp = api;
+  queued.forEach((c) => api.configure(c));
+  const tpl = (d, name) => d.querySelector('template[data-help-tpl="' + name + '"]').content.cloneNode(true);
+  const show = (d, name) => {
+    d.querySelectorAll("[data-help-view]").forEach((v) => { v.hidden = v.getAttribute("data-help-view") !== name; });
+    const h = d.querySelector('[data-help-view="' + name + '"] h2');
+    if (h) d.setAttribute("aria-labelledby", h.id);
+    return h;
+  };
+  const page = () => location.origin + location.pathname;
+  const fill = (d) => {
+    const set = (k, v) => { const e = d.querySelector('[data-help-fill="' + k + '"]'); if (e) e.textContent = v; };
+    set("url", page());
+    // The time in the person's words ("7. dec. 2026 16.14"); the ISO instant rides along as the row's title.
+    const now = new Date();
+    const time = d.querySelector('[data-help-fill="time"]');
+    if (time) {
+      let words = now.toISOString();
+      try { words = new Intl.DateTimeFormat(d.getAttribute("data-help-locale") || undefined, { dateStyle: "medium", timeStyle: "short" }).format(now); } catch (x) {}
+      time.textContent = words;
+      time.setAttribute("title", now.toISOString());
+      time.setAttribute("data-help-time", now.toISOString());
+    }
+    set("browser", browserLabel(navigator.userAgent, navigator.userAgentData));
+  };
+  const shown = (d, k) => ((d.querySelector('[data-help-fill="' + k + '"]') || {}).textContent || "").trim();
+  const uuid = () => {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64;
+    b[8] = (b[8] & 63) | 128;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  };
+  const safe = (href) => {
+    const bare = String(href).replace(/[\\u0000-\\u0020\\u007f]/g, "");
+    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : "#";
+  };
+  const report = (d) => {
+    show(d, "report");
+    const ta = d.querySelector("textarea");
+    if (ta) ta.focus();
+  };
+  const tickets = new WeakMap();
+  const cases = async (d) => {
+    const box = d.querySelector("[data-help-cases]");
+    const h = show(d, "cases");
+    if (h) h.focus();
+    if (!box) return;
+    const retry = d.querySelector('[data-help-view="cases"] [data-help-cases-retry]');
+    if (retry) retry.hidden = true;
+    const ticket = (tickets.get(d) || 0) + 1;
+    tickets.set(d, ticket);
+    box.replaceChildren(tpl(d, "loading"));
+    box.setAttribute("aria-busy", "true");
+    let rows;
+    try {
+      const list = cfg(d).list;
+      if (!list) throw new Error("forspringHelp: no list callback");
+      rows = await list();
+    } catch (x) {
+      rows = null;
+    }
+    if (tickets.get(d) !== ticket) return;
+    box.removeAttribute("aria-busy");
+    if (rows === null || (rows !== undefined && !Array.isArray(rows))) {
+      box.replaceChildren(tpl(d, "failed"));
+      // the retry is the foot's primary, as a failed send's is; it takes the focus
+      if (retry) {
+        retry.hidden = false;
+        if (d.open) retry.focus();
+      }
+      return;
+    }
+    if (!rows || rows.length === 0) return void box.replaceChildren(tpl(d, "empty"));
+    const ul = tpl(d, "list");
+    const into = ul.querySelector("ul");
+    const words = tpl(d, "statuses");
+    for (const r of rows) {
+      const li = tpl(d, "row");
+      const name = li.querySelector(".name");
+      const title = String((r && r.title) || "");
+      if (r && typeof r.href === "string" && r.href) {
+        const a = document.createElement("a");
+        a.href = safe(r.href);
+        a.textContent = title;
+        name.append(a);
+      } else name.textContent = title;
+      const status = String((r && r.status) || "received");
+      const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
+      li.querySelector(".help-case-status").append(word.parentElement.cloneNode(true));
+      const a = li.querySelector(".help-case-answer");
+      const label = a.querySelector(".help-case-answer-label");
+      const answer = r && typeof r.answer === "string" ? r.answer.trim() : "";
+      // waiting for you: what support sent is a question to the person, and says so
+      if (status === "waiting_for_you" && label) label.textContent = label.getAttribute("data-question");
+      if (answer) {
+        a.querySelector("[data-help-answer]").textContent = r.answer;
+        a.hidden = false;
+      } else if (status === "waiting_for_you") {
+        // The intake sets waiting_for_you only once the question was sent, so this is a fallback: a fixed line, "open the
+        // case" a link when the case has a page.
+        const into = a.querySelector("[data-help-answer]");
+        into.textContent = a.getAttribute("data-asked-lead") + " ";
+        const open = a.getAttribute("data-asked-open");
+        if (r && typeof r.href === "string" && r.href) {
+          const link = document.createElement("a");
+          link.href = safe(r.href);
+          link.textContent = open;
+          into.append(link);
+        } else into.append(open);
+        a.hidden = false;
+      }
+      into.append(li);
+    }
+    box.replaceChildren(ul);
+  };
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    const opener = el.closest("[data-help-open]");
+    if (opener) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const d = document.getElementById(opener.getAttribute("data-help-open"));
+      if (!(d instanceof HTMLDialogElement) || d.open || typeof d.showModal !== "function") return;
+      e.preventDefault();
+      sync(d);
+      fill(d);
+      unblock(d);
+      show(d, "report");
+      d.addEventListener("close", () => opener.focus(), { once: true });
+      d.showModal();
+      report(d);
+      return;
+    }
+    const d = el.closest("dialog[data-help]");
+    if (!d) return;
+    if (el.closest("[data-help-close]")) d.close();
+    else if (el.closest("[data-help-cases-open], [data-help-cases-retry]")) cases(d);
+    else if (el.closest("[data-help-report-open]")) report(d);
+  });
+  // One submission_id per report: made at its first Send, sent again on every retry, dropped once it is received.
+  const pending = new WeakMap();
+  // A 429 takes Send away (the words say when to try again) and a 401 puts "Log ind" in its place, if the page gave one;
+  // opening the panel again brings Send back, as "Prøv igen" while the report is still pending.
+  const unblock = (d) => {
+    const send = d.querySelector("[data-help-send]");
+    if (!send || !send.hidden) return;
+    send.hidden = false;
+    const link = d.querySelector("[data-help-sign-in]");
+    if (link) link.hidden = true;
+    const box = d.querySelector("[data-help-error]");
+    if (box) box.hidden = true;
+  };
+  const failure = (f, r) => {
+    const box = f.querySelector("[data-help-error]");
+    if (!box) return;
+    const ok = r && typeof r === "object";
+    const note = ok && typeof r.note === "string" ? r.note.trim() : "";
+    const s = ok ? Number(r.retry_after_s) : NaN;
+    const hint = ok && (r.status === 401 || r.reason === "not_signed_in") ? box.getAttribute("data-sign-in") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
+    const text = box.querySelector("[data-help-error-text]");
+    if (text) text.textContent = [note, hint, box.getAttribute("data-kept")].filter(Boolean).join(" ");
+    const send = f.querySelector("[data-help-send]");
+    const link = f.querySelector("[data-help-sign-in]");
+    const limited = ok && (r.status === 429 || /rate_limited$/.test(String(r.reason)));
+    const signedOut = ok && (r.status === 401 || r.reason === "not_signed_in");
+    const had = send && document.activeElement === send;
+    if (send) send.hidden = limited || (signedOut && !!link);
+    if (link) link.hidden = !(signedOut && !limited);
+    // Send had the focus and is gone: the focus goes to what replaced it, "Log ind", or else "Luk".
+    if (had && send.hidden) {
+      const next = link && !link.hidden ? link : f.querySelector("[data-help-close]");
+      if (next) next.focus();
+    }
+    // Put the alert back in the tree, so a screen reader announces it again on a second failure.
+    const n = box.firstElementChild;
+    box.hidden = false;
+    if (n) box.replaceChildren(n);
+  };
+  document.addEventListener("submit", async (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLFormElement) || !f.matches("form[data-help-form]")) return;
+    e.preventDefault();
+    const d = f.closest("dialog[data-help]");
+    if (!d || f.getAttribute("aria-busy") === "true") return;
+    const ta = f.querySelector("textarea");
+    const missing = f.querySelector("[data-help-text-error]");
+    const text = ta.value.trim().slice(0, 4000);
+    if (!text) {
+      ta.setAttribute("aria-invalid", "true");
+      if (missing) { missing.hidden = false; ta.setAttribute("aria-describedby", missing.id); }
+      ta.focus();
+      return;
+    }
+    ta.removeAttribute("aria-invalid");
+    ta.removeAttribute("aria-describedby");
+    if (missing) missing.hidden = true;
+    const c = cfg(d);
+    const send = f.querySelector("[data-help-send]");
+    if (!pending.get(f)) pending.set(f, uuid());
+    const body = { kind: "help", submission_id: pending.get(f), text, language: d.getAttribute("data-help-lang") || "en" };
+    if (location.protocol === "https:") body.page_url = page();
+    const version = (d.getAttribute("data-help-version") || "").trim().slice(0, 40);
+    if (version) body.app_version = version;
+    const browser = shown(d, "browser");
+    if (browser) body.browser = browser;
+    f.setAttribute("aria-busy", "true");
+    if (send) send.textContent = send.getAttribute("data-sending");
+    let r;
+    try {
+      if (!c.submit) throw new Error("forspringHelp: no submit callback; call forspringHelp.configure({ submit })");
+      const extra = {};
+      const box = f.querySelector('input[name="screenshot"]');
+      if (box && box.checked && c.capture) extra.screenshot = await c.capture({ panel: d });
+      r = await c.submit(body, extra);
+    } catch (x) {
+      r = null;
+    }
+    f.removeAttribute("aria-busy");
+    // A plain resolve (no value) is a success, for a product that only throws on failure; null is a throw.
+    if (r === undefined || (r && r.ok === true)) {
+      pending.delete(f);
+      f.reset();
+      const failed = f.querySelector("[data-help-error]");
+      if (failed) failed.hidden = true;
+      if (send) send.textContent = send.getAttribute("data-send");
+      const h = show(d, "sent");
+      if (h && d.open) h.focus();
+    } else {
+      if (send) send.textContent = send.getAttribute("data-retry");
+      failure(f, r);
+    }
+  });
+})();`;
+/** HELP_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
+export const helpScript = (nonce) => scriptTag(HELP_SCRIPT, nonce);
 // The package's words, as the bar's and the confirm's are (D-17, D-23). The tone's word is read
 // before the text, so a screen reader hears what kind of message it is, as an eye sees from the icon.
 const TOAST = {

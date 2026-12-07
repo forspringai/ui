@@ -1,11 +1,24 @@
 import { type ReactElement } from "react";
-import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
+import { type HelpCallbacks, type HelpConfig, type HelpOptions, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
 import { type ConnectPanelOptions } from "./connect.ts";
 import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export declare function fromHtml(h: Html, key?: string): ReactElement;
-/** The bar: wordmark, org switcher, product switcher, user menu (bar() in @forspring/ui/html). */
-export declare const Bar: (props: BarOptions) => ReactElement;
+/** The help panel's options and the product's callbacks together (D-136): submit, list and capture as props. */
+export type HelpProps = HelpOptions & Partial<HelpCallbacks>;
+/** The configure() argument for a Help's props: only the callbacks given, so a Help with only `list` never clears a
+ *  `submit` the product set elsewhere (configure() sets every key it is handed, undefined too); null when none is given. */
+export declare function helpConfigOf(p: Partial<HelpCallbacks> & {
+    id?: string | undefined;
+}): HelpConfig | null;
+/** The bar: wordmark, org switcher, product switcher, help, user menu (bar() in @forspring/ui/html). `help` takes the
+ *  product's submit, list and capture too (D-136); put helpScript() (or HELP_SCRIPT) on the page once. */
+export declare const Bar: (props: Omit<BarOptions, "help"> & {
+    help?: HelpProps;
+}) => ReactElement;
+/** The help button and its panel alone (help() in @forspring/ui/html, D-136), for an app's own frame. Its props are
+ *  help()'s options and the product's submit, list and capture; put helpScript() (or HELP_SCRIPT) on the page once. */
+export declare const Help: (props: HelpProps) => ReactElement;
 /** Choose an organisation (chooseOrgPage). The app sets the response status itself, if it has one. */
 export declare const ChooseOrg: (props: ChooseOrgOptions) => ReactElement;
 /** Choose an organisation at sign-in (orgPicker): one POST form and button per org, no handlers needed. An app's

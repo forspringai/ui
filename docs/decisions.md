@@ -3840,3 +3840,121 @@ Three rules in the basics family, each questioned against the standard before an
   errors; `row-actions-green.html` (small buttons in one `.actions`, nowrap link cells, ui's cells as they come, a two-line list row
   with the full-size button, a whole-row link with a trailing chevron) gives none at 1280 and 380; ui's demo, the buttons inventory,
   the standard pages, list-baseline and phone-rows give none at 380 and 1280, light and dark.
+
+## D-136: the suite's help button, `help()` and `bar({ help })`; "Hvad skete der?" and "Mine sager" (0.104.0, 2026-12-07)
+
+Peter said yes (via the orchestrator, kw56): one shared "Hjælp" button in every suite product, built here once, so each product
+gets it on its next ui bump. The class is "a person needs to tell us something went wrong, from wherever they are": one component,
+the same words in every product, never a product's own form.
+- **Where:** `bar({ help })` (so `shell()` and the React `Bar`) draws it right before the person's avatar, the last thing in the bar
+  but the person, in both bar layouts (with and without `nav`). `help(o)` draws it alone for a frame of one's own. A small ghost
+  button, the switchers' face: the help-circle icon and the word. In a one-row bar at 560 px and under (D-132) it is the icon alone,
+  a 44 px square (the glyph 18 px, `--text-content-h3`, the control's line at the touch floor), the word visually hidden and still its accessible name,
+  so the org switcher keeps room for its name; a bar that wraps keeps the word. `.help-trigger` joins the button box list (D-109).
+- **The panel** is a native modal `<dialog>` on `.dialog` (D-23), three views: "Hvad skete der?" (one required textarea, labelled;
+  the context as read-only rows in a small `dl` on the muted surface: product, page, org, time, browser, app version; the
+  screenshot box; Send), the confirmation ("Tak, vi vender tilbage", focus on its heading), and "Mine sager" (ui's `state()`
+  loading, a `list()` of rows with the status as a tag, empty, failed with a retry; at 560 px and under the status goes under the
+  title). A failed send shows an error `notice()` right above the button, which says "Prøv igen"; the text stays. The form is
+  `novalidate`: an empty send says "Skriv, hvad der skete." in the panel's language, not the browser's. The foot (the error and the
+  actions) is sticky on the card's surface, so on a window too short for the panel the retry and its error never scroll away. A
+  view's heading takes the focus without a ring (it is not a control).
+- **The screenshot** exists only when the product passes `capture()`: the box is a `<template>` until then, so without it nothing is
+  drawn at all. Off by default, with the note that it can show data on the page. ui never rasterises the page and ships no
+  screenshot library; `capture({ panel })` is called only when the box is ticked, while the panel is open, so the product leaves
+  the panel out of its picture. What it returns (a Blob or a `data:` URL) rides to `submit` unchanged.
+- **The contract** is the helpdesk intake's (`@forspring/helpdesk-intake`, lead-appspring, appspring PR #1941; coordinator
+  `areas/support/helpdesk-intake-module-interface.md` and `helpdesk-intake-wire.md`), so a product passes it through. ui posts
+  nothing. `HELP_SCRIPT` / `helpScript(nonce)` defines `window.forspringHelp`; the product calls `configure({ submit, list,
+  capture, id? })` after it, or pushes the same object onto `window.forspringHelp` (an array) before it; each call sets the
+  callbacks it names. `submit(body, extra)`: `body` is the intake's HelpBody, `{ kind: "help", submission_id, text, language,
+  page_url?, app_version?, browser? }`, for the product's `POST /api/help` as it is. `submission_id` is a UUID (v4, from
+  `crypto.getRandomValues`, so it works on an http page too) made once per report and sent again on every retry, dropped once
+  received. `page_url` is origin and path only, and left out on a page that is not https (the intake takes https only and
+  drops query and fragment). `browser` is a short label from `navigator.userAgentData` (the named brand over Chromium, never
+  the "Not A Brand" filler) or a small parse of the User-Agent ("Chrome 131, macOS"), at most 80 characters and never holding
+  "Mozilla/" (the intake refuses that); `forspringHelp.browserLabel()` exposes it. Optional keys are left out, never "".
+  Org, product, name and email are never in the body: the server takes them from the person's session; the panel shows
+  product and org from the options and the time it opened, which the server stamps itself. `kind` is typed open for "error"
+  with a `trace_id` (the failure component, a later release). `extra.screenshot` is capture()'s picture: the intake's body
+  has no screenshot, so the product decides where it goes. The result is the intake's: `{ ok: true, case_id, created }` shows
+  the confirmation; `{ ok: false, status, reason, note, retry_after_s? }` shows "Vi kunne ikke sende din besked" as the
+  notice's title and as its text the server's note, then what to do (429 with `retry_after_s`: "Prøv igen om {n} min.",
+  rounded up; 401 or `not_signed_in`: "Log ind igen, og send den så."), then "Din tekst er her stadig."; a throw shows the
+  last alone. `list()` returns the intake's MyCase, `{ id, title, status, first_seen?, last_seen?, answer?, href? }`, status one of
+  `HELP_CASE_STATUSES` (received, in_progress, answered, waiting_for_you, resolved, closed), each with words in da, en and es
+  (waiting for you a warning tag, answered the accent, resolved success, the rest plain; one the panel does not know reads as
+  received, as the intake maps it), and `answer` under the case on a 1px divider with its label "Vores svar" once sent; every
+  value is set as text. Without `list` there is no "Mine sager". The React `Help` (and `Bar`'s `help`) take the options and
+  the callbacks as props and configure the script from an effect (or its queue). Types: `HelpLang`, `HelpKind`, `HelpOptions`,
+  `HelpCallbacks`, `HelpConfig`, `HelpBody`, `HelpResult`, `HelpCase`, `HelpCaseStatus`, `HelpProps`.
+- **es is es-MX** (lead-brand, t23: the brand's Spanish voice is Mexican): tú, "¿Qué pasó?", "pudimos", "montos",
+  "Intentar de nuevo", "computadora"; never vosotros, usted or Spain's perfect for a finished past ("hemos podido").
+  test/help.test.ts holds the words and refuses those forms.
+- **Languages:** the help's own words have Danish, English and Spanish (`HelpLang`, "da" | "en" | "es"); the global `Lang`, the bar's
+  and the pages' words are unchanged. `notice()` is given the error label, so its two languages suffice.
+- **`before`:** an empty slot above the text field, kept for "ask Spring first, then file" (an answer or suggestion there).
+- **Not in it:** a no-script panel (the panel needs the product's callbacks, which are script); `href` makes the trigger a link to a
+  support page or `mailto:` for a browser with no script. The dialog component itself still has no scroll cue when a modal is taller
+  than the window (true of every `.dialog`; a local background as .table-wrap has would put the dialog's text under a background
+  image, which the contrast check reports for review), so the help keeps its foot in reach instead.
+- **Follow-up (lead-ui, lead-brand t23), red first against 5ec9e0e:** a plain resolve with no value is a success (a simple
+  product that only throws); a case may carry `href` (the title links there, a script URL becomes "#"), and `first_seen`
+  and `last_seen` are optional; the React hook hands configure() only the callbacks given (`helpConfigOf()` in
+  @forspring/ui/react), so a Help with only `list` no longer clears a `submit` set elsewhere (configure() sets every key it
+  is handed, undefined too), and its effect depends on the callbacks' identities (usage.md: memoise them); es is es-MX
+  (above). Against 5ec9e0e three es tests and two browser tests (the plain resolve, the case link) failed; the hook's test
+  drives `helpConfigOf` against the real script in Chromium (configure submit, then a Help's config with only list: the
+  send still reaches submit). The es pictures showed the screenshot label wrapping to two lines with the box centred between
+  them: the row now starts at the top and the 18px box is nudged (`translate`) to the middle of the label's 24px first line.
+- **Fable's read of the pictures (NOT PASS, 6 should-fix), red first against 66f108b:**
+  1. The sticky foot cut the read-only rows with a hard edge on a short window: it has a 1px top rule and a fade above it
+     (the foot's `::before`, `--border` and a gradient to `--card`), the fade as tall as the foot's top margin, so with
+     nothing scrolled it lies over empty card. Light and dark.
+  2. A 429 drew "Prøv igen" while the words said to wait 25 minutes: a 429 now hides Send (the foot keeps "Luk"; the focus
+     goes there), and opening the panel again brings it back as "Prøv igen" for the same report.
+  3. A 401 had no way to sign in: `signInHref` on HelpOptions (an https URL or a path on this site, `/^https:\/\/\S+$/i` or
+     `/^\/(?![/\\])\S*$/`; anything else is dropped) draws a hidden link-button "Log ind" / "Sign in" / "Iniciar sesión"
+     beside Send; a 401 shows it in Send's place, with the focus. Without it a 401 keeps the words and "Prøv igen".
+  4. The status tags had two structures (the accent's dot, the outline tones): every status is ui's outline tag now, no dot
+     (answered is plain; waiting for you the warning outline, resolved the success outline).
+  5. At 380 a case read title, answer, status: it reads title, status, answer at both widths (`.help-case-status`, a line
+     of its own under the title).
+  6. Two error looks in one panel: a failed list is the same error `notice()` as a failed send, its retry a `button.small
+     .critical` inside it as the notice's action (`.notice > :is(.button, button)`).
+  7. The time row showed the ISO string: it shows the moment the panel opened with `Intl.DateTimeFormat` in the panel's
+     locale (da-DK, en-GB, es-MX; "7. dec. 2026 16.14"), the ISO instant as its title. Not sent.
+  Nits: the one-row phone bar's spacer gives back one gap (`margin-inline-start: calc(-1 * var(--space-2))`), so every item
+  is 8px from the next; the screenshot label takes the field label's size (`--text-chrome-body`). The pictures' fixture has
+  a `cases-all` state, one case of each status. Against 66f108b six unit tests and eleven help browser tests failed.
+- **Fable's second read (2 should-fix), red first against 64091f8 (main 0.103.0 merged in):**
+  1. A failed list had its retry as a solid critical button inside the notice, a failed send as the foot's primary: one
+     action, two looks, and the red read as destructive. The list's notice is words only now, and its "Prøv igen" is the
+     cases foot's primary (a class-less button after "Luk", hidden until the list fails); it takes the focus, Luk stays.
+  2. A case "Venter på dig" said nothing of what to do. In the intake a waiting_for_you case carries support's question in
+     `answer` (customer_answer), so the fixture's row now has an invented question, usage.md says a waiting_for_you case
+     should carry it, and its label reads "Vores spørgsmål" / "Our question" / "Nuestra pregunta" (`data-question` on the
+     label; "Vores svar" for the rest). lead-appspring: the intake sets waiting_for_you only once the question was sent, so
+     customer_answer always holds it; as a fallback only, a waiting case with an empty `answer` shows a fixed line, "Vi
+     har stillet dig et spørgsmål: åbn sagen" / "We have asked you something: open the case" / "Te hicimos una pregunta:
+     abre el caso", the last words a link to the case's `href` when it has one, plain words when not.
+  Nits: where the browser has scroll-state queries (the dialog is a `container-type: scroll-state` container), the fade
+  above the foot is 32px while the panel has more below, else the 16px that lies over empty card. The time row is the
+  viewer's own zone (Intl.DateTimeFormat with no timeZone): the 16.13 / 17.12 Fable saw were two capture contexts, one in
+  UTC and one in Europe/Copenhagen, not the component. Against 64091f8 four unit tests and three help browser tests failed.
+- **The intake's shapes, red first:** the first cut handed submit() `{ text, context, screenshot? }` with the full
+  User-Agent. Against that commit the new tests failed: test/help.test.ts 24 of 38 (the body's words, the six statuses, the
+  browser labels: `browserLabel` did not exist) and the help block in test/audit.test.ts 7 of 13 (the body, the four
+  failures, the cases' statuses and answers).
+- **Tests, red first:** `test/help.test.ts` (18 in the first cut, 38 now: the label table of ten User-Agents and three
+  userAgentData cases, the six statuses in three languages, the queue; the words in three languages, the one field, the context rows, the template-only
+  screenshot box, the error and the retry words, the cases templates, `before`, `href`, ids, escaping, the bar's placement, the
+  script tag and nonce, React, the fixture equal to its page); before the code it failed at import (`helpScript is not a
+  function`). `test/fixtures/help.html` is `shell()`'s own output (`test/fixtures/help.page.ts` writes it) with the real script and a
+  few lines standing in for a product (`?state=`). test/audit.test.ts "the help panel (D-136)" (13): keyboard (Enter opens a
+  modal with the focus in the field, Escape closes and returns the focus), no capture no box, no list no "Mine sager", the empty
+  send, a send with the intake's body and capture only when ticked, four failures (502, 429, 401, a throw) and a retry with the same submission_id, the cases' loading, rows,
+  empty, failed and retry (configured through the queue), the one-row bar at 380 (light and dark) and at 1280, and ui-audit
+  with `--basics-error` over twelve states (a 429 and a 401 among them) at 1280 and 380, light and dark: no finding. Before the CSS was built the bar tests
+  failed (the trigger 83 px wide, its word shown) and the audit had 22 findings (the `dl`'s margins, the stacked rows clipping the
+  dialog); on the way the audit caught a 46 px trigger (a 20 px glyph) and a 96 px textarea (field-shape), both fixed in the CSS.

@@ -7,8 +7,8 @@
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
 
-import { createElement, type ReactElement } from "react";
-import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
+import { createElement, useEffect, type ReactElement } from "react";
+import { actions, approval, bar, button, help, type HelpCallbacks, type HelpConfig, type HelpOptions, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
 import { connectPanel, type ConnectPanelOptions } from "./connect.ts";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
 
@@ -34,8 +34,54 @@ export function fromHtml(h: Html, key?: string): ReactElement {
   return createElement(m[1]!, props);
 }
 
-/** The bar: wordmark, org switcher, product switcher, user menu (bar() in @forspring/ui/html). */
-export const Bar = (props: BarOptions): ReactElement => fromHtml(bar(props));
+/** The help panel's options and the product's callbacks together (D-136): submit, list and capture as props. */
+export type HelpProps = HelpOptions & Partial<HelpCallbacks>;
+
+/** The configure() argument for a Help's props: only the callbacks given, so a Help with only `list` never clears a
+ *  `submit` the product set elsewhere (configure() sets every key it is handed, undefined too); null when none is given. */
+export function helpConfigOf(p: Partial<HelpCallbacks> & { id?: string | undefined }): HelpConfig | null {
+  const c: HelpConfig = {};
+  if (p.submit) c.submit = p.submit;
+  if (p.list) c.list = p.list;
+  if (p.capture) c.capture = p.capture;
+  if (!c.submit && !c.list && !c.capture) return null;
+  if (p.id !== undefined) c.id = p.id;
+  return c;
+}
+
+/** Gives the help panel the product's callbacks: through window.forspringHelp.configure() when helpScript() (HELP_SCRIPT)
+ *  has run, else onto its queue, which the script takes when it runs. The effect's dependencies are the callbacks
+ *  themselves, compared by identity: it configures again only when one of them is a new function, so memoise them
+ *  (useCallback) or an inline arrow configures on every render. No cleanup: an unmount leaves the callbacks in place
+ *  (the next Help replaces them), as taking them away could take a `submit` the product's own script set. */
+function useHelp(p: HelpProps | undefined): void {
+  const id = p?.id;
+  const submit = p?.submit;
+  const list = p?.list;
+  const capture = p?.capture;
+  useEffect(() => {
+    const c = helpConfigOf({ id, submit, list, capture });
+    if (!c) return;
+    const g = globalThis as { forspringHelp?: { configure?: (c: HelpConfig) => void } | HelpConfig[] };
+    const h = g.forspringHelp;
+    if (h && !Array.isArray(h) && typeof h.configure === "function") h.configure(c);
+    else (g.forspringHelp = Array.isArray(h) ? h : []).push(c);
+  }, [id, submit, list, capture]);
+}
+
+/** The bar: wordmark, org switcher, product switcher, help, user menu (bar() in @forspring/ui/html). `help` takes the
+ *  product's submit, list and capture too (D-136); put helpScript() (or HELP_SCRIPT) on the page once. */
+export const Bar = (props: Omit<BarOptions, "help"> & { help?: HelpProps }): ReactElement => {
+  useHelp(props.help);
+  return fromHtml(bar(props));
+};
+
+/** The help button and its panel alone (help() in @forspring/ui/html, D-136), for an app's own frame. Its props are
+ *  help()'s options and the product's submit, list and capture; put helpScript() (or HELP_SCRIPT) on the page once. */
+export const Help = (props: HelpProps): ReactElement => {
+  useHelp(props);
+  return fromHtml(help(props));
+};
 
 /** Choose an organisation (chooseOrgPage). The app sets the response status itself, if it has one. */
 export const ChooseOrg = (props: ChooseOrgOptions): ReactElement => fromHtml(chooseOrgPage(props).body);
