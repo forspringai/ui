@@ -3723,6 +3723,14 @@ the fix is an option on the component, never a product's rule on its insides. Th
   had two `clip` findings). ui-audit on phone-rows.html at 1280 and 380, light and dark, with `--basics-error`: no finding at all.
 - Also: the radius-consistency comments and finding notes said D-128; they say D-130.
 
+## D-133: five Danish stock phrases; a hidden descendant adds no text (0.101.0, 2026-12-07)
+
+lead-sitespring (cos review of SiteSpring's website-check samples, tick l5o) found stock phrases in AI paragraphs that nothing flagged, and lead-brand's review of 0.97 (tick xae) found that a hidden descendant still added its text to a block.
+- **Rules (da, warnings):** `dette-kunne` (a sentence opening "Dette kunne", unless a pronoun or "ikke" follows the verb: "Dette kunne vi ikke levere før 1. marts" is a plain statement); `styrke-position` (styrk-e/er/ede/et + sin, deres, din, jeres, vores, virksomhedens + position, "yderligere" allowed between); `paalidelig-partner`; `effektiv-fyld` (a verb of improving + own + "effektivitet"; "effektiv" before løsning, proces, værktøj, arbejdsgang, workflow, platform, system; a pair "præcise/hurtige/fleksible/... og effektive"); `chatbot-anbefaling` (gennem, via, ved hjælp af, med, implementere, indføre, integrere, oprette, bruge, anvende, tilføje + "en chatbot"). The bare words "effektiv", "effektivitet" and "chatbot" are not rules: "Pumpen har en effektivitet på 92 procent.", "Kurset gør dig mere effektiv i Excel på to dage." and "Chatbotten på siden blev lukket i 2024." stay quiet.
+- **Hidden descendants (xae):** `collectSlopBlocks` skips a descendant that is itself `[hidden]`, `aria-hidden="true"` or inline `display:none`, in `textOf` (loose and listed blocks) and in `hasOwnText`, so `<div><i aria-hidden="true">x</i></div>` is no block and `Se vores priser <i aria-hidden="true">skjult</i>nu` reads "Se vores priser nu". Ancestors were already checked.
+- **Tests, red first:** `test/slop.test.ts` "D-133" (the five must-flag sentences from the website check, six invented hits, eight clean sentences; 11 failed before the rules); `test/audit.test.ts` "a hidden descendant ..." (failed with "Se vores priser skjult tekstnu").
+
+
 ## D-134: the measure, `--layout-measure` 448 px, paragraphs and `.prose` held to it, `text-wrap: pretty`; ui-audit `measure` (0.102.0, 2026-12-07)
 
 Peter's UI terms (6 Dec, via cos, coordinator `areas/ui/ui-terms-gaps-2026-12-06.md`, picks 1 and 12): content width and line

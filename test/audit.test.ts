@@ -427,6 +427,14 @@ describe("collectSlopBlocks (D-129)", () => {
       await page.close();
     }
   };
+  // tick xae (lead-brand's review of 0.97): a statically hidden descendant adds no text, in a loose block and in a listed one
+  test("a hidden descendant ([hidden], aria-hidden, inline display:none) adds no text, and a block with only hidden text is no block", async () => {
+    expect(await read(`<div>Se vores priser <i aria-hidden="true">skjult tekst</i>nu</div>`)).toEqual(["Se vores priser nu"]);
+    expect(await read(`<div>Se vores priser <span hidden>skjult</span><em style="display: none">skjult</em><b>her</b></div>`)).toEqual(["Se vores priser her"]);
+    expect(await read(`<div><i aria-hidden="true">Kun skjult tekst her</i></div>`)).toEqual([]);
+    expect(await read(`<p>Vi hjælper <span aria-hidden="true">skjult tekst</span>jer i gang.</p>`)).toEqual(["Vi hjælper jer i gang."]);
+  }, 60_000);
+
   test("point 4: a loose block holding a block gives its own text and the block's", async () => {
     expect(await read("<div>Intro <p>Para</p></div>")).toEqual(["Intro", "Para"]);
     expect(await read("<div>Before <p>Mid</p> after</div>")).toEqual(["Before after", "Mid"]);
