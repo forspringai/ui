@@ -3847,6 +3847,26 @@ the same words in every product, never a product's own form.
   drives `helpConfigOf` against the real script in Chromium (configure submit, then a Help's config with only list: the
   send still reaches submit). The es pictures showed the screenshot label wrapping to two lines with the box centred between
   them: the row now starts at the top and the 18px box is nudged (`translate`) to the middle of the label's 24px first line.
+- **Fable's read of the pictures (NOT PASS, 6 should-fix), red first against 66f108b:**
+  1. The sticky foot cut the read-only rows with a hard edge on a short window: it has a 1px top rule and a fade above it
+     (the foot's `::before`, `--border` and a gradient to `--card`), the fade as tall as the foot's top margin, so with
+     nothing scrolled it lies over empty card. Light and dark.
+  2. A 429 drew "Prøv igen" while the words said to wait 25 minutes: a 429 now hides Send (the foot keeps "Luk"; the focus
+     goes there), and opening the panel again brings it back as "Prøv igen" for the same report.
+  3. A 401 had no way to sign in: `signInHref` on HelpOptions (an https URL or a path on this site, `/^https:\/\/\S+$/i` or
+     `/^\/(?![/\\])\S*$/`; anything else is dropped) draws a hidden link-button "Log ind" / "Sign in" / "Iniciar sesión"
+     beside Send; a 401 shows it in Send's place, with the focus. Without it a 401 keeps the words and "Prøv igen".
+  4. The status tags had two structures (the accent's dot, the outline tones): every status is ui's outline tag now, no dot
+     (answered is plain; waiting for you the warning outline, resolved the success outline).
+  5. At 380 a case read title, answer, status: it reads title, status, answer at both widths (`.help-case-status`, a line
+     of its own under the title).
+  6. Two error looks in one panel: a failed list is the same error `notice()` as a failed send, its retry a `button.small
+     .critical` inside it as the notice's action (`.notice > :is(.button, button)`).
+  7. The time row showed the ISO string: it shows the moment the panel opened with `Intl.DateTimeFormat` in the panel's
+     locale (da-DK, en-GB, es-MX; "7. dec. 2026 16.14"), the ISO instant as its title. Not sent.
+  Nits: the one-row phone bar's spacer gives back one gap (`margin-inline-start: calc(-1 * var(--space-2))`), so every item
+  is 8px from the next; the screenshot label takes the field label's size (`--text-chrome-body`). The pictures' fixture has
+  a `cases-all` state, one case of each status. Against 66f108b six unit tests and eleven help browser tests failed.
 - **The intake's shapes, red first:** the first cut handed submit() `{ text, context, screenshot? }` with the full
   User-Agent. Against that commit the new tests failed: test/help.test.ts 24 of 38 (the body's words, the six statuses, the
   browser labels: `browserLabel` did not exist) and the help block in test/audit.test.ts 7 of 13 (the body, the four

@@ -834,6 +834,7 @@ const HELP = {
         failed: "Vi kunne ikke sende din besked",
         kept: "Din tekst er her stadig.",
         signIn: "Log ind igen, og send den så.",
+        signInButton: "Log ind",
         waitMinutes: "Prøv igen om {n} min.",
         close: "Luk",
         sent: "Tak, vi vender tilbage",
@@ -869,6 +870,7 @@ const HELP = {
         failed: "We could not send your message",
         kept: "Your text is still here.",
         signIn: "Sign in again, then send it.",
+        signInButton: "Sign in",
         waitMinutes: "Try again in {n} min.",
         close: "Close",
         sent: "Thank you, we will get back to you",
@@ -905,6 +907,7 @@ const HELP = {
         failed: "No pudimos enviar tu mensaje",
         kept: "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.",
         signIn: "Vuelve a iniciar sesión y envíalo.",
+        signInButton: "Iniciar sesión",
         waitMinutes: "Intenta de nuevo en {n} min.",
         close: "Cerrar",
         sent: "Gracias, te vamos a responder",
@@ -922,9 +925,11 @@ const HELP = {
 };
 /** The six case statuses, in the order a case moves through them. */
 export const HELP_CASE_STATUSES = ["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"];
-// A status that needs the person is a warning, an answer the accent, a resolved case success; the rest are plain. The word
-// is always there (status colours mean status, never alone).
-const HELP_STATUS_TONE = { answered: "primary", waiting_for_you: "warning", resolved: "success" };
+// One tag for every status, ui's outline tag (no tone draws a dot): a status that needs the person is the warning outline, a
+// resolved case the success outline, the rest plain. The word is always there (status colours mean status, never alone).
+const HELP_STATUS_TONE = { waiting_for_you: "warning", resolved: "success" };
+// The locale the panel writes its time in: the person's language, Mexican Spanish for es.
+const HELP_LOCALE = { da: "da-DK", en: "en-GB", es: "es-MX" };
 /**
  * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
  * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context as
@@ -951,12 +956,18 @@ export function help(o) {
     const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
     const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
     const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
-    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}</div></div></form></section>`;
+    // Only an https URL or a path on this site: a sign-in link must not lead off to anything else.
+    const signInHref = o.signInHref !== undefined && (/^https:\/\/[^\s]+$/i.test(o.signInHref) || /^\/(?![/\\])\S*$/.test(o.signInHref)) ? o.signInHref : undefined;
+    const signIn = signInHref ? html `<a class="button" href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>` : "";
+    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}${signIn}</div></div></form></section>`;
     const sent = html `<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
     const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}</div></div></section>`;
+    // The list that failed looks like the send that failed: the same error notice, its retry inside it as the notice's action.
+    const failedNotice = String(notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang === "da" ? "da" : "en" }));
+    const casesFailed = raw(failedNotice.replace(/<\/div>$/, `${String(html `<button type="button" class="small critical" data-help-cases-retry>${t.retry}</button>`)}</div>`));
     const statuses = HELP_CASE_STATUSES.map((s) => tag(html `<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
-    const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${state({ kind: "failed", title: t.casesFailed, text: t.casesFailedText, action: html `<button type="button" class="ghost small" data-help-cases-retry>${t.retry}</button>` })}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
-    const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
+    const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
+    const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-locale": HELP_LOCALE[o.lang], "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
     return html `<div class="help">${trigger}<dialog class="dialog help-panel" id="${id}" aria-labelledby="${ids.report}"${data}>${report}${sent}${cases}${templates}</dialog></div>`;
 }
 /**
@@ -1042,7 +1053,16 @@ export const HELP_SCRIPT = `(() => {
   const fill = (d) => {
     const set = (k, v) => { const e = d.querySelector('[data-help-fill="' + k + '"]'); if (e) e.textContent = v; };
     set("url", page());
-    set("time", new Date().toISOString());
+    // The time in the person's words ("7. dec. 2026 16.14"); the ISO instant rides along as the row's title.
+    const now = new Date();
+    const time = d.querySelector('[data-help-fill="time"]');
+    if (time) {
+      let words = now.toISOString();
+      try { words = new Intl.DateTimeFormat(d.getAttribute("data-help-locale") || undefined, { dateStyle: "medium", timeStyle: "short" }).format(now); } catch (x) {}
+      time.textContent = words;
+      time.setAttribute("title", now.toISOString());
+      time.setAttribute("data-help-time", now.toISOString());
+    }
     set("browser", browserLabel(navigator.userAgent, navigator.userAgentData));
   };
   const shown = (d, k) => ((d.querySelector('[data-help-fill="' + k + '"]') || {}).textContent || "").trim();
@@ -1099,7 +1119,7 @@ export const HELP_SCRIPT = `(() => {
       } else name.textContent = title;
       const status = String((r && r.status) || "received");
       const word = [...words.querySelectorAll("[data-status]")].find((s) => s.getAttribute("data-status") === status) || words.querySelector('[data-status="received"]');
-      li.querySelector("li").append(word.parentElement.cloneNode(true));
+      li.querySelector(".help-case-status").append(word.parentElement.cloneNode(true));
       if (r && typeof r.answer === "string" && r.answer.trim()) {
         const a = li.querySelector(".help-case-answer");
         a.querySelector("[data-help-answer]").textContent = r.answer;
@@ -1120,6 +1140,7 @@ export const HELP_SCRIPT = `(() => {
       e.preventDefault();
       sync(d);
       fill(d);
+      unblock(d);
       show(d, "report");
       d.addEventListener("close", () => opener.focus(), { once: true });
       d.showModal();
@@ -1134,6 +1155,17 @@ export const HELP_SCRIPT = `(() => {
   });
   // One submission_id per report: made at its first Send, sent again on every retry, dropped once it is received.
   const pending = new WeakMap();
+  // A 429 takes Send away (the words say when to try again) and a 401 puts "Log ind" in its place, if the page gave one;
+  // opening the panel again brings Send back, as "Prøv igen" while the report is still pending.
+  const unblock = (d) => {
+    const send = d.querySelector("[data-help-send]");
+    if (!send || !send.hidden) return;
+    send.hidden = false;
+    const link = d.querySelector("[data-help-sign-in]");
+    if (link) link.hidden = true;
+    const box = d.querySelector("[data-help-error]");
+    if (box) box.hidden = true;
+  };
   const failure = (f, r) => {
     const box = f.querySelector("[data-help-error]");
     if (!box) return;
@@ -1143,6 +1175,18 @@ export const HELP_SCRIPT = `(() => {
     const hint = ok && (r.status === 401 || r.reason === "not_signed_in") ? box.getAttribute("data-sign-in") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
     const text = box.querySelector("[data-help-error-text]");
     if (text) text.textContent = [note, hint, box.getAttribute("data-kept")].filter(Boolean).join(" ");
+    const send = f.querySelector("[data-help-send]");
+    const link = f.querySelector("[data-help-sign-in]");
+    const limited = ok && (r.status === 429 || /rate_limited$/.test(String(r.reason)));
+    const signedOut = ok && (r.status === 401 || r.reason === "not_signed_in");
+    const had = send && document.activeElement === send;
+    if (send) send.hidden = limited || (signedOut && !!link);
+    if (link) link.hidden = !(signedOut && !limited);
+    // Send had the focus and is gone: the focus goes to what replaced it, "Log ind", or else "Luk".
+    if (had && send.hidden) {
+      const next = link && !link.hidden ? link : f.querySelector("[data-help-close]");
+      if (next) next.focus();
+    }
     // Put the alert back in the tree, so a screen reader announces it again on a second failure.
     const n = box.firstElementChild;
     box.hidden = false;

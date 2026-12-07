@@ -54,7 +54,7 @@ describe("help(): the trigger and the panel", () => {
         '<div><dt>Browser</dt><dd data-help-fill="browser"></dd></div>' +
         "<div><dt>Version</dt><dd>4.2.0</dd></div>",
     );
-    expect(out).toContain('data-help-lang="da" data-help-product="SiteSpring" data-help-org="Acme Energi" data-help-version="4.2.0"');
+    expect(out).toContain('data-help-lang="da" data-help-locale="da-DK" data-help-product="SiteSpring" data-help-org="Acme Energi" data-help-version="4.2.0"');
     // no org, no version: those rows are left out, and the script sends them as ""
     const bare = String(help({ lang: "en", product: "DataSpring" }));
     expect(bare).not.toContain("<dt>Organisation</dt>");
@@ -79,27 +79,28 @@ describe("help(): the trigger and the panel", () => {
     expect(out).toContain('<button type="submit" data-help-send data-send="Send" data-sending="Sender…" data-retry="Prøv igen">Send</button>');
   });
 
-  test("My cases: the button is hidden until the product passes list(); loading, empty and failed are ui's state() patterns", () => {
+  test("My cases: the button is hidden until the product passes list(); loading and empty are ui's state() patterns, failed the panel's error notice", () => {
     const out = String(help(base));
     expect(out).toContain('<button type="button" class="ghost" data-help-cases-open hidden>Mine sager</button>');
     expect(out).toMatch(/<template data-help-tpl="loading"><div class="data-state loading" role="status" aria-live="polite"><span class="visually-hidden">Henter dine sager…<\/span>/);
     expect(out).toMatch(/<template data-help-tpl="empty"><div class="data-state empty"><p class="data-state-title">Du har ingen sager endnu<\/p>/);
-    expect(out).toMatch(/<template data-help-tpl="failed"><div class="data-state failed" role="alert"><p class="data-state-title">Vi kunne ikke hente dine sager<\/p>[\s\S]*?<button type="button" class="ghost small" data-help-cases-retry>Prøv igen<\/button>/);
+    // a failed list is the same error notice as a failed send, its retry inside it as the notice's action (Fable, D-136)
+    expect(out).toMatch(/<template data-help-tpl="failed"><div class="notice error" role="alert"><svg[^>]*>[\s\S]*?<\/svg><div class="notice-body"><span class="notice-label">Fejl<\/span><strong class="notice-title">Vi kunne ikke hente dine sager<\/strong>Dine sager er ikke væk\. Prøv igen om lidt\.<\/div><button type="button" class="small critical" data-help-cases-retry>Prøv igen<\/button><\/div><\/template>/);
     expect(out).toContain('<template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="forspring-help-cases-title"></ul></template>');
-    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">Vores svar</span><span data-help-answer></span></span></span></li></template>');
+    expect(out).toContain('<template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" hidden><span class="help-case-answer-label">Vores svar</span><span data-help-answer></span></span></span></li></template>');
   });
 
   test.each([
     ["da", ["Modtaget", "Vi arbejder på den", "Besvaret", "Venter på dig", "Løst", "Lukket"]],
     ["en", ["Received", "We are working on it", "Answered", "Waiting for you", "Resolved", "Closed"]],
     ["es", ["Recibido", "En proceso", "Respondido", "Esperando tu respuesta", "Resuelto", "Cerrado"]],
-  ] as const)("%s: a word for each of the six case statuses, in the intake's order; waiting for you is a warning, answered the accent, resolved success", (lang, w) => {
+  ] as const)("%s: a word for each of the six case statuses, in the intake's order; one outline tag for all, no dot: waiting for you the warning outline, resolved success", (lang, w) => {
     const tpl = /<template data-help-tpl="statuses">([\s\S]*?)<\/template>/.exec(String(help({ ...base, lang })))![1]!;
     expect(HELP_CASE_STATUSES).toEqual(["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"]);
     expect([...tpl.matchAll(/<span class="([^"]+)"><span data-status="([a-z_]+)">([^<]+)<\/span><\/span>/g)].map((m) => [m[2], m[3], m[1]])).toEqual([
       ["received", w[0], "tag"],
       ["in_progress", w[1], "tag"],
-      ["answered", w[2], "tag primary"],
+      ["answered", w[2], "tag"],
       ["waiting_for_you", w[3], "tag warning"],
       ["resolved", w[4], "tag success"],
       ["closed", w[5], "tag"],
@@ -127,6 +128,16 @@ describe("help(): the trigger and the panel", () => {
     const out = String(help({ ...base, href: "mailto:support@example.com" }));
     expect(out).toContain('<a class="button ghost small help-trigger" href="mailto:support@example.com" data-help-open="forspring-help" aria-haspopup="dialog">');
     expect(String(help({ ...base, href: "javascript:alert(1)" }))).toContain('href="#"');
+  });
+
+  test("signInHref: an https URL or a path on this site becomes a hidden Log ind link beside Send (the script shows it on a 401); anything else is left out", () => {
+    const link = (href: string) => /<a class="button" href="([^"]*)" data-help-sign-in hidden>([^<]*)<\/a>/.exec(String(help({ ...base, signInHref: href })))?.slice(1);
+    expect(link("/log-ind")).toEqual(["/log-ind", "Log ind"]);
+    expect(link("https://account.example.com/sign-in?next=%2F")).toEqual(["https://account.example.com/sign-in?next=%2F", "Log ind"]);
+    expect(/data-help-sign-in hidden>([^<]*)</.exec(String(help({ ...base, lang: "es", signInHref: "/entrar" })))![1]).toBe("Iniciar sesión");
+    for (const bad of ["http://account.example.com/", "//evil.example/", "/\\evil.example", "javascript:alert(1)", "mailto:a@b.c", "log-ind", " /log-ind"]) expect(link(bad), bad).toBeUndefined();
+    expect(String(help(base))).not.toContain("data-help-sign-in");
+    expect(String(help({ ...base, signInHref: "/log-ind" }))).toContain('data-retry="Prøv igen">Send</button><a class="button" href="/log-ind" data-help-sign-in hidden>Log ind</a></div>');
   });
 
   test("its own id: every id in the panel derives from it", () => {

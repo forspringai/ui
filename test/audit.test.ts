@@ -1236,11 +1236,15 @@ describe("the help panel (D-136)", () => {
       const r = await page.evaluate(() => {
         const d = document.querySelector<HTMLDialogElement>("#forspring-help")!;
         const fill = (k: string) => d.querySelector(`[data-help-fill="${k}"]`)!.textContent;
-        return { open: d.open, modal: d.matches(":modal"), focus: document.activeElement?.id, label: d.getAttribute("aria-labelledby"), url: fill("url"), time: fill("time"), browser: fill("browser"), title: document.getElementById(d.getAttribute("aria-labelledby")!)!.textContent };
+        const t = d.querySelector('[data-help-fill="time"]')!;
+        return { open: d.open, modal: d.matches(":modal"), focus: document.activeElement?.id, label: d.getAttribute("aria-labelledby"), url: fill("url"), time: fill("time"), iso: t.getAttribute("title"), local: new Intl.DateTimeFormat("da-DK", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t.getAttribute("title")!)), browser: fill("browser"), title: document.getElementById(d.getAttribute("aria-labelledby")!)!.textContent };
       });
       // the page without its query or fragment, as the intake keeps it
       expect(r).toMatchObject({ open: true, modal: true, focus: "forspring-help-text", label: "forspring-help-report-title", url: url(), title: "Hvad skete der?" });
-      expect(r.time).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+      // the time in Danish words, "7. dec. 2026 16.14"; the ISO instant as the row's title
+      expect(r.iso).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+      expect(r.time).toBe(r.local);
+      expect(r.time).toMatch(/^\d{1,2}\. [a-zæøå]+\.? \d{4}/);
       // a short label, never the User-Agent
       expect(r.browser).toMatch(/^[A-Za-z][\w ]* \d+, Linux$/);
       expect(r.browser).not.toContain("Mozilla/");
@@ -1323,6 +1327,63 @@ describe("the help panel (D-136)", () => {
     }
   }, 60_000);
 
+  test("a 401 on a page with no signInHref keeps the words and the retry: no Log ind link", async () => {
+    const page = await open(1280);
+    try {
+      await page.evaluate(() => {
+        document.querySelector("[data-help-sign-in]")!.remove();
+        (window as unknown as W).forspringHelp.configure({ submit: () => ({ ok: false, status: 401, reason: "not_signed_in", note: "Du er ikke logget ind." }) });
+      });
+      await page.click(".help-trigger");
+      await page.fill("#forspring-help-text", "Hej.");
+      await page.click("[data-help-send]");
+      await page.waitForSelector("[data-help-error]:not([hidden])");
+      expect(await page.evaluate(() => [document.querySelector<HTMLElement>("[data-help-send]")!.checkVisibility(), document.querySelector("[data-help-send]")!.textContent, document.querySelector("[data-help-error-text]")!.textContent])).toEqual([true, "Prøv igen", "Du er ikke logget ind. Log ind igen, og send den så. Din tekst er her stadig."]);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  // Fable (D-136): a case reads title, status, answer at both widths; the foot has a clear top edge over a scrolling body.
+  test.each([1280, 380])("at %i px each case is its title, then its status under it, then the answer; one outline tag for every status", async (width) => {
+    const page = await open(width, "?state=cases-all");
+    try {
+      await page.waitForSelector(".help-cases-list li");
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll(".help-cases-list li")].map((li) => {
+          const box = (s: string) => li.querySelector<HTMLElement>(s)?.getBoundingClientRect();
+          const name = box(".name")!, tag = box(".tag")!, answer = li.querySelector<HTMLElement>(".help-case-answer")!.checkVisibility() ? box(".help-case-answer")! : null;
+          const cs = getComputedStyle(li.querySelector(".tag")!, "::before");
+          return { order: tag.top >= name.bottom - 0.5 && Math.abs(tag.left - name.left) < 0.5 && (!answer || answer.top >= tag.bottom - 0.5), dot: cs.content !== "none" && cs.content !== "normal", tag: li.querySelector(".tag")!.className };
+        }),
+      );
+      expect(rows.map((r) => r.order)).toEqual([true, true, true, true, true, true]);
+      expect(rows.map((r) => r.dot)).toEqual([false, false, false, false, false, false]);
+      // received, answered, waiting for you, in progress, resolved, closed (the fixture's order)
+      expect(rows.map((r) => r.tag)).toEqual(["tag", "tag", "tag warning", "tag", "tag success", "tag"]);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  test.each(["light", "dark"] as const)("on a short window (%s) the foot sticks with a 1px top edge and a fade above it; with nothing scrolled the fade lies over empty card", async (theme) => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 640 }, colorScheme: theme });
+    try {
+      await page.goto(url("?state=failed"));
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(() => {
+        const d = document.querySelector<HTMLDialogElement>("#forspring-help")!;
+        const foot = d.querySelector<HTMLElement>('[data-help-view="report"] .help-foot')!;
+        const edge = getComputedStyle(foot, "::before");
+        const f = foot.getBoundingClientRect(), dr = d.getBoundingClientRect();
+        return { scrolls: d.scrollHeight > d.clientHeight, sticky: getComputedStyle(foot).position, edge: edge.borderBottomWidth, fade: edge.backgroundImage.startsWith("linear-gradient"), atBottom: Math.abs(f.bottom - dr.bottom + 1) < 1.5, buttons: [...foot.querySelectorAll<HTMLElement>("button")].filter((b) => b.checkVisibility()).every((b) => b.getBoundingClientRect().bottom <= dr.bottom) };
+      });
+      expect(r).toEqual({ scrolls: true, sticky: "sticky", edge: "1px", fade: true, atBottom: true, buttons: true });
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   test("a plain resolve with no value is a success (a simple product that only throws on failure)", async () => {
     const page = await open(1280);
     try {
@@ -1383,6 +1444,19 @@ describe("the help panel (D-136)", () => {
         return { text: d.querySelector("textarea")!.value, button: d.querySelector("[data-help-send]")!.textContent, title: d.querySelector("[data-help-error] .notice-title")!.textContent, words: d.querySelector("[data-help-error-text]")!.textContent, alert: !!d.querySelector("[data-help-error] [role=alert]"), report: d.querySelector<HTMLElement>('[data-help-view="report"]')!.checkVisibility() };
       });
       expect(r).toEqual({ text: "Eksporten stopper.", button: "Prøv igen", title: "Vi kunne ikke sende din besked", words, alert: true, report: true });
+      // the foot: a 429 takes Send away (the words say when), a 401 puts "Log ind" in its place; the focus is never lost
+      const foot = await page.evaluate(() => {
+        const d = document.querySelector("#forspring-help")!;
+        const shown = (s: string) => d.querySelector<HTMLElement>(s)!.checkVisibility();
+        return { send: shown("[data-help-send]"), signIn: shown("[data-help-sign-in]"), focus: document.activeElement?.matches("[data-help-close]") ? "close" : document.activeElement?.matches("[data-help-sign-in]") ? "sign-in" : document.activeElement?.matches("[data-help-send]") ? "send" : document.activeElement?.tagName };
+      });
+      const kind = typeof result === "object" ? result.status : 0;
+      expect(foot).toEqual(kind === 429 ? { send: false, signIn: false, focus: "close" } : kind === 401 ? { send: false, signIn: true, focus: "sign-in" } : { send: true, signIn: false, focus: "send" });
+      if (kind === 401) expect(await page.getAttribute("[data-help-sign-in]", "href")).toBe("/log-ind");
+      // opening the panel again brings Send back, as a retry of the same report
+      await page.keyboard.press("Escape");
+      await page.click(".help-trigger");
+      expect(await page.evaluate(() => [document.querySelector<HTMLElement>("[data-help-send]")!.checkVisibility(), document.querySelector("[data-help-send]")!.textContent, document.querySelector<HTMLElement>("[data-help-sign-in]")!.checkVisibility()])).toEqual([true, "Prøv igen", false]);
       await page.evaluate((ok) => {
         const w = window as unknown as W;
         w.forspringHelp.configure({ submit: (b: Body, x: { screenshot?: string }) => (w.calls.push([b, x]), ok) });
@@ -1426,7 +1500,7 @@ describe("the help panel (D-136)", () => {
         }),
       );
       expect(rows).toEqual([
-        ["Fakturaen viser forkert moms", "#sag-a", "Besvaret", "tag primary", "Rettet.\nFakturaen er sendt igen.", ""],
+        ["Fakturaen viser forkert moms", "#sag-a", "Besvaret", "tag", "Rettet.\nFakturaen er sendt igen.", ""],
         ["<b>Logo</b>", null, "Venter på dig", "tag warning", null, ""],
         // a status the panel has no word for reads as received, as the intake maps it; a script href becomes "#"
         ["Eksport", "#", "Modtaget", "tag", null, ""],
@@ -1440,8 +1514,8 @@ describe("the help panel (D-136)", () => {
       await page.click("[data-help-report-open]");
       await page.evaluate(() => (window as unknown as W).forspringHelp.configure({ list: () => Promise.reject(new Error("offline")) }));
       await page.click('[data-help-view="report"] [data-help-cases-open]');
-      await page.waitForSelector("[data-help-cases] .data-state.failed");
-      expect(await page.textContent("[data-help-cases] .data-state-title")).toBe("Vi kunne ikke hente dine sager");
+      await page.waitForSelector("[data-help-cases] .notice.error");
+      expect(await page.textContent("[data-help-cases] .notice-title")).toBe("Vi kunne ikke hente dine sager");
       await page.evaluate((s) => (window as unknown as W).forspringHelp.configure({ list: () => [{ id: "d", title: "Ny eksport", status: "received", ...s }] }), seen);
       await page.click("[data-help-cases-retry]");
       await page.waitForSelector(".help-cases-list li");
@@ -1490,8 +1564,8 @@ describe("the help panel (D-136)", () => {
   }, 60_000);
 
   const STATES = ["", "?state=form", "?state=invalid", "?state=sent", "?state=failed", "?state=limited", "?state=signin", "?state=form&capture=0&list=0"];
-  const CASES = ["?state=cases", "?state=empty", "?state=cases-failed", "?state=loading"];
-  test.each([["closed, form, invalid, sent, failed, limited, signin", STATES], ["my cases: list, empty, failed, loading", CASES]] as const)("ui-audit with --basics-error on the help (%s) at 1280 and 380, light and dark: no finding", async (_name, qs) => {
+  const CASES = ["?state=cases", "?state=cases-all", "?state=empty", "?state=cases-failed", "?state=loading"];
+  test.each([["closed, form, invalid, sent, failed, limited, signin", STATES], ["my cases: list, all six statuses, empty, failed, loading", CASES]] as const)("ui-audit with --basics-error on the help (%s) at 1280 and 380, light and dark: no finding", async (_name, qs) => {
     const r = await audit(options(qs.map((q) => url(q)), { widths: [1280, 380], themes: ["light", "dark"], basicsError: true, product: "sitespring" }), browser);
     expect(r.pages).toHaveLength(qs.length * 4);
     expect(all(r).map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);

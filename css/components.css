@@ -2332,7 +2332,7 @@
   /* The notice's action: a small button in the tone. Success, warning and critical are filled (the
      label is the primary-foreground role, white or the dark ground); .danger stays the red outline
      that means destructive; info is the neutral ghost button. */
-  .notice > .button {
+  .notice > :is(.button, button) {
     flex: none;
   }
 
@@ -2845,8 +2845,22 @@
     position: sticky;
     bottom: calc(-1 * var(--space-7));
     margin: var(--space-4) 0 calc(-1 * var(--space-7));
-    padding-block: var(--space-2) var(--space-7);
+    padding-block: var(--space-4) var(--space-7);
     background: var(--card);
+  }
+
+  /* The foot's top edge: a 1px rule, and above it the body scrolling under the foot fades into the card, so a row it cuts
+     reads as going under the foot, not as broken. The fade is the foot's top margin tall, so with nothing scrolled under it
+     it lies over empty card. One box draws both, so the fade never covers the rule. */
+  .help-panel .help-foot::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--space-4);
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(to bottom, transparent, var(--card));
+    pointer-events: none;
   }
 
   .help-foot > .dialog-actions {
@@ -2901,9 +2915,10 @@
     overflow-wrap: anywhere;
   }
 
-  /* A case's status sits on its title's line, also when the answer under the title makes the row tall. */
-  ul.list.help-cases-list > li {
-    align-items: baseline;
+  /* A case reads top down at every width: its title, its status under it, then support's answer. */
+  .help-case-status {
+    display: block;
+    margin-top: var(--space-1);
   }
 
   /* Support's answer under a case, once it was sent: beside a 1px divider (D-46) under the title, its own small label above it, the
@@ -2936,10 +2951,12 @@
     gap: 0 var(--space-2);
   }
 
+  /* A choice, not a field's name: the field label's size, at the body weight. */
   .help-shot > label {
     display: flex;
     align-items: center;
     min-height: var(--space-6);
+    font-size: var(--text-chrome-body);
     cursor: pointer;
   }
 
@@ -3877,6 +3894,12 @@
       min-inline-size: var(--control-touch);
     }
 
+    /* The spacer has no width left on a one-row phone bar, but it still takes a gap on each side: it gives one back, so
+       every item is the same 8px from the next. */
+    .bar-one-row .spacer {
+      margin-inline-start: calc(-1 * var(--space-2));
+    }
+
     .bar-one-row .help-trigger-word {
       position: absolute;
       width: 1px;
@@ -3892,17 +3915,13 @@
       font-size: var(--text-content-h3);
     }
 
-    /* A phone's panel: the dialog's narrower padding under the sticky foot too, and each case's status on a line of its
-       own under its title. */
+    /* A phone's panel: the dialog's narrower padding under the sticky foot too. */
     .help-panel .help-foot {
       bottom: calc(-1 * var(--space-5));
       margin-bottom: calc(-1 * var(--space-5));
       padding-bottom: var(--space-5);
     }
 
-    .help-cases-list > li > .grow {
-      flex: 1 1 100%;
-    }
 
     .user-menu > summary {
       min-width: var(--control-touch);
