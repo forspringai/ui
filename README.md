@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.98.0
+pnpm add github:forspringai/ui#v0.99.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -927,6 +927,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.99 (D-131):** the brand guide has a one-page summary: the mark, the colours, the type and the voice on one A4 sheet, drawn from the same sources as the guide (`dist/demo/brand/one-page.html`, built by `demo/brand-onepage.ts`). `pnpm publish:demo` prints it with the package's fonts to `forspring-brand.pdf` (`scripts/brand-pdf.ts`), beside the guide on both hosts and in the brand pack; the guide's Downloads link it. A browser test prints it and holds it to exactly one page with nothing past the sheet.
 **New in 0.98 (D-130):** `ui-audit`'s `radius-consistency`, on box surfaces (cards, panes, panels, menus, notices, list and table wrappers: a fill of their own, a border or a shadow; not controls, tags, chips, avatars or images): a radius declared as a literal (`12px`, `0.5rem`, even `6px`) rather than a `--radius-*` token, read from the declaration in force in the style sheets and style attributes; and two surfaces side by side (siblings, or neighbours in one row or column within 48 px) whose radii differ, reported once per pair with the token both should use. A surface nested in another is not compared with it. Warning, error with `--basics-error`; in the page and its frames; `radiusConsistency(root)` in `@forspring/ui/basics-measures`.
 **New in 0.97 (D-129):** `ui-audit`'s `ai-slop` also reads loose text: an element that is not a text tag (a div, a span, a section) but has its own visible text is a block (`<div>Intro <p>Para</p></div>` gives "Intro" and "Para"; a `strong`, `em`, `a` and the like are transparent and belong to their parent, a `span` is not). `@forspring/ui/slop` exports the one definition so SiteSpring keeps no copy: `collectSlopBlocks(config)` (self-contained, runs in a browser or any DOM), `SLOP_BLOCK_CONFIG` (`{ block, skip, transparent }`), `SLOP_TRANSPARENT_SELECTOR`, and the type `SlopBlock`; `collectSlopBlocks` uses the element tree and attributes only (hidden is `[hidden]`, `aria-hidden`, inline `display:none`; plus `checkVisibility` when the DOM has layout and `layoutHidden: true` is set, as ui-audit does), so a DOM without layout such as linkedom gives the same blocks as a browser; `SLOP_SKIP_SELECTOR` now also skips svg, math, select, option, textarea, head and `data-slop-ok`.
 **New in 0.96 (D-128):** `ui-audit`'s `ai-slop` reads copy that sits directly in an element with a table role: `[role=cell]`, `[role=gridcell]`, `[role=rowheader]`, `[role=columnheader]` count as blocks like `td` and `th` (a comparison row built of spans was never read). `@forspring/ui/slop` exports the two selectors the audit reads with, `SLOP_BLOCK_SELECTOR` and `SLOP_SKIP_SELECTOR`, so SiteSpring imports them instead of copying them.
