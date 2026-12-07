@@ -285,3 +285,18 @@ test("the removable tag's x is 24 px, and the touch floor on a phone without gro
   expect(block(phone, ".tag-remove")).toContain("width: var(--control-touch);");
   expect(block(phone, ".tag-remove")).toContain("margin: calc(-1 * var(--space-2));");
 });
+
+// D-134: running text sets at most the measure, and wraps without a lone last word. A bare paragraph takes both (with the data-kit
+// guard, D-112), so every page's paragraphs are right with no class; .prose holds a block of running text (lists, quotes, a
+// description list, a rendered document) to the same measure.
+test("a paragraph sets at most --layout-measure and wraps pretty; .prose holds a block to the measure", () => {
+  const block = (sel: string) => {
+    const i = code.indexOf(`${sel} {`);
+    expect(i, sel).toBeGreaterThan(-1);
+    return code.slice(i, code.indexOf("}", i));
+  };
+  const p = block("p:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)");
+  expect(p).toContain("max-inline-size: var(--layout-measure);");
+  expect(p).toContain("text-wrap: pretty;");
+  expect(block(".prose")).toContain("max-inline-size: var(--layout-measure);");
+});

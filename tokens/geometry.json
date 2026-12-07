@@ -136,7 +136,7 @@
     }
   },
   "layout": {
-    "$description": "Fixed widths of the page frame (D-38). The menu column beside main on a wide screen; a product that draws its own frame beside ui's menu reads this, never a copy.",
+    "$description": "Fixed widths of the page frame (D-38). The menu column beside main on a wide screen; a product that draws its own frame beside ui's menu reads this, never a copy. The measure (D-134), the widest running text sets.",
     "menu": {
       "$type": "dimension",
       "$value": {
@@ -144,6 +144,14 @@
         "unit": "px"
       },
       "$description": "The sidebar menu's column (13.5rem at the 16px root)."
+    },
+    "measure": {
+      "$type": "dimension",
+      "$value": {
+        "value": 448,
+        "unit": "px"
+      },
+      "$description": "The measure (D-134): the widest a block of running text sets. About 65 characters of content body (15px Archivo), and under ui-audit's 80 a line for every step down to 12.5px (28rem at the 16px root). A paragraph and .prose take it; ui-audit's measure rule reads the rendered lines."
     }
   },
   "page": {

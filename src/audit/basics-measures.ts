@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "row-action-size" | "orphan-glyph" | "button-gap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -989,6 +989,94 @@ export function radiusConsistency(root: ParentNode = document): BasicsFinding[] 
 }
 
 /**
+ * measure (D-134): a block of running text sets at most 80 characters on a line. A block is a p, li, dd or blockquote laid out as
+ * flow (a flex or grid li is a row of a list, not text), visible, of two lines or more (a line of one character or less does not
+ * count; a single long line is a label, not reading). Its text is what sits in it through inline elements only (a nested block
+ * is measured on its own; an inline-block such as a tag or button, and a control's words, are not text of the block). Read from
+ * the rendered lines: one Range rect per character, a character below the line's bottom starts the next line, and a line counts
+ * its drawn characters (spaces too; collapsed white space draws nothing). Not measured: anything in a control, a label, code or
+ * pre, a table cell (a row is read across, not down), or a nav. One finding per block, with its longest line's count.
+ */
+export function measure(root: ParentNode = document): BasicsFinding[] {
+  const LIMIT = 80;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const OUT_BLOCK = "code, pre, kbd, samp, td, th, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader], nav, button, label, summary, select, textarea, option, [role=button]";
+  const OUT_TEXT = "button, label, summary, select, textarea, option, input, [role=button]";
+  const FLOW = new Set(["block", "list-item", "flow-root", "inline-block"]);
+  const out: BasicsFinding[] = [];
+  for (const el of root.querySelectorAll("p, li, dd, blockquote")) {
+    if (out.length >= 20) break;
+    if (el.closest(OUT_BLOCK)) continue;
+    const words = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (words.length <= LIMIT) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const cs = getComputedStyle(el);
+    if (!FLOW.has(cs.display)) continue;
+    const box = el.getBoundingClientRect();
+    const size = parseFloat(cs.fontSize);
+    // no proportional face sets 81 characters in less than a quarter em each
+    if (box.width < (LIMIT + 1) * 0.25 * size) continue;
+    const lines: { bottom: number; n: number; text: string }[] = [];
+    let cur: { bottom: number; n: number; text: string } | null = null;
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
+      let inline = true;
+      for (let p = t.parentElement; p && p !== el; p = p.parentElement) {
+        const d = getComputedStyle(p).display;
+        if ((d !== "inline" && d !== "contents") || p.matches(OUT_TEXT)) {
+          inline = false;
+          break;
+        }
+      }
+      if (!inline) continue;
+      for (let i = 0; i < t.data.length; i++) {
+        range.setStart(t, i);
+        range.setEnd(t, i + 1);
+        const rects = range.getClientRects();
+        const x = rects[rects.length - 1];
+        if (!x || x.width <= 0) continue;
+        if (!cur || (x.top + x.bottom) / 2 > cur.bottom) {
+          cur = { bottom: x.bottom, n: 0, text: "" };
+          lines.push(cur);
+        }
+        cur.n++;
+        cur.text += t.data[i];
+        cur.bottom = Math.max(cur.bottom, x.bottom);
+      }
+    }
+    const real = lines.filter((l) => l.text.trim().length > 1);
+    if (real.length < 2) continue;
+    const longest = real.reduce((a, b) => (b.n > a.n ? b : a));
+    if (longest.n <= LIMIT) continue;
+    const start = longest.text.trim().replace(/"/g, "'");
+    out.push({
+      rule: "measure",
+      selector: path(el),
+      message: `${longest.n} characters on the longest line (${real.length} lines, ${r1(size)}px text, ${Math.round(box.width)}px wide): "${start.length > 40 ? start.slice(0, 40).trimEnd() + "…" : start}"`,
+      expected: `at most ${LIMIT} characters a line: put the text in .prose, or limit its width to var(--layout-measure)`,
+      note: "a line much longer than about 65 characters is hard to follow back to the start of the next; ui's paragraphs and .prose stop at --layout-measure (D-134)",
+      rect: { x: r1(box.x), y: r1(box.y), width: r1(box.width), height: r1(box.height) },
+    });
+  }
+  return out;
+}
+
+/**
  * row-action-size (D-135): the actions of a row, a table row (tr, role="row") or a list row (li, ui's list()). A row's cells are its
  * td/th children (a tr) or its child nodes (an li); a cell whose visible words all sit inside controls is an ACTION cell and its
  * controls (button, a.button, role="button", summary, an aria-haspopup menu trigger) act on the row; a cell with words of its own is a
@@ -1423,9 +1511,9 @@ export function buttonGap(root: ParentNode = document): BasicsFinding[] {
   return out;
 }
 
-/** All eleven, in one list (what ui-audit runs, and what a product's check runs). */
+/** All twelve, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root)];
+  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root)];
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

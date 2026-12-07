@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "row-action-size" | "orphan-glyph" | "button-gap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -92,6 +92,16 @@ export declare function viewportSpacing(root?: ParentNode): BasicsFinding[];
  */
 export declare function radiusConsistency(root?: ParentNode): BasicsFinding[];
 /**
+ * measure (D-134): a block of running text sets at most 80 characters on a line. A block is a p, li, dd or blockquote laid out as
+ * flow (a flex or grid li is a row of a list, not text), visible, of two lines or more (a line of one character or less does not
+ * count; a single long line is a label, not reading). Its text is what sits in it through inline elements only (a nested block
+ * is measured on its own; an inline-block such as a tag or button, and a control's words, are not text of the block). Read from
+ * the rendered lines: one Range rect per character, a character below the line's bottom starts the next line, and a line counts
+ * its drawn characters (spaces too; collapsed white space draws nothing). Not measured: anything in a control, a label, code or
+ * pre, a table cell (a row is read across, not down), or a nav. One finding per block, with its longest line's count.
+ */
+export declare function measure(root?: ParentNode): BasicsFinding[];
+/**
  * row-action-size (D-135): the actions of a row, a table row (tr, role="row") or a list row (li, ui's list()). A row's cells are its
  * td/th children (a tr) or its child nodes (an li); a cell whose visible words all sit inside controls is an ACTION cell and its
  * controls (button, a.button, role="button", summary, an aria-haspopup menu trigger) act on the row; a cell with words of its own is a
@@ -131,7 +141,7 @@ export declare function orphanGlyph(root?: ParentNode): BasicsFinding[];
  * each frame.
  */
 export declare function buttonGap(root?: ParentNode): BasicsFinding[];
-/** All eleven, in one list (what ui-audit runs, and what a product's check runs). */
+/** All twelve, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line length</title>
+<!-- For ui-audit's measure (test/audit.test.ts, D-134): running text in a 1000 px column sets more than 80 characters a line at
+     1280. A paragraph, a list item, a description and a quote, each two lines or more, are reported, and the paragraph in a sandboxed
+     region frame; a long single line, short text, code, a table cell, a button, a label, a flex row, a nav and hidden text are not.
+     At 380 nothing is long. measure-green.html is the same page on ui's components.css. Names invented. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<style>
+  body { margin: 0; padding: 0 16px 48px; background: #f6f5f1; color: #14151a; font: 15px/24px Arial, sans-serif; }
+  main { max-width: 1000px; }
+  .case { margin-top: 48px; }
+  .row { display: flex; gap: 16px; align-items: baseline; }
+  .nowrap { white-space: nowrap; overflow: hidden; }
+  table { border-collapse: collapse; width: 100%; }
+  #region { width: 100%; height: 200px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Acme bakery: how the ordering works</h1>
+
+<p id="wide">Every order you take at the counter or on the site lands in one list, sorted by the day it is due. The bakers see the same list on the tablet by the oven, so nobody copies an order onto paper, and a change made at the counter shows at the oven a moment later.</p>
+
+<ul class="case">
+  <li id="wide-li">When a customer asks for a cake with a message on it, write the message in the order's note and read it back to them, letter by letter, because the piping is done the night before and cannot be fixed in the morning.</li>
+  <li>Short item.</li>
+</ul>
+
+<dl class="case">
+  <dt>Deposits</dt>
+  <dd id="wide-dd">A wedding cake or an order over two thousand kroner takes a deposit of a third when it is booked; the rest is paid when it is collected, and the receipt names both payments so the books match the bank.</dd>
+</dl>
+
+<blockquote id="wide-quote" class="case">We started taking orders on the site in the spring, and within a month the phone at the counter rang half as often, which gave the morning shift back the hour it used to spend writing orders down.</blockquote>
+
+<!-- not running text, or not long -->
+<p id="one-line" class="case">One long line of text that runs past eighty characters but stays on a single line in this column.</p>
+<p id="short">Two words.</p>
+<pre id="code" class="case">curl -X POST https://example.test/api/orders -H "content-type: application/json" -d '{"cake":"layer","message":"Happy birthday, Ada"}' --fail --silent</pre>
+<table class="case"><tr><td id="cell"><p>A paragraph in a table cell is a cell of a table, read across its row rather than down a page, so a long line in it is the table's to set and this rule leaves it alone entirely.</p></td></tr></table>
+<p class="case"><label id="label"><input type="checkbox"> I have read the terms of the order, including the deposit, the collection window and what happens if the order is not collected on the day it is due.</label></p>
+<ul class="case"><li id="flex-row" class="row"><span>A row of a list drawn as a flex line, with its name and a meta line that is long enough to run past eighty characters on its own line here</span><button type="button">Open</button></li></ul>
+<nav class="case" aria-label="More"><p id="nav-text">A paragraph inside a navigation landmark is a list of places to go, not reading text, and is not measured by this rule even when it runs long across the column.</p></nav>
+<p id="hidden" hidden>Hidden text that would be long enough to report if it were shown on the page, running well past eighty characters and onto a second line.</p>
+
+<div class="case">
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="en" data-kit><head><meta charset="utf-8"><title>Region</title><style>body{margin:0;padding:16px;font:15px/24px Arial,sans-serif;color:#14151a;background:#f6f5f1}</style></head><body><p id="frame-wide">An app drawn in a region frame sets its own text, and the same limit holds there: a paragraph across the whole frame runs well past eighty characters a line on a wide screen.</p></body></html>'></iframe>
+</div>
+</main>
+</body>
+</html>

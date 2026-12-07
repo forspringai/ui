@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line length, fixed</title>
+<!-- For ui-audit's measure (test/audit.test.ts, D-134): measure.html's running text on ui's own CSS. A paragraph sets at most
+     --layout-measure with no class; the list, the description list and the quote sit in .prose. The region frame (a kit, which
+     takes none of ui's base rules) holds its paragraph to the measure itself. Nothing is reported at 1280 or 380. Names invented. -->
+<link rel="stylesheet" href="../../dist/tokens.css">
+<link rel="stylesheet" href="../../dist/fonts.css">
+<link rel="stylesheet" href="../../dist/components.css">
+<style>
+  main { max-width: 1000px; padding-inline: var(--space-4); }
+  #region { width: 100%; height: 200px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Acme bakery: how the ordering works</h1>
+
+<p id="wide">Every order you take at the counter or on the site lands in one list, sorted by the day it is due. The bakers see the same list on the tablet by the oven, so nobody copies an order onto paper, and a change made at the counter shows at the oven a moment later.</p>
+
+<div class="prose">
+<ul>
+  <li id="wide-li">When a customer asks for a cake with a message on it, write the message in the order's note and read it back to them, letter by letter, because the piping is done the night before and cannot be fixed in the morning.</li>
+  <li>Short item.</li>
+</ul>
+
+<dl>
+  <dt>Deposits</dt>
+  <dd id="wide-dd">A wedding cake or an order over two thousand kroner takes a deposit of a third when it is booked; the rest is paid when it is collected, and the receipt names both payments so the books match the bank.</dd>
+</dl>
+
+<blockquote id="wide-quote">We started taking orders on the site in the spring, and within a month the phone at the counter rang half as often, which gave the morning shift back the hour it used to spend writing orders down.</blockquote>
+</div>
+
+<iframe id="region" title="Region" sandbox="allow-scripts" srcdoc='<!doctype html><html lang="en" data-kit><head><meta charset="utf-8"><title>Region</title><style>body{margin:0;padding:16px;font:15px/24px Arial,sans-serif;color:#14151a;background:#f6f5f1}p{max-inline-size:28rem}</style></head><body><p id="frame-wide">An app drawn in a region frame sets its own text, and the same limit holds there: a paragraph across the whole frame runs well past eighty characters a line on a wide screen.</p></body></html>'></iframe>
+</main>
+</body>
+</html>

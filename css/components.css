@@ -89,8 +89,13 @@
     margin-bottom: var(--rhythm-field);
   }
 
+  /* A paragraph sets at most the measure (D-134): about 65 characters of body text, never the 110 a 760px main gave. It caps the
+     paragraph's box only, so a wider column keeps its tables and forms; a centred block of text centres its paragraphs itself
+     (margin-inline: auto). pretty: no lone word on the last line. */
   p:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin: 0 0 var(--rhythm-stack);
+    max-inline-size: var(--layout-measure);
+    text-wrap: pretty;
   }
 
   b:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
@@ -1395,6 +1400,13 @@
 
   .muted {
     color: var(--muted-foreground);
+  }
+
+  /* A block of running text (D-134): a rendered document, an explanation with a list or a quote. The block itself takes the
+     measure, so its lists, description lists and quotes line up with its paragraphs; text-wrap inherits (headings keep balance). */
+  .prose {
+    max-inline-size: var(--layout-measure);
+    text-wrap: pretty;
   }
 
   .small {

@@ -46,6 +46,7 @@ export type Rule =
   | "control-wrap"
   | "viewport-spacing"
   | "radius-consistency"
+  | "measure"
   | "row-action-size"
   | "orphan-glyph"
   | "button-gap"

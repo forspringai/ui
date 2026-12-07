@@ -223,7 +223,8 @@ export const control = Object.freeze({
 });
 
 export const layout = Object.freeze({
-  "menu": 216
+  "menu": 216,
+  "measure": 448
 });
 
 export const page = Object.freeze({
