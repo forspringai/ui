@@ -4352,7 +4352,8 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    bottom: calc(100% + 1px);
+    bottom: 100%;
+    translate: 0 -1px;
     block-size: var(--space-5);
     background: linear-gradient(to top, var(--card), transparent);
     pointer-events: none;
@@ -4419,8 +4420,10 @@
     scroll-snap-type: x proximity;
     /* A fade at each end that has more to scroll to: the start's follows the scroll position (a scroll-driven animation; where the browser has
        none, only the end's fade shows, as before). */
-    mask-image: linear-gradient(to right, transparent, #000 var(--chip-fade-start), #000 calc(100% - var(--chip-fade-end)), transparent);
-    animation: chip-fade-start linear both, chip-fade-end linear both;
+    mask-image: linear-gradient(to right, transparent, var(--foreground) var(--chip-fade-start), var(--foreground) calc(100% - var(--chip-fade-end)), transparent);
+    animation-name: chip-fade-start, chip-fade-end;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(x self), scroll(x self);
     animation-range: 0 var(--space-6), calc(100% - var(--space-6)) 100%;
   }

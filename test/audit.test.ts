@@ -2617,7 +2617,7 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
     });
     await page.close();
     expect([x.l, x.r, x.u, x.d]).toEqual([true, true, true, true]);
-    expect(Math.round(x.boxGap)).toBe(21); // the header's 20px gutter plus the sheet's 1px border: the 32px box ends on it
+    expect(Math.round(x.boxGap)).toBe(20); // the header's 20px gutter (a phone sheet has no side border): the 32px box ends on it
   }, 60_000);
 
   test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
