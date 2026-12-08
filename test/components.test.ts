@@ -281,7 +281,7 @@ test("the removable tag's x is 24 px, and the touch floor on a phone without gro
   };
   expect(block(0, ".tag-remove")).toContain("width: var(--space-6);");
   expect(block(0, ".tag-remove")).toContain("min-height: var(--space-6);");
-  const phone = code.lastIndexOf("@media (max-width: 560px)");
+  const phone = code.indexOf("@media (max-width: 560px) {\n    .wrap");
   expect(block(phone, ".tag-remove")).toContain("width: var(--control-touch);");
   expect(block(phone, ".tag-remove")).toContain("margin: calc(-1 * var(--space-2));");
 });

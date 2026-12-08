@@ -405,12 +405,12 @@ function buttonProgress(o, variant) {
     return html `<span class="button-progress"><button${raw(attrs(a))}>${content}</button><template data-done-icon>${icon("check")}</template><span class="visually-hidden" role="status"></span></span>`;
 }
 export function button(o) {
+    if (o.bare)
+        o = { ...o, variant: "ghost", small: true };
     const label = o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
     const variant = o.variant && o.variant !== "primary" ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
     const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
-    if (o.bare)
-        o = { ...o, variant: "ghost", small: true };
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
@@ -715,6 +715,21 @@ export function dialog(o) {
     // The close form sits outside the POST form (forms do not nest); the close button reaches it with
     // form="", so it closes the dialog without the name field's validation.
     return html `<dialog class="dialog"${a}><h2 class="dialog-title" id="${titleId}">${o.title}</h2>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
+}
+/**
+ * A native <dialog> that is a bottom sheet on a phone (D-139) and the centred dialog's look at wider screens: a header (the title and
+ * the close x), a scrolling body and an optional footer (apply, clear) that stays in view. It opens like dialog() does, from a
+ * dialogTrigger() and dialogScript(), and closes with Escape or the x (a form method="dialog"). Use it for a choice that is a task of its own on a
+ * phone (a filter); dialog() stays for a confirm.
+ */
+export function sheet(o) {
+    const titleId = `${o.id}-title`;
+    const closeId = `${o.id}-close`;
+    const close = html `<button${raw(attrs({ class: "ghost small icon-only bare", type: "submit", form: closeId, value: "close", "aria-label": o.close, autofocus: "" }))}>${icon("x")}</button>`;
+    const inner = html `<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html `<div class="sheet-footer">${o.footer}</div>` : ""}`;
+    const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
+    const content = o.form ? html `<form class="sheet-form" method="${o.form.method ?? "post"}" action="${safeHref(o.form.action)}">${fields}${inner}</form>` : inner;
+    return html `<dialog${raw(attrs({ class: "sheet", id: o.id, "aria-labelledby": titleId }))}>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
 }
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */

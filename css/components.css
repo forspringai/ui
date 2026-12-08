@@ -4304,6 +4304,16 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--space-5);
+    /* more below shows: a shadow at the foot that goes when the body is scrolled to its end (as .table-wrap's sides) */
+    background:
+      linear-gradient(to top, var(--card) 30%, transparent) bottom / 100% var(--space-10) no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, var(--_shadow), transparent) bottom / 100% var(--space-3) no-repeat scroll,
+      var(--card);
+  }
+
+  /* The body's own children are solid, so the contrast check reads their text on the card and not on the scroll cue's gradient. */
+  .sheet-body > * {
+    background: var(--card);
   }
 
   .sheet-footer {
@@ -4357,9 +4367,10 @@
     flex-wrap: nowrap;
     gap: var(--space-2);
     margin: 0;
-    padding: var(--space-1) var(--space-6) var(--space-1) 0;
+    padding: var(--space-2) var(--space-6) var(--space-2) 0;
     list-style: none;
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
@@ -4397,6 +4408,12 @@
 
   :is(button, .button) > .badge {
     margin-inline-start: var(--space-2);
+  }
+
+  /* On a primary button the pill is the button's own colours swapped, so it shows on the fill. */
+  :is(button, .button):not(.ghost, .danger, .warning, .success, .critical) > .badge {
+    background: var(--primary-foreground);
+    color: var(--primary);
   }
 
   @media (max-width: 560px) {

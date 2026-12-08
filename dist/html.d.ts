@@ -746,6 +746,29 @@ export type DialogOptions = {
  * trigger on close, which browsers do too but Safari not after a mouse click on a link.
  */
 export declare function dialog(o: DialogOptions): Html;
+export type SheetOptions = {
+    /** The sheet's id, unique on the page; the title's id and the close form's derive from it. */
+    id: string;
+    title: Content;
+    body: Content;
+    /** The close button's accessible name ("Luk", "Close"): an x in the header, the one focused when it opens. */
+    close: string;
+    /** The footer's actions (apply, clear): buttons, side by side. Left out, there is no footer. */
+    footer?: Content;
+    /** One POST (or GET) form around the body and the footer, so the fields in the body go with the footer's submit. */
+    form?: {
+        action: string;
+        method?: "get" | "post";
+        fields?: Record<string, string>;
+    };
+};
+/**
+ * A native <dialog> that is a bottom sheet on a phone (D-139) and the centred dialog's look at wider screens: a header (the title and
+ * the close x), a scrolling body and an optional footer (apply, clear) that stays in view. It opens like dialog() does, from a
+ * dialogTrigger() and dialogScript(), and closes with Escape or the x (a form method="dialog"). Use it for a choice that is a task of its own on a
+ * phone (a filter); dialog() stays for a confirm.
+ */
+export declare function sheet(o: SheetOptions): Html;
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */
 export declare function dialogTrigger(o: {

@@ -2516,3 +2516,83 @@ describe("looks-like-control (D-138)", () => {
     expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
   }, 120_000);
 });
+
+// The phone filter's kit pieces (D-139): sheet(), .filter-groups, .chip-row, .badge.
+describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () => {
+  const open = async (width: number, height: number, query = "") => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(`${base}/test/fixtures/filter-sheet.html${query}`);
+    return page;
+  };
+
+  test("at 390 the sheet is anchored at the bottom, full width, top corners rounded, at most 85dvh, its body scrolls and its header and footer stay", async () => {
+    const page = await open(390, 700, "?open");
+    const m = await page.evaluate(() => {
+      const q = (s: string) => document.querySelector(s) as HTMLElement;
+      const sh = q("dialog.sheet").getBoundingClientRect(), body = q(".sheet-body"), head = q(".sheet-header").getBoundingClientRect(), foot = q(".sheet-footer").getBoundingClientRect();
+      const cs = getComputedStyle(q("dialog.sheet"));
+      return { top: sh.top, bottom: sh.bottom, w: sh.width, h: sh.height, iw: innerWidth, ih: innerHeight, scrolls: body.scrollHeight > body.clientHeight + 1, overflowY: getComputedStyle(body).overflowY, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, headTop: head.top, footBottom: foot.bottom };
+    });
+    await page.close();
+    expect(Math.abs(m.bottom - m.ih)).toBeLessThan(1);
+    expect(Math.round(m.w)).toBe(m.iw);
+    expect(m.h).toBeLessThanOrEqual(m.ih * 0.85 + 1);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowY).toBe("auto");
+    expect(parseFloat(m.tl)).toBeGreaterThan(0);
+    expect(parseFloat(m.bl)).toBe(0);
+    // the header is the sheet's top and the footer its bottom: they did not scroll away
+    expect(Math.abs(m.headTop - m.top)).toBeLessThan(2);
+    expect(Math.abs(m.footBottom - m.bottom)).toBeLessThan(1);
+  }, 60_000);
+
+  test("at 1280 the sheet is the centred dialog's card, not full width", async () => {
+    const page = await open(1280, 800, "?open");
+    const m = await page.evaluate(() => { const r = document.querySelector("dialog.sheet")!.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, iw: innerWidth }; });
+    await page.close();
+    expect(m.w).toBeLessThan(m.iw / 2);
+    expect(Math.abs(m.l - (m.iw - m.r))).toBeLessThan(2);
+  }, 60_000);
+
+  test("every filter group has its label above its chips at 390 and 1280, in the same type and gap; the chips wrap", async () => {
+    for (const width of [390, 1280]) {
+      const page = await open(width, 800, "?open");
+      const groups = await page.evaluate(() =>
+        [...document.querySelectorAll(".filter-group")].map((g) => {
+          const l = g.querySelector(".filter-group-label")!, ls = getComputedStyle(l);
+          const chips = [...g.querySelectorAll(".chip")].map((c) => c.getBoundingClientRect());
+          const gap = getComputedStyle(g.querySelector("ul")!).columnGap;
+          return { above: l.getBoundingClientRect().bottom <= Math.min(...chips.map((c) => c.top)) + 0.5, font: ls.fontSize + ls.fontWeight, gap, lines: new Set(chips.map((c) => Math.round(c.top))).size };
+        }),
+      );
+      await page.close();
+      expect(groups).toHaveLength(6);
+      expect(groups.every((g) => g.above), `${width}`).toBe(true);
+      expect(new Set(groups.map((g) => g.font)).size).toBe(1);
+      expect(new Set(groups.map((g) => g.gap))).toEqual(new Set(["8px"]));
+      if (width === 390) expect(groups.some((g) => g.lines > 1)).toBe(true);
+    }
+  }, 60_000);
+
+  test("the chip row is one line that scrolls sideways at 390; the Filter button is drawn small with a 44 px hit area and its badge is hidden at 0", async () => {
+    const page = await open(390, 700);
+    const m = await page.evaluate(() => {
+      const row = document.getElementById("row")!, chips = [...row.querySelectorAll(".chip")].map((c) => Math.round(c.getBoundingClientRect().top));
+      const f = document.getElementById("filter-open")!, fa = getComputedStyle(f, "::after");
+      return { oneLine: new Set(chips).size === 1, scrolls: row.scrollWidth > row.clientWidth + 1, overflowX: getComputedStyle(row).overflowX, h: Math.round(f.getBoundingClientRect().height), after: parseFloat(fa.height), count: getComputedStyle(document.getElementById("count")!).display, zero: getComputedStyle(document.getElementById("zero")!).display };
+    });
+    await page.close();
+    expect(m.oneLine).toBe(true);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowX).toBe("auto");
+    expect(m.h).toBe(32);
+    expect(m.after).toBe(44);
+    expect(m.count).not.toBe("none");
+    expect(m.zero).toBe("none");
+  }, 60_000);
+
+  test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
+    const r = await audit(options([`${base}/test/fixtures/filter-sheet.html`, `${base}/test/fixtures/filter-sheet.html?open`], { widths: [390, 1280], themes: ["light"], basicsError: true }), browser);
+    expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});
