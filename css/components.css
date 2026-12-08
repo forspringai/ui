@@ -1825,9 +1825,9 @@
     /* No container: initials are plain bold text on the surface, so beside the avatar (a control, a filled circle) the mark is an identity
        and not a second button. A logo keeps its picture. */
     background: none;
-    margin-inline-end: var(--space-2);
+    margin-inline-end: var(--space-4);
     color: var(--muted-foreground);
-    font: 700 var(--text-chrome-body)/var(--leading-solid) var(--font-sans);
+    font: 600 var(--text-chrome-meta)/var(--leading-solid) var(--font-sans);
     letter-spacing: 0.04em;
     cursor: default;
     user-select: none;
@@ -4307,11 +4307,9 @@
     border-bottom: 1px solid var(--border);
   }
 
-  /* The close x's drawn glyph, not its box, sits on the header's gutter: the transparent half of the box and the hit area overhang. */
+  /* The close x's visible 32px box ends on the header's 20px gutter: the hit area overhangs it invisibly. */
   .sheet-header > :is(button, .button).bare:last-child {
-    margin-inline-end: calc(-1 * var(--space-2));
-    /* an optical nudge: the 18px glyph in the 32px box (its 1px border) sits 1px off the gutter */
-    translate: -1px 0;
+    margin-inline-end: 0;
   }
 
   .sheet-title {
@@ -4354,7 +4352,7 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    bottom: 100%;
+    bottom: calc(100% + 1px);
     block-size: var(--space-5);
     background: linear-gradient(to top, var(--card), transparent);
     pointer-events: none;
@@ -4393,6 +4391,18 @@
     list-style: none;
   }
 
+  @property --chip-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --chip-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 24px;
+  }
+
   /* One chip row that does not wrap: it scrolls sideways, the end fades to say there is more, and the focus ring has room above and
      below. Put the active chip first, or scroll it in (scrollIntoView({ inline: "nearest" })): CSS cannot. */
   .chip-row {
@@ -4407,7 +4417,24 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
-    mask-image: linear-gradient(to right, var(--foreground) calc(100% - var(--space-6)), transparent);
+    /* A fade at each end that has more to scroll to: the start's follows the scroll position (a scroll-driven animation; where the browser has
+       none, only the end's fade shows, as before). */
+    mask-image: linear-gradient(to right, transparent, #000 var(--chip-fade-start), #000 calc(100% - var(--chip-fade-end)), transparent);
+    animation: chip-fade-start linear both, chip-fade-end linear both;
+    animation-timeline: scroll(x self), scroll(x self);
+    animation-range: 0 var(--space-6), calc(100% - var(--space-6)) 100%;
+  }
+
+  @keyframes chip-fade-start {
+    to {
+      --chip-fade-start: var(--space-6);
+    }
+  }
+
+  @keyframes chip-fade-end {
+    to {
+      --chip-fade-end: 0px;
+    }
   }
 
   .chip-row::-webkit-scrollbar {

@@ -4063,3 +4063,6 @@ parts so it writes no px.
   before what follows, so beside the avatar it is an identity, not a second button (a logo keeps its picture). The sheet's close x has its
   glyph, not its box, on the 20 px gutter. The filter fixture's page is a `.wrap` (a 20 px gutter; the chip row starts on it). The chip-row
   picture is taken at both ends of the scroll so the badge's 6 matches the filled chips shown.
+- **Third review (same day).** The sheet's close x box (32 px visible) ends on the 20 px gutter; its hit area overhangs. The chip row fades at
+  each end that has more to scroll to (two `@property` lengths driven by a scroll timeline: `--chip-fade-start` 0 to `--space-6` over the
+  first 24 px of scroll, `--chip-fade-end` 24 px to 0 over the last). The org mark is 600 at the meta size with a `--space-4` gap.

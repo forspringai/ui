@@ -2613,11 +2613,11 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
     const x = await page.evaluate(() => {
       const el = document.querySelector(".sheet-header button")!, b = el.getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, own = (p: Element | null) => !!p && (el.contains(p) || p.contains(el));
       const g = el.querySelector("svg")!.getBoundingClientRect(), s = document.querySelector("dialog.sheet")!.getBoundingClientRect();
-      return { l: own(document.elementFromPoint(cx - 21.5, cy)), r: own(document.elementFromPoint(cx + 21.5, cy)), u: own(document.elementFromPoint(cx, cy - 21.5)), d: own(document.elementFromPoint(cx, cy + 21.5)), glyphGap: s.right - g.right };
+      return { l: own(document.elementFromPoint(cx - 21.5, cy)), r: own(document.elementFromPoint(cx + 21.5, cy)), u: own(document.elementFromPoint(cx, cy - 21.5)), d: own(document.elementFromPoint(cx, cy + 21.5)), boxGap: s.right - b.right, glyph: g.width };
     });
     await page.close();
     expect([x.l, x.r, x.u, x.d]).toEqual([true, true, true, true]);
-    expect(Math.round(x.glyphGap)).toBe(20);
+    expect(Math.round(x.boxGap)).toBe(21); // the header's 20px gutter plus the sheet's 1px border: the 32px box ends on it
   }, 60_000);
 
   test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
