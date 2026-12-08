@@ -3978,7 +3978,7 @@ Decision:
   The width query is the one the phone's floor already used; `(pointer: coarse)` adds the tablet that was left at 32 px.
 - **Review fixes (same day).** `.icon-only` is `aspect-ratio: 1` (a 32 px square at its own height), and in an `.actions` row that holds a default-size button
   (the row stretches to 44) a small icon-only button is 44 wide too (it was a 32 x 44 slab; aspect-ratio cannot read a stretched height). The hit area's sideways inset stops at half the actions gap (4 px from the padding edge, 3 beyond the 1 px border): two
-  neighbours 8 px apart never take each other's taps (2 px of dead zone between), and a lone 32 px icon is 38 px wide by 44 tall (inside `hit-area`'s 4 px slack). `.row-menu` is
+  neighbours 8 px apart never take each other's taps (2 px of dead zone between), and a lone 32 px icon is 38 px wide by 44 tall (inside `hit-area's 4 px slack). The last control of a row, `.row-menu`, has the full 44 x 44 on its outer side (and on the inner side when no control precedes it). `.row-menu` is
   pulled outward by `--space-2` so its glyph lines up with the row's text inset, and in a two-line list row (`li:has(> .grow .meta)`)
   it is `align-self: flex-start` with a margin that centres its box on the name's line box (body size x leading; one-line rows stay centred).
 - **`.row-menu`**, `button({ icon: "more-horizontal", label: "", ariaLabel, variant: "ghost", small: true, rowMenu: true })`: a row's

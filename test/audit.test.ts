@@ -2412,7 +2412,7 @@ describe("hit-area (D-138)", () => {
     expect(m.share.h).toBe(32);
     expect(m.more.w).toBe(32);
     expect(m.more.h).toBe(32);
-    expect(m.more.after).toEqual({ w: 38, h: 44 });
+    expect(m.more.after).toEqual({ w: 41, h: 44 });
     expect(m.more.border).toBe("rgba(0, 0, 0, 0)");
     expect(m.chip.h).toBe(32);
     expect(m.chip.after.h).toBe(44);
@@ -2429,13 +2429,15 @@ describe("hit-area (D-138)", () => {
       const li = box("l-two"), menu = box("l-menu"), name = document.querySelector("#l-two .name")!.getBoundingClientRect();
       const one = box("l-menu1"), oneRow = box("l-one");
       const c1 = box("chip"), c2 = box("chip2");
+      const m1 = box("l-menu"), m2 = box("l-menu1");
+      const reach = (b: { x: number; y: number; w: number; h: number }, id: string) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; return { l: hit(cx - 22 + 0.5, cy), r: hit(cx + 22 - 0.5, cy), t: hit(cx, cy - 21.5), b: hit(cx, cy + 21.5), id, w: b.w, h: b.h }; };
       return {
         edit: e, x, gap: x.x - e.r,
         editEdge: hit(e.r - 1, cy), xOverhang: hit(x.x - 2, cy), xFar: hit(x.x - 5, cy), editFar: hit(e.r + 3, cy),
         menuCentre: menu.y + menu.h / 2, nameCentre: name.y + name.height / 2, liMid: li.y + li.h / 2,
         oneCentre: one.y + one.h / 2, oneRowMid: oneRow.y + oneRow.h / 2,
         chipGap: c2.x - c1.r,
-        bx: box("b-x"), bdone: box("b-done"),
+        bx: box("b-x"), bdone: box("b-done"), menuAlone: reach(m1, "l-menu"), menuBesideOpen: reach(m2, "l-menu1"),
       };
     });
     await page.close();
@@ -2454,6 +2456,14 @@ describe("hit-area (D-138)", () => {
     expect(r.menuCentre).toBeLessThan(r.liMid - 5);
     expect(Math.abs(r.oneCentre - r.oneRowMid)).toBeLessThan(1);
     expect(Math.round(r.chipGap)).toBe(8);
+    // the last control of a row takes the full 44 x 44 on its outer side, with and without an Open button beside it
+    for (const m of [r.menuAlone, r.menuBesideOpen]) {
+      expect(m.w).toBe(32);
+      expect(m.h).toBe(32);
+      expect([m.r, m.t, m.b], m.id).toEqual([m.id, m.id, m.id]);
+    }
+    expect(r.menuAlone.l).toBe("l-menu"); // nothing before it: 22 px on both sides
+    expect(r.menuBesideOpen.l).not.toBe("l-open"); // the side facing Open stops at the half gap
   }, 60_000);
 
   test("ui's own demo pages have no hit-area finding at 380", async () => {
