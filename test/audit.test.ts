@@ -2508,6 +2508,7 @@ describe("looks-like-control (D-138)", () => {
     expect(m.after[1]).toBe(44);
     expect(m.badgeBorder).toBe("0px");
     expect(m.badgeRadius).not.toBe("3px");
+    expect(m.badgeRadius).not.toBe("999px"); // the avatar is the circle; the org mark is a tile
     expect(m.badgeCursor).toBe("default");
   }, 60_000);
 
@@ -2531,7 +2532,7 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
       const q = (s: string) => document.querySelector(s) as HTMLElement;
       const sh = q("dialog.sheet").getBoundingClientRect(), body = q(".sheet-body"), head = q(".sheet-header").getBoundingClientRect(), foot = q(".sheet-footer").getBoundingClientRect();
       const cs = getComputedStyle(q("dialog.sheet"));
-      return { top: sh.top, bottom: sh.bottom, w: sh.width, h: sh.height, iw: innerWidth, ih: innerHeight, scrolls: body.scrollHeight > body.clientHeight + 1, overflowY: getComputedStyle(body).overflowY, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, headTop: head.top, footBottom: foot.bottom };
+      return { top: sh.top, bottom: sh.bottom, w: sh.width, h: sh.height, iw: innerWidth, ih: innerHeight, scrolls: body.scrollHeight > body.clientHeight + 1, overflowY: getComputedStyle(body).overflowY, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, headTop: head.top, footBottom: foot.bottom, applyW: q(".sheet-footer > :first-child").getBoundingClientRect().width, clearW: q(".sheet-footer > :last-child").getBoundingClientRect().width };
     });
     await page.close();
     expect(Math.abs(m.bottom - m.ih)).toBeLessThan(1);
@@ -2544,6 +2545,8 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
     // the header is the sheet's top and the footer its bottom: they did not scroll away
     expect(Math.abs(m.headTop - m.top)).toBeLessThan(2);
     expect(Math.abs(m.footBottom - m.bottom)).toBeLessThan(1);
+    // the footer shares its row: the primary button fills it, the ghost keeps its own width
+    expect(m.applyW).toBeGreaterThan(m.clearW);
   }, 60_000);
 
   test("at 1280 the sheet is the centred dialog's card, not full width", async () => {
@@ -2562,7 +2565,8 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
           const l = g.querySelector(".filter-group-label")!, ls = getComputedStyle(l);
           const chips = [...g.querySelectorAll(".chip")].map((c) => c.getBoundingClientRect());
           const gap = getComputedStyle(g.querySelector("ul")!).columnGap;
-          return { above: l.getBoundingClientRect().bottom <= Math.min(...chips.map((c) => c.top)) + 0.5, font: ls.fontSize + ls.fontWeight, gap, lines: new Set(chips.map((c) => Math.round(c.top))).size };
+          const tops = [...new Set(chips.map((c) => Math.round(c.top)))].sort((x, y) => x - y);
+          return { above: l.getBoundingClientRect().bottom <= Math.min(...chips.map((c) => c.top)) + 0.5, font: ls.fontSize + ls.fontWeight, gap, lines: tops.length, pitch: tops.length > 1 ? tops[1]! - tops[0]! : 44, colour: ls.color };
         }),
       );
       await page.close();
@@ -2571,6 +2575,9 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
       expect(new Set(groups.map((g) => g.font)).size).toBe(1);
       expect(new Set(groups.map((g) => g.gap))).toEqual(new Set(["8px"]));
       if (width === 390) expect(groups.some((g) => g.lines > 1)).toBe(true);
+      // on a touch width the lines of a wrapped group are 44 px apart (32 drawn + 12): the 44 px hit areas meet and never overlap
+      if (width === 390) for (const g of groups) expect(g.pitch).toBeGreaterThanOrEqual(44);
+      expect(new Set(groups.map((g) => g.colour)).size).toBe(1);
     }
   }, 60_000);
 
