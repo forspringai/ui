@@ -1,5 +1,5 @@
 export type Severity = "error" | "warning" | "review";
-export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "label-in-name" | "grid-orphan" | "ai-slop" | "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "bar-gap" | "control-wrap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
+export type Rule = "page-load" | "contrast" | "text-min" | "font-size" | "font-family" | "radius" | "spacing" | "target-size" | "target-primary" | "palette" | "primitive" | "axe" | "third-party" | "js-budget" | "control-gap" | "control-text-centre" | "stack-rhythm" | "form-rhythm" | "popover-anchor" | "menu-row-inset" | "surface-distinct" | "off-scale" | "clip" | "own-org-list" | "lang-switch" | "consent-headers" | "button-shape" | "field-shape" | "customer-words" | "label-in-name" | "grid-orphan" | "ai-slop" | "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "bar-gap" | "control-wrap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "alignment-shared-edge" | "alignment-shared-baseline" | "alignment-ink-centre" | "alignment-padding-over-gap" | "alignment-even-gaps" | "alignment-symbol-line";
 export type Finding = {
     rule: Rule;
     severity: Severity;
@@ -39,7 +39,7 @@ export type AuditOptions = {
      * on a page audited in theme T passes only if it is a token colour of T.
      */
     paletteError?: boolean;
-    /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area) are errors, not warnings (D-110, D-135, D-138). Off by default. */
+    /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. */
     basicsError?: boolean;
     /**
      * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps

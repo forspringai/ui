@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -1603,9 +1603,72 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
   return out;
 }
 
+/**
+ * looks-like-control (D-138): a box that is NOT a control but is drawn like one. A control is a button, a.button, a link with an href,
+ * input, select, textarea, summary, label, or an element with a button-like role (button, switch, tab, menuitem, link, checkbox,
+ * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
+ * four sides, in a colour that shows, and a corner radius of the button's (--radius-button, read from the page's tokens, 3 px if it has
+ * none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
+ * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
+ * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
+ */
+export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;visibility:hidden;border-radius:var(--radius-button, 3px)";
+  document.body.append(probe);
+  const buttonRadius = parseFloat(getComputedStyle(probe).borderTopLeftRadius) || 3;
+  probe.remove();
+  const CONTROL = 'button, a[href], a.button, input, select, textarea, summary, label, option, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], [role="link"], [role="checkbox"], [role="radio"], [role="option"], [tabindex], [onclick]';
+  const FLOATING = '[role="tooltip"], [role="dialog"], [role="menu"], [role="listbox"], dialog, [popover], code, kbd, samp, pre';
+  const out: BasicsFinding[] = [];
+  for (const el of root.querySelectorAll("body *")) {
+    if (out.length >= 20) break;
+    if (el.closest(CONTROL) || el.closest(FLOATING)) continue;
+    // a disabled step drawn as a span (ui's pagination) is a button's own stand-in, not a pretender
+    if (el.matches('.button, [aria-disabled="true"]')) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const st = getComputedStyle(el);
+    const sides = [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].map(parseFloat);
+    if (sides.some((w) => !(w >= 1))) continue;
+    if ([st.borderTopStyle, st.borderRightStyle, st.borderBottomStyle, st.borderLeftStyle].some((v) => v === "none" || v === "hidden")) continue;
+    const colours = [st.borderTopColor, st.borderRightColor, st.borderBottomColor, st.borderLeftColor];
+    if (colours.every((c) => /rgba?\(.*,\s*0\)$/.test(c) || c === "transparent")) continue;
+    const radii = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius].map(parseFloat);
+    if (radii.some((r) => Math.abs(r - buttonRadius) > 0.5)) continue;
+    const b = el.getBoundingClientRect();
+    const em = parseFloat(st.fontSize) || 16;
+    if (b.height > 48 || b.width > 12 * em || b.height < 8) continue;
+    out.push({
+      rule: "looks-like-control",
+      selector: path(el),
+      message: `a ${el.tagName.toLowerCase()} that is no control is drawn as one: a ${r1(sides[0]!)}px border and a ${r1(radii[0]!)}px radius (the button's), ${r1(b.width)} x ${r1(b.height)}px`,
+      expected: "a label or mark with no border and no button radius (ui's orgBadge() for an org's mark, .tag or .chip for a label), or a real button or link",
+      note: "a box that looks like a button and does nothing teaches the reader to tap it (an org's mark beside its switcher, RCA D3, D-138)",
+      rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+    });
+  }
+  return out;
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root)];
+  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root)];
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

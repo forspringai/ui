@@ -2471,3 +2471,48 @@ describe("hit-area (D-138)", () => {
     expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([]);
   }, 120_000);
 });
+
+// looks-like-control (D-138, RCA D3): a box with a border and the button's radius that is no control.
+describe("looks-like-control (D-138)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "looks-like-control");
+
+  test("the org's bordered chip with the button's radius that does nothing, and a bordered status word, are warned about; --basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/looks-like-control.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}`)).toEqual(["1280 span#mark", "1280 span#state", "380 span#mark", "380 span#state"]);
+    expect(found(r)[0]!.value).toMatch(/^a span that is no control is drawn as one: a 1px border and a 3px radius \(the button's\), \d+(\.\d)? x \d+(\.\d)?px$/);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["warning"]));
+    const e = await audit(options([`${base}/test/fixtures/looks-like-control.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(new Set(found(e).map((f) => f.severity))).toEqual(new Set(["error"]));
+    expect(e.ok).toBe(false);
+  }, 60_000);
+
+  test("orgBadge, a tag, a chip, a card, a button and a link give nothing, at 1280 and 380, light and dark", async () => {
+    const r = await audit(options([`${base}/test/fixtures/looks-like-control-green.html`], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("the kit's bare icon control has no border, a wash on hover and a 44 px hit area at 380; the badge has no border and no button radius", async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 800 } });
+    await page.goto(`${base}/test/fixtures/looks-like-control-green.html`);
+    const m = await page.evaluate(() => {
+      const bare = document.querySelector("button.bare")!;
+      const badge = document.querySelector(".org-mark")!;
+      const bs = getComputedStyle(bare), ms = getComputedStyle(badge), a = getComputedStyle(bare, "::after");
+      const r = bare.getBoundingClientRect();
+      return { border: bs.borderTopColor, bg: bs.backgroundColor, w: Math.round(r.width), h: Math.round(r.height), after: [parseFloat(a.width), parseFloat(a.height)], badgeBorder: ms.borderTopWidth, badgeRadius: ms.borderTopLeftRadius, badgeCursor: ms.cursor };
+    });
+    await page.close();
+    expect(m.border).toBe("rgba(0, 0, 0, 0)");
+    expect(m.bg).toBe("rgba(0, 0, 0, 0)");
+    expect([m.w, m.h]).toEqual([32, 32]);
+    expect(m.after[1]).toBe(44);
+    expect(m.badgeBorder).toBe("0px");
+    expect(m.badgeRadius).not.toBe("3px");
+    expect(m.badgeCursor).toBe("default");
+  }, 60_000);
+
+  test("ui's own demo and button inventory have no looks-like-control finding at 380 and 1280", async () => {
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], { widths: [380, 1280], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});

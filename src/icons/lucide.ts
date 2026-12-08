@@ -36,6 +36,7 @@ export const ICON_NAMES = [
   "calendar",
   "mail",
   "more-horizontal",
+  "menu",
   // The kernel's default page icons, so an app's pages draw without naming one (D-39).
   "file-text",
   "kanban",
@@ -103,6 +104,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   "calendar": P.iconCalendar,
   "mail": P.iconMail,
   "more-horizontal": P.iconMoreHorizontal,
+  "menu": P.iconMenu,
   "file-text": P.iconFileText,
   "kanban": P.iconKanban,
   "chart-gantt": P.iconChartGantt,

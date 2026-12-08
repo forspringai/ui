@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>looks-like-control: ui's own marks and labels</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-138: written by looks-like-control-green.page.ts from ui's helpers. -->
+</head>
+<body>
+<main>
+  <h1>Acme header</h1>
+  <p id="mark"><span class="org-mark" role="img" aria-label="Acme Energi">AE</span> <span class="tag primary">Ny</span> <a class="chip" href="#">Open</a></p>
+  <div class="card" id="card"><p>A card has the card's radius, not the button's.</p></div>
+  <p><button type="button">Save</button> <button class="small icon-only bare" type="button" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg></button> <a class="button ghost small" href="#">Open</a></p>
+  <span class="tag" id="label">Neutral label</span>
+</main>
+</body>
+</html>

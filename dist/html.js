@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.106.0";
+export const VERSION = "0.107.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -222,6 +222,15 @@ const current = (on, value = "true") => raw(on ? ` aria-current="${value}"` : ""
 export function orgMark(name, src) {
     const inner = src ? html `<img src="${safeHref(src)}" alt="">` : (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase();
     return html `<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
+}
+/**
+ * An org's mark that is not a control (D-138): its initials, or its logo, in a muted circle with no border and no button radius, so
+ * it never reads as a button (a bordered chip beside the org switcher did). The name is its accessible name; make it clickable
+ * by putting it inside a button or a link, never by styling it.
+ */
+export function orgBadge(name, src) {
+    const inner = src ? html `<img src="${safeHref(src)}" alt="">` : initials(name);
+    return html `<span class="org-mark" role="img" aria-label="${name}">${inner}</span>`;
 }
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export function orgList(o) {
@@ -400,12 +409,14 @@ export function button(o) {
     const variant = o.variant && o.variant !== "primary" ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
     const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
+    if (o.bare)
+        o = { ...o, variant: "ghost", small: true };
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
     }
-    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
     return html `<button${raw(attrs(a))}>${label}</button>`;
 }
 /**
