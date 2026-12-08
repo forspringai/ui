@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>looks-like-control: boxes drawn as buttons that do nothing</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-138 (RCA D3): the org's two letters beside the switcher, a hairline and the button's 6 px radius, role=img, and nothing happens when
+     it is tapped; a status word in a bordered 6 px box. Invented names. -->
+<style>
+  .acme-mark { display: inline-block; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-button); font-weight: 700; font-size: var(--text-chrome-label); }
+  .acme-state { display: inline-block; padding: var(--space-2) var(--space-4); border: 1px solid var(--input); border-radius: var(--radius-button); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme header</h1>
+  <p><span class="acme-mark" id="mark" role="img" aria-label="Acme Energi">AE</span> <span class="acme-state" id="state">Open</span></p>
+</main>
+</body>
+</html>

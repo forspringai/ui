@@ -161,7 +161,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -1779,6 +1779,66 @@
 
   :is(button, .button).icon-only.small {
     min-inline-size: var(--control-height-small);
+  }
+
+  /* A bare icon control (D-138): button({ icon, label: "", ariaLabel, bare: true }), the bar's nav button or a row's menu. No border and no
+     fill at rest (the glyph is the control), a muted wash on hover, a deeper one pressed, the kit's focus ring; a 32 px square, its tap
+     area 44 px at the phone's touch floor (the hit area). The glyph is the content ladder's h3, as the bar's help button's. */
+  :is(button, .button).bare {
+    border-color: transparent;
+    background: transparent;
+    color: var(--foreground);
+  }
+
+  /* At the start or the end of its bar or row the transparent half of the box is outdented, so the drawn glyph sits on the gutter and the hit
+     area overhangs it. */
+  :is(button, .button).bare:first-child:not(:last-child) {
+    margin-inline-start: calc(-1 * var(--space-2));
+  }
+
+  :is(button, .button).bare:last-child:not(:first-child) {
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+
+  :is(button, .button).bare:hover {
+    border-color: transparent;
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  :is(button, .button).bare:active {
+    background: color-mix(in srgb, var(--muted) 70%, var(--foreground));
+  }
+
+  :is(button, .button).bare .icon {
+    font-size: var(--text-content-h3);
+  }
+
+  /* A mark of who, never a control (D-139): the org's initials or logo as plain bold text with no container (the avatar, a control, is a filled circle), no border, no button radius. Set
+     orgBadge(); a clickable org is a button or a link around it. */
+  .org-mark {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    /* No container: initials are plain bold text on the surface, so beside the avatar (a control, a filled circle) the mark is an identity
+       and not a second button. A logo keeps its picture. */
+    background: none;
+    margin-inline-end: var(--space-4);
+    color: var(--muted-foreground);
+    font: 600 var(--text-chrome-meta)/var(--leading-solid) var(--font-sans);
+    letter-spacing: 0.04em;
+    cursor: default;
+    user-select: none;
+  }
+
+  .org-mark img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   :is(button, .button).wide {
@@ -4122,7 +4182,7 @@
     /* Small, ghost and icon-only buttons and chips keep their drawn box here (D-138); their hit area grows to the touch floor
        instead, see the hit area block below. Default-size buttons, fields and the bar's controls grow to it, as before. A product's
        own classed button keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     button.small.help-trigger,
@@ -4150,35 +4210,42 @@
      closer than the floor takes the taps it overlaps (the later in the document wins), so the buttons of a row still pick their own
      centres. position: relative is at zero specificity: a button a rule makes absolute or sticky keeps that and anchors the area too. */
   @media (pointer: coarse), (max-width: 560px) {
-    :where(:is(button, .button):is(.small, .ghost, .icon-only), button:is(.switch, .gsi, .tooltip-trigger), .chip) {
+    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip) {
       position: relative;
     }
 
-    :is(button, .button):is(.small, .ghost, .icon-only)::after,
+    :is(button, .button):is(.small, .ghost, .icon-only, .bare)::after,
     button:is(.switch, .gsi, .tooltip-trigger)::after,
     .chip::after {
       content: "";
       position: absolute;
       inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
       /* sideways the area stops at the middle of the actions gap, so two neighbours never take each other's taps */
-    inset-inline: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
+      inset-inline: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
     }
   }
 
-  /* A row's folded-actions trigger, the "..." of a table or list row (D-138): button({ icon: "more-horizontal", label: "", ariaLabel: "More", variant: "ghost",
-     small: true, rowMenu: true }). On a phone or a touch screen it has no border: the dots are the control, a 32 px square drawn
-     in the row's own line, its 44 px hit area the same as any small button's. The row (a cell's vertical-align: middle, or a list item's
-     align-items: center) centres it on the title line. */
-  @media (pointer: coarse), (max-width: 560px) {
-    :is(button, .button).row-menu {
-      border-color: transparent;
-      background: transparent;
-    }
-
-    /* The transparent half of the 32 px box is inset the glyph's width from the row's edge: pull the box outward so the glyph's right
-     edge lines up with the row's text inset. */
+  /* A row's folded-actions trigger, the "..." of a table or list row (D-138, D-139): button({ icon: "more-horizontal", label: "", ariaLabel: "More",
+     rowMenu: true }). At every width it has no border and no fill at rest: the dots are the control (a bordered "..." on a desktop sat
+     inconsistently beside the phone's, D-139), a --muted wash on hover, a deeper one pressed, a 32 px square drawn in the row's own
+     line, its 44 px hit area the same as any small button's on a touch screen. */
   :is(button, .button).row-menu {
+    border-color: transparent;
+    background: transparent;
+    color: var(--foreground);
+    /* The transparent half of the 32 px box is inset the glyph's width from the row's edge: pull the box outward so the glyph's right
+       edge lines up with the row's text inset. */
     margin-inline-end: calc(-1 * var(--space-2));
+  }
+
+  :is(button, .button).row-menu:hover {
+    background: var(--muted);
+    border-color: transparent;
+    color: var(--foreground);
+  }
+
+  :is(button, .button).row-menu:active {
+    background: color-mix(in srgb, var(--muted) 70%, var(--foreground));
   }
 
   /* In a two-line list row (a name over a meta line) the menu sits on the first line, not between the lines: its box's centre on the
@@ -4190,19 +4257,256 @@
 
   /* The last control of its row has no neighbour on its outer side: the hit area is the full 44 px there (and on the inner side when
      no control precedes it), keeping the half-gap limit only on the side facing a control. */
-  :is(button, .button).row-menu::after {
-    inset-inline: min(0%, calc((100% - var(--control-touch)) / 2));
-  }
+  @media (pointer: coarse), (max-width: 560px) {
+    :is(button, .button).row-menu::after {
+      inset-inline: min(0%, calc((100% - var(--control-touch)) / 2));
+    }
 
-  :is(button, .button, form) + :is(button, .button).row-menu::after {
-    inset-inline-start: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
-  }
-
-  :is(button, .button).row-menu:hover {
-      background: var(--muted);
-      border-color: transparent;
+    :is(button, .button, form) + :is(button, .button).row-menu::after {
+      inset-inline-start: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
     }
   }
+
+  /* --- The bottom sheet and the filter pieces (D-139) --------------------------------------------- */
+
+  /* A native <dialog> (sheet()) that is a bottom sheet on a phone: full width, anchored to the bottom, the top corners at the panel radius,
+     at most 85% of the dynamic viewport tall, a header and a footer that stay and a body that scrolls; the safe-area inset keeps the
+     footer's buttons off the home bar. At wider screens it is .dialog's centred card. */
+  .sheet {
+    width: 32rem;
+    max-width: calc(100% - 2 * var(--space-4));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--card);
+    color: var(--card-foreground);
+    box-shadow: var(--shadow-overlay);
+    overflow: hidden;
+  }
+
+  .sheet[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+    max-height: 85dvh;
+  }
+
+  .sheet::backdrop {
+    background: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 45%, transparent);
+  }
+
+  .sheet-form {
+    display: contents;
+  }
+
+  .sheet-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* The close x's visible 32px box ends on the header's 20px gutter: the hit area overhangs it invisibly. */
+  .sheet-header > :is(button, .button).bare:last-child {
+    margin-inline-end: 0;
+  }
+
+  .sheet-title {
+    margin: 0;
+  }
+
+  .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-5);
+    /* more below shows: a shadow at the foot that goes when the body is scrolled to its end (as .table-wrap's sides) */
+    background:
+      linear-gradient(to top, var(--card) 30%, transparent) bottom / 100% var(--space-10) no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, var(--_shadow), transparent) bottom / 100% var(--space-3) no-repeat scroll,
+      var(--card);
+  }
+
+  /* The body's own children are solid, so the contrast check reads their text on the card and not on the scroll cue's gradient. */
+  .sheet-body > * {
+    background: var(--card);
+  }
+
+  .sheet-footer {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rhythm-actions);
+    padding: var(--space-4) var(--space-5);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  /* When the body has more below, its last content fades into the footer (the body's own bottom padding is the same height, so at the
+     end of the scroll the fade covers only empty card). */
+  .sheet-footer::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    translate: 0 -1px;
+    block-size: var(--space-5);
+    background: linear-gradient(to top, var(--card), transparent);
+    pointer-events: none;
+  }
+
+  /* The filter's groups: one grid, every group (presets too) with its label above its chips, the same type and spacing for all; the
+     chips wrap with the small gap. A group is a fieldset with a legend, or a div with a label; no label floats beside its chips. */
+  .filter-groups {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+  }
+
+  .filter-group {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .filter-group-label {
+    padding: 0;
+    font: 600 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .filter-group > :is(ul, .filter-group-chips) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @property --chip-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --chip-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 24px;
+  }
+
+  /* One chip row that does not wrap: it scrolls sideways, the end fades to say there is more, and the focus ring has room above and
+     below. Put the active chip first, or scroll it in (scrollIntoView({ inline: "nearest" })): CSS cannot. */
+  .chip-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-6) var(--space-2) 0;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    /* A fade at each end that has more to scroll to: the start's follows the scroll position (a scroll-driven animation; where the browser has
+       none, only the end's fade shows, as before). */
+    mask-image: linear-gradient(to right, transparent, var(--foreground) var(--chip-fade-start), var(--foreground) calc(100% - var(--chip-fade-end)), transparent);
+    animation-name: chip-fade-start, chip-fade-end;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(x self), scroll(x self);
+    animation-range: 0 var(--space-6), calc(100% - var(--space-6)) 100%;
+  }
+
+  @keyframes chip-fade-start {
+    to {
+      --chip-fade-start: var(--space-6);
+    }
+  }
+
+  @keyframes chip-fade-end {
+    to {
+      --chip-fade-end: 0px;
+    }
+  }
+
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip-row > li,
+  .chip-row > .chip {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  /* A count: the number of filters on, in a pill on the Filter button (hidden at 0 or when empty). */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--space-5);
+    block-size: var(--space-5);
+    padding-inline: var(--space-1);
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: 700 var(--text-chrome-label)/var(--leading-solid) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge:where(:empty, [hidden], [data-count="0"]) {
+    display: none;
+  }
+
+  :is(button, .button) > .badge {
+    margin-inline-start: var(--space-2);
+  }
+
+  /* On a primary button the pill is the button's own colours swapped, so it shows on the fill. */
+  :is(button, .button):not(.ghost, .danger, .warning, .success, .critical) > .badge {
+    background: var(--primary-foreground);
+    color: var(--primary);
+  }
+
+  /* On a touch screen a wrapped group's chips (32 drawn, a 44 hit area) are 12 px apart between lines: the hit areas meet and never overlap. */
+  @media (pointer: coarse), (max-width: 560px) {
+    .filter-group > :is(ul, .filter-group-chips),
+    .table-filters ul {
+      row-gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 560px) {
+    /* The footer's actions share the row: the primary fills it, a ghost keeps its own width. */
+    .sheet-footer > :is(button, .button):not(.ghost) {
+      flex: 1 1 auto;
+    }
+
+    /* On a phone the sheet is the bottom of the screen. */
+    .sheet {
+      width: auto;
+      max-width: none;
+      margin: auto 0 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      border-inline: 0;
+      border-block-end: 0;
+    }
+  }
+
 }
 
 @layer forspring.components {

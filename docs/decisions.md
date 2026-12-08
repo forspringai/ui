@@ -4004,3 +4004,65 @@ Decision:
   and buttons inventory none at 380. Against the old CSS the test pinning 32 px drawn and a 44 px `::after` fails (the small buttons were 44 px drawn).
 - **Left:** a bare checkbox and radio at the floor (the label's height); the shell's own header and org mark (other repo); the
   "..." in the shell's `verbs.tsx` needs `rowMenu` or the `row-menu` class, then nothing else.
+
+## D-139: the phone header's kit parts: `bare` icon control, `orgBadge`, ui-audit `looks-like-control` (0.107.0, 2026-12-08)
+
+Context: the SpringML review's change C (coordinator `areas/ui/springml-rca-2026-12-07.md`, D2 and D3, changes 3 and 5). The shell's phone
+header drew its nav button as a bordered 44 px box (a ghost small button, D-138's old floor) and the org's initials as a `span role=img`
+with a hairline and the button's radius, which did nothing when tapped. The shell draws the platform's header controls; ui gives it the
+parts so it writes no px.
+
+- **`bare` icon control**: `button({ icon, label: "", ariaLabel, bare: true })` (a link with `href`) draws `ghost small icon-only bare`.
+  The fewest new names: it is the existing icon-only small button with its box taken off, so it takes the focus ring, the hit area
+  (a 44 px `::after` at 560 px and under or on a coarse pointer, D-138) and the base layer's button list for free, and `.row-menu` is the
+  same idea plus the row's outdent. At rest no border and no fill; `:hover` a `--muted` wash; `:active` a deeper one
+  (`color-mix` of `--muted` and `--foreground`); the glyph is `--text-content-h3`, as the bar's help button's. The new `menu` icon
+  (Lucide's three lines) is its usual glyph. On the button inventory as a row (an icon-small shape).
+- **`orgBadge(name, src?)`**, class `.org-mark`: the org's initials (or logo) in a `--space-8` muted circle, no border, 999 px radius (not
+  the button's), `cursor: default`, `role="img"` named by the org. The existing `orgMark()` stays (an `aria-hidden` square inside the
+  org list's row, itself the control). To make a mark clickable, put it inside a button or link.
+- **No corner divider in the kit.** ui's bar draws no hairline between the bar and its corner; the one in the shell is `chrome.css`'s
+  `.corner { border-inline-start }`, so the shell drops it on a phone. (`.brand .sub`'s divider is the product's sub-label, not the corner.)
+- **ui-audit `looks-like-control`** (basics rule, a warning; an error with `--basics-error`; `looksLikeControl` in
+  `@forspring/ui/basics-measures`; page and frames): an element that is not a control (not button, a[href], input, select, textarea,
+  summary, label, option, a button-like role, tabindex or onclick, nor inside one) but has a border of at least 1 px on all four sides,
+  visible, the corner radius of `--radius-button` (read from the page's tokens), and is at most 48 px tall and 12 em wide. Pills
+  (`.tag`, `.chip`, 999 px) and cards (10 px) are not the button's radius, so are not read. Left out: tooltips, dialogs, menus,
+  popovers, `code`, `kbd`, `samp`, `pre`, and a span with `.button` or `aria-disabled` (a disabled pagination step stands in for a
+  button on purpose). Red `looks-like-control.html` (a bordered chip with `role=img`, a bordered status word) gives two findings at
+  1280 and 380; `looks-like-control-green.html` (written by `looks-like-control-green.page.ts` from ui's helpers: `orgBadge`, a tag, a
+  chip, a card, buttons and a link) none, light and dark; ui's demo and button inventory none.
+
+- **`.row-menu` is borderless at every width (D-139, review).** The "..." had no border on a phone but a hairline box on a desktop, so the
+  same control looked like two. It now has no border and no fill at rest at all widths, a `--muted` wash on hover, a deeper one pressed
+  (`.bare`'s states), stays the 32 px square, and its 44 px hit area is still the touch block's. The outdent (`margin-inline-end:
+  calc(-1 * var(--space-2))`) and the first-line placement in a two-line row moved out of the touch media query with it: they hold at
+  every width. The button inventory's "A row's folded actions" row is measured at 1440 px, so it now measures the borderless box.
+- **The phone filter's classes, for the shell's `narrowing.tsx` (D-139).** Class names are the API:
+  - `sheet({ id, title, body, close, footer?, form? })` and `.sheet` (`.sheet-form`, `.sheet-header`, `.sheet-title`, `.sheet-body`,
+    `.sheet-footer`): a native `<dialog>` that is a bottom sheet at 560 px and under (full width, anchored to the bottom, top corners at
+    `--radius-panel`, at most 85dvh with a vh fallback, the body scrolls, the header and footer stay, the footer takes the bottom
+    safe-area inset) and `.dialog`'s centred card above. `dialog()` could not do it: its body and actions are one fixed pair and the
+    close is a word in the footer; `sheet()` is a header with an x (a form method="dialog", the focused control), a body and an
+    optional footer, with an optional form around them. It opens from `dialogTrigger()` and `dialogScript()` as a dialog does.
+  - `.filter-groups` > `.filter-group` > `.filter-group-label` + chips (a `ul` or `.filter-group-chips`): one grid, the label above its
+    chips for every group (presets too), one type and one gap, the chips wrapping `--space-2` apart. A group is a `fieldset` with a
+    `legend.filter-group-label`, or a `div` with a label.
+  - `.chip-row`: one chip row that does not wrap, scrolling sideways, its end fading, snap to the chips. Put the active chip first or
+    scroll it in; CSS cannot.
+  - `.badge`: a count pill (primary fill, 20 px, tabular figures), hidden when empty, `[hidden]` or `[data-count="0"]`. The Filter
+    button is `.button.small` (or `button.small`) with a `.badge` after its words: drawn at the small size, the 44 px hit area of any
+    small button.
+  Not done: a ui-audit measure that a group's label is above its chips on a phone (not a cheap one); the grid makes it the only layout.
+- **Review fixes to the above (same day).** The org mark is a `--muted` rounded-square tile at `--radius-card`, so it never reads as the
+  circular avatar (a tint of the accent is refused by notice.test.ts: only roles). Wrapped chip groups take a 12 px (`--space-3`) row gap on
+  touch, so 32 px chips' 44 px hit areas meet and never overlap; the sheet header's close x is outdented to the 20 px gutter (hit area
+  overhangs); `.bare` as the first or last child is outdented by `--space-2`; the sheet footer has a fade above it and its primary button
+  fills the row on a phone; the group label is `--foreground`. The fixture's six chips, badge (6) and chip row agree.
+- **Second review (same day).** The org mark has no container at all: bold initials in `--muted-foreground` with a `--space-2` gap
+  before what follows, so beside the avatar it is an identity, not a second button (a logo keeps its picture). The sheet's close x has its
+  glyph, not its box, on the 20 px gutter. The filter fixture's page is a `.wrap` (a 20 px gutter; the chip row starts on it). The chip-row
+  picture is taken at both ends of the scroll so the badge's 6 matches the filled chips shown.
+- **Third review (same day).** The sheet's close x box (32 px visible) ends on the 20 px gutter; its hit area overhangs. The chip row fades at
+  each end that has more to scroll to (two `@property` lengths driven by a scroll timeline: `--chip-fade-start` 0 to `--space-6` over the
+  first 24 px of scroll, `--chip-fade-end` 24 px to 0 over the last). The org mark is 600 at the meta size with a `--space-4` gap.

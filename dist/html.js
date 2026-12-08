@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.106.0";
+export const VERSION = "0.107.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -222,6 +222,15 @@ const current = (on, value = "true") => raw(on ? ` aria-current="${value}"` : ""
 export function orgMark(name, src) {
     const inner = src ? html `<img src="${safeHref(src)}" alt="">` : (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase();
     return html `<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
+}
+/**
+ * An org's mark that is not a control (D-138): its initials, or its logo, in a muted circle with no border and no button radius, so
+ * it never reads as a button (a bordered chip beside the org switcher did). The name is its accessible name; make it clickable
+ * by putting it inside a button or a link, never by styling it.
+ */
+export function orgBadge(name, src) {
+    const inner = src ? html `<img src="${safeHref(src)}" alt="">` : initials(name);
+    return html `<span class="org-mark" role="img" aria-label="${name}">${inner}</span>`;
 }
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export function orgList(o) {
@@ -396,6 +405,8 @@ function buttonProgress(o, variant) {
     return html `<span class="button-progress"><button${raw(attrs(a))}>${content}</button><template data-done-icon>${icon("check")}</template><span class="visually-hidden" role="status"></span></span>`;
 }
 export function button(o) {
+    if (o.bare)
+        o = { ...o, variant: "ghost", small: true };
     const label = o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
     const variant = o.variant && o.variant !== "primary" ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
@@ -403,9 +414,9 @@ export function button(o) {
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
     }
-    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
     return html `<button${raw(attrs(a))}>${label}</button>`;
 }
 /**
@@ -704,6 +715,21 @@ export function dialog(o) {
     // The close form sits outside the POST form (forms do not nest); the close button reaches it with
     // form="", so it closes the dialog without the name field's validation.
     return html `<dialog class="dialog"${a}><h2 class="dialog-title" id="${titleId}">${o.title}</h2>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
+}
+/**
+ * A native <dialog> that is a bottom sheet on a phone (D-139) and the centred dialog's look at wider screens: a header (the title and
+ * the close x), a scrolling body and an optional footer (apply, clear) that stays in view. It opens like dialog() does, from a
+ * dialogTrigger() and dialogScript(), and closes with Escape or the x (a form method="dialog"). Use it for a choice that is a task of its own on a
+ * phone (a filter); dialog() stays for a confirm.
+ */
+export function sheet(o) {
+    const titleId = `${o.id}-title`;
+    const closeId = `${o.id}-close`;
+    const close = html `<button${raw(attrs({ class: "ghost small icon-only bare", type: "submit", form: closeId, value: "close", "aria-label": o.close, autofocus: "" }))}>${icon("x")}</button>`;
+    const inner = html `<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html `<div class="sheet-footer">${o.footer}</div>` : ""}`;
+    const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
+    const content = o.form ? html `<form class="sheet-form" method="${o.form.method ?? "post"}" action="${safeHref(o.form.action)}">${fields}${inner}</form>` : inner;
+    return html `<dialog${raw(attrs({ class: "sheet", id: o.id, "aria-labelledby": titleId }))}>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
 }
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */

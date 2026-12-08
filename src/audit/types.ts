@@ -51,6 +51,7 @@ export type Rule =
   | "orphan-glyph"
   | "button-gap"
   | "hit-area"
+  | "looks-like-control"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
@@ -98,7 +99,7 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean;
-  /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area) are errors, not warnings (D-110, D-135, D-138). Off by default. */
+  /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. */
   basicsError?: boolean;
   /**
    * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps

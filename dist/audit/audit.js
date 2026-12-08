@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -1317,7 +1317,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         }
         // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
         // tables there), named under its iframe
-        for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea]) {
+        for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
                 if (f.result.length === 0)

@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -154,6 +154,17 @@ export declare function buttonGap(root?: ParentNode): BasicsFinding[];
  * scroll back. Wider than 560 px with a fine pointer it reads nothing. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function hitArea(root?: ParentNode): BasicsFinding[];
+/**
+ * looks-like-control (D-138): a box that is NOT a control but is drawn like one. A control is a button, a.button, a link with an href,
+ * input, select, textarea, summary, label, or an element with a button-like role (button, switch, tab, menuitem, link, checkbox,
+ * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
+ * four sides, in a colour that shows, and a corner radius of the button's (--radius-button, read from the page's tokens, 3 px if it has
+ * none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
+ * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
+ * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
+ */
+export declare function looksLikeControl(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

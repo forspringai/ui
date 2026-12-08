@@ -24,7 +24,7 @@ export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "ap
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export declare const VERSION = "0.106.0";
+export declare const VERSION = "0.107.0";
 export type Theme = "light" | "dark";
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
@@ -72,7 +72,7 @@ export type Favicon = {
 };
 /** Where shell() expects the package's dist/brand/ by default: /assets/ui/<version>/brand/, the path
  *  products copy the package's files to (account D-20), versioned so a year-long cache stays right. */
-export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.106.0/brand/";
+export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.0/brand/";
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export declare function faviconFor(product: Product, base?: string): Favicon;
 /**
@@ -282,6 +282,12 @@ export type OrgListOptions = {
 });
 /** A square mark: the image when there is one (decoration: the name beside it says who), else the first letter. */
 export declare function orgMark(name: string, src?: string): Html;
+/**
+ * An org's mark that is not a control (D-138): its initials, or its logo, in a muted circle with no border and no button radius, so
+ * it never reads as a button (a bordered chip beside the org switcher did). The name is its accessible name; make it clickable
+ * by putting it inside a button or a link, never by styling it.
+ */
+export declare function orgBadge(name: string, src?: string): Html;
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export declare function orgList(o: OrgListOptions): Html;
 /** The bar: wordmark, org switcher, product switcher, controls, user menu. The menus are details
@@ -339,6 +345,9 @@ export type ButtonOptions = {
     /** A row's folded-actions trigger, the "..." of a table or list row (D-138): with `icon: "more-horizontal"`, an empty `label` and
      *  `ariaLabel`, a ghost small button that has no border on a phone or a touch screen. Its hit area is still 44px. */
     rowMenu?: boolean;
+    /** A bare icon control (D-138): the bar's nav button, a row's menu. Needs `icon`, an empty `label` and `ariaLabel`; draws a ghost
+     *  small icon-only button with no border and no fill at rest (`.bare`), 44px to tap on a phone. */
+    bare?: boolean;
     /** A link styled as a button; otherwise a <button>. */
     href?: string;
     type?: "submit" | "button" | "reset";
@@ -737,6 +746,29 @@ export type DialogOptions = {
  * trigger on close, which browsers do too but Safari not after a mouse click on a link.
  */
 export declare function dialog(o: DialogOptions): Html;
+export type SheetOptions = {
+    /** The sheet's id, unique on the page; the title's id and the close form's derive from it. */
+    id: string;
+    title: Content;
+    body: Content;
+    /** The close button's accessible name ("Luk", "Close"): an x in the header, the one focused when it opens. */
+    close: string;
+    /** The footer's actions (apply, clear): buttons, side by side. Left out, there is no footer. */
+    footer?: Content;
+    /** One POST (or GET) form around the body and the footer, so the fields in the body go with the footer's submit. */
+    form?: {
+        action: string;
+        method?: "get" | "post";
+        fields?: Record<string, string>;
+    };
+};
+/**
+ * A native <dialog> that is a bottom sheet on a phone (D-139) and the centred dialog's look at wider screens: a header (the title and
+ * the close x), a scrolling body and an optional footer (apply, clear) that stays in view. It opens like dialog() does, from a
+ * dialogTrigger() and dialogScript(), and closes with Escape or the x (a form method="dialog"). Use it for a choice that is a task of its own on a
+ * phone (a filter); dialog() stays for a confirm.
+ */
+export declare function sheet(o: SheetOptions): Html;
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */
 export declare function dialogTrigger(o: {

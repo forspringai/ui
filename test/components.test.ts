@@ -281,7 +281,7 @@ test("the removable tag's x is 24 px, and the touch floor on a phone without gro
   };
   expect(block(0, ".tag-remove")).toContain("width: var(--space-6);");
   expect(block(0, ".tag-remove")).toContain("min-height: var(--space-6);");
-  const phone = code.lastIndexOf("@media (max-width: 560px)");
+  const phone = code.indexOf("@media (max-width: 560px) {\n    .wrap");
   expect(block(phone, ".tag-remove")).toContain("width: var(--control-touch);");
   expect(block(phone, ".tag-remove")).toContain("margin: calc(-1 * var(--space-2));");
 });
@@ -305,7 +305,7 @@ describe("the touch floor is the hit area (D-138)", () => {
   const css = readFileSync(join(import.meta.dirname, "..", "css/components.css"), "utf8");
   test("the phone's drawn 44px box excludes small, ghost and icon-only buttons; their hit area is an out-of-flow ::after", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 560px) {\n    .wrap"));
-    expect(phone).toContain(".row-menu):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(");
+    expect(phone).toContain(".row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(");
     expect(phone).toContain(".button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi)");
     expect(phone).not.toMatch(/:is\(button, \.button\)\.icon-only\.small \{\s*min-inline-size: var\(--control-touch\)/);
     expect(css).toMatch(/@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*[\s\S]*?inset-inline: max\(calc\(-0\.5 \* var\(--rhythm-actions\)\), min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\)\);/);

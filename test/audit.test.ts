@@ -2471,3 +2471,157 @@ describe("hit-area (D-138)", () => {
     expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([]);
   }, 120_000);
 });
+
+// looks-like-control (D-138, RCA D3): a box with a border and the button's radius that is no control.
+describe("looks-like-control (D-138)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "looks-like-control");
+
+  test("the org's bordered chip with the button's radius that does nothing, and a bordered status word, are warned about; --basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/looks-like-control.html`], { widths: [1280, 380], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}`)).toEqual(["1280 span#mark", "1280 span#state", "380 span#mark", "380 span#state"]);
+    expect(found(r)[0]!.value).toMatch(/^a span that is no control is drawn as one: a 1px border and a 3px radius \(the button's\), \d+(\.\d)? x \d+(\.\d)?px$/);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["warning"]));
+    const e = await audit(options([`${base}/test/fixtures/looks-like-control.html`], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(new Set(found(e).map((f) => f.severity))).toEqual(new Set(["error"]));
+    expect(e.ok).toBe(false);
+  }, 60_000);
+
+  test("orgBadge, a tag, a chip, a card, a button and a link give nothing, at 1280 and 380, light and dark", async () => {
+    const r = await audit(options([`${base}/test/fixtures/looks-like-control-green.html`], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("the kit's bare icon control has no border, a wash on hover and a 44 px hit area at 380; the badge has no border and no button radius", async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 800 } });
+    await page.goto(`${base}/test/fixtures/looks-like-control-green.html`);
+    const m = await page.evaluate(() => {
+      const bare = document.querySelector("button.bare")!;
+      const badge = document.querySelector(".org-mark")!;
+      const bs = getComputedStyle(bare), ms = getComputedStyle(badge), a = getComputedStyle(bare, "::after");
+      const r = bare.getBoundingClientRect();
+      return { border: bs.borderTopColor, bg: bs.backgroundColor, w: Math.round(r.width), h: Math.round(r.height), after: [parseFloat(a.width), parseFloat(a.height)], badgeBorder: ms.borderTopWidth, badgeRadius: ms.borderTopLeftRadius, badgeCursor: ms.cursor };
+    });
+    await page.close();
+    expect(m.border).toBe("rgba(0, 0, 0, 0)");
+    expect(m.bg).toBe("rgba(0, 0, 0, 0)");
+    expect([m.w, m.h]).toEqual([32, 32]);
+    expect(m.after[1]).toBe(44);
+    expect(m.badgeBorder).toBe("0px");
+    expect(m.badgeRadius).not.toBe("3px");
+    expect(m.badgeRadius).not.toBe("999px"); // the avatar is the circle; the org mark is a tile
+    expect(m.badgeCursor).toBe("default");
+  }, 60_000);
+
+  test("ui's own demo and button inventory have no looks-like-control finding at 380 and 1280", async () => {
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], { widths: [380, 1280], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});
+
+// The phone filter's kit pieces (D-139): sheet(), .filter-groups, .chip-row, .badge.
+describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () => {
+  const open = async (width: number, height: number, query = "") => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(`${base}/test/fixtures/filter-sheet.html${query}`);
+    return page;
+  };
+
+  test("at 390 the sheet is anchored at the bottom, full width, top corners rounded, at most 85dvh, its body scrolls and its header and footer stay", async () => {
+    const page = await open(390, 700, "?open");
+    const m = await page.evaluate(() => {
+      const q = (s: string) => document.querySelector(s) as HTMLElement;
+      const sh = q("dialog.sheet").getBoundingClientRect(), body = q(".sheet-body"), head = q(".sheet-header").getBoundingClientRect(), foot = q(".sheet-footer").getBoundingClientRect();
+      const cs = getComputedStyle(q("dialog.sheet"));
+      return { top: sh.top, bottom: sh.bottom, w: sh.width, h: sh.height, iw: innerWidth, ih: innerHeight, scrolls: body.scrollHeight > body.clientHeight + 1, overflowY: getComputedStyle(body).overflowY, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, headTop: head.top, footBottom: foot.bottom, applyW: q(".sheet-footer > :first-child").getBoundingClientRect().width, clearW: q(".sheet-footer > :last-child").getBoundingClientRect().width };
+    });
+    await page.close();
+    expect(Math.abs(m.bottom - m.ih)).toBeLessThan(1);
+    expect(Math.round(m.w)).toBe(m.iw);
+    expect(m.h).toBeLessThanOrEqual(m.ih * 0.85 + 1);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowY).toBe("auto");
+    expect(parseFloat(m.tl)).toBeGreaterThan(0);
+    expect(parseFloat(m.bl)).toBe(0);
+    // the header is the sheet's top and the footer its bottom: they did not scroll away
+    expect(Math.abs(m.headTop - m.top)).toBeLessThan(2);
+    expect(Math.abs(m.footBottom - m.bottom)).toBeLessThan(1);
+    // the footer shares its row: the primary button fills it, the ghost keeps its own width
+    expect(m.applyW).toBeGreaterThan(m.clearW);
+  }, 60_000);
+
+  test("at 1280 the sheet is the centred dialog's card, not full width", async () => {
+    const page = await open(1280, 800, "?open");
+    const m = await page.evaluate(() => { const r = document.querySelector("dialog.sheet")!.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, iw: innerWidth }; });
+    await page.close();
+    expect(m.w).toBeLessThan(m.iw / 2);
+    expect(Math.abs(m.l - (m.iw - m.r))).toBeLessThan(2);
+  }, 60_000);
+
+  test("every filter group has its label above its chips at 390 and 1280, in the same type and gap; the chips wrap", async () => {
+    for (const width of [390, 1280]) {
+      const page = await open(width, 800, "?open");
+      const groups = await page.evaluate(() =>
+        [...document.querySelectorAll(".filter-group")].map((g) => {
+          const l = g.querySelector(".filter-group-label")!, ls = getComputedStyle(l);
+          const chips = [...g.querySelectorAll(".chip")].map((c) => c.getBoundingClientRect());
+          const gap = getComputedStyle(g.querySelector("ul")!).columnGap;
+          const tops = [...new Set(chips.map((c) => Math.round(c.top)))].sort((x, y) => x - y);
+          return { above: l.getBoundingClientRect().bottom <= Math.min(...chips.map((c) => c.top)) + 0.5, font: ls.fontSize + ls.fontWeight, gap, lines: tops.length, pitch: tops.length > 1 ? tops[1]! - tops[0]! : 44, colour: ls.color };
+        }),
+      );
+      await page.close();
+      expect(groups).toHaveLength(6);
+      expect(groups.every((g) => g.above), `${width}`).toBe(true);
+      expect(new Set(groups.map((g) => g.font)).size).toBe(1);
+      expect(new Set(groups.map((g) => g.gap))).toEqual(new Set(["8px"]));
+      if (width === 390) expect(groups.some((g) => g.lines > 1)).toBe(true);
+      // on a touch width the lines of a wrapped group are 44 px apart (32 drawn + 12): the 44 px hit areas meet and never overlap
+      if (width === 390) for (const g of groups) expect(g.pitch).toBeGreaterThanOrEqual(44);
+      expect(new Set(groups.map((g) => g.colour)).size).toBe(1);
+    }
+  }, 60_000);
+
+  test("the chip row is one line that scrolls sideways at 390; the Filter button is drawn small with a 44 px hit area and its badge is hidden at 0", async () => {
+    const page = await open(390, 700);
+    const m = await page.evaluate(() => {
+      const row = document.getElementById("row")!, chips = [...row.querySelectorAll(".chip")].map((c) => Math.round(c.getBoundingClientRect().top));
+      const f = document.getElementById("filter-open")!, fa = getComputedStyle(f, "::after");
+      return { oneLine: new Set(chips).size === 1, scrolls: row.scrollWidth > row.clientWidth + 1, overflowX: getComputedStyle(row).overflowX, h: Math.round(f.getBoundingClientRect().height), after: parseFloat(fa.height), count: getComputedStyle(document.getElementById("count")!).display, zero: getComputedStyle(document.getElementById("zero")!).display };
+    });
+    await page.close();
+    expect(m.oneLine).toBe(true);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowX).toBe("auto");
+    expect(m.h).toBe(32);
+    expect(m.after).toBe(44);
+    expect(m.count).not.toBe("none");
+    expect(m.zero).toBe("none");
+  }, 60_000);
+
+  test("the Filter and Sort buttons and the sheet's close x take taps 22 px from their centre (a 44 px hit area on a 32 px box); the chip row starts on the page gutter", async () => {
+    const page = await open(390, 700);
+    const m = await page.evaluate(() => {
+      const reach = (el: Element) => { const b = el.getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; const own = (p: Element | null) => !!p && (el.contains(p) || p.contains(el)); return { up: own(document.elementFromPoint(cx, cy - 21.5)), down: own(document.elementFromPoint(cx, cy + 21.5)), h: Math.round(b.height) }; };
+      const row = document.getElementById("row")!.getBoundingClientRect(), main = document.querySelector("main")!, pad = parseFloat(getComputedStyle(main).paddingLeft);
+      return { filter: reach(document.getElementById("filter-open")!), sort: reach(document.getElementById("none")!), rowLeft: row.left, pad };
+    });
+    expect(m.filter).toEqual({ up: true, down: true, h: 32 });
+    expect(m.sort).toEqual({ up: true, down: true, h: 32 });
+    expect(m.rowLeft).toBe(m.pad);
+    expect(m.pad).toBeGreaterThanOrEqual(16);
+    await page.evaluate(() => (document.getElementById("filter") as HTMLDialogElement).showModal());
+    const x = await page.evaluate(() => {
+      const el = document.querySelector(".sheet-header button")!, b = el.getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, own = (p: Element | null) => !!p && (el.contains(p) || p.contains(el));
+      const g = el.querySelector("svg")!.getBoundingClientRect(), s = document.querySelector("dialog.sheet")!.getBoundingClientRect();
+      return { l: own(document.elementFromPoint(cx - 21.5, cy)), r: own(document.elementFromPoint(cx + 21.5, cy)), u: own(document.elementFromPoint(cx, cy - 21.5)), d: own(document.elementFromPoint(cx, cy + 21.5)), boxGap: s.right - b.right, glyph: g.width };
+    });
+    await page.close();
+    expect([x.l, x.r, x.u, x.d]).toEqual([true, true, true, true]);
+    expect(Math.round(x.boxGap)).toBe(20); // the header's 20px gutter (a phone sheet has no side border): the 32px box ends on it
+  }, 60_000);
+
+  test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
+    const r = await audit(options([`${base}/test/fixtures/filter-sheet.html`, `${base}/test/fixtures/filter-sheet.html?open`], { widths: [390, 1280], themes: ["light"], basicsError: true }), browser);
+    expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});

@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.106.0";
+export const VERSION = "0.107.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -451,6 +451,16 @@ export function orgMark(name: string, src?: string): Html {
   return html`<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
 }
 
+/**
+ * An org's mark that is not a control (D-138): its initials, or its logo, in a muted circle with no border and no button radius, so
+ * it never reads as a button (a bordered chip beside the org switcher did). The name is its accessible name; make it clickable
+ * by putting it inside a button or a link, never by styling it.
+ */
+export function orgBadge(name: string, src?: string): Html {
+  const inner = src ? html`<img src="${safeHref(src)}" alt="">` : initials(name);
+  return html`<span class="org-mark" role="img" aria-label="${name}">${inner}</span>`;
+}
+
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export function orgList(o: OrgListOptions): Html {
   const chevron = o.menu ? "" : icon("chevron-right");
@@ -659,6 +669,9 @@ export type ButtonOptions = {
   /** A row's folded-actions trigger, the "..." of a table or list row (D-138): with `icon: "more-horizontal"`, an empty `label` and
    *  `ariaLabel`, a ghost small button that has no border on a phone or a touch screen. Its hit area is still 44px. */
   rowMenu?: boolean;
+  /** A bare icon control (D-138): the bar's nav button, a row's menu. Needs `icon`, an empty `label` and `ariaLabel`; draws a ghost
+   *  small icon-only button with no border and no fill at rest (`.bare`), 44px to tap on a phone. */
+  bare?: boolean;
   /** A link styled as a button; otherwise a <button>. */
   href?: string;
   type?: "submit" | "button" | "reset";
@@ -709,15 +722,16 @@ function buttonProgress(o: ButtonOptions, variant: string | null): Html {
 }
 
 export function button(o: ButtonOptions): Html {
+  if (o.bare) o = { ...o, variant: "ghost", small: true };
   const label = o.icon ? html`${icon(o.icon)}${o.label}` : o.label;
   const variant = o.variant && o.variant !== "primary" ? o.variant : null;
   // An icon with no words is a square of the control's height (D-69): .icon-only.
   const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
   if (o.progress && o.href === undefined) return buttonProgress(o, variant);
   if (o.href !== undefined) {
-    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
   }
-  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
   return html`<button${raw(attrs(a))}>${label}</button>`;
 }
 
@@ -1310,6 +1324,35 @@ export function dialog(o: DialogOptions): Html {
   // The close form sits outside the POST form (forms do not nest); the close button reaches it with
   // form="", so it closes the dialog without the name field's validation.
   return html`<dialog class="dialog"${a}><h2 class="dialog-title" id="${titleId}">${o.title}</h2>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
+}
+
+export type SheetOptions = {
+  /** The sheet's id, unique on the page; the title's id and the close form's derive from it. */
+  id: string;
+  title: Content;
+  body: Content;
+  /** The close button's accessible name ("Luk", "Close"): an x in the header, the one focused when it opens. */
+  close: string;
+  /** The footer's actions (apply, clear): buttons, side by side. Left out, there is no footer. */
+  footer?: Content;
+  /** One POST (or GET) form around the body and the footer, so the fields in the body go with the footer's submit. */
+  form?: { action: string; method?: "get" | "post"; fields?: Record<string, string> };
+};
+
+/**
+ * A native <dialog> that is a bottom sheet on a phone (D-139) and the centred dialog's look at wider screens: a header (the title and
+ * the close x), a scrolling body and an optional footer (apply, clear) that stays in view. It opens like dialog() does, from a
+ * dialogTrigger() and dialogScript(), and closes with Escape or the x (a form method="dialog"). Use it for a choice that is a task of its own on a
+ * phone (a filter); dialog() stays for a confirm.
+ */
+export function sheet(o: SheetOptions): Html {
+  const titleId = `${o.id}-title`;
+  const closeId = `${o.id}-close`;
+  const close = html`<button${raw(attrs({ class: "ghost small icon-only bare", type: "submit", form: closeId, value: "close", "aria-label": o.close, autofocus: "" }))}>${icon("x")}</button>`;
+  const inner = html`<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html`<div class="sheet-footer">${o.footer}</div>` : ""}`;
+  const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`);
+  const content = o.form ? html`<form class="sheet-form" method="${o.form.method ?? "post"}" action="${safeHref(o.form.action)}">${fields}${inner}</form>` : inner;
+  return html`<dialog${raw(attrs({ class: "sheet", id: o.id, "aria-labelledby": titleId }))}>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
 }
 
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which

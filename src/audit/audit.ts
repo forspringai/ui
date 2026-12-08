@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -1346,7 +1346,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     }
     // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
     // tables there), named under its iframe
-    for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea]) {
+    for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl]) {
       basics.push(...(await inPage(measure)));
       for (const f of await framesInView(page, measure)) {
         if (f.result.length === 0) continue;

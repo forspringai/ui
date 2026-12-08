@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import * as tokens from "../dist/tokens.js";
 import type { Product } from "../src/html.ts";
-import { bar, button, confirmDestructive, crumbs, errorRef, errorSummary, esc, field, html, list, menuBody, menuFrame, notice, raw, removableTag, safeHref, shell, signal, state, switchButton, table, tag, type Menu } from "../src/html.ts";
+import { bar, button, orgBadge, confirmDestructive, crumbs, errorRef, errorSummary, esc, field, html, list, menuBody, menuFrame, notice, raw, removableTag, safeHref, shell, signal, state, switchButton, table, tag, type Menu } from "../src/html.ts";
 import { ErrorSummary } from "../src/react.ts";
 
 const evil = `<script>alert("x")</script>&'`;
@@ -332,5 +332,17 @@ describe("a row's folded-actions trigger (D-138)", () => {
     expect(String(button({ label: "", icon: "more-horizontal", ariaLabel: "More", variant: "ghost", small: true, rowMenu: true, type: "button" }))).toContain('class="ghost small icon-only row-menu"');
     expect(String(button({ label: "", icon: "more-horizontal", ariaLabel: "More", variant: "ghost", small: true, rowMenu: true, href: "/m" }))).toContain('class="button ghost small icon-only row-menu"');
     expect(String(button({ label: "More", small: true }))).not.toContain("row-menu");
+  });
+});
+
+describe("the bare icon control and the org badge (D-138)", () => {
+  test("bare draws a ghost small icon-only button with the bare class, link or button", () => {
+    expect(String(button({ label: "", icon: "menu", ariaLabel: "Menu", bare: true, type: "button" }))).toContain('class="ghost small icon-only bare"');
+    expect(String(button({ label: "", icon: "menu", ariaLabel: "Menu", bare: true, href: "/m" }))).toContain('class="button ghost small icon-only bare"');
+  });
+  test("orgBadge is a role=img span named by the org, initials or a logo, never a button", () => {
+    expect(String(orgBadge("Acme Energi"))).toBe('<span class="org-mark" role="img" aria-label="Acme Energi">AE</span>');
+    expect(String(orgBadge("Globex", "/logo.png"))).toContain('<img src="/logo.png" alt="">');
+    expect(String(orgBadge('A"B'))).toContain("&quot;");
   });
 });
