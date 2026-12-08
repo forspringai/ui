@@ -4054,3 +4054,8 @@ parts so it writes no px.
     button is `.button.small` (or `button.small`) with a `.badge` after its words: drawn at the small size, the 44 px hit area of any
     small button.
   Not done: a ui-audit measure that a group's label is above its chips on a phone (not a cheap one); the grid makes it the only layout.
+- **Review fixes to the above (same day).** The org mark is a `--muted` rounded-square tile at `--radius-card`, so it never reads as the
+  circular avatar (a tint of the accent is refused by notice.test.ts: only roles). Wrapped chip groups take a 12 px (`--space-3`) row gap on
+  touch, so 32 px chips' 44 px hit areas meet and never overlap; the sheet header's close x is outdented to the 20 px gutter (hit area
+  overhangs); `.bare` as the first or last child is outdented by `--space-2`; the sheet footer has a fade above it and its primary button
+  fills the row on a phone; the group label is `--foreground`. The fixture's six chips, badge (6) and chip row agree.
