@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hit-area: controls with a hit area under 44 px, drawn wrong</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-138: a product's own classed buttons draw their own boxes (D-109), so ui gives them no hit area: a 24 px square, a 28 px icon button,
+     and two tiny buttons 2 px apart. At 560 px and under, or on a coarse pointer, each is a target under 44 px and its neighbours take
+     the taps around it. Invented names. -->
+<style>
+  .acme-dot { width: 24px; height: 24px; padding: 0; border: 1px solid #888; background: #fff; border-radius: 4px; }
+  .acme-icon { display: inline-flex; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; }
+  .acme-tiny { width: 20px; height: 20px; padding: 0; margin-inline-end: 2px; border: 1px solid #888; background: #eee; }
+  .acme-tool { margin-block: 48px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme board</h1>
+  <p class="acme-tool"><button type="button" class="acme-dot" id="dot" aria-label="Pick colour"></button></p>
+  <p class="acme-tool"><button type="button" class="acme-icon" id="icon" aria-label="Settings">⚙</button></p>
+  <p class="acme-tool"><button type="button" class="acme-tiny" id="t1" aria-label="One"></button><button type="button" class="acme-tiny" id="t2" aria-label="Two"></button></p>
+</main>
+</body>
+</html>

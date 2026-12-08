@@ -168,7 +168,7 @@ export declare function layoutFindings(obs: LayoutObservations, t: LayoutScale):
 export declare function popoverFindings(list: PopoverObservation[], t: LayoutScale): Finding[];
 /**
  * button-shape (D-78): every button that draws a box is one of the button inventory's shapes (ui.appspring.app/buttons),
- * in the page's own tokens. On a phone a small control takes the touch floor and keeps its smaller type (D-65).
+ * in the page's own tokens. On a phone a small control keeps its box and takes the touch floor through its hit area (D-138; D-65 grew the box).
  * The table is what the inventory itself measures; test/buttons-browser.test.ts holds the two to each other, so a
  * size added to components.css and not here fails ui's own CI. A rich app (--rich-app) is held by its slots instead.
  */

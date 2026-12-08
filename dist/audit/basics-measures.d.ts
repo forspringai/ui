@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -141,7 +141,20 @@ export declare function orphanGlyph(root?: ParentNode): BasicsFinding[];
  * each frame.
  */
 export declare function buttonGap(root?: ParentNode): BasicsFinding[];
-/** All twelve, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * hit-area (D-138): on a phone (560 px and under) or a coarse pointer, every interactive element's HIT AREA is at least 44 x 44 px
+ * (control.touch). The hit area is what takes the tap, not what is drawn: ui's small, ghost and icon-only buttons and chips are drawn
+ * 32 px and take 44 px through an invisible ::after, like .tag-remove's overhang (D-65). It is measured as a person's thumb finds
+ * it: the five points of the 44 x 44 square around the control's centre (the centre and the middle of each side, 2 px
+ * inside, so a 41 px box passes; not the corners, which a rounded box does not take) go to elementFromPoint, and the square counts when each point lands on the control itself, a part of it, its label (a
+ * checkbox, a radio) or, where two hit areas overlap, another control. A point that lands on the page or on a non-control is a gap.
+ * A bare checkbox or radio is left out (its label is the target, and ui's labels are a text line tall: a later step). The controls are button, a.button, a.btn, input (not hidden), select, textarea, summary, [role=button] and [tabindex] with a
+ * click role; a link inside a run of text is exempt (WCAG 2.5.8's inline exception), and so is a control that is not shown or whose
+ * centre another element covers (it is not what the reader taps). Scrolls each control to the middle of the window and puts the
+ * scroll back. Wider than 560 px with a fine pointer it reads nothing. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function hitArea(root?: ParentNode): BasicsFinding[];
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {

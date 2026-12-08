@@ -326,3 +326,11 @@ describe("removableTag()", () => {
     expect(() => removableTag({ text: "Chef", remove: { label: "  " } })).toThrow(/remove\.label/);
   });
 });
+
+describe("a row's folded-actions trigger (D-138)", () => {
+  test("rowMenu adds the row-menu class to a button and to a link button", () => {
+    expect(String(button({ label: "", icon: "more-horizontal", ariaLabel: "More", variant: "ghost", small: true, rowMenu: true, type: "button" }))).toContain('class="ghost small icon-only row-menu"');
+    expect(String(button({ label: "", icon: "more-horizontal", ariaLabel: "More", variant: "ghost", small: true, rowMenu: true, href: "/m" }))).toContain('class="button ghost small icon-only row-menu"');
+    expect(String(button({ label: "More", small: true }))).not.toContain("row-menu");
+  });
+});
