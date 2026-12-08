@@ -1814,7 +1814,7 @@
     font-size: var(--text-content-h3);
   }
 
-  /* A mark of who, never a control (D-139): the org's initials or logo on a rounded-square tile in the muted fill (the avatar, a control, is a circle), no border, no button radius. Set
+  /* A mark of who, never a control (D-139): the org's initials or logo as plain bold text with no container (the avatar, a control, is a filled circle), no border, no button radius. Set
      orgBadge(); a clickable org is a button or a link around it. */
   .org-mark {
     flex: none;
@@ -1824,10 +1824,13 @@
     block-size: var(--space-8);
     overflow: hidden;
     border-radius: var(--radius-card);
-    background: var(--muted);
-    color: var(--foreground);
-    font: 700 var(--text-chrome-label)/var(--leading-solid) var(--font-sans);
-    letter-spacing: 0.02em;
+    /* No container: initials are plain bold text on the surface, so beside the avatar (a control, a filled circle) the mark is an identity
+       and not a second button. A logo keeps its picture. */
+    background: none;
+    margin-inline-end: var(--space-2);
+    color: var(--muted-foreground);
+    font: 700 var(--text-chrome-body)/var(--leading-solid) var(--font-sans);
+    letter-spacing: 0.04em;
     cursor: default;
     user-select: none;
   }
@@ -4304,6 +4307,13 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-5);
     border-bottom: 1px solid var(--border);
+  }
+
+  /* The close x's drawn glyph, not its box, sits on the header's gutter: the transparent half of the box and the hit area overhang. */
+  .sheet-header > :is(button, .button).bare:last-child {
+    margin-inline-end: calc(-1 * var(--space-2));
+    /* an optical nudge: the 18px glyph in the 32px box (its 1px border) sits 1px off the gutter */
+    translate: -1px 0;
   }
 
   .sheet-title {

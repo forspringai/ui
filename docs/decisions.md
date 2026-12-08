@@ -4059,3 +4059,7 @@ parts so it writes no px.
   touch, so 32 px chips' 44 px hit areas meet and never overlap; the sheet header's close x is outdented to the 20 px gutter (hit area
   overhangs); `.bare` as the first or last child is outdented by `--space-2`; the sheet footer has a fade above it and its primary button
   fills the row on a phone; the group label is `--foreground`. The fixture's six chips, badge (6) and chip row agree.
+- **Second review (same day).** The org mark has no container at all: bold initials in `--muted-foreground` with a `--space-2` gap
+  before what follows, so beside the avatar it is an identity, not a second button (a logo keeps its picture). The sheet's close x has its
+  glyph, not its box, on the 20 px gutter. The filter fixture's page is a `.wrap` (a 20 px gutter; the chip row starts on it). The chip-row
+  picture is taken at both ends of the scroll so the badge's 6 matches the filled chips shown.

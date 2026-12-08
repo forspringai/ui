@@ -2598,6 +2598,28 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
     expect(m.zero).toBe("none");
   }, 60_000);
 
+  test("the Filter and Sort buttons and the sheet's close x take taps 22 px from their centre (a 44 px hit area on a 32 px box); the chip row starts on the page gutter", async () => {
+    const page = await open(390, 700);
+    const m = await page.evaluate(() => {
+      const reach = (el: Element) => { const b = el.getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; const own = (p: Element | null) => !!p && (el.contains(p) || p.contains(el)); return { up: own(document.elementFromPoint(cx, cy - 21.5)), down: own(document.elementFromPoint(cx, cy + 21.5)), h: Math.round(b.height) }; };
+      const row = document.getElementById("row")!.getBoundingClientRect(), main = document.querySelector("main")!, pad = parseFloat(getComputedStyle(main).paddingLeft);
+      return { filter: reach(document.getElementById("filter-open")!), sort: reach(document.getElementById("none")!), rowLeft: row.left, pad };
+    });
+    expect(m.filter).toEqual({ up: true, down: true, h: 32 });
+    expect(m.sort).toEqual({ up: true, down: true, h: 32 });
+    expect(m.rowLeft).toBe(m.pad);
+    expect(m.pad).toBeGreaterThanOrEqual(16);
+    await page.evaluate(() => (document.getElementById("filter") as HTMLDialogElement).showModal());
+    const x = await page.evaluate(() => {
+      const el = document.querySelector(".sheet-header button")!, b = el.getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, own = (p: Element | null) => !!p && (el.contains(p) || p.contains(el));
+      const g = el.querySelector("svg")!.getBoundingClientRect(), s = document.querySelector("dialog.sheet")!.getBoundingClientRect();
+      return { l: own(document.elementFromPoint(cx - 21.5, cy)), r: own(document.elementFromPoint(cx + 21.5, cy)), u: own(document.elementFromPoint(cx, cy - 21.5)), d: own(document.elementFromPoint(cx, cy + 21.5)), glyphGap: s.right - g.right };
+    });
+    await page.close();
+    expect([x.l, x.r, x.u, x.d]).toEqual([true, true, true, true]);
+    expect(Math.round(x.glyphGap)).toBe(20);
+  }, 60_000);
+
   test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
     const r = await audit(options([`${base}/test/fixtures/filter-sheet.html`, `${base}/test/fixtures/filter-sheet.html?open`], { widths: [390, 1280], themes: ["light"], basicsError: true }), browser);
     expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);

@@ -28,7 +28,7 @@ const page = `<!doctype html>
 <!-- Written by filter-sheet.page.ts from ui's helpers (D-139). -->
 </head>
 <body>
-<main>
+<main class="wrap">
   <h1>Acme tasks</h1>
   <p class="actions"><button type="button" class="small" id="filter-open">Filter <span class="badge" id="count">6</span></button><button type="button" class="small ghost" id="none">Sort <span class="badge" data-count="0" id="zero">0</span></button></p>
   <ul class="chip-row" id="row" aria-label="Active filters">${["This week", "Open", "Ann", "Acme Energi", "Urgent", "Email"].map((c) => `<li><a class="chip" href="#" aria-current="true">${c}</a></li>`).join("")}</ul>
