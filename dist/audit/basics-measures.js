@@ -1720,9 +1720,120 @@ export function buttonGap(root = document) {
     }
     return out;
 }
-/** All twelve, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * hit-area (D-138): on a phone (560 px and under) or a coarse pointer, every interactive element's HIT AREA is at least 44 x 44 px
+ * (control.touch). The hit area is what takes the tap, not what is drawn: ui's small, ghost and icon-only buttons and chips are drawn
+ * 32 px and take 44 px through an invisible ::after, like .tag-remove's overhang (D-65). It is measured as a person's thumb finds
+ * it: the five points of the 44 x 44 square around the control's centre (the centre and the middle of each side, 4 px
+ * inside, so a 36 px box passes; not the corners, which a rounded box does not take) go to elementFromPoint, and the square counts when each point lands on the control itself, a part of it, its label (a
+ * checkbox, a radio) or, where two hit areas overlap, another control. A point that lands on the page or on a non-control is a gap.
+ * A bare checkbox or radio is left out (its label is the target, and ui's labels are a text line tall: a later step). The controls are button, a.button, a.btn, input (not hidden), select, textarea, summary, [role=button] and [tabindex] with a
+ * click role; a link inside a run of text is exempt (WCAG 2.5.8's inline exception), and so is a control that is not shown or whose
+ * centre another element covers (it is not what the reader taps). Scrolls each control to the middle of the window and puts the
+ * scroll back. Wider than 560 px with a fine pointer it reads nothing. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function hitArea(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const FLOOR = 44; // tokens/geometry.json control.touch; test/basics-measures.test.ts holds them equal
+    const PHONE = 560; // breakpoint.phone
+    // a box a few px under the floor (a 41 px wide button, or a 32 px one whose hit area stops short of the middle of the 8 px gap: 38) is not a miss: the probes sit SLACK px inside each edge of the 44 px square
+    const SLACK = 4;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += "." + classes.join(".");
+            parts.unshift(seg);
+        }
+        return parts.join(" > ");
+    };
+    const touch = matchMedia(`(max-width: ${PHONE}px)`).matches || matchMedia("(pointer: coarse)").matches;
+    if (!touch)
+        return [];
+    const CONTROL = 'button, a.button, a.btn, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="switch"], [role="tab"], [role="menuitem"]';
+    const out = [];
+    const startX = window.scrollX;
+    const startY = window.scrollY;
+    const own = (hit, el) => {
+        if (!hit)
+            return false;
+        if (el.contains(hit) || (hit.contains(el) && hit.matches("label, summary, button, a")))
+            return true;
+        const label = el.labels;
+        if (label)
+            for (const l of label)
+                if (l.contains(hit))
+                    return true;
+        return false;
+    };
+    const otherControl = (hit) => !!hit?.closest(`${CONTROL}, a[href], label`);
+    const els = [...root.querySelectorAll(CONTROL)];
+    for (const el of els) {
+        if (out.length >= 20)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        if (el.disabled || el.closest("[inert]"))
+            continue;
+        const b0 = el.getBoundingClientRect();
+        if (b0.width < 2 || b0.height < 2)
+            continue;
+        // a visually hidden input is the label's: the label is the control
+        if (getComputedStyle(el).clip !== "auto" || (b0.width <= 1.5 && b0.height <= 1.5))
+            continue;
+        el.scrollIntoView({ block: "center", inline: "center" });
+        const b = el.getBoundingClientRect();
+        if (b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth)
+            continue;
+        const cx = b.x + b.width / 2;
+        const cy = b.y + b.height / 2;
+        if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight)
+            continue;
+        const mid = document.elementFromPoint(cx, cy);
+        // the centre is not this control's: covered, clipped or inert; not what the reader taps
+        if (!own(mid, el))
+            continue;
+        const half = FLOOR / 2 - SLACK;
+        const missed = [];
+        for (const [dx, dy, name] of [[-half, 0, "left"], [half, 0, "right"], [0, -half, "top"], [0, half, "bottom"]]) {
+            const x = cx + dx;
+            const y = cy + dy;
+            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight)
+                continue; // past the window's edge: the screen ends there
+            const hit = document.elementFromPoint(x, y);
+            if (own(hit, el) || otherControl(hit))
+                continue;
+            missed.push(name);
+        }
+        if (missed.length === 0)
+            continue;
+        // an inline link in a run of text is exempt; a control is not inline
+        if (el.matches("a") && getComputedStyle(el).display === "inline")
+            continue;
+        if (el.matches('input[type="checkbox"], input[type="radio"]'))
+            continue;
+        const label = ((el.textContent ?? "").replace(/\s+/g, " ").trim() || el.getAttribute("aria-label") || el.getAttribute("title") || "").slice(0, 30);
+        out.push({
+            rule: "hit-area",
+            selector: path(el),
+            message: `${label ? `"${label}" ` : ""}drawn ${r1(b.width)} x ${r1(b.height)}px; its hit area is under ${FLOOR}px on the ${missed.join(" and ")} (the ${FLOOR} x ${FLOOR}px around its centre is not its own there)`,
+            expected: `a hit area of at least ${FLOOR} x ${FLOOR}px: ui's buttons get it from their ::after at 560px and under and on a coarse pointer; a control drawn in your own CSS needs min-height and min-width of var(--control-touch), or a ::after of that size`,
+            note: "a thumb is about 44px wide; a smaller target is missed, and the control beside it is hit instead (D-138)",
+            rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+        });
+    }
+    window.scrollTo(startX, startY);
+    return out;
+}
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
-    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root)];
+    return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root)];
 }
 /**
  * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,

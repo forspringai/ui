@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hit-area: ui's controls, drawn right</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-138: ui's small, ghost and icon-only buttons, a chip and a row's folded "..." keep their drawn box and take 44 px through the ::after,
+     beside a default-size button, a field and a checkbox with its label. Invented names. -->
+<style>.acme-row { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-4); }</style>
+</head>
+<body>
+<main>
+  <h1>Acme tasks</h1>
+  <div class="acme-row"><button type="button" id="done">Mark done</button><button type="button" class="small" id="edit">Edit</button><button type="button" class="small ghost" id="share">Share</button><button type="button" class="small ghost icon-only row-menu" id="more" aria-label="More">…</button></div>
+  <div class="acme-row"><button type="button" class="ghost" id="ghost">Cancel</button><a class="button small ghost" href="#" id="link">Open</a></div>
+  <nav class="table-filters" aria-label="Filters"><ul><li><a class="chip" href="#" id="chip">Open</a></li><li><a class="chip" href="#" id="chip2">Closed</a></li></ul></nav>
+  <div class="actions acme-row"><button type="button" class="small ghost" id="a-edit">Edit</button><button type="button" class="small ghost icon-only" id="a-x" aria-label="Close">×</button></div>
+  <div class="actions acme-row"><button type="button" id="b-done">Mark done</button><button type="button" class="small ghost" id="b-edit">Edit</button><button type="button" class="small ghost icon-only" id="b-x" aria-label="Close">×</button></div>
+  <ul class="list"><li id="l-two"><span class="grow"><span class="name">Send the Acme offer</span><br><span class="meta">Due Mon 7 Dec</span></span><button type="button" class="ghost small icon-only row-menu" id="l-menu" aria-label="More">…</button></li><li id="l-one"><span class="grow"><span class="name">Call Globex</span></span><button type="button" class="small" id="l-open">Open</button><button type="button" class="ghost small icon-only row-menu" id="l-menu1" aria-label="More">…</button></li></ul>
+  <div class="acme-row"><label><input type="checkbox" id="chk"> Send me the weekly summary</label></div>
+  <div class="acme-row"><input type="text" aria-label="Search" id="q"><select aria-label="Sort" id="sort"><option>Newest</option></select></div>
+  <p>Read the <a href="#" id="inline">Acme terms</a> first.</p>
+</main>
+</body>
+</html>

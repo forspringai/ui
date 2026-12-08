@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.104.0";
+export const VERSION = "0.106.0";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -656,6 +656,9 @@ export type ButtonOptions = {
   variant?: "primary" | "ghost" | "danger" | "success" | "warning" | "critical";
   small?: boolean;
   wide?: boolean;
+  /** A row's folded-actions trigger, the "..." of a table or list row (D-138): with `icon: "more-horizontal"`, an empty `label` and
+   *  `ariaLabel`, a ghost small button that has no border on a phone or a touch screen. Its hit area is still 44px. */
+  rowMenu?: boolean;
   /** A link styled as a button; otherwise a <button>. */
   href?: string;
   type?: "submit" | "button" | "reset";
@@ -712,9 +715,9 @@ export function button(o: ButtonOptions): Html {
   const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
   if (o.progress && o.href === undefined) return buttonProgress(o, variant);
   if (o.href !== undefined) {
-    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
   }
-  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
   return html`<button${raw(attrs(a))}>${label}</button>`;
 }
 

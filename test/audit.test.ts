@@ -1596,7 +1596,7 @@ describe("the help panel (D-136)", () => {
 // D-109: ui's button box (height, padding, border) is for a class-less button and ui's own classes; a product's classed button
 // keeps the box its own CSS gives it (Salg's CRM kit: a 16px tick box was 44px tall under ui's components.css).
 describe("button geometry (D-109)", () => {
-  test.each([1280, 380])("at %i px a product's classed buttons keep their own boxes; ui's own are 44px (small 32px, at the touch floor 44px)", async (width) => {
+  test.each([1280, 380])("at %i px a product's classed buttons keep their own boxes; ui's own are 44px (small 32px at both widths: D-138 grows the hit area, not the box)", async (width) => {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     try {
       await page.goto(`${base}/test/fixtures/button-geometry.html`);
@@ -1606,7 +1606,7 @@ describe("button geometry (D-109)", () => {
       expect((await box("kit-head"))[1]).toBe(30);
       expect((await box("kit-pill"))[1]).toBeLessThan(30);
       for (const id of ["bare", "ghost", "danger"]) expect((await box(id))[1], id).toBe(44);
-      for (const id of ["small", "ghost-small"]) expect((await box(id))[1], id).toBe(width === 380 ? 44 : 32);
+      for (const id of ["small", "ghost-small"]) expect((await box(id))[1], id).toBe(32);
     } finally {
       await page.close();
     }
@@ -2365,4 +2365,109 @@ describe("row-action-size, orphan-glyph, button-gap (D-135)", () => {
     const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`, ...pages, `${base}/test/fixtures/list-baseline.html`, `${base}/test/fixtures/phone-rows.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
     expect(found(r).map((f) => `${f.rule} ${f.selector} @${f.width} ${f.theme}: ${f.value}`)).toEqual([]);
   }, 300_000);
+});
+
+// hit-area (D-138): at 560 px and under (or on a coarse pointer) every control's hit area is 44 x 44 px. ui's small, ghost and
+// icon-only buttons and chips take it from an invisible ::after, not from a grown drawn box.
+describe("hit-area (D-138)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "hit-area");
+
+  test("a product's own tiny buttons (a 24 px square, a 28 px icon, two 20 px buttons 2 px apart) are warned about at 380, and not at 1280", async () => {
+    const r = await audit(options([`${base}/test/fixtures/hit-area.html`], { widths: [380, 1280], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}`)).toEqual(["380 button#dot", "380 button#icon", "380 button#t1", "380 button#t2"]);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["warning"]));
+    const dot = found(r).find((f) => f.selector === "button#dot")!;
+    expect(dot.value).toBe('"Pick colour" drawn 24 x 24px; its hit area is under 44px on the right and top and bottom (the 44 x 44px around its centre is not its own there)');
+    expect(dot.expected).toContain("a hit area of at least 44 x 44px");
+  }, 60_000);
+
+  test("--basics-error makes them errors", async () => {
+    const r = await audit(options([`${base}/test/fixtures/hit-area.html`], { widths: [380], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(4);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["error"]));
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test("ui's small, ghost, icon-only buttons, chips and a row's \"...\" give nothing, at 380 and 1280, light and dark", async () => {
+    const r = await audit(options([`${base}/test/fixtures/hit-area-green.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("the kit keeps the drawn box of a small button at 380 and gives it a 44 px hit area, borderless for a row's menu", async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 800 } });
+    await page.goto(`${base}/test/fixtures/hit-area-green.html`);
+    const m = await page.evaluate(() => {
+      const box = (id: string) => {
+        const el = document.getElementById(id)!;
+        const r = el.getBoundingClientRect();
+        const a = getComputedStyle(el, "::after");
+        return { w: Math.round(r.width), h: Math.round(r.height), after: { w: parseFloat(a.width), h: parseFloat(a.height) }, border: getComputedStyle(el).borderTopColor };
+      };
+      return { done: box("done"), edit: box("edit"), share: box("share"), more: box("more"), ghost: box("ghost"), chip: box("chip") };
+    });
+    await page.close();
+    expect(m.done.h).toBe(44);
+    expect(m.edit.h).toBe(32);
+    expect(m.edit.after.h).toBe(44);
+    expect(m.share.h).toBe(32);
+    expect(m.more.w).toBe(32);
+    expect(m.more.h).toBe(32);
+    expect(m.more.after).toEqual({ w: 41, h: 44 });
+    expect(m.more.border).toBe("rgba(0, 0, 0, 0)");
+    expect(m.chip.h).toBe(32);
+    expect(m.chip.after.h).toBe(44);
+  }, 60_000);
+
+  test("neighbouring hit areas stop at the middle of the gap, a menu sits on the title line, icon-only is square, chips are the kit's gap apart (D-138 review)", async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 1000 } });
+    await page.goto(`${base}/test/fixtures/hit-area-green.html`);
+    const r = await page.evaluate(() => {
+      const box = (id: string) => { const b = document.getElementById(id)!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+      const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.id ?? null;
+      const e = box("a-edit"), x = box("a-x");
+      const cy = e.y + e.h / 2;
+      const li = box("l-two"), menu = box("l-menu"), name = document.querySelector("#l-two .name")!.getBoundingClientRect();
+      const one = box("l-menu1"), oneRow = box("l-one");
+      const c1 = box("chip"), c2 = box("chip2");
+      const m1 = box("l-menu"), m2 = box("l-menu1");
+      const reach = (b: { x: number; y: number; w: number; h: number }, id: string) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; return { l: hit(cx - 22 + 0.5, cy), r: hit(cx + 22 - 0.5, cy), t: hit(cx, cy - 21.5), b: hit(cx, cy + 21.5), id, w: b.w, h: b.h }; };
+      return {
+        edit: e, x, gap: x.x - e.r,
+        editEdge: hit(e.r - 1, cy), xOverhang: hit(x.x - 2, cy), xFar: hit(x.x - 5, cy), editFar: hit(e.r + 3, cy),
+        menuCentre: menu.y + menu.h / 2, nameCentre: name.y + name.height / 2, liMid: li.y + li.h / 2,
+        oneCentre: one.y + one.h / 2, oneRowMid: oneRow.y + oneRow.h / 2,
+        chipGap: c2.x - c1.r,
+        bx: box("b-x"), bdone: box("b-done"), menuAlone: reach(m1, "l-menu"), menuBesideOpen: reach(m2, "l-menu1"),
+      };
+    });
+    await page.close();
+    expect(Math.round(r.gap)).toBe(8);
+    // the × takes the taps 2 px outside its box, Edit its own edge; neither reaches the middle of the 8 px gap
+    expect(r.editEdge).toBe("a-edit");
+    expect(r.xOverhang).toBe("a-x");
+    expect(r.xFar).not.toBe("a-x");
+    expect(r.editFar).not.toBe("a-edit");
+    // an icon-only button is a square, stretched to 44 in a row with a default button or at its own 32
+    expect(Math.round(r.x.w)).toBe(Math.round(r.x.h));
+    expect(Math.round(r.bx.w)).toBe(44);
+    expect(Math.round(r.bx.h)).toBe(44);
+    // a two-line row's menu is centred on the first line, a one-line row's on the row
+    expect(Math.abs(r.menuCentre - r.nameCentre)).toBeLessThan(1);
+    expect(r.menuCentre).toBeLessThan(r.liMid - 5);
+    expect(Math.abs(r.oneCentre - r.oneRowMid)).toBeLessThan(1);
+    expect(Math.round(r.chipGap)).toBe(8);
+    // the last control of a row takes the full 44 x 44 on its outer side, with and without an Open button beside it
+    for (const m of [r.menuAlone, r.menuBesideOpen]) {
+      expect(m.w).toBe(32);
+      expect(m.h).toBe(32);
+      expect([m.r, m.t, m.b], m.id).toEqual([m.id, m.id, m.id]);
+    }
+    expect(r.menuAlone.l).toBe("l-menu"); // nothing before it: 22 px on both sides
+    expect(r.menuBesideOpen.l).not.toBe("l-open"); // the side facing Open stops at the half gap
+  }, 60_000);
+
+  test("ui's own demo pages have no hit-area finding at 380", async () => {
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], { widths: [380], themes: ["light"] }), browser);
+    expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
 });

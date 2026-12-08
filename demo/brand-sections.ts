@@ -199,7 +199,7 @@ export const SECTIONS_STYLE = `
 .bg-wordrules{columns:2 18rem;column-gap:var(--space-8);padding-left:var(--space-5);margin:0 0 var(--space-4)}
 .bg-wordrules li{break-inside:avoid;margin-block-end:var(--space-2)}
 .bg-full{margin-top:var(--space-10);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-4) var(--space-5);background:var(--card)}
-.bg-full summary{cursor:pointer;font-weight:600;color:var(--foreground)}
+.bg-full summary{cursor:pointer;font-weight:600;color:var(--foreground);min-block-size:var(--control-touch);display:flex;align-items:center}
 .bg-meta{color:var(--muted-foreground);font-size:.875rem}
 .bg-pack{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-8);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);margin-block-end:var(--space-4)}
 .bg-pack p{margin:0}

@@ -5,7 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { demoPage, standardPages } from "../demo/index.ts";
 import { brandGuidePage } from "../demo/brand-guide.ts";
 import { brandOnePage } from "../demo/brand-onepage.ts";
@@ -299,4 +299,18 @@ test("a paragraph sets at most --layout-measure and wraps pretty; .prose holds a
   expect(p).toContain("max-inline-size: var(--layout-measure);");
   expect(p).toContain("text-wrap: pretty;");
   expect(block(".prose")).toContain("max-inline-size: var(--layout-measure);");
+});
+
+describe("the touch floor is the hit area (D-138)", () => {
+  const css = readFileSync(join(import.meta.dirname, "..", "css/components.css"), "utf8");
+  test("the phone's drawn 44px box excludes small, ghost and icon-only buttons; their hit area is an out-of-flow ::after", () => {
+    const phone = css.slice(css.indexOf("@media (max-width: 560px) {\n    .wrap"));
+    expect(phone).toContain(".row-menu):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(");
+    expect(phone).toContain(".button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi)");
+    expect(phone).not.toMatch(/:is\(button, \.button\)\.icon-only\.small \{\s*min-inline-size: var\(--control-touch\)/);
+    expect(css).toMatch(/@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*[\s\S]*?inset-inline: max\(calc\(-0\.5 \* var\(--rhythm-actions\)\), min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\)\);/);
+  });
+  test("a row's folded actions has no border on touch", () => {
+    expect(css).toMatch(/:is\(button, \.button\)\.row-menu \{\s*border-color: transparent;\s*background: transparent;/);
+  });
 });

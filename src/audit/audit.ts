@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -827,7 +827,7 @@ export function popoverFindings(list: PopoverObservation[], t: LayoutScale): Fin
 
 /**
  * button-shape (D-78): every button that draws a box is one of the button inventory's shapes (ui.appspring.app/buttons),
- * in the page's own tokens. On a phone a small control takes the touch floor and keeps its smaller type (D-65).
+ * in the page's own tokens. On a phone a small control keeps its box and takes the touch floor through its hit area (D-138; D-65 grew the box).
  * The table is what the inventory itself measures; test/buttons-browser.test.ts holds the two to each other, so a
  * size added to components.css and not here fails ui's own CI. A rich app (--rich-app) is held by its slots instead.
  */
@@ -842,8 +842,11 @@ export const BUTTON_SHAPES: { desktop: readonly ButtonShape[]; phone: readonly B
   ],
   phone: [
     { name: "default", height: "control", padY: "space3", padX: "space5", radius: "radius", font: "body", weight: "600", border: 1 },
-    { name: "small", height: "touch", padY: "space3", padX: "space3", radius: "radius", font: "small", weight: "600", border: 1 },
-    { name: "icon-small", height: "touch", padX: "square", radius: "radius", border: 1 },
+    // D-138: a small button keeps its drawn box on a phone and takes the touch floor through its hit area (hit-area)
+    { name: "small", height: "controlSmall", padY: "space1", padX: "space3", radius: "radius", font: "small", weight: "600", border: 1 },
+    { name: "icon-small", height: "controlSmall", padX: "square", radius: "radius", border: 1 },
+    // the help button in a one-row bar is a bar control: its icon alone, a touch-floor square (D-136)
+    { name: "icon-touch", height: "touch", padX: "square", radius: "radius", border: 1 },
     { name: "tag-x", height: "touch", padX: "square", radius: "round", border: 0 },
   ],
 };
@@ -1343,7 +1346,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     }
     // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
     // tables there), named under its iframe
-    for (const measure of [rowActionSize, orphanGlyph, buttonGap]) {
+    for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea]) {
       basics.push(...(await inPage(measure)));
       for (const f of await framesInView(page, measure)) {
         if (f.result.length === 0) continue;

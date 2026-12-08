@@ -159,7 +159,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -1771,6 +1771,8 @@
     justify-content: center;
     padding-inline: 0;
     min-inline-size: var(--control-height);
+    /* A square at any height: stretched to 44 in an .actions row it is 44 wide, at its own 32 it is 32 (D-138). */
+    aspect-ratio: 1;
   }
 
   :is(button, .button).icon-only.small {
@@ -1819,6 +1821,12 @@
 
   .actions > form {
     display: flex;
+  }
+
+  /* An .actions row stretches its buttons to its tallest, a default button's 44: a small icon-only one is then 44 wide too, a square
+     (aspect-ratio cannot read a stretched height). A row of small buttons only keeps the 32 px square (D-138). */
+  .actions:has(> :is(button, .button):not(.small)) > :is(button, .button).icon-only.small {
+    min-inline-size: var(--control-height);
   }
 
   /* A plain link or words in an action row (D-119): the row stretches every item to the button's height, which would leave
@@ -4097,10 +4105,6 @@
       padding-block: var(--space-2);
     }
 
-    .tooltip-trigger {
-      min-width: var(--control-touch);
-    }
-
     /* A removable tag's x is a touch-floor button that doesn't grow the pill (D-65): its 44 px box
        overhangs by negative margins, and its drawn circle (the hover fill) stays 24 px. */
     .tag-remove {
@@ -4113,28 +4117,88 @@
       background: radial-gradient(circle, var(--muted) calc(var(--space-6) / 2), transparent calc(var(--space-6) / 2 + 0.5px));
     }
 
-    /* An icon-only button is a square at the touch floor too. */
-    :is(button, .button).icon-only.small {
-      min-inline-size: var(--control-touch);
-    }
-
-    /* Small controls and the bar's grow to the touch floor; the default size is already there. A product's own classed button
-       keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button):not(.switch, .gsi),
+    /* Small, ghost and icon-only buttons and chips keep their drawn box here (D-138); their hit area grows to the touch floor
+       instead, see the hit area block below. Default-size buttons, fields and the bar's controls grow to it, as before. A product's
+       own classed button keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
-    .chip,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
+    button.small.help-trigger,
+    a.button.small.help-trigger,
     .switcher > summary {
       min-height: var(--control-touch);
     }
 
-    /* At the touch floor a small control takes the default box, keeping its smaller type, so its
-       text stays in the middle. */
-    :is(button, .button, input, select).small,
-    .chip,
+    /* At the touch floor a small field, and the help button (a bar control, D-136), take the default box, keeping their smaller type, so
+       their text stays in the middle. */
+    :is(input, select).small,
+    button.small.help-trigger,
+    a.button.small.help-trigger,
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])) {
       padding-block: var(--space-3);
       line-height: calc(var(--control-touch) - 2 * var(--space-3) - 2px);
+    }
+  }
+}
+
+@layer forspring.components {
+  /* The hit area (D-138). On a phone or a touch screen the touch floor is met by the HIT AREA, not the drawn box: a small, ghost or
+     icon-only button and a chip keep the box they are drawn with, and an invisible ::after square at least --control-touch wide and
+     tall (centred on the box, as .tag-remove's overhang, D-65) takes the tap. It is out of flow, so no layout moves; a neighbour
+     closer than the floor takes the taps it overlaps (the later in the document wins), so the buttons of a row still pick their own
+     centres. position: relative is at zero specificity: a button a rule makes absolute or sticky keeps that and anchors the area too. */
+  @media (pointer: coarse), (max-width: 560px) {
+    :where(:is(button, .button):is(.small, .ghost, .icon-only), button:is(.switch, .gsi, .tooltip-trigger), .chip) {
+      position: relative;
+    }
+
+    :is(button, .button):is(.small, .ghost, .icon-only)::after,
+    button:is(.switch, .gsi, .tooltip-trigger)::after,
+    .chip::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
+      /* sideways the area stops at the middle of the actions gap, so two neighbours never take each other's taps */
+    inset-inline: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
+    }
+  }
+
+  /* A row's folded-actions trigger, the "..." of a table or list row (D-138): button({ icon: "more-horizontal", label: "", ariaLabel: "More", variant: "ghost",
+     small: true, rowMenu: true }). On a phone or a touch screen it has no border: the dots are the control, a 32 px square drawn
+     in the row's own line, its 44 px hit area the same as any small button's. The row (a cell's vertical-align: middle, or a list item's
+     align-items: center) centres it on the title line. */
+  @media (pointer: coarse), (max-width: 560px) {
+    :is(button, .button).row-menu {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    /* The transparent half of the 32 px box is inset the glyph's width from the row's edge: pull the box outward so the glyph's right
+     edge lines up with the row's text inset. */
+  :is(button, .button).row-menu {
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+
+  /* In a two-line list row (a name over a meta line) the menu sits on the first line, not between the lines: its box's centre on the
+     name's line box (the body's line). One-line rows keep align-items: center. */
+  ul.list li:has(> .grow .meta) > :is(button, .button).row-menu {
+    align-self: flex-start;
+    margin-block-start: calc((var(--text-content-body) * var(--leading-content-body) - var(--control-height-small)) / 2);
+  }
+
+  /* The last control of its row has no neighbour on its outer side: the hit area is the full 44 px there (and on the inner side when
+     no control precedes it), keeping the half-gap limit only on the side facing a control. */
+  :is(button, .button).row-menu::after {
+    inset-inline: min(0%, calc((100% - var(--control-touch)) / 2));
+  }
+
+  :is(button, .button, form) + :is(button, .button).row-menu::after {
+    inset-inline-start: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
+  }
+
+  :is(button, .button).row-menu:hover {
+      background: var(--muted);
+      border-color: transparent;
     }
   }
 }

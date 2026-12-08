@@ -3958,3 +3958,49 @@ the same words in every product, never a product's own form.
   with `--basics-error` over twelve states (a 429 and a 401 among them) at 1280 and 380, light and dark: no finding. Before the CSS was built the bar tests
   failed (the trigger 83 px wide, its word shown) and the audit had 22 findings (the `dl`'s margins, the stacked rows clipping the
   dialog); on the way the audit caught a 46 px trigger (a 20 px glyph) and a 96 px textarea (field-shape), both fixed in the CSS.
+
+## D-138: the touch floor is the hit area, not the drawn box; `row-menu`; ui-audit `hit-area` (0.106.0, 2026-12-08)
+
+Context: the SpringML review's change B (coordinator `areas/ui/springml-rca-2026-12-07.md`, D2, D3, D5). At 560 px and under the kit grew
+every small, ghost and icon-only button, and every chip, into a 44 px drawn, bordered box. In a title row the "..." of a list or table
+row became a bordered 44 px square beside one line of text, and an app's own header button became a boxed square in a 48 px band.
+Decision:
+
+- **The hit area carries the floor.** In `@media (pointer: coarse), (max-width: 560px)` a `button`/`.button` with `.small`, `.ghost` or
+  `.icon-only`, `button.switch`, Google's `button.gsi`, `.tooltip-trigger` and `.chip` get an out-of-flow `::after`: `inset-block` and `inset-inline` are
+  `min(0%, calc((100% - var(--control-touch)) / 2))`, so the box is the larger of the drawn box and 44 px, centred on it, and a control
+  that is already 44 px wide or tall gains nothing on that axis (no layout moves; `.tag-remove`'s overhang, D-65, by a pseudo-element
+  instead of a negative margin, which would move the neighbours). `position: relative` is `:where()`, zero specificity: a rule that
+  makes a button absolute or sticky wins and still anchors the area. Two hit areas that overlap (two icon-only buttons 8 px apart: 4 px)
+  belong to the later one, so each tap on a centre picks its own button. The phone's 44 px `min-height` and the small control's
+  padding and line-height stay only for the default-size button, `input`, `select` and the bar's controls, which are drawn boxes and
+  have no pseudo-element, and the help button (a bar control, D-136) keeps its 44 px box. A `.ghost` that is not small is the default 44 px box, as before. ui-audit's `button-shape` phone table now holds the small and icon-small shapes at the small box (32 px, `--space-1` padding).
+  The width query is the one the phone's floor already used; `(pointer: coarse)` adds the tablet that was left at 32 px.
+- **Review fixes (same day).** `.icon-only` is `aspect-ratio: 1` (a 32 px square at its own height), and in an `.actions` row that holds a default-size button
+  (the row stretches to 44) a small icon-only button is 44 wide too (it was a 32 x 44 slab; aspect-ratio cannot read a stretched height). The hit area's sideways inset stops at half the actions gap (4 px from the padding edge, 3 beyond the 1 px border): two
+  neighbours 8 px apart never take each other's taps (2 px of dead zone between), and a lone 32 px icon is 38 px wide by 44 tall (inside `hit-area's 4 px slack). The last control of a row, `.row-menu`, has the full 44 x 44 on its outer side (and on the inner side when no control precedes it). `.row-menu` is
+  pulled outward by `--space-2` so its glyph lines up with the row's text inset, and in a two-line list row (`li:has(> .grow .meta)`)
+  it is `align-self: flex-start` with a margin that centres its box on the name's line box (body size x leading; one-line rows stay centred).
+- **`.row-menu`**, `button({ icon: "more-horizontal", label: "", ariaLabel, variant: "ghost", small: true, rowMenu: true })`: a row's
+  folded actions. On the phone or a touch screen it has no border and no fill (a muted fill on hover); it stays the small 32 px square,
+  so a row's cell (vertical-align: middle) or list item (align-items: center) centres it on the title line, and `row-action-size`
+  (D-135) no longer sees a 44 px square beside one line. On a mouse it is the ordinary ghost small icon button. Its class joined the
+  base layer's button list and the phone list (test/button-geometry.test.ts keeps them equal).
+- **A non-control never draws a button box.** The kit's instances of a button's radius on something that is no control, found by
+  grepping `--radius-button`: `.org-picker-mark` (a 40 px muted square, inside the row that is the control), `.product-mark.small`,
+  `.changed-value`, `.skeleton`, `.tooltip`, `.skip:focus`. None draws a button's 1px border, and each has a fill or no box of its own,
+  so none is changed; `.tag` is a 999px pill with a hairline, a label's shape, not a button's. D3's bordered "F" is the shell's
+  (`chrome.css`), not the kit's. `hit-area` is the check that catches a drawn-like-a-control box the other way round.
+- **ui-audit `hit-area`** (basics rule, a warning; an error with `--basics-error`; `hitArea` in `@forspring/ui/basics-measures`, run in
+  the page and each frame): at 560 px and under or on a coarse pointer, each shown control (button, `a.button`, `a.btn`, input, select,
+  textarea, summary, `[role=button|switch|tab|menuitem]`) is probed 18 px left, right, above and below its centre (4 px inside the 44 px square, so a 36 px box passes) with
+  `elementFromPoint`; a point that lands on the control, its label or another control passes. Not the corners (a rounded box does not
+  take them), a bare checkbox or radio (its label is the target and ui's labels are a text line tall: left for a later step), an
+  inline link in text (WCAG 2.5.8's exception), a control that is hidden, disabled or covered at its centre. It scrolls each control
+  to the middle and puts the scroll back. Nothing at 1280 with a mouse.
+- **Tests, red first:** `test/fixtures/hit-area.html` (a 24 px square, a 28 px icon, two 20 px buttons 2 px apart, all a product's own
+  classed buttons) gives four findings at 380 and none at 1280; `hit-area-green.html` (ui's small, ghost and icon-only buttons, a
+  link button, two chips and a row menu, a field, a select, a checkbox, an inline link) none at 380 and 1280, light and dark; ui's demo
+  and buttons inventory none at 380. Against the old CSS the test pinning 32 px drawn and a 44 px `::after` fails (the small buttons were 44 px drawn).
+- **Left:** a bare checkbox and radio at the floor (the label's height); the shell's own header and org mark (other repo); the
+  "..." in the shell's `verbs.tsx` needs `rowMenu` or the `row-menu` class, then nothing else.

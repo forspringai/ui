@@ -51,6 +51,7 @@ export const ROWS: readonly { group: string; rows: Row[] }[] = [
       { id: "small-ghost", name: "Ghost, small (the theme preview's Use)", size: "small", sample: b({ label: "Use #6e6e00", variant: "ghost", small: true }) },
       { id: "small-danger", name: "Destructive, small", size: "small", sample: b({ label: "Remove", variant: "danger", small: true }) },
       { id: "small-icon", name: "Icon only, small", size: "icon-small", sample: b({ label: "", icon: "trash", variant: "danger", small: true, ariaLabel: "Delete the customer" }) },
+      { id: "row-menu", name: "A row's folded actions (D-138; no border on a phone)", size: "icon-small", sample: b({ label: "", icon: "more-horizontal", variant: "ghost", small: true, ariaLabel: "More", rowMenu: true }) },
       { id: "notice-action", name: "A notice's action", size: "small", sample: notice({ tone: "warning", text: "Your trial ends in 3 days.", action: { label: "Choose a plan", href: "#" } }) },
       { id: "dialog-trigger", name: "A dialog's trigger, small", size: "small", sample: dialogTrigger({ dialog: "inv-none", href: "#", label: "Rename", variant: "ghost", small: true }) },
       { id: "bar-menu", name: "A bar menu (org, products)", size: "small", sample: raw('<details class="switcher bar-menu"><summary>Products</summary></details>') },
