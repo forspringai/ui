@@ -1771,6 +1771,8 @@
     justify-content: center;
     padding-inline: 0;
     min-inline-size: var(--control-height);
+    /* A square at any height: stretched to 44 in an .actions row it is 44 wide, at its own 32 it is 32 (D-138). */
+    aspect-ratio: 1;
   }
 
   :is(button, .button).icon-only.small {
@@ -1819,6 +1821,12 @@
 
   .actions > form {
     display: flex;
+  }
+
+  /* An .actions row stretches its buttons to its tallest, a default button's 44: a small icon-only one is then 44 wide too, a square
+     (aspect-ratio cannot read a stretched height). A row of small buttons only keeps the 32 px square (D-138). */
+  .actions:has(> :is(button, .button):not(.small)) > :is(button, .button).icon-only.small {
+    min-inline-size: var(--control-height);
   }
 
   /* A plain link or words in an action row (D-119): the row stretches every item to the button's height, which would leave
@@ -4150,7 +4158,8 @@
       content: "";
       position: absolute;
       inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
-      inset-inline: min(0%, calc((100% - var(--control-touch)) / 2));
+      /* sideways the area stops at the middle of the actions gap, so two neighbours never take each other's taps */
+    inset-inline: max(calc(-0.5 * var(--rhythm-actions)), min(0%, calc((100% - var(--control-touch)) / 2)));
     }
   }
 
@@ -4164,7 +4173,20 @@
       background: transparent;
     }
 
-    :is(button, .button).row-menu:hover {
+    /* The transparent half of the 32 px box is inset the glyph's width from the row's edge: pull the box outward so the glyph's right
+     edge lines up with the row's text inset. */
+  :is(button, .button).row-menu {
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+
+  /* In a two-line list row (a name over a meta line) the menu sits on the first line, not between the lines: its box's centre on the
+     name's line box (the body's line). One-line rows keep align-items: center. */
+  ul.list li:has(> .grow .meta) > :is(button, .button).row-menu {
+    align-self: flex-start;
+    margin-block-start: calc((var(--text-content-body) * var(--leading-content-body) - var(--control-height-small)) / 2);
+  }
+
+  :is(button, .button).row-menu:hover {
       background: var(--muted);
       border-color: transparent;
     }

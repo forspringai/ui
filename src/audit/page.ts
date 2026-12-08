@@ -287,9 +287,10 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     // The switch is a control with its own 44 px hit area; Google's button is 40 px by Google's
     // guidelines (D-5).
     if (el.matches('[role="switch"], .switch') || el.closest(".gsi") || !rendered(el)) continue;
-    // A control whose touch floor is its hit area (D-138: a ::after at least 44px each way) is held by hit-area, not by its drawn box.
+    // A control whose touch floor is its hit area (D-138: a ::after 44px tall, as wide as the box plus the half-gap on each side) is held by hit-area, not by its drawn box.
+    const r0 = el.getBoundingClientRect();
     const hit = getComputedStyle(el, "::after");
-    if (hit.position === "absolute" && parseFloat(hit.width) >= 43.5 && parseFloat(hit.height) >= 43.5) continue;
+    if (hit.position === "absolute" && parseFloat(hit.height) >= 43.5 && parseFloat(hit.width) >= Math.min(43.5, r0.width + 6)) continue;
     const r = el.getBoundingClientRect();
     if (onScreen(r)) primaries.push({ selector: selector(el), width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 });
   }

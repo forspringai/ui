@@ -145,8 +145,8 @@ export declare function buttonGap(root?: ParentNode): BasicsFinding[];
  * hit-area (D-138): on a phone (560 px and under) or a coarse pointer, every interactive element's HIT AREA is at least 44 x 44 px
  * (control.touch). The hit area is what takes the tap, not what is drawn: ui's small, ghost and icon-only buttons and chips are drawn
  * 32 px and take 44 px through an invisible ::after, like .tag-remove's overhang (D-65). It is measured as a person's thumb finds
- * it: the five points of the 44 x 44 square around the control's centre (the centre and the middle of each side, 2 px
- * inside, so a 41 px box passes; not the corners, which a rounded box does not take) go to elementFromPoint, and the square counts when each point lands on the control itself, a part of it, its label (a
+ * it: the five points of the 44 x 44 square around the control's centre (the centre and the middle of each side, 4 px
+ * inside, so a 36 px box passes; not the corners, which a rounded box does not take) go to elementFromPoint, and the square counts when each point lands on the control itself, a part of it, its label (a
  * checkbox, a radio) or, where two hit areas overlap, another control. A point that lands on the page or on a non-control is a gap.
  * A bare checkbox or radio is left out (its label is the target, and ui's labels are a text line tall: a later step). The controls are button, a.button, a.btn, input (not hidden), select, textarea, summary, [role=button] and [tabindex] with a
  * click role; a link inside a run of text is exempt (WCAG 2.5.8's inline exception), and so is a control that is not shown or whose

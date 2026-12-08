@@ -308,7 +308,7 @@ describe("the touch floor is the hit area (D-138)", () => {
     expect(phone).toContain(".row-menu):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(");
     expect(phone).toContain(".button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi)");
     expect(phone).not.toMatch(/:is\(button, \.button\)\.icon-only\.small \{\s*min-inline-size: var\(--control-touch\)/);
-    expect(css).toMatch(/@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*inset-inline: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);/);
+    expect(css).toMatch(/@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*[\s\S]*?inset-inline: max\(calc\(-0\.5 \* var\(--rhythm-actions\)\), min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\)\);/);
   });
   test("a row's folded actions has no border on touch", () => {
     expect(css).toMatch(/:is\(button, \.button\)\.row-menu \{\s*border-color: transparent;\s*background: transparent;/);

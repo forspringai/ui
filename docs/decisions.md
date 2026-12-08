@@ -3976,6 +3976,11 @@ Decision:
   padding and line-height stay only for the default-size button, `input`, `select` and the bar's controls, which are drawn boxes and
   have no pseudo-element, and the help button (a bar control, D-136) keeps its 44 px box. A `.ghost` that is not small is the default 44 px box, as before. ui-audit's `button-shape` phone table now holds the small and icon-small shapes at the small box (32 px, `--space-1` padding).
   The width query is the one the phone's floor already used; `(pointer: coarse)` adds the tablet that was left at 32 px.
+- **Review fixes (same day).** `.icon-only` is `aspect-ratio: 1` (a 32 px square at its own height), and in an `.actions` row that holds a default-size button
+  (the row stretches to 44) a small icon-only button is 44 wide too (it was a 32 x 44 slab; aspect-ratio cannot read a stretched height). The hit area's sideways inset stops at half the actions gap (4 px from the padding edge, 3 beyond the 1 px border): two
+  neighbours 8 px apart never take each other's taps (2 px of dead zone between), and a lone 32 px icon is 38 px wide by 44 tall (inside `hit-area`'s 4 px slack). `.row-menu` is
+  pulled outward by `--space-2` so its glyph lines up with the row's text inset, and in a two-line list row (`li:has(> .grow .meta)`)
+  it is `align-self: flex-start` with a margin that centres its box on the name's line box (body size x leading; one-line rows stay centred).
 - **`.row-menu`**, `button({ icon: "more-horizontal", label: "", ariaLabel, variant: "ghost", small: true, rowMenu: true })`: a row's
   folded actions. On the phone or a touch screen it has no border and no fill (a muted fill on hover); it stays the small 32 px square,
   so a row's cell (vertical-align: middle) or list item (align-items: center) centres it on the title line, and `row-action-size`
@@ -3988,7 +3993,7 @@ Decision:
   (`chrome.css`), not the kit's. `hit-area` is the check that catches a drawn-like-a-control box the other way round.
 - **ui-audit `hit-area`** (basics rule, a warning; an error with `--basics-error`; `hitArea` in `@forspring/ui/basics-measures`, run in
   the page and each frame): at 560 px and under or on a coarse pointer, each shown control (button, `a.button`, `a.btn`, input, select,
-  textarea, summary, `[role=button|switch|tab|menuitem]`) is probed 20 px left, right, above and below its centre (2 px inside the 44 px square, so a 41 px box passes) with
+  textarea, summary, `[role=button|switch|tab|menuitem]`) is probed 18 px left, right, above and below its centre (4 px inside the 44 px square, so a 36 px box passes) with
   `elementFromPoint`; a point that lands on the control, its label or another control passes. Not the corners (a rounded box does not
   take them), a bare checkbox or radio (its label is the target and ui's labels are a text line tall: left for a later step), an
   inline link in text (WCAG 2.5.8's exception), a control that is hidden, disabled or covered at its centre. It scrolls each control

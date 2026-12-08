@@ -188,9 +188,10 @@ export function collect(slopBlocks = []) {
         // guidelines (D-5).
         if (el.matches('[role="switch"], .switch') || el.closest(".gsi") || !rendered(el))
             continue;
-        // A control whose touch floor is its hit area (D-138: a ::after at least 44px each way) is held by hit-area, not by its drawn box.
+        // A control whose touch floor is its hit area (D-138: a ::after 44px tall, as wide as the box plus the half-gap on each side) is held by hit-area, not by its drawn box.
+        const r0 = el.getBoundingClientRect();
         const hit = getComputedStyle(el, "::after");
-        if (hit.position === "absolute" && parseFloat(hit.width) >= 43.5 && parseFloat(hit.height) >= 43.5)
+        if (hit.position === "absolute" && parseFloat(hit.height) >= 43.5 && parseFloat(hit.width) >= Math.min(43.5, r0.width + 6))
             continue;
         const r = el.getBoundingClientRect();
         if (onScreen(r))

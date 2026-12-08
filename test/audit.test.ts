@@ -2412,10 +2412,48 @@ describe("hit-area (D-138)", () => {
     expect(m.share.h).toBe(32);
     expect(m.more.w).toBe(32);
     expect(m.more.h).toBe(32);
-    expect(m.more.after).toEqual({ w: 44, h: 44 });
+    expect(m.more.after).toEqual({ w: 38, h: 44 });
     expect(m.more.border).toBe("rgba(0, 0, 0, 0)");
     expect(m.chip.h).toBe(32);
     expect(m.chip.after.h).toBe(44);
+  }, 60_000);
+
+  test("neighbouring hit areas stop at the middle of the gap, a menu sits on the title line, icon-only is square, chips are the kit's gap apart (D-138 review)", async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 1000 } });
+    await page.goto(`${base}/test/fixtures/hit-area-green.html`);
+    const r = await page.evaluate(() => {
+      const box = (id: string) => { const b = document.getElementById(id)!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+      const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.id ?? null;
+      const e = box("a-edit"), x = box("a-x");
+      const cy = e.y + e.h / 2;
+      const li = box("l-two"), menu = box("l-menu"), name = document.querySelector("#l-two .name")!.getBoundingClientRect();
+      const one = box("l-menu1"), oneRow = box("l-one");
+      const c1 = box("chip"), c2 = box("chip2");
+      return {
+        edit: e, x, gap: x.x - e.r,
+        editEdge: hit(e.r - 1, cy), xOverhang: hit(x.x - 2, cy), xFar: hit(x.x - 5, cy), editFar: hit(e.r + 3, cy),
+        menuCentre: menu.y + menu.h / 2, nameCentre: name.y + name.height / 2, liMid: li.y + li.h / 2,
+        oneCentre: one.y + one.h / 2, oneRowMid: oneRow.y + oneRow.h / 2,
+        chipGap: c2.x - c1.r,
+        bx: box("b-x"), bdone: box("b-done"),
+      };
+    });
+    await page.close();
+    expect(Math.round(r.gap)).toBe(8);
+    // the × takes the taps 2 px outside its box, Edit its own edge; neither reaches the middle of the 8 px gap
+    expect(r.editEdge).toBe("a-edit");
+    expect(r.xOverhang).toBe("a-x");
+    expect(r.xFar).not.toBe("a-x");
+    expect(r.editFar).not.toBe("a-edit");
+    // an icon-only button is a square, stretched to 44 in a row with a default button or at its own 32
+    expect(Math.round(r.x.w)).toBe(Math.round(r.x.h));
+    expect(Math.round(r.bx.w)).toBe(44);
+    expect(Math.round(r.bx.h)).toBe(44);
+    // a two-line row's menu is centred on the first line, a one-line row's on the row
+    expect(Math.abs(r.menuCentre - r.nameCentre)).toBeLessThan(1);
+    expect(r.menuCentre).toBeLessThan(r.liMid - 5);
+    expect(Math.abs(r.oneCentre - r.oneRowMid)).toBeLessThan(1);
+    expect(Math.round(r.chipGap)).toBe(8);
   }, 60_000);
 
   test("ui's own demo pages have no hit-area finding at 380", async () => {
