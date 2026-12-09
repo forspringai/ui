@@ -197,8 +197,10 @@ export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
  * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
  * notice with a coloured start bar, a quote with a grey `border-inline-start: 4px`) reads as a left-edge stripe, the look of a generated
  * page. Flagged: exactly one side drawn (a width of 1 px or more, a style that shows, a visible colour) and either 2 px or wider, in any
- * colour (a grey bar is still a bar), or of any width in a colour that is not neutral (a channel spread over 24 of 255). Allowed: a 1 px
- * neutral line, which is a divider (table row rules, separators, list dividers, the bar's own bottom rule); the underline of a tab or a
+ * colour (a grey bar is still a bar), or of any width in a colour that is not neutral (a channel spread over 24 of 255), or a 1 px neutral
+ * line on the left or right of a box that sets its text off (padding on that side or a fill of its own): a quote line is a bar. Allowed: a
+ * 1 px neutral line as a divider (table row rules, separators, list dividers, top and bottom rules, anything inside a bar, header, nav,
+ * footer or table, such as the bar's product-word divider); the underline of a tab or a
  * nav link (the bottom side of a link, button, `[role=tab]` or `[role=menuitem]`, or of anything inside a `nav` or `[role=tablist]`, which
  * marks the current item); table parts (`table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`) and `hr`. A focus ring is an
  * outline, not a border, so it is never read. Computed styles and boxes only. Severity: an error on a platform-drawn part, a warning on an
