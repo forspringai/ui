@@ -70,6 +70,8 @@ export type Finding = {
   note: string;
   /** How many elements on the page gave this same finding, when more than one. */
   count?: number;
+  /** The platform drew the element (the kit's bar or panel, a data-platform-* mark, the kit's own classes): the look rules are errors on it, D-144. */
+  platform?: true;
 };
 
 export type Theme = "light" | "dark";
@@ -101,7 +103,7 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean;
-  /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. bar-overlap and bar-one-look (D-142) are always errors. */
+  /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. bar-overlap and bar-one-look (D-142) are always errors, and so is any basics finding on a platform-drawn part (D-144). */
   basicsError?: boolean;
   /**
    * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps

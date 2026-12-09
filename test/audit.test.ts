@@ -2717,3 +2717,36 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
     expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
   }, 120_000);
 });
+
+// D-144: the look rules (hit-area, looks-like-control, bar-overlap, bar-one-look) are errors on what the platform draws (the kit's bar, a
+// part marked data-platform-*, an element carrying only the kit's own classes) and stay advice on an author's own element, whatever
+// --basics-error says. Computed boxes, styles and classes only.
+describe("platform-drawn parts are errors (D-144)", () => {
+  const fixture = () => `${base}/test/fixtures/platform-errors.html`;
+  const sev = (r: AuditResult, rule: string) => Object.fromEntries(all(r).filter((f) => f.rule === rule).map((f) => [f.selector.split(" > ").pop()!, f.severity]));
+
+  test("hit-area: the bar's, the panel's and the kit-classed control are errors without the flag, the author's button is a warning", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"] }), browser);
+    expect(sev(r, "hit-area")).toEqual({ "button#bar-tiny": "error", "button#panel-tiny": "error", "button#kit-tiny": "error", "summary": "error", "button#author-dot": "warning" });
+    expect(all(r).filter((f) => f.rule === "hit-area" && f.severity === "error").every((f) => f.platform === true)).toBe(true);
+    expect(all(r).find((f) => f.selector.endsWith("#author-dot"))!.platform).toBeUndefined();
+  }, 60_000);
+
+  test("looks-like-control: the bar's and the panel's boxes are errors without the flag, the author's is a warning", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"] }), browser);
+    expect(sev(r, "looks-like-control")).toEqual({ "span#bar-mark": "error", "span#panel-mark": "error", "span#author-mark": "warning" });
+  }, 60_000);
+
+  test("--basics-error makes the author's elements errors too", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"], basicsError: true }), browser);
+    expect(sev(r, "hit-area")["button#author-dot"]).toBe("error");
+    expect(sev(r, "looks-like-control")["span#author-mark"]).toBe("error");
+  }, 60_000);
+
+  test("a bar item that overlaps another stays an error without the flag, and says platform", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-one-look-red.html`], { widths: [320], themes: ["light"] }), browser);
+    const f = all(r).filter((x) => x.rule === "bar-overlap" || x.rule === "bar-one-look");
+    expect(f.length).toBeGreaterThan(0);
+    expect(f.every((x) => x.severity === "error" && x.platform === true)).toBe(true);
+  }, 60_000);
+});

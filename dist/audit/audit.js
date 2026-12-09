@@ -297,9 +297,10 @@ export const ratio = (a, b) => {
 const near = (a, b, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
 export function basicsFindings(list, asErrors) {
-    return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+    // D-144: a finding on a part the platform drew is an error whatever asErrors says; on an author's element it is a warning
+    return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error || b.platform ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note, ...(b.platform ? { platform: true } : {}) }));
 }
 export function findings(obs, sc, width, theme) {
     const out = [];

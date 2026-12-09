@@ -19,6 +19,12 @@ export type BasicsFinding = {
     advisory?: boolean;
     /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
     error?: boolean;
+    /**
+     * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
+     * mark, or has only the kit's own classes. hit-area and looks-like-control are errors on such a part, whatever --basics-error
+     * says; on an author's own element they stay warnings.
+     */
+    platform?: boolean;
 };
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset

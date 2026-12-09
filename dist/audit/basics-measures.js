@@ -1733,6 +1733,21 @@ export function buttonGap(root = document) {
  * scroll back. Wider than 560 px with a fine pointer it reads nothing. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function hitArea(root = document) {
+    // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
+    // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
+    // ui-audit sends this function's source into the page.
+    const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+    const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+    const platformDrawn = (el) => {
+        if (el.closest(KIT_PARTS))
+            return true;
+        for (let n = el; n; n = n.parentElement)
+            for (const a of n.attributes)
+                if (a.name.startsWith("data-platform"))
+                    return true;
+        const classes = [...el.classList];
+        return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+    };
     const r1 = (n) => Math.round(n * 10) / 10;
     const FLOOR = 44; // tokens/geometry.json control.touch; test/basics-measures.test.ts holds them equal
     const PHONE = 560; // breakpoint.phone
@@ -1826,6 +1841,7 @@ export function hitArea(root = document) {
             expected: `a hit area of at least ${FLOOR} x ${FLOOR}px: ui's buttons get it from their ::after at 560px and under and on a coarse pointer; a control drawn in your own CSS needs min-height and min-width of var(--control-touch), or a ::after of that size`,
             note: "a thumb is about 44px wide; a smaller target is missed, and the control beside it is hit instead (D-138)",
             rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+            ...(platformDrawn(el) ? { platform: true } : {}),
         });
     }
     window.scrollTo(startX, startY);
@@ -1842,6 +1858,21 @@ export function hitArea(root = document) {
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
  */
 export function looksLikeControl(root = document) {
+    // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
+    // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
+    // ui-audit sends this function's source into the page.
+    const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+    const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+    const platformDrawn = (el) => {
+        if (el.closest(KIT_PARTS))
+            return true;
+        for (let n = el; n; n = n.parentElement)
+            for (const a of n.attributes)
+                if (a.name.startsWith("data-platform"))
+                    return true;
+        const classes = [...el.classList];
+        return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+    };
     const r1 = (n) => Math.round(n * 10) / 10;
     const path = (el) => {
         const parts = [];
@@ -1899,6 +1930,7 @@ export function looksLikeControl(root = document) {
             expected: "a label or mark with no border and no button radius (ui's orgBadge() for an org's mark, .tag or .chip for a label), or a real button or link",
             note: "a box that looks like a button and does nothing teaches the reader to tap it (an org's mark beside its switcher, RCA D3, D-138)",
             rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+            ...(platformDrawn(el) ? { platform: true } : {}),
         });
     }
     return out;
@@ -2001,6 +2033,7 @@ export function barOverlap(root = document) {
                 note: "a bar item under another is cut off or tapped by mistake; the app name gives way with an ellipsis and every control keeps its own box (D-142)",
                 rect: { x: r1(Math.min(ab.x, b.x)), y: r1(Math.min(ab.y, b.y)), width: r1(Math.max(ab.right, b.right) - Math.min(ab.x, b.x)), height: r1(Math.max(ab.bottom, b.bottom) - Math.min(ab.y, b.y)) },
                 error: true,
+                platform: true,
             });
         };
         for (const a of items) {
@@ -2075,6 +2108,7 @@ export function barOneLook(root = document) {
                 note: "a bar that mixes boxed and borderless controls reads as three looks in one row (D-142)",
                 rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
                 error: true,
+                platform: true,
             });
         }
     }
