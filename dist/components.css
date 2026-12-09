@@ -732,6 +732,20 @@
         left: auto;
         right: 0;
       }
+
+      /* In a one-row bar the org and product switchers sit wherever the row puts them, and the product switcher is an icon
+         (D-141): their panels hang from the bar's row (the switcher is static, the bar the containing box), along the
+         window's gutter, so one fits any window. The row is a touch-floor tall: its bottom is 2px under the trigger. */
+      .bar-one-row :is(.org-switcher, .product-switcher) {
+        position: static;
+      }
+
+      .bar-one-row :is(.org-switcher, .product-switcher) > .bar-panel {
+        top: calc(100% - var(--space-2));
+        left: var(--space-4);
+        right: auto;
+        max-width: calc(100vw - 2 * var(--space-4));
+      }
     }
   }
 
