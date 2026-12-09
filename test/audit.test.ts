@@ -2783,13 +2783,15 @@ describe("one-sided-border (D-144)", () => {
   const red = () => `${base}/test/fixtures/one-sided-border.html`;
   const green = () => `${base}/test/fixtures/one-sided-border-green.html`;
 
-  test("an amber left bar, a grey 4px quote bar, a 3px primary top bar and a coloured 1px line are warnings on author boxes; the kit notice turned into a bar is an error", async () => {
+  test("an amber left bar, a grey 4px quote bar, a 3px primary top bar a coloured 1px line, and a 1px neutral inline-start line on a padded quote (with or without a fill) are warnings on author boxes; the kit notice turned into a bar is an error", async () => {
     const r = await audit(options([red()], { widths: [1280], themes: ["light"] }), browser);
     expect(Object.fromEntries(found(r).map((f) => [f.selector.split(" > ").pop()!, f.severity]))).toEqual({
       "div#amber": "warning",
       "blockquote#quote": "warning",
       "div#top": "warning",
       "div#thin": "warning",
+      "p#qline": "warning",
+      "div#qbox": "warning",
       "div#bar-notice": "error",
     });
     expect(found(r).find((f) => f.selector.endsWith("#bar-notice"))!.platform).toBe(true);
@@ -2797,11 +2799,11 @@ describe("one-sided-border (D-144)", () => {
 
   test("--basics-error makes the author's bars errors", async () => {
     const r = await audit(options([red()], { widths: [1280], themes: ["light"], basicsError: true }), browser);
-    expect(found(r).length).toBe(5);
+    expect(found(r).length).toBe(7);
     expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["error"]));
   }, 60_000);
 
-  test("a 1px neutral divider, a tab underline, a bordered card, table rules and the kit's notices (every tone) give nothing, light and dark", async () => {
+  test("a 1px neutral divider, the bar's product-word divider, list and footer rules, a tab underline, a bordered card, table rules and the kit's notices (every tone) give nothing, light and dark", async () => {
     const r = await audit(options([green()], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
     expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
   }, 60_000);
