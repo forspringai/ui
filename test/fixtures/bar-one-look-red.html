@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sager</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- A product's own bar, as in the report of 9 Dec 2026 (D-142): its own classes, so nothing of ui's look applies. The burger is a big
+     box that sits over the end of the app name, the org chip is a box, the apps icon is borderless: three looks, and an overlap. -->
+<style>
+  .own-bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
+  .own-name { white-space: nowrap; font-weight: 600; }
+  .own-burger { margin-inline-start: -28px; width: 56px; height: 44px; border: 1px solid var(--input); border-radius: 3px; background: var(--card); color: var(--foreground); }
+  .own-org { width: 32px; height: 32px; border: 1px solid var(--input); border-radius: 3px; background: var(--card); color: var(--foreground); font-weight: 600; }
+  .own-apps { width: 44px; height: 44px; border: 0; background: transparent; color: var(--foreground); }
+</style>
+</head>
+<body>
+<header class="own-bar">
+  <a class="own-name" href="#">Acme CRM Support</a>
+  <button type="button" class="own-burger" aria-label="Menu">&#9776;</button>
+  <button type="button" class="own-org" aria-label="Skift organisation: Acme Support">A</button>
+  <button type="button" class="own-apps" aria-label="Apps">&#9638;</button>
+</header>
+<main><h1>Sager</h1></main>
+</body>
+</html>

@@ -606,6 +606,11 @@
     max-width: 16rem;
   }
 
+  /* The product switcher's glyph shows on a phone only, in a one-row bar (D-141, below); its word is the face everywhere else. */
+  .bar-menu-icon {
+    display: none;
+  }
+
   .bar-menu-name {
     min-width: 0;
     overflow: hidden;
@@ -726,6 +731,20 @@
       .org-switcher > .bar-panel {
         left: auto;
         right: 0;
+      }
+
+      /* In a one-row bar the org and product switchers sit wherever the row puts them, and the product switcher is an icon
+         (D-141): their panels hang from the bar's row (the switcher is static, the bar the containing box), along the
+         window's gutter, so one fits any window. The row is a touch-floor tall: its bottom is 2px under the trigger. */
+      .bar-one-row :is(.org-switcher, .product-switcher) {
+        position: static;
+      }
+
+      .bar-one-row :is(.org-switcher, .product-switcher) > .bar-panel {
+        top: calc(100% - var(--space-2));
+        left: var(--space-4);
+        right: auto;
+        max-width: calc(100vw - 2 * var(--space-4));
       }
     }
   }
@@ -3964,7 +3983,7 @@
       gap: var(--space-2);
     }
 
-    .bar-one-row :is(.brand, .user-menu) {
+    .bar-one-row .user-menu {
       flex: none;
     }
 
@@ -3995,7 +4014,23 @@
       margin-inline-start: calc(-1 * var(--space-2));
     }
 
-    .bar-one-row .help-trigger-word {
+    /* The product switcher is its icon alone too (D-141): a touch-floor square, the word its accessible name, no chevron. */
+    .bar-one-row .product-switcher > summary {
+      justify-content: center;
+      min-width: var(--control-touch);
+      padding-inline: 0;
+    }
+
+    .bar-one-row .product-switcher > summary::after {
+      content: none;
+    }
+
+    .bar-one-row .product-switcher .bar-menu-icon {
+      display: inline-flex;
+      font-size: var(--text-content-h3);
+    }
+
+    .bar-one-row :is(.product-switcher .bar-menu-word, .help-trigger-word) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -4507,6 +4542,91 @@
     }
   }
 
+
+  /* --- The bar's one look (D-142) -------------------------------------------------------------- */
+
+  /* Every control in the bar, ui's (the switchers, the person, the help button) or the product's own (a menu button, a search
+     button, anything with .bar-item, a ghost, icon-only or bare button), is one thing: no border and no fill at rest, a --muted wash
+     on hover and while its menu is open, the foreground colour, the small control's box (32 px), and 44 px square on a phone. The
+     person's avatar keeps its own muted disc (it is a mark of who). A menu's panel and the help dialog inside the bar are left alone. */
+  .bar-item,
+  .bar-inner :is(.switcher > summary, :is(button, .button):is(.ghost, .icon-only, .bare, .help-trigger)):not(.bar-panel *, dialog *) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-height-small);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    color: var(--foreground);
+    font: 600 var(--text-content-small)/var(--_control-line-small) var(--font-sans);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .bar-item:not(.user-menu > summary, .switcher > summary),
+  .bar-inner :is(button, .button):is(.ghost, .icon-only, .bare, .help-trigger):not(.bar-panel *, dialog *) {
+    background: transparent;
+  }
+
+  /* The person's mark stays the disc, and its words-free box keeps the base padding. */
+  .bar-inner .switcher.bar-menu.user-menu > summary {
+    padding-inline: var(--space-2);
+    border-radius: 999px;
+  }
+
+  /* An icon alone is a square. */
+  .bar-item.icon-only,
+  .bar-inner :is(button, .button).icon-only:not(.bar-panel *, dialog *) {
+    min-inline-size: var(--control-height-small);
+    padding-inline: 0;
+    aspect-ratio: 1;
+  }
+
+  .bar-item:hover,
+  .bar-inner :is(.switcher > summary, :is(button, .button):is(.ghost, .icon-only, .bare, .help-trigger)):not(.bar-panel *, dialog *):hover,
+  .bar-inner .switcher[open] > summary {
+    border-color: transparent;
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  /* Nothing in the bar sits under its neighbour (D-142): on a phone the brand gives way last and cuts its name with an ellipsis, the
+     org name first (D-132), every other item keeps its width, and each item is the touch floor square. The ellipsis needs min-width: 0
+     on each flex ancestor of the text. */
+  @media (max-width: 560px) {
+    .bar-item,
+    .bar-inner :is(.switcher > summary, :is(button, .button):is(.ghost, .icon-only, .bare, .help-trigger)):not(.bar-panel *, dialog *) {
+      min-height: var(--control-touch);
+    }
+
+    .bar-item.icon-only,
+    .bar-inner :is(button, .button).icon-only:not(.bar-panel *, dialog *) {
+      min-inline-size: var(--control-touch);
+    }
+
+    .bar-one-row .brand {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .bar-one-row .brand :is(.word, .sub) {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-one-row .org-switcher {
+      flex-grow: 0;
+      flex-shrink: 1000;
+    }
+
+    .bar-one-row .bar-inner > :is(button, .button, .bar-item, .switcher:not(.org-switcher), .help-trigger) {
+      flex: none;
+    }
+  }
 }
 
 @layer forspring.components {

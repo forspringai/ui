@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -19,6 +19,8 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number };
   /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
   advisory?: boolean;
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
+  error?: boolean;
 };
 
 /**
@@ -1666,9 +1668,169 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
   return out;
 }
 
+/**
+ * bar-overlap (D-142): in the app bar no item's box overlaps another item's box, no item's drawn text (cut by the overflow of its own
+ * ancestors, so an ellipsis cuts it) runs under another item, and no item runs past the window. Found from computed boxes alone, never
+ * a class name of one product: at 320, 360, 390 and 1440 px a long app name beside a menu button, an org mark, an apps icon and the
+ * person has to give way with an ellipsis, not sit under a button (the report of 9 Dec 2026). Always an error. Runs in one document.
+ * The bar is `header.bar`, a `[role=banner]` or a page-level `header`; its row is `.bar-inner` when there is one, else the bar itself,
+ * descending through a lone wrapper. The items are the row's children, a `display: contents` child replaced by its own children (ui's
+ * help wrapper), left out when not drawn or out of flow (a menu panel).
+ */
+export function barOverlap(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const out: BasicsFinding[] = [];
+  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter((b, i, all) => !all.some((o) => o !== b && o.contains(b)));
+  for (const bar of bars) {
+    if (!bar.checkVisibility({ visibilityProperty: true })) continue;
+    let row: Element = bar.querySelector(".bar-inner") ?? bar;
+    for (let n = 0; n < 3 && row.children.length === 1 && row.children[0]!.children.length > 1 && !row.querySelector(":scope > .bar-inner"); n++) row = row.children[0]!;
+    const flat = (el: Element): Element[] =>
+      [...el.children].flatMap((c) => {
+        const st = getComputedStyle(c);
+        if (st.display === "none") return [];
+        if (st.display === "contents") return flat(c);
+        if (st.position === "absolute" || st.position === "fixed") return [];
+        return [c];
+      });
+    const items = flat(row).flatMap((el) => {
+      const box = el.getBoundingClientRect();
+      // the text, as drawn: each text node's line boxes cut by every ancestor that clips (up to the item), the clipped-away rest does not count
+      const text: DOMRect[] = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!(t.textContent ?? "").trim()) continue;
+        const host = t.parentElement;
+        if (!host || host.closest('[role="tooltip"], dialog, [popover], .visually-hidden') || !host.checkVisibility({ visibilityProperty: true })) continue;
+        let skip = false;
+        for (let n: Element | null = host; n && n !== el.parentElement; n = n.parentElement) {
+          const ps = getComputedStyle(n);
+          if (ps.position === "absolute" || ps.position === "fixed" || (parseFloat(ps.width) <= 2 && ps.overflow !== "visible") || ps.clipPath !== "none") skip = true;
+        }
+        if (skip) continue;
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        for (const rr of range.getClientRects()) {
+          let l = rr.left, r = rr.right, tp = rr.top, b = rr.bottom;
+          for (let n: Element | null = host; n && n !== el.parentElement; n = n.parentElement) {
+            const ps = getComputedStyle(n);
+            if (ps.overflowX !== "visible" || ps.overflowY !== "visible") {
+              const nb = n.getBoundingClientRect();
+              if (ps.overflowX !== "visible") (l = Math.max(l, nb.left)), (r = Math.min(r, nb.right));
+              if (ps.overflowY !== "visible") (tp = Math.max(tp, nb.top)), (b = Math.min(b, nb.bottom));
+            }
+          }
+          if (r - l > 1 && b - tp > 1) text.push(new DOMRect(l, tp, r - l, b - tp));
+        }
+      }
+      return box.width > 0 || box.height > 0 || text.length ? [{ el, box, text }] : [];
+    });
+    const TOL = 1;
+    const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOL && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOL;
+    const name = (el: Element) => ((el.textContent ?? "").replace(/\s+/g, " ").trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase()).slice(0, 24);
+    const say = (a: Element, how: string, b: DOMRect, expected: string): void => {
+      if (out.length >= 20) return;
+      const ab = a.getBoundingClientRect();
+      out.push({
+        rule: "bar-overlap",
+        selector: path(a),
+        message: `"${name(a)}" ${how}`,
+        expected,
+        note: "a bar item under another is cut off or tapped by mistake; the app name gives way with an ellipsis and every control keeps its own box (D-142)",
+        rect: { x: r1(Math.min(ab.x, b.x)), y: r1(Math.min(ab.y, b.y)), width: r1(Math.max(ab.right, b.right) - Math.min(ab.x, b.x)), height: r1(Math.max(ab.bottom, b.bottom) - Math.min(ab.y, b.y)) },
+        error: true,
+      });
+    };
+    for (const a of items) {
+      if (a.box.right > window.innerWidth + 0.5 || a.box.left < -0.5) say(a.el, `runs past the window (${r1(a.box.left)} to ${r1(a.box.right)}px in a ${window.innerWidth}px window)`, a.box, "every bar item inside the window: let the app name and the org name shrink with an ellipsis (min-width: 0), keep the controls' widths");
+      for (const b of items) {
+        if (a === b || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        if (a.box.width > 0 && b.box.width > 0 && hit(a.box, b.box) && items.indexOf(a) < items.indexOf(b)) say(a.el, `and "${name(b.el)}" overlap (boxes ${r1(a.box.left)} to ${r1(a.box.right)}px and ${r1(b.box.left)} to ${r1(b.box.right)}px)`, b.box, "no two bar items share a box: give each its width (flex: none) and let only the app name shrink");
+        else if (a.text.some((t) => hit(t, b.box)) && !hit(a.box, b.box)) say(a.el, `draws its text under "${name(b.el)}"`, b.box, "text that stops at its own box: overflow hidden, text-overflow ellipsis and min-width: 0 on the app name");
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * bar-one-look (D-142): the controls in the app bar (buttons, summaries, a.button and role=button inside its items; plain links, fields and
+ * the menus' panels are left out) all look the same: all drawn with a border or none of them. A border is a side of 1 px or more, in a
+ * colour that shows and is not the box's own fill (a primary button is a fill, not a border). A bar with a boxed menu button, a boxed
+ * org mark and a borderless apps icon reads as three looks in one bar (the report of 9 Dec 2026); ui's own are borderless at every
+ * width: use `button({ bare: true })` or `.bar-item`. Found from computed styles alone. The minority is reported. Always an error.
+ */
+export function barOneLook(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const out: BasicsFinding[] = [];
+  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter((b, i, all) => !all.some((o) => o !== b && o.contains(b)));
+  for (const bar of bars) {
+    if (!bar.checkVisibility({ visibilityProperty: true })) continue;
+    const controls = [...bar.querySelectorAll('button, summary, a.button, [role="button"], .bar-item')].filter(
+      (c) => !c.closest('.bar-panel, dialog, [popover], [role="menu"], [role="tooltip"]') && !c.parentElement?.closest("button, summary, a.button, [role=button]") && c.checkVisibility({ visibilityProperty: true }) && c.getBoundingClientRect().width > 0,
+    );
+    const bordered = (c: Element): boolean => {
+      const st = getComputedStyle(c);
+      const sides = ["Top", "Right", "Bottom", "Left"] as const;
+      return sides.some((s) => {
+        const w = parseFloat(st[`border${s}Width`]);
+        const colour = st[`border${s}Color`];
+        return w >= 1 && st[`border${s}Style`] !== "none" && st[`border${s}Style`] !== "hidden" && !/rgba?\(.*,\s*0\)$/.test(colour) && colour !== "transparent" && colour !== st.backgroundColor;
+      });
+    };
+    const drawn = controls.map((c) => ({ c, b: bordered(c) }));
+    const boxed = drawn.filter((d) => d.b), plain = drawn.filter((d) => !d.b);
+    if (boxed.length === 0 || plain.length === 0) continue;
+    const minority = boxed.length <= plain.length ? boxed : plain;
+    for (const { c } of minority) {
+      if (out.length >= 20) break;
+      const b = c.getBoundingClientRect();
+      const label = ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.tagName.toLowerCase()).slice(0, 24);
+      out.push({
+        rule: "bar-one-look",
+        selector: path(c),
+        message: `"${label}" is ${boxed.length <= plain.length ? "drawn with a border" : "borderless"} where ${boxed.length <= plain.length ? plain.length : boxed.length} of the bar's ${drawn.length} controls are ${boxed.length <= plain.length ? "borderless" : "bordered"}`,
+        expected: "one look for every bar control: borderless (button({ bare: true }) or .bar-item), a muted wash on hover",
+        note: "a bar that mixes boxed and borderless controls reads as three looks in one row (D-142)",
+        rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+        error: true,
+      });
+    }
+  }
+  return out;
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root)];
+  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root), ...barOverlap(root), ...barOneLook(root)];
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

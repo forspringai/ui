@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.1";
+export const VERSION = "0.107.3";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -265,7 +265,7 @@ function orgSwitcher(o, t, lang) {
 }
 function productSwitcher(p, t, org) {
     const items = p.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current)}><span class="bar-item-name">${i.name}</span>${i.current ? html `<span class="bar-item-meta">${t.here}</span>` : ""}</a></li>`);
-    return html `<details class="switcher bar-menu product-switcher"><summary>${t.products}</summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
+    return html `<details class="switcher bar-menu product-switcher"><summary><span class="bar-menu-icon">${icon("layout-dashboard")}</span><span class="bar-menu-word">${t.products}</span></summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
 }
 function userMenu(u, t, lang, org) {
     const role = org ? html `<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>` : "";
@@ -300,7 +300,8 @@ export function bar(o) {
     const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
-    const header = cls("bar", o.oneRow && "bar-one-row");
+    // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
+    const header = cls("bar", (o.oneRow ?? o.controls === undefined) && "bar-one-row");
     // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
     const helpButton = o.help ? help(o.help) : "";
     return nav
@@ -405,8 +406,10 @@ function buttonProgress(o, variant) {
     return html `<span class="button-progress"><button${raw(attrs(a))}>${content}</button><template data-done-icon>${icon("check")}</template><span class="visually-hidden" role="status"></span></span>`;
 }
 export function button(o) {
-    if (o.bare)
-        o = { ...o, variant: "ghost", small: true };
+    if (o.pageMenu)
+        o = { ...o, variant: "ghost", small: true, rowMenu: true };
+    if (o.bare || o.bar)
+        o = { ...o, variant: "ghost", small: true, bare: true };
     const label = o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
     const variant = o.variant && o.variant !== "primary" ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
@@ -414,9 +417,9 @@ export function button(o) {
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
     }
-    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
     return html `<button${raw(attrs(a))}>${label}</button>`;
 }
 /**

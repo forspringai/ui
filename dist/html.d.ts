@@ -24,7 +24,7 @@ export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "ap
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export declare const VERSION = "0.107.1";
+export declare const VERSION = "0.107.3";
 export type Theme = "light" | "dark";
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
@@ -72,7 +72,7 @@ export type Favicon = {
 };
 /** Where shell() expects the package's dist/brand/ by default: /assets/ui/<version>/brand/, the path
  *  products copy the package's files to (account D-20), versioned so a year-long cache stays right. */
-export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.1/brand/";
+export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.3/brand/";
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export declare function faviconFor(product: Product, base?: string): Favicon;
 /**
@@ -204,7 +204,8 @@ export type BarOptions = {
         email: string;
         signOut?: Content;
     };
-    /** At phone width (560px and under) the bar stays on one row instead of wrapping (D-132): the brand
+    /** At phone width (560px and under) the bar stays on one row instead of wrapping (D-132, default since D-141 unless
+     *  `controls` is given; `false` opts out): the product switcher and the help button are their icon alone there (D-141); the brand
      *  keeps its width, the person's avatar stays, and the org switcher gives way, its name cut short with
      *  an ellipsis. For a bar of the brand, the org switcher and the person; anything else in it (the
      *  product switcher, `controls`) keeps its own width and must fit beside them. Adds `bar-one-row`. */
@@ -348,6 +349,13 @@ export type ButtonOptions = {
     /** A bare icon control (D-138): the bar's nav button, a row's menu. Needs `icon`, an empty `label` and `ariaLabel`; draws a ghost
      *  small icon-only button with no border and no fill at rest (`.bare`), 44px to tap on a phone. */
     bare?: boolean;
+    /** A page header's "..." menu (D-142): the row menu's look (`row-menu`: no border at any width, a wash on hover, the dots on the
+     *  page's gutter) with the intent named (`page-menu`). Needs `icon: "more-horizontal"`, an empty `label` and `ariaLabel`. */
+    pageMenu?: boolean;
+    /** A bar item (D-142): a bare icon control for `bar({ controls })`, with the bar's one look: no border, no fill, the small box (32px)
+     *  and 44px square on a phone, a wash on hover. Adds `bar-item` to `bare`'s classes; the bar gives every ghost, icon-only and bare
+     *  button in it the same look, so this only names the intent. */
+    bar?: boolean;
     /** A link styled as a button; otherwise a <button>. */
     href?: string;
     type?: "submit" | "button" | "reset";
