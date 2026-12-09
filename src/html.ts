@@ -2128,13 +2128,13 @@ export const HELP_SCRIPT = `(() => {
     const ok = r && typeof r === "object";
     const note = ok && typeof r.note === "string" ? r.note.trim() : "";
     const s = ok ? Number(r.retry_after_s) : NaN;
-    const hint = ok && (r.status === 401 || r.reason === "not_signed_in") ? box.getAttribute("data-sign-in") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
+    const hint = ok && r.status === 401 ? box.getAttribute("data-sign-in") : ok && r.status === 429 && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
     const text = box.querySelector("[data-help-error-text]");
     if (text) text.textContent = [note, hint, box.getAttribute("data-kept")].filter(Boolean).join(" ");
     const send = f.querySelector("[data-help-send]");
     const link = f.querySelector("[data-help-sign-in]");
-    const limited = ok && (r.status === 429 || /rate_limited$/.test(String(r.reason)));
-    const signedOut = ok && (r.status === 401 || r.reason === "not_signed_in");
+    const limited = ok && r.status === 429;
+    const signedOut = ok && r.status === 401;
     const had = send && document.activeElement === send;
     if (send) send.hidden = limited || (signedOut && !!link);
     if (link) link.hidden = !(signedOut && !limited);

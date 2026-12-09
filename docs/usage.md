@@ -340,7 +340,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
     Return `{ ok: true, case_id, created }` and the panel says "Tak, vi vender tilbage" and clears the text (a repeat
     with `created: false` is the same case). Return `{ ok: false, status, reason, note, retry_after_s? }` and it shows
     "Vi kunne ikke sende din besked", the server's `note`, what to do (for 429 with `retry_after_s`, "Prøv igen om 25
-    min."; for 401 `not_signed_in`, "Log ind igen, og send den så."), and keeps the text. The foot follows the reason: a
+    min."; for 401, "Log ind igen, og send den så."), and keeps the text. The panel reads `status`, never `reason`: 429 is limited and 401 is signed out, so answer with that HTTP status (a 400 with a rate-limit reason shows as an ordinary failure with your `note`). `reason` stays a field of the result for your own logs; no machine word reaches the page. The foot follows the status: a
     429 has no retry button (the words say when; opening the panel again brings it back), a 401 puts "Log ind" (your
     `signInHref`) where Send was, or keeps "Prøv igen" when you gave none, and anything else says "Prøv igen". A throw is
     shown the same way without a note. A plain resolve with no value is a success too, for a simple product
