@@ -4569,7 +4569,7 @@
   }
 
   /* The person's mark stays the disc, and its words-free box keeps the base padding. */
-  .bar-inner .user-menu > summary {
+  .bar-inner .switcher.bar-menu.user-menu > summary {
     padding-inline: var(--space-2);
     border-radius: 999px;
   }
