@@ -2368,6 +2368,23 @@
     --_fill: light-dark(color-mix(in srgb, var(--danger) 18%, var(--card)), color-mix(in srgb, var(--danger) 9%, var(--card)));
   }
 
+  /* The strong warning (notice({ tone: "warning", strong: true })): the strip's amber at full strength with its ink, label, title, icon
+     and action in that ink (D-48 roles: 4.5:1 in both themes, test/contrast.test.ts). Same box as every notice. */
+  .notice.warning.strong {
+    --_tone: var(--strip-warn-foreground);
+    --_fill: var(--strip-warn);
+    color: var(--strip-warn-foreground);
+  }
+
+  .notice.strong .notice-title {
+    color: inherit;
+  }
+
+  .notice.strong > .button {
+    color: var(--strip-warn-foreground);
+    border-color: var(--strip-warn-foreground);
+  }
+
   /* The icon (or a signal's mark) in the tone, centred on the body's first line (D-69): the title's or
      the text's, or the small label's when the notice has one. Its own height is the 100%. */
   .notice {

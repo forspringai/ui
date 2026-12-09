@@ -520,9 +520,11 @@ export function notice(o) {
         return html `<div class="${`notice signal-${o.signal}`}" role="${role}">${o.icon ? icon(o.icon) : signalMark(o.signal)}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act("ghost")}</div>`;
     }
     const tone = o.tone ?? "info";
+    if (o.strong && tone !== "warning")
+        throw new Error("notice: strong is the warning's form; there is no strong " + tone);
     const role = tone === "error" || tone === "warning" ? "alert" : "status";
     const label = html `<span class="notice-label">${o.label ?? NOTICE_LABEL[lang][tone]}</span>`;
-    return html `<div class="${cls("notice", tone !== "info" && tone)}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(NOTICE_BUTTON[tone])}</div>`;
+    return html `<div class="${cls("notice", tone !== "info" && tone, o.strong && "strong")}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(o.strong ? "ghost" : NOTICE_BUTTON[tone])}</div>`;
 }
 /**
  * A failed submit's summary, at the top of the form (D-30, docs/usage.md section 4): the error

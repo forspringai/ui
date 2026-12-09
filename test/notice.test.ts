@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { contrast, distance, rgb } from "../src/color.ts";
 import { MODES, type Mode, model } from "../src/emit.ts";
+import { notice as noticeHtml } from "../src/html.ts";
 
 const root = join(import.meta.dirname, "..");
 const m = model(join(root, "tokens"));
@@ -196,4 +197,35 @@ test("the plain notice and the primary tag take no accent fill or outline", () =
   expect(JSON.stringify(rules.get(".notice"))).not.toContain("primary");
   expect(JSON.stringify(rules.get(".tag.primary"))).not.toMatch(/border|background/);
   expect(css).not.toMatch(/color-mix\(in srgb, var\(--primary\) \d+%, var\(--(card|background|muted)\)\)/);
+});
+
+describe("the strong warning: notice({ tone: \"warning\", strong: true })", () => {
+  const sel = ".notice.warning.strong";
+  const own = rules.get(sel)!;
+  for (const mode of MODES) {
+    test(`${mode}: the fill is the strip's amber at full strength, the ink on it is 4.5:1 for text, label, title, icon and the action`, () => {
+      expect(own["--_fill"]).toBe("var(--strip-warn)");
+      expect(own["--_tone"]).toBe("var(--strip-warn-foreground)");
+      expect(own.color).toBe("var(--strip-warn-foreground)");
+      const fill = resolve(own["--_fill"]!, mode, "forspring");
+      const ink = resolve(own.color!, mode, "forspring");
+      expect(fill).toBe(m.colors["strip-warn"]![mode]);
+      expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(resolve(own["--_tone"]!, mode, "forspring"), fill)).toBeGreaterThanOrEqual(4.5);
+      expect(rules.get(".notice.strong > .button")!["color"]).toBe("var(--strip-warn-foreground)");
+    });
+    test(`${mode}: it stays apart from the plain warning's tint and keeps the notice's box`, () => {
+      const plain = notice(".notice.warning", mode, "forspring");
+      expect(distance(resolve(own["--_fill"]!, mode, "forspring"), plain.fill)).toBeGreaterThan(5);
+      for (const k of ["padding", "border-radius", "margin", "display", "gap"]) expect(own[k], k).toBeUndefined();
+    });
+  }
+
+  test("the markup is the warning notice with strong, an alert, the triangle, a ghost action; other tones refuse strong", () => {
+    const h = String(noticeHtml({ tone: "warning", strong: true, lang: "en", text: "Reported", action: { label: "Open", href: "/r" } }));
+    expect(h).toMatch(/^<div class="notice warning strong" role="alert"><svg/);
+    expect(h).toContain('class="button small ghost" href="/r"');
+    expect(String(noticeHtml({ tone: "warning", text: "x" }))).toContain('class="notice warning"');
+    for (const tone of ["info", "success", "error"] as const) expect(() => noticeHtml({ tone, strong: true, text: "x" })).toThrow(/no strong/);
+  });
 });
