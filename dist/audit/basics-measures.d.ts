@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,6 +17,8 @@ export type BasicsFinding = {
     };
     /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
     advisory?: boolean;
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
+    error?: boolean;
 };
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset
@@ -165,6 +167,24 @@ export declare function hitArea(root?: ParentNode): BasicsFinding[];
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
  */
 export declare function looksLikeControl(root?: ParentNode): BasicsFinding[];
+/**
+ * bar-overlap (D-142): in the app bar no item's box overlaps another item's box, no item's drawn text (cut by the overflow of its own
+ * ancestors, so an ellipsis cuts it) runs under another item, and no item runs past the window. Found from computed boxes alone, never
+ * a class name of one product: at 320, 360, 390 and 1440 px a long app name beside a menu button, an org mark, an apps icon and the
+ * person has to give way with an ellipsis, not sit under a button (the report of 9 Dec 2026). Always an error. Runs in one document.
+ * The bar is `header.bar`, a `[role=banner]` or a page-level `header`; its row is `.bar-inner` when there is one, else the bar itself,
+ * descending through a lone wrapper. The items are the row's children, a `display: contents` child replaced by its own children (ui's
+ * help wrapper), left out when not drawn or out of flow (a menu panel).
+ */
+export declare function barOverlap(root?: ParentNode): BasicsFinding[];
+/**
+ * bar-one-look (D-142): the controls in the app bar (buttons, summaries, a.button and role=button inside its items; plain links, fields and
+ * the menus' panels are left out) all look the same: all drawn with a border or none of them. A border is a side of 1 px or more, in a
+ * colour that shows and is not the box's own fill (a primary button is a fill, not a border). A bar with a boxed menu button, a boxed
+ * org mark and a borderless apps icon reads as three looks in one bar (the report of 9 Dec 2026); ui's own are borderless at every
+ * width: use `button({ bare: true })` or `.bar-item`. Found from computed styles alone. The minority is reported. Always an error.
+ */
+export declare function barOneLook(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

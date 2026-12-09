@@ -4,12 +4,13 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { bar, esc, initials, list, orgPath, shell, strip, type BarOptions } from "../src/html.ts";
+import { bar, button, esc, initials, list, orgPath, shell, strip, type BarOptions } from "../src/html.ts";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, refusedPage } from "../src/pages.ts";
 import { AccountUnavailable, Bar, ChooseOrg, NoOrg, Refused } from "../src/react.ts";
 import { agentFix, isRefusal, REFUSAL_REASONS, REFUSALS, type RefusalText } from "../src/refusals.ts";
 import { phoneRowsPage } from "./fixtures/phone-rows.page.ts";
 import { barPhonePage } from "./fixtures/bar-phone.page.ts";
+import { barOneLookPage } from "./fixtures/bar-one-look.page.ts";
 
 const evil = `<script>alert("x")</script>&'`;
 
@@ -393,6 +394,16 @@ describe("the phone-width options (D-132)", () => {
     expect(String(bar({ ...opts, oneRow: false }))).toMatch(/^<header class="bar"><div class="wrap bar-inner">/);
     expect(String(bar({ ...opts, controls: "x" }))).toMatch(/^<header class="bar"><div class="wrap bar-inner">/);
     expect(String(shell({ ...opts, title: "T", body: "", oneRow: true }))).toContain(`<header class="bar bar-one-row">`);
+  });
+
+  test("test/fixtures/bar-one-look.{en,da}.html are the helpers' own output (node test/fixtures/bar-one-look.page.ts <lang> writes them)", () => {
+    for (const l of ["en", "da"] as const) expect(readFileSync(new URL(`./fixtures/bar-one-look.${l}.html`, import.meta.url), "utf8")).toBe(barOneLookPage(l));
+  });
+
+  test("button({ bar }) is a bare icon control with bar-item; button({ pageMenu }) is a row menu with page-menu (D-142)", () => {
+    expect(String(button({ label: "", icon: "menu", ariaLabel: "Menu", bar: true, type: "button" }))).toMatch(/^<button class="ghost small icon-only bare bar-item" type="button" aria-label="Menu">/);
+    expect(String(button({ label: "", icon: "more-horizontal", ariaLabel: "More", pageMenu: true, type: "button" }))).toMatch(/^<button class="ghost small icon-only row-menu page-menu" type="button" aria-label="More">/);
+    expect(String(button({ label: "", icon: "menu", ariaLabel: "Menu", bar: true, href: "/m" }))).toMatch(/^<a class="button ghost small icon-only bare bar-item" href="\/m" aria-label="Menu">/);
   });
 
   test("test/fixtures/bar-phone.{en,da}.html are the helpers' own output (node test/fixtures/bar-phone.page.ts <lang> writes them)", () => {

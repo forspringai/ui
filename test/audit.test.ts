@@ -1210,6 +1210,72 @@ describe("phone-width bar and list options (D-132)", () => {
     expect(r).toMatchObject({ oneRow: true, words: [true, true], inside: true });
   }, 60_000);
 
+  // D-142 bar-overlap and bar-one-look: always errors (no --basics-error), found from computed boxes and styles only. The red page is a
+  // product's own bar (its own classes): a boxed burger over the end of the app name, a boxed org chip, a borderless apps icon. The
+  // green pages are the same bar from ui's helpers (a long app name, a ghost burger, a ghost org chip, a bare apps icon, help, the
+  // person), which on 0.107.2 drew boxes and ran past the window (proved red against that CSS, see D-142).
+  const barFound = (r: AuditResult) => all(r).filter((f) => f.rule === "bar-overlap" || f.rule === "bar-one-look");
+  const BAR_WIDTHS = [320, 360, 390, 1440];
+
+  test("D-142: a product's own bar with a boxed burger over the app name, a boxed org chip and a borderless apps icon fails both rules as errors at 320, 360, 390 and 1440", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-one-look-red.html`], { widths: BAR_WIDTHS, themes: ["light"] }), browser);
+    expect(barFound(r).map((f) => `${f.width} ${f.rule} ${f.severity}`)).toEqual(BAR_WIDTHS.flatMap((w) => [`${w} bar-overlap error`, `${w} bar-one-look error`]));
+    expect(barFound(r)[0]!.value).toMatch(/^"Acme CRM Support" and "\S+" overlap/);
+    expect(barFound(r)[1]!.value).toMatch(/is borderless where 2 of the bar's 3 controls are bordered$/);
+    expect(r.ok).toBe(false);
+  }, 60_000);
+
+  test.each(["en", "da"] as const)("D-142: ui's bar with a long app name, a burger, an org chip, an apps icon, help and the person (%s) has no bar-overlap or bar-one-look finding at 320, 360, 390 and 1440, light and dark", async (l) => {
+    const r = await audit(options([`${base}/test/fixtures/bar-one-look.${l}.html`], { widths: BAR_WIDTHS, themes: ["light", "dark"], basicsError: true }), browser);
+    expect(barFound(r).map((f) => `${f.width} ${f.theme} ${f.rule}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+
+  // One look: every control in the bar is borderless, the same box, 44 px square on a phone (the hit area), a wash on hover; the name
+  // is cut with an ellipsis, never under a button.
+  const oneLook = () => {
+    const inner = document.querySelector(".bar-inner")!;
+    const controls = [...inner.querySelectorAll<HTMLElement>("button, summary")].filter((c) => !c.closest(".bar-panel, dialog"));
+    const look = controls.map((c) => {
+      const st = getComputedStyle(c), r = c.getBoundingClientRect();
+      return { border: st.borderTopColor, w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    const brand = inner.querySelector<HTMLElement>(".brand")!.getBoundingClientRect();
+    return { n: controls.length, borders: [...new Set(look.map((l) => l.border))], heights: [...new Set(look.map((l) => l.h))], squares: look.filter((l) => l.w !== l.h).length, brandRight: Math.round(brand.right), firstControlLeft: Math.round(controls[0]!.getBoundingClientRect().left) };
+  };
+
+  test.each([320, 360, 390].map((w) => [w] as const))("D-142: at %i px every bar control is borderless and 44 px high, and the name ends before the first control", async (w) => {
+    const r = await at("bar-one-look.da.html", w, oneLook);
+    expect(r.n).toBe(5);
+    expect(r.borders).toEqual(["rgba(0, 0, 0, 0)"]);
+    expect(r.heights).toEqual([44]);
+    expect(r.brandRight).toBeLessThanOrEqual(r.firstControlLeft);
+  }, 60_000);
+
+  test("D-142: at 1440 px every bar control is borderless and the small control's 32 px high", async () => {
+    const r = await at("bar-one-look.da.html", 1440, oneLook);
+    expect(r.borders).toEqual(["rgba(0, 0, 0, 0)"]);
+    expect(r.heights).toEqual([32]);
+  }, 60_000);
+
+  test("D-142: at 320 px the long app name is cut with an ellipsis (its box holds less than its text)", async () => {
+    const r = await at("bar-one-look.da.html", 360, () => {
+      const word = document.querySelector<HTMLElement>(".brand .word")!;
+      return { cut: word.scrollWidth > word.clientWidth + 0.5, ellipsis: getComputedStyle(word).textOverflow };
+    });
+    expect(r).toEqual({ cut: true, ellipsis: "ellipsis" });
+  }, 60_000);
+
+  test("D-142: the page header's pageMenu button has no border at 390 and 1440", async () => {
+    for (const w of [390, 1440]) {
+      const r = await at("bar-one-look.en.html", w, () => {
+        const m = document.querySelector<HTMLElement>("button.page-menu")!;
+        const st = getComputedStyle(m);
+        return { border: st.borderTopColor, bg: st.backgroundColor };
+      });
+      expect(r).toEqual({ border: "rgba(0, 0, 0, 0)", bg: "rgba(0, 0, 0, 0)" });
+    }
+  }, 60_000);
+
   // rsz 2: list(items, { stack }): at 380 each row's action is on a line of its own under the text, at the row's start, the
   // text the row's full width; at 1280 it stays beside. Without list-stack the same rows keep the action beside at 380.
   const stackRows = () => {

@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.2";
+export const VERSION = "0.107.3";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -674,6 +674,13 @@ export type ButtonOptions = {
   /** A bare icon control (D-138): the bar's nav button, a row's menu. Needs `icon`, an empty `label` and `ariaLabel`; draws a ghost
    *  small icon-only button with no border and no fill at rest (`.bare`), 44px to tap on a phone. */
   bare?: boolean;
+  /** A page header's "..." menu (D-142): the row menu's look (`row-menu`: no border at any width, a wash on hover, the dots on the
+   *  page's gutter) with the intent named (`page-menu`). Needs `icon: "more-horizontal"`, an empty `label` and `ariaLabel`. */
+  pageMenu?: boolean;
+  /** A bar item (D-142): a bare icon control for `bar({ controls })`, with the bar's one look: no border, no fill, the small box (32px)
+   *  and 44px square on a phone, a wash on hover. Adds `bar-item` to `bare`'s classes; the bar gives every ghost, icon-only and bare
+   *  button in it the same look, so this only names the intent. */
+  bar?: boolean;
   /** A link styled as a button; otherwise a <button>. */
   href?: string;
   type?: "submit" | "button" | "reset";
@@ -724,16 +731,17 @@ function buttonProgress(o: ButtonOptions, variant: string | null): Html {
 }
 
 export function button(o: ButtonOptions): Html {
-  if (o.bare) o = { ...o, variant: "ghost", small: true };
+  if (o.pageMenu) o = { ...o, variant: "ghost", small: true, rowMenu: true };
+  if (o.bare || o.bar) o = { ...o, variant: "ghost", small: true, bare: true };
   const label = o.icon ? html`${icon(o.icon)}${o.label}` : o.label;
   const variant = o.variant && o.variant !== "primary" ? o.variant : null;
   // An icon with no words is a square of the control's height (D-69): .icon-only.
   const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
   if (o.progress && o.href === undefined) return buttonProgress(o, variant);
   if (o.href !== undefined) {
-    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
   }
-  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
   return html`<button${raw(attrs(a))}>${label}</button>`;
 }
 
