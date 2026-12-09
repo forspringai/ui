@@ -94,7 +94,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 };
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.3";
+export const VERSION = "0.107.4";
 export type Theme = "light" | "dark";
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -315,6 +315,11 @@ export type BarOptions = {
   /** The suite's help button, "Hjælp", right before the person's avatar, and its panel (D-136; help()). The
    *  product wires what it does with forspringHelp.configure() from its own script (helpScript() on the page). */
   help?: HelpOptions;
+  /** "Mine opgaver" / "My tasks" (D-143): a checklist icon right before the help button, with a count badge on it. `count` is what
+   *  waits on the person (the list's "Alle"): the badge shows it up to 99, "99+" above, nothing at 0. `href` is the list page.
+   *  `label` is the accessible name when it is not the bar's language (Spanish: "Mis tareas"); the count follows it, "Mine opgaver, 6".
+   *  `current` marks the list page itself. The icon alone at every width, a bar item (D-142): one look, 44px on a phone. */
+  tasks?: { count: number; href: string; label?: string; current?: boolean };
 };
 
 export type ShellOptions = BarOptions & {
@@ -343,6 +348,7 @@ export type ShellOptions = BarOptions & {
 const BAR = {
   da: {
     orgs: "Dine organisationer",
+    tasks: "Mine opgaver",
     switchOrg: "skift organisation",
     people: (o: string) => `Administrer brugere i ${o}`,
     products: "Produkter",
@@ -358,6 +364,7 @@ const BAR = {
   },
   en: {
     orgs: "Your organisations",
+    tasks: "My tasks",
     switchOrg: "switch organisation",
     people: (o: string) => `Manage people in ${o}`,
     products: "Products",
@@ -544,10 +551,20 @@ export function bar(o: BarOptions): Html {
   // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
   const header = cls("bar", (o.oneRow ?? o.controls === undefined) && "bar-one-row")!;
   // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
-  const helpButton = o.help ? help(o.help) : "";
+  const helpButton = html`${o.tasks ? tasksItem(o.tasks, t.tasks) : ""}${o.help ? help(o.help) : ""}`;
   return nav
     ? html`<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
     : html`<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+}
+
+/** The tasks item (D-143): a bar item link with the checklist icon and, from 1, a count on its corner. The count is read in the name
+ *  ("Mine opgaver, 6"), so the badge is hidden from a screen reader; above 99 it says 99+. A count that is not a whole number from 0 is 0. */
+function tasksItem(k: NonNullable<BarOptions["tasks"]>, word: string): Html {
+  const n = Number.isFinite(k.count) ? Math.max(0, Math.floor(k.count)) : 0;
+  const shown = n > 99 ? "99+" : String(n);
+  const label = k.label ?? word;
+  const a = { class: "button ghost small icon-only bare bar-item bar-tasks", href: safeHref(k.href), "aria-label": n > 0 ? `${label}, ${shown}` : label, "aria-current": k.current ? "page" : undefined };
+  return html`<a${raw(attrs(a))}>${icon("clipboard-list")}${n > 0 ? html`<span class="badge" aria-hidden="true">${shown}</span>` : ""}</a>`;
 }
 
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
@@ -1008,6 +1025,75 @@ export function list(items: ListItem[], o: ListOptions = {}): Html {
   return html`<ul class="${cls("list", o.stack && "list-stack")!}">${items.map(
     (i) => html`<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html`<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`,
   )}</ul>`;
+}
+
+const TASK: Record<Lang, { details: string; high: string }> = {
+  da: { details: "Se detaljer", high: "Høj" },
+  en: { details: "See details", high: "High" },
+};
+
+export type TaskRowOptions = {
+  lang: Lang;
+  /** Unique on the page: the title's id. The buttons point at it, so three "Godkend" are told apart. */
+  id: string;
+  title: Content;
+  /** Where it comes from: the product or app, drawn as a tag. */
+  source: Content;
+  /** What kind: "Opgave", "Sag", "Påmindelse", drawn as a tag before the source. */
+  kind?: Content;
+  /** When it is due, in words ("i dag", "fre. 11. dec."). "today" is drawn bold with a clock, "overdue" bold in the danger colour with a
+   *  triangle: a shape and a word, never colour alone. */
+  due?: { text: Content; state?: "today" | "overdue" };
+  /** Priority "høj": a danger tag with the word. */
+  high?: boolean;
+  /** More tags after the source: a warning that needs a look ("Ny modtager"). */
+  flags?: Content;
+  /** Who asked and when, a line under the tags: "Foreslået af Maria Kjær i går kl. 16.40". */
+  by?: Content;
+  /** "Se detaljer", after the `by` line. */
+  detailHref?: string;
+  /** An approval: Godkend and Afvis as POST forms, as approval()'s. Only the person's own click decides; the product checks the session. */
+  approve?: { label?: Content; action: string; fields?: Record<string, string> };
+  reject?: { label?: Content; action: string; fields?: Record<string, string> };
+  /** The row's action when it is no approval: a row menu button. */
+  menu?: Content;
+};
+
+/**
+ * One task as a row of list() (D-143): the title, then a line of tags (kind, source, high) and the due text, and under it who asked
+ * with "Se detaljer". An approval ends with Godkend and Afvis; any other row ends with `menu`. Use list(rows, { stack: true }) so the
+ * approval's buttons sit on a line of their own on a phone.
+ */
+export function taskRow(o: TaskRowOptions): ListItem {
+  const t = TASK[o.lang];
+  const due = o.due
+    ? html`<span class="${cls("task-due", o.due.state)!}">${o.due.state === "today" ? icon("clock") : o.due.state === "overdue" ? icon("alert-triangle") : ""}${o.due.text}</span>`
+    : "";
+  const by = o.by || o.detailHref ? html`<span class="task-by">${o.by}${o.by && o.detailHref ? " · " : ""}${o.detailHref ? html`<a href="${safeHref(o.detailHref)}">${t.details}</a>` : ""}</span>` : "";
+  const meta = html`<span class="task-meta">${o.kind ? tag(o.kind) : ""}${tag(o.source)}${due}${o.high ? tag(t.high, "danger") : ""}${o.flags}</span>${by}`;
+  const described = raw(` aria-describedby="${esc(o.id)}"`);
+  const words = AGENT[o.lang];
+  const action = o.approve
+    ? html`<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit" class="small"${described}>${o.approve.label ?? words.approve}</button></form>${
+        o.reject ? html`<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="small ghost"${described}>${o.reject.label ?? words.reject}</button></form>` : ""
+      }</div>`
+    : o.menu;
+  return { name: html`<span id="${o.id}">${o.title}</span>`, meta, action };
+}
+
+export type ChipFilterOptions = {
+  lang: Lang;
+  /** The group's name, shown above the chips and the nav's accessible name: "Type", "Kilde". */
+  label: string;
+  items: { label: Content; href: string; count?: number; current?: boolean }[];
+};
+
+/** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
+ *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
+export function chipFilter(o: ChipFilterOptions): Html {
+  return html`<nav class="chip-filter" aria-label="${o.label}"><span class="chip-filter-label" aria-hidden="true">${o.label}</span><ul>${o.items.map(
+    (f) => html`<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? "" : html` <span class="chip-count">${count(f.count, o.lang)}</span>`}</a></li>`,
+  )}</ul></nav>`;
 }
 
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */

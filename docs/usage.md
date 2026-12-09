@@ -49,6 +49,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   catalog `icon` (a ui icon name the app's author chose) in ink (D-49). An app's bar never shows
   the product's doll or Forspring's mark; the platform's things go in the bar's end.
 - **A bar item** (D-142): every control in the bar has one look, borderless, a wash on hover, 44 px square on a phone. In `controls` use `button({ bar: true, icon: "menu", label: "", ariaLabel: "Menu" })` (or `.bar-item` on your own element); a ghost, icon-only or bare button in the bar gets the same look. Draw no box, no org chip with a border and no divider of your own. In a one-row bar the app name is cut with an ellipsis and never sits under an item; `ui-audit` fails `bar-overlap` and `bar-one-look` (always errors). A page header's "..." is `button({ pageMenu: true, icon: "more-horizontal", label: "", ariaLabel })`, borderless at every width.
+- **`tasks`** (on `bar()`, `shell()` and the React `Bar`; D-143) is "Mine opgaver": `tasks: { count, href }` draws the checklist icon right before the help button with the count on it (to 99, "99+" above, nothing at 0), named "Mine opgaver, 6". `count` is what waits on this person, the number the list page shows as "Alle"; `href` is that page (`current: true` on it). Turn it on in every product that has the list; draw no icon or count of your own.
 - **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132). It is the default since D-141 (unless `controls` is given; `oneRow: false` opts out), and the product switcher and the help are their icon alone there, the word their accessible name. The
   brand and the person's avatar keep their width, and the org switcher gives way, its name cut short with an
   ellipsis (the whole name is in its menu). Use it for a bar of the brand, the org switcher and the person, such
@@ -275,6 +276,11 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   **`productMark()`** puts a product's doll on a tile of its colour above the product's name in such a card; `small` for a row, `off` for a product the org has not switched on (D-123).
 - **Charts** are not in the package yet; draw them by [brand/charts.md](../brand/charts.md): the
   chart by the question, slots in order, a table or summary beside every chart.
+
+### Tasks (D-143)
+
+- **`taskRow()`** is one task as a `list(rows, { stack: true })` row: title, kind and source tags, the due text (`state: "today"` is bold with a clock, `"overdue"` bold and red with a triangle), who asked with "Se detaljer", and for an approval Godkend and Afvis as POST forms (only the person's own click decides; check the session, never offer a one-click approve to an agent). Give each row a unique `id`. Order: approvals first under "Skal godkendes", then the rest by due date.
+- **`chipFilter()`** is a labelled row of filter chips with counts ("Type", "Kilde"). On a phone keep the first group as one `.chip-row` and put the others in `sheet()` (the phone filter, D-139).
 
 ### Agent patterns
 

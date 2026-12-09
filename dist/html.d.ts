@@ -24,7 +24,7 @@ export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "ap
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export declare const VERSION = "0.107.3";
+export declare const VERSION = "0.107.4";
 export type Theme = "light" | "dark";
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
@@ -72,7 +72,7 @@ export type Favicon = {
 };
 /** Where shell() expects the package's dist/brand/ by default: /assets/ui/<version>/brand/, the path
  *  products copy the package's files to (account D-20), versioned so a year-long cache stays right. */
-export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.3/brand/";
+export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.4/brand/";
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export declare function faviconFor(product: Product, base?: string): Favicon;
 /**
@@ -213,6 +213,16 @@ export type BarOptions = {
     /** The suite's help button, "Hjælp", right before the person's avatar, and its panel (D-136; help()). The
      *  product wires what it does with forspringHelp.configure() from its own script (helpScript() on the page). */
     help?: HelpOptions;
+    /** "Mine opgaver" / "My tasks" (D-143): a checklist icon right before the help button, with a count badge on it. `count` is what
+     *  waits on the person (the list's "Alle"): the badge shows it up to 99, "99+" above, nothing at 0. `href` is the list page.
+     *  `label` is the accessible name when it is not the bar's language (Spanish: "Mis tareas"); the count follows it, "Mine opgaver, 6".
+     *  `current` marks the list page itself. The icon alone at every width, a bar item (D-142): one look, 44px on a phone. */
+    tasks?: {
+        count: number;
+        href: string;
+        label?: string;
+        current?: boolean;
+    };
 };
 export type ShellOptions = BarOptions & {
     /** The page's own title; " · <product name>" is added (" · Forspring" on Forspring's own pages). */
@@ -560,6 +570,63 @@ export type ListOptions = {
 };
 /** The account's list: a name, an optional meta line under it, and an action at the end. */
 export declare function list(items: ListItem[], o?: ListOptions): Html;
+export type TaskRowOptions = {
+    lang: Lang;
+    /** Unique on the page: the title's id. The buttons point at it, so three "Godkend" are told apart. */
+    id: string;
+    title: Content;
+    /** Where it comes from: the product or app, drawn as a tag. */
+    source: Content;
+    /** What kind: "Opgave", "Sag", "Påmindelse", drawn as a tag before the source. */
+    kind?: Content;
+    /** When it is due, in words ("i dag", "fre. 11. dec."). "today" is drawn bold with a clock, "overdue" bold in the danger colour with a
+     *  triangle: a shape and a word, never colour alone. */
+    due?: {
+        text: Content;
+        state?: "today" | "overdue";
+    };
+    /** Priority "høj": a danger tag with the word. */
+    high?: boolean;
+    /** More tags after the source: a warning that needs a look ("Ny modtager"). */
+    flags?: Content;
+    /** Who asked and when, a line under the tags: "Foreslået af Maria Kjær i går kl. 16.40". */
+    by?: Content;
+    /** "Se detaljer", after the `by` line. */
+    detailHref?: string;
+    /** An approval: Godkend and Afvis as POST forms, as approval()'s. Only the person's own click decides; the product checks the session. */
+    approve?: {
+        label?: Content;
+        action: string;
+        fields?: Record<string, string>;
+    };
+    reject?: {
+        label?: Content;
+        action: string;
+        fields?: Record<string, string>;
+    };
+    /** The row's action when it is no approval: a row menu button. */
+    menu?: Content;
+};
+/**
+ * One task as a row of list() (D-143): the title, then a line of tags (kind, source, high) and the due text, and under it who asked
+ * with "Se detaljer". An approval ends with Godkend and Afvis; any other row ends with `menu`. Use list(rows, { stack: true }) so the
+ * approval's buttons sit on a line of their own on a phone.
+ */
+export declare function taskRow(o: TaskRowOptions): ListItem;
+export type ChipFilterOptions = {
+    lang: Lang;
+    /** The group's name, shown above the chips and the nav's accessible name: "Type", "Kilde". */
+    label: string;
+    items: {
+        label: Content;
+        href: string;
+        count?: number;
+        current?: boolean;
+    }[];
+};
+/** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
+ *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
+export declare function chipFilter(o: ChipFilterOptions): Html;
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */
 export type ColumnSort = {
     href: string;

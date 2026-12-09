@@ -1230,6 +1230,48 @@ describe("phone-width bar and list options (D-132)", () => {
     expect(barFound(r).map((f) => `${f.width} ${f.theme} ${f.rule}: ${f.value}`)).toEqual([]);
   }, 120_000);
 
+  // D-143 the tasks item: the app's bar with the wordmark, the product switcher, "Mine opgaver" at its widest count (99+), the help button
+  // and the person stays one row at 320, 360 and 390 px in both languages, every item a 44 px square, the badge inside the window and
+  // clear of the neighbours' boxes by the bar's gap.
+  const tasksBar = () => {
+    const inner = document.querySelector(".bar-inner")!;
+    const box = (s: string) => inner.querySelector<HTMLElement>(s)!.getBoundingClientRect();
+    const parts = [".brand", ".product-switcher > summary", ".bar-tasks", ".help-trigger", ".user-menu > summary"].map(box);
+    const b = box(".bar-tasks > .badge");
+    const t = parts[2]!;
+    return {
+      oneRow: parts.every((p) => parts.every((q) => p.top < q.bottom && q.top < p.bottom)),
+      order: parts.every((p, i) => i === 0 || p.left >= parts[i - 1]!.right),
+      squares: parts.slice(1, 4).map((r) => [Math.round(r.width), Math.round(r.height)]),
+      badge: inner.querySelector(".bar-tasks > .badge")!.textContent,
+      badgeInside: b.right <= window.innerWidth && b.top >= 0 && b.left >= parts[1]!.right && b.right <= parts[3]!.left,
+      badgeOnCorner: b.left + b.width / 2 > t.left + t.width / 2 && b.top + b.height / 2 < t.top + t.height / 2,
+      inside: parts[4]!.right <= window.innerWidth && document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  };
+
+  test.each([320, 360, 390].flatMap((w) => (["en", "da"] as const).map((l) => [w, l] as const)))("D-143: at %i px (%s) the bar with products, tasks (99+), help and the person is one row, 44 px squares, the badge on the icon's corner", async (w, l) => {
+    const r = await at(`bar-tasks.${l}.html`, w, tasksBar);
+    expect(r).toEqual({ oneRow: true, order: true, squares: [[44, 44], [44, 44], [44, 44]], badge: "99+", badgeInside: true, badgeOnCorner: true, inside: true });
+  }, 60_000);
+
+  test("D-143: the tasks item is borderless like every bar item, and the badge takes no tap (the link under it answers)", async () => {
+    const r = await at("bar-tasks.da.html", 390, () => {
+      const t = document.querySelector<HTMLElement>(".bar-tasks")!;
+      const b = t.querySelector<HTMLElement>(".badge")!.getBoundingClientRect();
+      return { border: getComputedStyle(t).borderTopColor, name: t.getAttribute("aria-label"), hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest(".bar-tasks") === t };
+    });
+    expect(r).toEqual({ border: "rgba(0, 0, 0, 0)", name: "Mine opgaver, 99+", hit: true });
+  }, 60_000);
+
+  // The fixture pages pass the audit, basics as errors, with bar-overlap and bar-one-look among them: the list page at a phone, a tablet
+  // and a desktop width, light and dark; the bar fixtures at the phone widths.
+  test.each([["tasks.da.html", [320, 390, 820, 1440]], ["bar-tasks.da.html", BAR_WIDTHS], ["bar-tasks.en.html", BAR_WIDTHS]] as const)("D-143: %s passes the audit with the basics as errors, light and dark", async (file, widths) => {
+    const r = await audit(options([`${base}/test/fixtures/${file}`], { widths: [...widths], themes: ["light", "dark"], basicsError: true }), browser);
+    expect(all(r).map((f) => `${f.width} ${f.theme} ${f.severity} ${f.rule}: ${f.value}`)).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
+
   // One look: every control in the bar is borderless, the same box, 44 px square on a phone (the hit area), a wash on hover; the name
   // is cut with an ellipsis, never under a button.
   const oneLook = () => {
