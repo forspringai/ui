@@ -4066,3 +4066,10 @@ parts so it writes no px.
 - **Third review (same day).** The sheet's close x box (32 px visible) ends on the 20 px gutter; its hit area overhangs. The chip row fades at
   each end that has more to scroll to (two `@property` lengths driven by a scroll timeline: `--chip-fade-start` 0 to `--space-6` over the
   first 24 px of scroll, `--chip-fade-end` 24 px to 0 over the last). The org mark is 600 at the meta size with a `--space-4` gap.
+
+## D-140: slop rule `gaeldet-stavefejl`: "gældet" and "galdt" (0.107.1, 2026-12-09)
+
+Context: AI-written Danish copy sometimes writes the past participle of "gælde" as "gældet" or "galdt". The right form is "har gjaldt".
+- **Rule (da, warning):** `gaeldet-stavefejl` matches the words `gældet` and `galdt`; the fix says "skriv 'har gjaldt'". "Aftalen har gjaldt siden januar." and "Det gælder alle kunder." stay quiet.
+- No other rule, config or API changed; the patch only adds an entry to the Danish list.
+

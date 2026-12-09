@@ -292,6 +292,8 @@ export const SLOP_RULES: readonly SlopRule[] = (
     fix: "sig, hvad der bliver hurtigere eller billigere, og hvor meget"
   },
   { id: "chatbot-anbefaling", lang: "da", re: /\b(?:gennem|via|ved hjælp af|med|implementer\p{L}*|indfør\p{L}*|integrer\p{L}*|opret\p{L}*|bruge|anvend\p{L}*|tilføj\p{L}*)\s+(?:en|en ny|en simpel|en intelligent|en ai-?)\s*(?:ai-?)?chatbot\b/giu, fix: "sig, hvad kunden får hjælp til, ikke hvilket værktøj der kan bygges" },
+  // D-140: a misspelt past participle of "gælde" (found in AI-written copy): the right form is "har gjaldt".
+  { id: "gaeldet-stavefejl", lang: "da", re: /\b(?:gældet|galdt)\b/giu, fix: "skriv 'har gjaldt' (datid af gælde)" },
   {
     id: "ai-ord",
     lang: "da",
