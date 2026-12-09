@@ -345,7 +345,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
     in_progress, answered, waiting_for_you, resolved, closed). Each case reads title, status, answer: the status in the
     person's words on ui's outline tag under the title (waiting for you the warning outline, resolved the success outline,
     the rest plain, no dot; one the panel does not know reads as received), and support's `answer` under it once it was
-    sent, labelled "Vores svar". A `waiting_for_you` case carries support's question to the person in `answer` (the intake's
+    sent, in a subtle box (muted fill, no border) labelled "Vores svar". A `waiting_for_you` case carries support's question to the person in `answer` (the intake's
     customer_answer: it sets the status only once the question was sent): the panel labels it "Vores spørgsmål" / "Our
     question" / "Nuestra pregunta", so the row says what the person is asked to do. Only as a fallback, a waiting case
     with an empty `answer` shows a fixed line, "Vi har stillet dig et spørgsmål: åbn sagen" ("åbn sagen" a link to the

@@ -1458,6 +1458,31 @@ describe("the help panel (D-136)", () => {
     }
   }, 60_000);
 
+  // D-144: support's answer is a subtle box, never a quote line at one side: a muted fill, no border, the card radius.
+  test.each([1280, 380])("at %i px support's answer sits in a muted box with no border and the card radius", async (width) => {
+    const page = await open(width, "?state=cases-all");
+    try {
+      await page.waitForSelector(".help-cases-list li");
+      const m = await page.evaluate(() => {
+        const a = [...document.querySelectorAll<HTMLElement>(".help-case-answer")].find((e) => e.checkVisibility())!;
+        const st = getComputedStyle(a);
+        const probe = document.createElement("span");
+        probe.style.cssText = "background: var(--muted); border-radius: var(--radius-card)";
+        document.body.append(probe);
+        const ps = getComputedStyle(probe);
+        const want = { bg: ps.backgroundColor, radius: ps.borderTopLeftRadius };
+        probe.remove();
+        return { widths: [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth], bg: st.backgroundColor, radius: st.borderTopLeftRadius, want };
+      });
+      expect(m.widths).toEqual(["0px", "0px", "0px", "0px"]);
+      expect(m.bg).toBe(m.want.bg);
+      expect(m.radius).toBe(m.want.radius);
+      expect(m.radius).not.toBe("0px");
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   test.each(["light", "dark"] as const)("on a short window (%s) the foot sticks with a 1px top edge and a fade above it; with nothing scrolled the fade lies over empty card", async (theme) => {
     const page = await browser.newPage({ viewport: { width: 380, height: 640 }, colorScheme: theme });
     try {
