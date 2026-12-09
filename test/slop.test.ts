@@ -110,6 +110,8 @@ describe("D-127, the hand-checked patterns", () => {
     ["da", "ai-ord", "En sømløs overgang."],
     ["da", "ai-ord", "Det er en game changer for små virksomheder."],
     ["da", "i-en-verden", "I en verden hvor alt går hurtigt, skal I kunne svare."],
+    ["da", "gaeldet-stavefejl", "Aftalen har gældet siden januar."],
+    ["da", "gaeldet-stavefejl", "Reglen har galdt i to år."],
     ["da", "ikke-x-men-y", "Det er ikke kun et værktøj, men en kollega."],
     ["en", "isnt-just", "Spring isn't just a chatbot."],
     ["en", "isnt-just", "Spring isn’t just a chatbot."],
@@ -137,6 +139,8 @@ describe("D-127, the hand-checked patterns", () => {
     ["da", "Er det ikke bare outsourcing?"], // real (forspring.ai FAQ)
     ["da", "Vi skriver træningsløftet ind i aftalen med jer, så det ikke kun står på en hjemmeside."], // real (forspring.ai)
     ["da", "Vi bygger hjemmesider, apps og agenter."], // the brief: no rule for three-item lists
+    ["da", "Aftalen har gjaldt siden januar."],
+    ["da", "Det gælder alle kunder."],
     ["en", "This is not justified by the numbers."],
     ["en", "The invoice is just below the limit."],
     ["en", "Unlock the door with the app."],
