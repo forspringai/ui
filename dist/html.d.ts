@@ -495,10 +495,6 @@ export type NoticeOptions = {
         label: Content;
         href: string;
     };
-    /** With `tone: "warning"`: the strong notice, for what the person must not miss (the shell's "reported" band). The strip's amber at full
-     *  strength (--strip-warn) with ink text and an ink icon, 4.5:1 in both themes; same shape and padding as the plain notice. Its action is a
-     *  ghost button in the ink. Any other tone has no strong form and throws. */
-    strong?: boolean;
     /** A platform error's short ref (hub D-88), shown under the text with errorRef(). */
     ref?: string;
     /** The page's language, for the label and the ref's words; Danish by default. */
@@ -506,7 +502,7 @@ export type NoticeOptions = {
 };
 /**
  * What is true about this page, in words: errors and warnings are alerts, the rest polite status
- * messages (D-44). One style: a tinted fill in the tone, the tone's icon, the label in small caps,
+ * messages (D-44). One style: a tinted fill in the tone (the warning is filled with the amber itself, D-143), the tone's icon, the label in small caps,
  * and an optional action in the tone. Info is neutral. `signal` instead of `tone` reports a
  * monitored state (D-13): the neutral fill with the signal's mark as its icon.
  */

@@ -205,7 +205,6 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   read out at once, so use them for what needs attention, not for decoration. A notice is never the
   report of a save; that is a toast, and a form's errors are `errorSummary()`, the error notice made
   for them. A platform error passes its `ref` (section 5).
-- **`notice({ tone: "warning", strong: true })`** is the loud warning for what the person must not miss (a band that says something was reported): the strip's amber at full strength, ink text, label and icon, 4.5:1 in both themes, the same box as any notice. Use it rarely; one on a page. Only the warning has a strong form.
 - **`errorRef()`** is the ref line alone ("Fejlkode: 4bf92f35", and to quote it to support), for an
   error drawn without `notice()`, `state()` or `refusedPage()`, which take `ref` and draw it themselves.
 - **`toast()`** reports the result of the request the page is answering, drawn at the start of `main`.

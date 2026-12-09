@@ -75,7 +75,7 @@ function notice(selector: string, mode: Mode, product: string) {
   return { fill: resolve(fill, mode, product), tone: resolve(tone, mode, product) };
 }
 
-const TONES = [".notice.success", ".notice.warning", ".notice.error"] as const;
+const TONES = [".notice.success", ".notice.error"] as const; // the tinted tones; the warning is filled (D-143, tested below)
 const INK = 4.5; // WCAG AA for text
 const FILL_APART = 4; // OKLab x100, about twice the just-noticeable step
 // The plain notice (neutral muted) against the error notice. Measured: ink 18.1 light and 23.4 dark,
@@ -138,7 +138,7 @@ describe.each(MODES)("%s theme", (mode) => {
 });
 
 // The tint is the same share in every tone, and the two themes' shares are the ones the numbers hold.
-test("the tint is 14% of the tone over the card in the light theme and 9% in the dark one", () => {
+test("the tint of success and error is 18% of the tone over the card in the light theme and 9% in the dark one", () => {
   for (const sel of TONES) {
     const tone = sel.split(".").pop()!;
     const v = rules.get(sel)!["--_fill"]!;
@@ -199,33 +199,36 @@ test("the plain notice and the primary tag take no accent fill or outline", () =
   expect(css).not.toMatch(/color-mix\(in srgb, var\(--primary\) \d+%, var\(--(card|background|muted)\)\)/);
 });
 
-describe("the strong warning: notice({ tone: \"warning\", strong: true })", () => {
-  const sel = ".notice.warning.strong";
-  const own = rules.get(sel)!;
+describe("the warning is filled amber (D-143)", () => {
+  const own = rules.get(".notice.warning")!;
   for (const mode of MODES) {
-    test(`${mode}: the fill is the strip's amber at full strength, the ink on it is 4.5:1 for text, label, title, icon and the action`, () => {
+    test(`${mode}: the fill is the strip's amber at full strength; text, label, title, icon and action are one colour, 4.5:1 on it`, () => {
       expect(own["--_fill"]).toBe("var(--strip-warn)");
       expect(own["--_tone"]).toBe("var(--strip-warn-foreground)");
       expect(own.color).toBe("var(--strip-warn-foreground)");
+      expect(rules.get(".notice.warning .notice-title")!.color).toBe("inherit");
+      expect(rules.get(".notice.warning > .button")!.color).toBe("var(--strip-warn-foreground)");
       const fill = resolve(own["--_fill"]!, mode, "forspring");
-      const ink = resolve(own.color!, mode, "forspring");
       expect(fill).toBe(m.colors["strip-warn"]![mode]);
-      expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(resolve(own["--_tone"]!, mode, "forspring"), fill)).toBeGreaterThanOrEqual(4.5);
-      expect(rules.get(".notice.strong > .button")!["color"]).toBe("var(--strip-warn-foreground)");
+      const ink = resolve(own.color!, mode, "forspring");
+      expect(ink).toBe(resolve(own["--_tone"]!, mode, "forspring"));
+      expect(contrast(ink, fill), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
     });
-    test(`${mode}: it stays apart from the plain warning's tint and keeps the notice's box`, () => {
-      const plain = notice(".notice.warning", mode, "forspring");
-      expect(distance(resolve(own["--_fill"]!, mode, "forspring"), plain.fill)).toBeGreaterThan(5);
+    test(`${mode}: the fill stands off the card and the page, and keeps the notice's box`, () => {
+      const fill = resolve(own["--_fill"]!, mode, "forspring");
+      expect(contrast(fill, m.colors["card"]![mode])).toBeGreaterThanOrEqual(3);
+      expect(distance(fill, m.colors["background"]![mode])).toBeGreaterThanOrEqual(FILL_APART);
       for (const k of ["padding", "border-radius", "margin", "display", "gap"]) expect(own[k], k).toBeUndefined();
+    });
+    test(`${mode}: info, success and error keep their tint`, () => {
+      for (const t of [".notice.success", ".notice.error"]) expect(rules.get(t)!["--_fill"], t).toMatch(/^light-dark\(color-mix/);
+      expect(rules.get(".notice")!["--_fill"]).toBe("var(--muted)");
     });
   }
 
-  test("the markup is the warning notice with strong, an alert, the triangle, a ghost action; other tones refuse strong", () => {
-    const h = String(noticeHtml({ tone: "warning", strong: true, lang: "en", text: "Reported", action: { label: "Open", href: "/r" } }));
-    expect(h).toMatch(/^<div class="notice warning strong" role="alert"><svg/);
-    expect(h).toContain('class="button small ghost" href="/r"');
-    expect(String(noticeHtml({ tone: "warning", text: "x" }))).toContain('class="notice warning"');
-    for (const tone of ["info", "success", "error"] as const) expect(() => noticeHtml({ tone, strong: true, text: "x" })).toThrow(/no strong/);
+  test("the markup is unchanged: the warning notice, an alert, the triangle, the tone's action button; no strong option", () => {
+    const h = String(noticeHtml({ tone: "warning", lang: "en", text: "Reported", action: { label: "Open", href: "/r" } }));
+    expect(h).toMatch(/^<div class="notice warning" role="alert"><svg/);
+    expect(h).toContain('class="button small warning" href="/r"');
   });
 });

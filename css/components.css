@@ -2358,31 +2358,35 @@
     --_fill: light-dark(color-mix(in srgb, var(--success) 18%, var(--card)), color-mix(in srgb, var(--success) 9%, var(--card)));
   }
 
+  /* The warning is filled with the strip's amber at full strength (D-143, the D-48 roles): --strip-warn-foreground on --strip-warn is
+     4.7:1 in the light theme (the ink on the amber) and 8.2:1 in the dark one (the dark card on the light amber). Its label, title, text
+     and icon take that one colour, so the whole notice is one family with strip(); the other tones keep their tint. */
   .notice.warning {
-    --_tone: var(--warning);
-    --_fill: light-dark(color-mix(in srgb, var(--warning) 18%, var(--card)), color-mix(in srgb, var(--warning) 9%, var(--card)));
-  }
-
-  .notice.error {
-    --_tone: var(--danger);
-    --_fill: light-dark(color-mix(in srgb, var(--danger) 18%, var(--card)), color-mix(in srgb, var(--danger) 9%, var(--card)));
-  }
-
-  /* The strong warning (notice({ tone: "warning", strong: true })): the strip's amber at full strength with its ink, label, title, icon
-     and action in that ink (D-48 roles: 4.5:1 in both themes, test/contrast.test.ts). Same box as every notice. */
-  .notice.warning.strong {
     --_tone: var(--strip-warn-foreground);
     --_fill: var(--strip-warn);
     color: var(--strip-warn-foreground);
   }
 
-  .notice.strong .notice-title {
+  .notice.warning .notice-title {
     color: inherit;
   }
 
-  .notice.strong > .button {
+  /* The action on the filled amber, ghost or the tone's own warning button: an outline in the notice's colour (a warning fill would vanish into it). */
+  .notice.warning > .button {
+    background: transparent;
     color: var(--strip-warn-foreground);
     border-color: var(--strip-warn-foreground);
+  }
+
+  .notice.warning > .button:hover {
+    background: color-mix(in srgb, var(--strip-warn-foreground) 15%, var(--strip-warn));
+    border-color: var(--strip-warn-foreground);
+    color: var(--strip-warn-foreground);
+  }
+
+  .notice.error {
+    --_tone: var(--danger);
+    --_fill: light-dark(color-mix(in srgb, var(--danger) 18%, var(--card)), color-mix(in srgb, var(--danger) 9%, var(--card)));
   }
 
   /* The icon (or a signal's mark) in the tone, centred on the body's first line (D-69): the title's or
