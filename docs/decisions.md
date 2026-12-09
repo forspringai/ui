@@ -4073,3 +4073,12 @@ Context: AI-written Danish copy sometimes writes the past participle of "gælde"
 - **Rule (da, warning):** `gaeldet-stavefejl` matches the words `gældet` and `galdt`; the fix says "skriv 'har gjaldt'". "Aftalen har gjaldt siden januar." and "Det gælder alle kunder." stay quiet.
 - No other rule, config or API changed; the patch only adds an entry to the Danish list.
 
+## D-141: the bar is one row on a phone by default; the product switcher and the help are icon only there (0.107.2, 2026-12-09)
+
+Support issue: a SiteSpring page at 390 px on 0.104.0 drew the bar on two rows (the wordmark, "Products" and a boxed "Help" on the first, the avatar alone on the second). `bar()` without `oneRow` (D-132) wrapped, and the words of the two buttons filled the row. On 0.107.1 the same bar wraps at 320 and 360 px in English, and at 320, 360 and 390 px in Danish.
+- **Default.** `bar()` and `shell()` add `bar-one-row` unless `controls` is given (a product's own markup in the bar may not fit) or `oneRow: false` is passed. The D-132 rules apply as they were.
+- **Product switcher.** Its summary holds a `layout-dashboard` icon (`.bar-menu-icon`, hidden except in a one-row bar at 560 px and under) and the word (`.bar-menu-word`). On a phone in a one-row bar it is the icon alone, a `--control-touch` square with no chevron (D-138); the word is clipped, so it stays the accessible name. Above 560 px the markup draws as before.
+- **Help.** Already icon only in a one-row bar (D-136); now that is the default.
+- **Measured** (ui-audit fixture test `bar-one-row`, test/fixtures/bar-phone.{en,da}.html): wordmark, switcher, help and avatar on one row at 320, 360 and 390 px, en and da, the two buttons 44 by 44, nothing past the window; at 1440 px the words show.
+- **Not done:** a long app name is not shortened (the wordmark keeps its width, D-132); a name longer than about 16 characters beside the three 44 px items can still run past 320 px. `oneRow: false` keeps the old wrap.
+

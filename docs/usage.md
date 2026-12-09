@@ -48,7 +48,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   name as the wordmark and its logo, if any, where the doll would be (D-47); without a logo, its
   catalog `icon` (a ui icon name the app's author chose) in ink (D-49). An app's bar never shows
   the product's doll or Forspring's mark; the platform's things go in the bar's end.
-- **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132): the
+- **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132). It is the default since D-141 (unless `controls` is given; `oneRow: false` opts out), and the product switcher and the help are their icon alone there, the word their accessible name. The
   brand and the person's avatar keep their width, and the org switcher gives way, its name cut short with an
   ellipsis (the whole name is in its menu). Use it for a bar of the brand, the org switcher and the person, such
   as the account's; without it the bar wraps its items onto a second row. Anything else in the bar (the product

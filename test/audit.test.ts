@@ -1184,6 +1184,32 @@ describe("phone-width bar and list options (D-132)", () => {
     expect(r.option).toEqual({ oneRow: true, brandKept: true, cut: false, inside: true });
   }, 60_000);
 
+  // D-141 bar-one-row: an app's bar with the wordmark, the product switcher, the help button and the person, and no option set,
+  // is one row at 320, 360 and 390 px in both languages; the switcher and the help are 44 px squares there, their words kept as
+  // the accessible name; at 1440 the words show. Nothing runs past the window.
+  const appBar = () => {
+    const inner = document.querySelector(".bar-inner")!;
+    const parts = [".brand", ".product-switcher > summary", ".help-trigger", ".user-menu > summary"].map((s) => inner.querySelector<HTMLElement>(s)!.getBoundingClientRect());
+    const word = (s: string) => inner.querySelector<HTMLElement>(s)!.getBoundingClientRect().width > 1;
+    return {
+      oneRow: parts.every((a) => parts.every((b) => a.top < b.bottom && b.top < a.bottom)),
+      order: parts.every((p, i) => i === 0 || p.left >= parts[i - 1]!.right),
+      squares: [parts[1]!, parts[2]!].map((r) => [Math.round(r.width), Math.round(r.height)]),
+      words: [word(".product-switcher .bar-menu-word"), word(".help-trigger-word")],
+      inside: parts[3]!.right <= window.innerWidth && document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  };
+
+  test.each([320, 360, 390].flatMap((w) => (["en", "da"] as const).map((l) => [w, l] as const)))("bar-one-row: at %i px (%s) the app's bar is one row, products and help icon only", async (w, l) => {
+    const r = await at(`bar-phone.${l}.html`, w, appBar);
+    expect(r).toEqual({ oneRow: true, order: true, squares: [[44, 44], [44, 44]], words: [false, false], inside: true });
+  }, 60_000);
+
+  test("bar-one-row: at 1440 px the product switcher and the help show their words", async () => {
+    const r = await at("bar-phone.en.html", 1440, appBar);
+    expect(r).toMatchObject({ oneRow: true, words: [true, true], inside: true });
+  }, 60_000);
+
   // rsz 2: list(items, { stack }): at 380 each row's action is on a line of its own under the text, at the row's start, the
   // text the row's full width; at 1280 it stays beside. Without list-stack the same rows keep the action beside at 380.
   const stackRows = () => {

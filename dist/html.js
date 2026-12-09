@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.1";
+export const VERSION = "0.107.2";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -265,7 +265,7 @@ function orgSwitcher(o, t, lang) {
 }
 function productSwitcher(p, t, org) {
     const items = p.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current)}><span class="bar-item-name">${i.name}</span>${i.current ? html `<span class="bar-item-meta">${t.here}</span>` : ""}</a></li>`);
-    return html `<details class="switcher bar-menu product-switcher"><summary>${t.products}</summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
+    return html `<details class="switcher bar-menu product-switcher"><summary><span class="bar-menu-icon">${icon("layout-dashboard")}</span><span class="bar-menu-word">${t.products}</span></summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
 }
 function userMenu(u, t, lang, org) {
     const role = org ? html `<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>` : "";
@@ -300,7 +300,8 @@ export function bar(o) {
     const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
-    const header = cls("bar", o.oneRow && "bar-one-row");
+    // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
+    const header = cls("bar", (o.oneRow ?? o.controls === undefined) && "bar-one-row");
     // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
     const helpButton = o.help ? help(o.help) : "";
     return nav

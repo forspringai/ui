@@ -606,6 +606,11 @@
     max-width: 16rem;
   }
 
+  /* The product switcher's glyph shows on a phone only, in a one-row bar (D-141, below); its word is the face everywhere else. */
+  .bar-menu-icon {
+    display: none;
+  }
+
   .bar-menu-name {
     min-width: 0;
     overflow: hidden;
@@ -3995,7 +4000,23 @@
       margin-inline-start: calc(-1 * var(--space-2));
     }
 
-    .bar-one-row .help-trigger-word {
+    /* The product switcher is its icon alone too (D-141): a touch-floor square, the word its accessible name, no chevron. */
+    .bar-one-row .product-switcher > summary {
+      justify-content: center;
+      min-width: var(--control-touch);
+      padding-inline: 0;
+    }
+
+    .bar-one-row .product-switcher > summary::after {
+      content: none;
+    }
+
+    .bar-one-row .product-switcher .bar-menu-icon {
+      display: inline-flex;
+      font-size: var(--text-content-h3);
+    }
+
+    .bar-one-row :is(.product-switcher .bar-menu-word, .help-trigger-word) {
       position: absolute;
       width: 1px;
       height: 1px;

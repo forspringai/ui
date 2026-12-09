@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.107.1
+pnpm add github:forspringai/ui#v0.107.2
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -927,6 +927,8 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.107.2 (D-141):** the bar is one row on a phone by default (560 px and under; opt out with `oneRow: false`, and a bar with `controls` keeps wrapping): the product switcher and the help button are their icon alone there, 44 px squares, the word their accessible name. An app's bar with wordmark, products, help and person fits 320 px in English and Danish.
+
 **New in 0.107.1 (D-140):** `@forspring/ui/slop` flags the Danish misspellings "gældet" and "galdt" (`gaeldet-stavefejl`; write "har gjaldt").
 
 **New in 0.107 (D-139):** the kit parts of a phone header. `button({ icon, label: "", ariaLabel, bare: true })` is a bare icon control (class `bare`): no border and no fill at rest, a wash on hover and pressed, the focus ring, a 32 px square with a 44 px tap area on a phone, the glyph at the h3 size; the new `menu` icon is its usual glyph. `orgBadge(name, logo?)` is an org's mark that is not a control (class `org-mark`): a muted circle, no border, no button radius. A new `ui-audit` basic, `looks-like-control` (`looksLikeControl` in `@forspring/ui/basics-measures`): a box that is no control but has a hairline on all four sides and the button's radius, 48 px tall and 12 em wide at most; warning, error with `--basics-error`. ui draws no divider between a bar and its corner: that hairline is the shell's own. The phone filter's pieces: `sheet()` and `.sheet` (a bottom sheet on a phone, a centred dialog above), `.filter-groups`, `.filter-group`, `.filter-group-label` (label above chips), `.chip-row` (one scrolling row), `.badge` (a count pill). `.row-menu` has no border at any width.
