@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look" | "one-sided-border";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -1863,6 +1863,91 @@ export function barOneLook(root: ParentNode = document): BasicsFinding[] {
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root), ...barOverlap(root), ...barOneLook(root)];
+}
+
+/**
+ * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
+ * notice with a coloured start bar, a quote with a grey `border-inline-start: 4px`) reads as a left-edge stripe, the look of a generated
+ * page. Flagged: exactly one side drawn (a width of 1 px or more, a style that shows, a visible colour) and either 2 px or wider, in any
+ * colour (a grey bar is still a bar), or of any width in a colour that is not neutral (a channel spread over 24 of 255). Allowed: a 1 px
+ * neutral line, which is a divider (table row rules, separators, list dividers, the bar's own bottom rule); the underline of a tab or a
+ * nav link (the bottom side of a link, button, `[role=tab]` or `[role=menuitem]`, or of anything inside a `nav` or `[role=tablist]`, which
+ * marks the current item); table parts (`table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`) and `hr`. A focus ring is an
+ * outline, not a border, so it is never read. Computed styles and boxes only. Severity: an error on a platform-drawn part, a warning on an
+ * author's element (an error with --basics-error). Runs in one document.
+ */
+export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const platformDrawn = (el: Element): boolean => {
+    if (el.closest(KIT_PARTS)) return true;
+    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
+    const classes = [...el.classList];
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+  };
+  // the colour as the browser paints it (rgb), however it was written: a 1px canvas takes any CSS colour
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c: string): [number, number, number, number] => {
+    if (!ctx) return [0, 0, 0, 1];
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "#000";
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
+  };
+  const NEUTRAL_SPREAD = 24;
+  const TABLE = /^(table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|hr)$/;
+  const sides = [["Top", "top"], ["Right", "right"], ["Bottom", "bottom"], ["Left", "left"]] as const;
+  const out: BasicsFinding[] = [];
+  for (const el of root.querySelectorAll("body *")) {
+    if (out.length >= 20) break;
+    if (TABLE.test(el.tagName.toLowerCase())) continue;
+    const st = getComputedStyle(el);
+    const drawn = sides.filter(([S]) => {
+      const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
+      const style = (st as unknown as Record<string, string>)[`border${S}Style`];
+      return w >= 1 && style !== "none" && style !== "hidden";
+    });
+    if (drawn.length !== 1) continue;
+    const [S, name] = drawn[0]!;
+    const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
+    const c = rgba((st as unknown as Record<string, string>)[`border${S}Color`]!);
+    if (c[3] < 0.05) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) continue;
+    const spread = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+    const neutral = spread <= NEUTRAL_SPREAD;
+    if (w < 2 && neutral) continue;
+    // an underline: the current tab or nav item
+    if (name === "bottom" && (el.matches('a, button, [role="tab"], [role="menuitem"]') || el.closest('nav, [role="tablist"]'))) continue;
+    out.push({
+      rule: "one-sided-border",
+      selector: path(el),
+      message: `a ${el.tagName.toLowerCase()} with a ${r1(w)}px ${neutral ? "neutral" : "coloured"} border on its ${name} side only, ${r1(b.width)} x ${r1(b.height)}px`,
+      expected: "no accent bar: a full border on all four sides with a background, or no border (a 1px neutral line as a divider is fine); mark a state with a tag, an icon or a notice",
+      note: "a stripe on one edge of a card, notice or quote is the generated-page look; the family draws boxes with all four sides (D-144)",
+      rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      ...(platformDrawn(el) ? { platform: true } : {}),
+    });
+  }
+  return out;
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

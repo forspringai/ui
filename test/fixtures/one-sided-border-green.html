@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-sided-border: no accent bar</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-144: allowed: a 1px neutral divider, a tab or nav link underlined, a fully bordered card, a table's row rules, the kit's notices
+     (full border and a background, every tone). Invented names. -->
+<style>
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); }
+  .acme-rule { border-top: 1px solid var(--border); padding-top: var(--space-3); margin-block: var(--space-4); }
+  .acme-tabs a { display: inline-block; padding: var(--space-2) var(--space-3); border-bottom: 2px solid var(--primary); }
+  .acme-tabs a.off { border-bottom-color: transparent; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme board</h1>
+  <div class="acme-card" id="card">A card with four sides</div>
+  <div class="acme-rule" id="rule">Below a 1px neutral line</div>
+  <nav class="acme-tabs" aria-label="Sections"><a href="#a" aria-current="page">Open</a><a class="off" href="#b">Closed</a></nav>
+  <table><thead><tr><th style="border-bottom: 2px solid var(--primary)">Name</th></tr></thead><tbody><tr><td style="border-bottom: 1px solid var(--border)">Holm Snedkeri</td></tr></tbody></table>
+  <div class="notice" id="n-info" role="status"><div class="notice-body"><span class="notice-label">Note</span>Saved</div></div>
+  <div class="notice success" id="n-success" role="status"><div class="notice-body"><span class="notice-label">Done</span>Saved</div></div>
+  <div class="notice warning" id="n-warning" role="status"><div class="notice-body"><span class="notice-label">Warning</span>Check the dates</div></div>
+  <div class="notice error" id="n-error" role="alert"><div class="notice-body"><span class="notice-label">Error</span>Not saved</div></div>
+</main>
+</body>
+</html>

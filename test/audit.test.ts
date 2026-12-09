@@ -2750,3 +2750,53 @@ describe("platform-drawn parts are errors (D-144)", () => {
     expect(f.every((x) => x.severity === "error" && x.platform === true)).toBe(true);
   }, 60_000);
 });
+
+// one-sided-border (D-144): no accent bar. A box with a border on one side only, 2 px or wider in any colour or coloured at any width, is
+// an error on a platform-drawn part and a warning on an author's element.
+describe("one-sided-border (D-144)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "one-sided-border");
+  const red = () => `${base}/test/fixtures/one-sided-border.html`;
+  const green = () => `${base}/test/fixtures/one-sided-border-green.html`;
+
+  test("an amber left bar, a grey 4px quote bar, a 3px primary top bar and a coloured 1px line are warnings on author boxes; the kit notice turned into a bar is an error", async () => {
+    const r = await audit(options([red()], { widths: [1280], themes: ["light"] }), browser);
+    expect(Object.fromEntries(found(r).map((f) => [f.selector.split(" > ").pop()!, f.severity]))).toEqual({
+      "div#amber": "warning",
+      "blockquote#quote": "warning",
+      "div#top": "warning",
+      "div#thin": "warning",
+      "div#bar-notice": "error",
+    });
+    expect(found(r).find((f) => f.selector.endsWith("#bar-notice"))!.platform).toBe(true);
+  }, 60_000);
+
+  test("--basics-error makes the author's bars errors", async () => {
+    const r = await audit(options([red()], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(5);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["error"]));
+  }, 60_000);
+
+  test("a 1px neutral divider, a tab underline, a bordered card, table rules and the kit's notices (every tone) give nothing, light and dark", async () => {
+    const r = await audit(options([green()], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("the kit's notices draw a full border and a background in every tone, never a bar", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(green());
+    const m = await page.evaluate(() =>
+      ["n-info", "n-success", "n-warning", "n-error"].map((id) => {
+        const st = getComputedStyle(document.getElementById(id)!);
+        const w = [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].map(parseFloat);
+        return { id, sides: w.filter((x) => x >= 1).length, bg: st.backgroundColor !== "rgba(0, 0, 0, 0)" };
+      }),
+    );
+    await page.close();
+    expect(m).toEqual(["n-info", "n-success", "n-warning", "n-error"].map((id) => ({ id, sides: 4, bg: true })));
+  }, 60_000);
+
+  test("ui's own demo and button inventory have no one-sided-border finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});

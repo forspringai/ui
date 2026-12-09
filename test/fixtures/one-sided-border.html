@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-sided-border: accent bars, drawn wrong</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-144: a box with a border on one side only is an accent bar. Four author boxes (a card with an amber left bar, a quote with a grey
+     inline-start bar, a card with a primary top bar, a coloured 1px left line) and a kit notice a product turned into a bar. Invented names. -->
+<style>
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); background: var(--card); }
+  #amber { border-left: 3px solid #f59e0b; }
+  #quote { border-inline-start: 4px solid #888; padding-inline-start: var(--space-4); margin-block: var(--space-4); }
+  #top { border-top: 3px solid var(--primary); }
+  #thin { border-left: 1px solid #f59e0b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme board</h1>
+  <div class="acme-card" id="amber">Renewal due</div>
+  <blockquote id="quote">Quiet quarter.</blockquote>
+  <div class="acme-card" id="top">Pipeline</div>
+  <div class="acme-card" id="thin">Notes</div>
+  <div class="notice warning" id="bar-notice" style="border-width: 0; border-left: 4px solid #f59e0b"><div class="notice-body">Check the dates</div></div>
+</main>
+</body>
+</html>

@@ -54,6 +54,7 @@ export type Rule =
   | "looks-like-control"
   | "bar-overlap"
   | "bar-one-look"
+  | "one-sided-border"
   | "alignment-shared-edge"
   | "alignment-shared-baseline"
   | "alignment-ink-centre"
