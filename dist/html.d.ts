@@ -24,7 +24,7 @@ export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "ap
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export declare const VERSION = "0.107.5";
+export declare const VERSION = "0.108.0";
 export type Theme = "light" | "dark";
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
@@ -72,7 +72,7 @@ export type Favicon = {
 };
 /** Where shell() expects the package's dist/brand/ by default: /assets/ui/<version>/brand/, the path
  *  products copy the package's files to (account D-20), versioned so a year-long cache stays right. */
-export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.107.5/brand/";
+export declare const DEFAULT_BRAND_BASE = "/assets/ui/0.108.0/brand/";
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export declare function faviconFor(product: Product, base?: string): Favicon;
 /**
@@ -373,6 +373,9 @@ export type ButtonOptions = {
     value?: string;
     /** The accessible name, when the visible label alone is ambiguous ("Log ud" on which device). */
     ariaLabel?: string;
+    /** The id of what the button acts on, as `aria-describedby` (D-148): three "Gå tilbage hertil" in a list are told apart by
+     *  their row's title, and the visible label stays the name. */
+    describedBy?: string;
     /** Kept for the account's markup (D-5), but don't use it: a disabled button cannot be focused, says
      *  nothing about why, and needs script to come back (D-23). Keep the button live and let the submit
      *  say what is missing, or leave it out and say why in words (docs/usage.md section 4). */
@@ -613,6 +616,38 @@ export type TaskRowOptions = {
  * approval's buttons sit on a line of their own on a phone.
  */
 export declare function taskRow(o: TaskRowOptions): ListItem;
+export type RevisionItem = {
+    /** The version's name: "Version 12", "Udgivet 10. dec.". */
+    title: Content;
+    /** Who made it and when, a line under the title: "Mette Kexample · 10. dec. kl. 14.02". */
+    meta?: Content;
+    /** The one in force: tagged "I drift nu" / "In production", and no restore (going back to where it is does nothing). */
+    current?: boolean;
+    /** Go back to this one: a ghost small "Gå tilbage hertil" / "Restore this" in a POST form with your hidden fields. */
+    restore?: {
+        label?: Content;
+        action: string;
+        fields?: Record<string, string>;
+    };
+};
+export type RevisionsOptions = {
+    lang: Lang;
+    /** Unique on the page: each row's title takes `${id}-${index}`, and its button points at it. */
+    id: string;
+    /** Newest first. */
+    items: RevisionItem[];
+    /** The list's accessible name; "Versioner" / "Versions" by default. */
+    label?: string;
+    /** The current one's tag in words of your own ("Udgivet", "Live"); "I drift nu" / "In production" by default. */
+    currentLabel?: Content;
+};
+/**
+ * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
+ * nu", every other one with "Gå tilbage hertil" as a POST form (the product checks the session and that the version still
+ * exists). Generic: no approval words, for proposals, published pages and deploys alike. Rows stack on a phone (list's `stack`), so
+ * the button gets a line of its own; each button is described by its row's title, so ten "Gå tilbage hertil" are told apart.
+ */
+export declare function revisions(o: RevisionsOptions): Html;
 export type ChipFilterOptions = {
     lang: Lang;
     /** The group's name, shown above the chips and the nav's accessible name: "Type", "Kilde". */
@@ -627,6 +662,33 @@ export type ChipFilterOptions = {
 /** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
  *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
 export declare function chipFilter(o: ChipFilterOptions): Html;
+export type SegmentedOptions = {
+    /** The radios' name: what the form posts. */
+    name: string;
+    /** The group's name, above it and the fieldset's accessible name: "Hvem godkender". */
+    legend: Content;
+    /** A few short choices, in order. Two to four fit a phone's row; more is a select(). */
+    options: {
+        value: string;
+        label: Content;
+    }[];
+    /** The value in force, checked. None checked without it. */
+    value?: string;
+    /** The ids' prefix: `${id}-${value}`. The name by default; set it when one name is on the page twice. */
+    id?: string;
+    /** Keep the legend for a screen reader only, where the row's place already says it (a filter row under its heading). */
+    hideLegend?: boolean;
+    /** The id of the form the radios belong to, when the control sits outside it. */
+    form?: string;
+};
+/**
+ * One choice among a few, drawn as a segmented control (D-148): "Hvem godkender", a filter's "Alle / Mine / Venter". Real radios
+ * in a fieldset with a legend, each with its label as the segment, so it works with no script: the arrow keys move the choice, a
+ * screen reader hears a radio group, and the form around it posts `name=value`. It has no button of its own: put it in a form with
+ * a submit (a GET form for a filter, a POST form with the CSRF token for a setting). Each segment is the control's full 44 px
+ * height, so the hit area is the drawn box; the chosen one is filled with the ink, the focus ring is the kit's.
+ */
+export declare function segmented(o: SegmentedOptions): Html;
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */
 export type ColumnSort = {
     href: string;
@@ -733,7 +795,7 @@ export type TableSelectable = {
     /** The checkbox's name and each row's value (the row's id), one per row, in row order. */
     name: string;
     ids: string[];
-    /** What each row is called, one per row, for the checkbox's name ("Select Bager Hansen"). */
+    /** What each row is called, one per row, for the checkbox's name ("Select Bager Holmen"). */
     labels: string[];
     /** Where the selection goes: a form around the table and `actions`. GET or POST (default POST);
      *  `fields` are hidden inputs (the CSRF token). */
@@ -1126,12 +1188,46 @@ export type ApprovalOutcome = {
     at?: When;
     /** What follows from it, in Spring's words: "Påmindelserne er sendt." */
     note?: Content;
+    /** The line's words in place of the status word, for the state it put something in: "Live nu" (D-148). `by` and `at` follow. */
+    label?: Content;
+    /** An approved request that can still be taken back: "Fortryd" / "Undo" after the line, a ghost small button in a POST form
+     *  with your hidden fields (the CSRF token, the request), so it works with no script (D-148). The server checks that the undo
+     *  window is still open. Drawn for `approved` only. `until` is that window in the page's words, drawn under the line ("Fortryd
+     *  kan bruges i op til 7 dage"): the kit computes no window. */
+    undo?: {
+        label?: Content;
+        action: string;
+        fields?: Record<string, string>;
+        until?: Content;
+    };
 };
 /** One short fact about what approving does. A warning ("Kan ikke fortrydes") takes a triangle and
  *  a danger a diamond, in the status colour, beside words that say it. */
 export type ApprovalEffect = {
     text: Content;
     tone?: "warning" | "danger";
+};
+/** One group of what an approval changes (D-148): "Nyt", "Ændret", one item per change. `line` is the whole sentence, and it
+ *  already names the thing ("Nyt felt på Aftale: Forventet lukket (dato)."), so it is drawn alone; `name` ("Aftale") is only the
+ *  caller's key for grouping and sorting and is never drawn. The group's count is its number of items, or `total` when only the
+ *  first few are passed ("+k flere" links to `moreHref`); the kit never reads a count out of a sentence. */
+export type ApprovalChangeGroup = {
+    label: Content;
+    items: {
+        name?: string;
+        line: Content;
+    }[];
+    total?: number;
+    moreHref?: string;
+};
+/** What an approval changes: the simple case, one flat list (`items`), or the changes in groups with a count each (`groups`). */
+export type ApprovalChanges = {
+    items: Content[];
+    total?: number;
+    show?: number;
+    moreHref?: string;
+} | {
+    groups: ApprovalChangeGroup[];
 };
 export type ApprovalOptions = {
     lang: Lang;
@@ -1158,13 +1254,9 @@ export type ApprovalOptions = {
     /** What it changes, one item each: an item is one Content, or an array of parts written with " · "
      *  between them (["Acme Nord ApS #2041", "33 dage", "12.400 kr."]). The first `show` (3) are drawn,
      *  then "+k flere", where k is `total` (default: the items' count) less those drawn, linked to
-     *  `moreHref`. So a caller can pass only the first few of a long list. */
-    changes: {
-        items: Content[];
-        total?: number;
-        show?: number;
-        moreHref?: string;
-    };
+     *  `moreHref`. So a caller can pass only the first few of a long list. That flat list is the simple case; `{ groups }` draws
+     *  one box per kind of change with its count ("Nyt 3", "Ændret 2"), one line per change, and leaves an empty group out (D-148). */
+    changes: ApprovalChanges;
     /** What approving costs or touches: "Sender 14 mails fra finance@", "Kan ikke fortrydes". */
     effects?: ApprovalEffect[];
     /** POST forms, each with its hidden fields (the CSRF token and the request's id), as confirmDestructive's. */
@@ -1187,6 +1279,16 @@ export type ApprovalOptions = {
     draftHref?: string;
     /** An explain() trail, drawn after the facts. */
     explain?: Content;
+    /** The technical ids (the proposal's, the change set's), folded in a closed details under "Tekniske detaljer" / "Technical
+     *  details" after the facts and the trail, so the heading and the summary say it in plain words and the ids are there for
+     *  whoever asks (D-148). Each value is drawn as code. No items: nothing is drawn. */
+    details?: {
+        label?: Content;
+        items: {
+            label: Content;
+            value: Content;
+        }[];
+    };
     /** Decided already: the outcome line replaces the buttons and the expiry. */
     outcome?: ApprovalOutcome;
 };

@@ -12,6 +12,7 @@ import { themePreviewPage } from "./theme-preview.ts";
 import { buttonsPage } from "./buttons.ts";
 import { brandGuidePage } from "./brand-guide.ts";
 import { brandOnePage } from "./brand-onepage.ts";
+import { approvalPageBody } from "./approval-page.ts";
 
 const PRODUCTS = [
   ["forspring", "Forspring"],
@@ -113,7 +114,7 @@ const PAGES: [string, string][] = [
 ];
 
 const ORGS: Org[] = [
-  { slug: "bager-hansen", name: "Bager Hansen ApS", role: "admin" },
+  { slug: "bager-holmen", name: "Bager Holmen ApS", role: "admin" },
   { slug: "olstue-globex", name: "Ølstue Globex", role: "owner" },
   { slug: "aeble-example", name: "Æble & Co Example", role: "viewer" },
 ];
@@ -128,7 +129,7 @@ const METTE = (_lang: Lang, da: string, en: string) => ({
   signOut: { action: "#", fields: { csrf: "demo" } },
 });
 
-// Connect an agent (D-19, hub D-102): SiteSpring for Bager Hansen, a person with several orgs, before
+// Connect an agent (D-19, hub D-102): SiteSpring for Bager Holmen, a person with several orgs, before
 // tez: the bare MCP URL, the product's own key form and keys page.
 const CONNECT = (lang: Lang): ConnectPanelOptions => ({
   lang,
@@ -187,7 +188,7 @@ const REMINDERS = approval({
   changes: {
     items: [
       ["Acme Nord ApS #2041", "33 dage", "12.400 kr."],
-      ["Bager Hansen ApS #2038", "21 dage", "3.150 kr."],
+      ["Bager Holmen ApS #2038", "21 dage", "3.150 kr."],
       ["Ølstue Globex #2044", "16 dage", "8.720 kr."],
     ],
     total: 14,
@@ -217,7 +218,7 @@ const REMINDERS_DONE = approval({
   agent: "Spring",
   onBehalfOf: "Maria (Økonomi)",
   title: "Spring vil sende 3 betalingspåmindelser",
-  changes: { items: [["Æble & Co Example #2011", "18 dage", "980 kr."], ["Acme Nord ApS #2016", "15 dage", "4.300 kr."], ["Bager Hansen ApS #2019", "14 dage", "1.250 kr."]] },
+  changes: { items: [["Æble & Co Example #2011", "18 dage", "980 kr."], ["Acme Nord ApS #2016", "15 dage", "4.300 kr."], ["Bager Holmen ApS #2019", "14 dage", "1.250 kr."]] },
   effects: [{ text: "Sender 3 mails fra finance@" }, { text: "Kan ikke fortrydes", tone: "warning" }],
   approve: { label: "Godkend og send", action: "#" },
   outcome: { status: "approved", by: "Mette Kexample", at: new Date(Date.UTC(2026, 10, 4, 9, 41)), note: "Påmindelserne er sendt." },
@@ -250,7 +251,7 @@ const people = [
 // show the same fixed picture every run: no clock, no timer.
 const MICRO_NOW = new Date("2026-11-22T08:00:00Z");
 const MICRO_SITES: [string, string, string][] = [
-  ["Bager Hansen", "bager-hansen", "2026-11-22T09:20:00Z"],
+  ["Bager Holmen", "bager-holmen", "2026-11-22T09:20:00Z"],
   ["Example Frisør", "example-frisor", "2026-11-22T08:40:00Z"],
   ["Example Cykler", "example-cykler", "2026-11-22T07:30:00Z"],
   ["Café Example", "cafe-example", "2026-11-25T12:00:00Z"],
@@ -313,7 +314,7 @@ const wideTable = table({
   caption: "Fakturaer",
   columns: [{ label: "Nummer" }, { label: "Kunde" }, { label: "Udstedt" }, { label: "Forfalder" }, { label: "Status" }, { label: "Beløb (kr.)", num: true }, { label: "Moms (kr.)", num: true }],
   rows: [
-    ["2026-0412", "Bager Hansen ApS", "1. okt. 2026", "15. okt. 2026", tag("Betalt", "success"), "12.500,00", "3.125,00"],
+    ["2026-0412", "Bager Holmen ApS", "1. okt. 2026", "15. okt. 2026", tag("Betalt", "success"), "12.500,00", "3.125,00"],
     ["2026-0413", "Ølstue Globex", "3. okt. 2026", "17. okt. 2026", tag("Forfalder snart", "warning"), "4.180,00", "1.045,00"],
     ["2026-0414", "Æble & Co Example", "5. okt. 2026", "5. okt. 2026", tag("Overskredet", "danger"), "980,50", "245,13"],
   ],
@@ -533,7 +534,7 @@ export function demoPage(): string {
       homeLabel: "Forspring konto, forside",
       brandBase: "../brand/",
       head,
-      org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-hansen/komponenter", peopleHref: "#" },
+      org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-holmen/komponenter", peopleHref: "#" },
       products: { items: PRODUCTS.filter(([key]) => key !== "forspring").map(([key, name]) => ({ name, href: `?product=${key}` })), accountHref: "#" },
       userMenu: METTE("da", "index.html", "index.html"),
       menu: {
@@ -589,7 +590,7 @@ function standard(name: string, lang: Lang): StandardPage {
     billingHref: "#",
     roleNeeded: "admin",
     credentialOrg: ORGS[1]!.name,
-    command: reason === "not_signed_in" ? "dataspring auth login" : reason === "org_required" ? "dataspring datacore status --org bager-hansen" : undefined,
+    command: reason === "not_signed_in" ? "dataspring auth login" : reason === "org_required" ? "dataspring datacore status --org bager-holmen" : undefined,
     // The account not answering is an upstream error, so it carries the request's ref (hub D-88).
     ref: reason === "account_unavailable" ? "4bf92f35" : undefined,
   });
@@ -642,8 +643,8 @@ function connectPages(out: Record<string, string>) {
         title: da ? "Forbind en agent" : "Connect an agent",
         brandBase: "../../brand/",
         head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`),
-        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-hansen/agents", peopleHref: "#" },
-        products: { items: [{ name: "SiteSpring", href: "/o/bager-hansen/", current: true }, { name: "DataSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" },
+        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-holmen/agents", peopleHref: "#" },
+        products: { items: [{ name: "SiteSpring", href: "/o/bager-holmen/", current: true }, { name: "DataSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" },
         userMenu: METTE(lang, "connect.da.html", "connect.en.html"),
         footer: [da ? { label: "English", href: "connect.en.html", lang: "en" } : { label: "Dansk", href: "connect.da.html", lang: "da" }, { label: da ? "Alle komponenter" : "All components", href: "../index.html" }],
         body: html`${connectPanel({ ...CONNECT(lang), headingLevel: 1 })}${connectScript()}`,
@@ -668,11 +669,35 @@ function confirmPages(out: Record<string, string>) {
         narrow: true,
         brandBase: "../../brand/",
         head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`),
-        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-hansen/sites/bakery.example/delete", peopleHref: "#" },
-        products: { items: [{ name: "SiteSpring", href: "/o/bager-hansen/", current: true }, { name: "DataSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" },
+        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-holmen/sites/bakery.example/delete", peopleHref: "#" },
+        products: { items: [{ name: "SiteSpring", href: "/o/bager-holmen/", current: true }, { name: "DataSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" },
         userMenu: METTE(lang, "delete-site.da.html", "delete-site.en.html"),
         footer: [da ? { label: "English", href: "delete-site.en.html", lang: "en" } : { label: "Dansk", href: "delete-site.da.html", lang: "da" }, { label: da ? "Alle komponenter" : "All components", href: "../index.html" }],
         body: confirmDestructive({ ...o, page: { keepHref: "../index.html" } }),
+      }),
+    ) + "\n";
+  }
+}
+
+/** dist/demo/pages/approval.<lang>.html: the approval page from the kit's parts (D-148), in AppSpring's bar. Kept off the
+ *  components page, so its look and the visual baselines stay as they are. */
+function approvalPages(out: Record<string, string>) {
+  for (const lang of ["da", "en"] as const) {
+    const da = lang === "da";
+    out[`pages/approval.${lang}.html`] = String(
+      shell({
+        lang,
+        product: "appspring",
+        productLabel: "AppSpring",
+        homeLabel: da ? "AppSpring, forside" : "AppSpring, home",
+        title: da ? "Godkendelser" : "Approvals",
+        brandBase: "../../brand/",
+        head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`),
+        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-holmen/approvals", peopleHref: "#" },
+        products: { items: [{ name: "AppSpring", href: "/o/bager-holmen/", current: true }, { name: "DataSpring", href: "#" }, { name: "SiteSpring", href: "#" }], accountHref: "#" },
+        userMenu: METTE(lang, "approval.da.html", "approval.en.html"),
+        footer: [da ? { label: "English", href: "approval.en.html", lang: "en" } : { label: "Dansk", href: "approval.da.html", lang: "da" }, { label: da ? "Alle komponenter" : "All components", href: "../index.html" }],
+        body: approvalPageBody(lang),
       }),
     ) + "\n";
   }
@@ -729,8 +754,8 @@ export function standardPages(): Record<string, string> {
           homeLabel: lang === "da" ? "DataSpring, forside" : "DataSpring, home",
           brandBase: "../../brand/",
           head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`),
-          org: known ? { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-hansen/datacore/runs", peopleHref: "#" } : undefined,
-          products: known ? { items: [{ name: "DataSpring", href: "/o/bager-hansen/", current: true }, { name: "SiteSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" } : undefined,
+          org: known ? { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-holmen/datacore/runs", peopleHref: "#" } : undefined,
+          products: known ? { items: [{ name: "DataSpring", href: "/o/bager-holmen/", current: true }, { name: "SiteSpring", href: "#" }, { name: "PulseSpring", href: "#" }], accountHref: "#" } : undefined,
           userMenu: signedIn ? METTE(lang, `${name}.da.html`, `${name}.en.html`) : undefined,
           footer: [lang === "da" ? { label: "English", href: `${name}.en.html`, lang: "en" } : { label: "Dansk", href: `${name}.da.html`, lang: "da" }, { label: lang === "da" ? "Alle komponenter" : "All components", href: "../index.html" }],
           ...p,
@@ -740,6 +765,7 @@ export function standardPages(): Record<string, string> {
   connectPages(out);
   confirmPages(out);
   orgPickerPages(out);
+  approvalPages(out);
   out["pages/lead.en.html"] = leadPage();
   out["theme-preview.html"] = themePreviewPage();
   out["buttons.html"] = buttonsPage();

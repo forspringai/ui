@@ -1,5 +1,5 @@
 import { type ReactElement } from "react";
-import { type HelpCallbacks, type HelpConfig, type HelpOptions, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
+import { type SegmentedOptions, type RevisionsOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
 import { type ConnectPanelOptions } from "./connect.ts";
 import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
@@ -53,6 +53,11 @@ export declare const ConfirmDestructive: (props: ConfirmDestructiveOptions) => R
  *  plain POST forms, so it needs no handlers; the product's server decides and redraws it with
  *  `outcome`. */
 export declare const Approval: (props: ApprovalOptions) => ReactElement;
+/** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
+ *  handlers; put it in a form with a submit. */
+export declare const Segmented: (props: SegmentedOptions) => ReactElement;
+/** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
+export declare const Revisions: (props: RevisionsOptions) => ReactElement;
 /** A change to fields or text, as the caller computed it (diff()). */
 export declare const Diff: (props: DiffOptions) => ReactElement;
 /** "Why Spring did this": the agent's steps in a closed details element (explain()). */

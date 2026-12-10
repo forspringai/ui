@@ -21,7 +21,7 @@ const clean = (out: string) => {
 // Anything in markup that would make a browser fetch: a URL in CSS, an image, a use reference, a source.
 const FETCHES = /url\(|<image|<use|<img|<link|<script[^>]*\ssrc=|\ssrc=|xlink:href|\shref="(?:https?:)?\/\//i;
 
-const SAVED: ToastOptions = { lang: "da", tone: "success", text: "Ændringerne er gemt.", dismissHref: "/o/bager-hansen/sites" };
+const SAVED: ToastOptions = { lang: "da", tone: "success", text: "Ændringerne er gemt.", dismissHref: "/o/bager-holmen/sites" };
 
 describe("toast()", () => {
   test("a status region with the tone's icon, its word for a screen reader, the text and Dismiss", () => {
@@ -29,7 +29,7 @@ describe("toast()", () => {
       '<div class="toast toast-success" id="toast" role="status" aria-live="polite" data-toast-autohide="true">' +
         String(icon("check")) +
         '<p class="toast-text" id="toast-text"><span class="visually-hidden">Udført: </span>Ændringerne er gemt.</p>' +
-        '<span class="toast-actions"><a class="button ghost small icon-only toast-dismiss" href="/o/bager-hansen/sites" data-toast-dismiss="toast" aria-describedby="toast-text">' +
+        '<span class="toast-actions"><a class="button ghost small icon-only toast-dismiss" href="/o/bager-holmen/sites" data-toast-dismiss="toast" aria-describedby="toast-text">' +
         String(icon("x")) +
         '<span class="visually-hidden">Luk</span></a></span></div>',
     );
@@ -60,9 +60,9 @@ describe("toast()", () => {
   });
 
   test("dismiss works with no script: a link to the page without the flash, named and described", () => {
-    const h = String(toast({ ...SAVED, id: "saved", dismissHref: "/o/bager-hansen/sites?q=bager" }));
+    const h = String(toast({ ...SAVED, id: "saved", dismissHref: "/o/bager-holmen/sites?q=bager" }));
     const dismiss = /<a [^>]*data-toast-dismiss[^>]*>/.exec(h)![0];
-    expect(dismiss).toBe('<a class="button ghost small icon-only toast-dismiss" href="/o/bager-hansen/sites?q=bager" data-toast-dismiss="saved" aria-describedby="saved-text">');
+    expect(dismiss).toBe('<a class="button ghost small icon-only toast-dismiss" href="/o/bager-holmen/sites?q=bager" data-toast-dismiss="saved" aria-describedby="saved-text">');
     expect(h).toContain('<p class="toast-text" id="saved-text">');
     expect(h).not.toMatch(/<button|<form|onclick/);
   });

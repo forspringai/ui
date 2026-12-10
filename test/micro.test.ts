@@ -170,12 +170,12 @@ describe("4. selectable rows: table({ selectable })", () => {
   const T = {
     label: "Sites",
     columns: [{ label: "Site" }, { label: "Status" }],
-    rows: [["Bager Hansen", "Live"], ["Mette", "Draft"], ["Café Example", "Live"]],
+    rows: [["Bager Holmen", "Live"], ["Mette", "Draft"], ["Café Example", "Live"]],
     selectable: {
       lang: "en" as const,
       name: "site",
       ids: ["a", "b", "c"],
-      labels: ["Bager Hansen", "Mette", "Café Example"],
+      labels: ["Bager Holmen", "Mette", "Café Example"],
       form: { action: "/sites/publish", fields: { csrf: "tok" } },
       actions: button({ label: "Publish selected", small: true }),
     },
@@ -185,7 +185,7 @@ describe("4. selectable rows: table({ selectable })", () => {
     const h = String(table(T));
     expect(h).toMatch(/^<form class="table-select" data-select-text="\{n\} selected" action="\/sites\/publish" method="post"><input type="hidden" name="csrf" value="tok"><div class="table-wrap"/);
     expect(h).toContain('<th scope="col" class="select"><span class="visually-hidden">Select</span></th>');
-    expect(h).toContain('<td class="select"><input type="checkbox" name="site" value="a" aria-label="Select Bager Hansen"></td><td>Bager Hansen</td>');
+    expect(h).toContain('<td class="select"><input type="checkbox" name="site" value="a" aria-label="Select Bager Holmen"></td><td>Bager Holmen</td>');
     expect(h.match(/<input type="checkbox"/g)).toHaveLength(3);
     expect(h).toContain('<p class="table-select-count" aria-hidden="true">0 selected</p><span class="visually-hidden" role="status" data-select-live></span><span class="table-select-actions"><button class="small" type="submit">Publish selected</button>');
   });
@@ -195,7 +195,7 @@ describe("4. selectable rows: table({ selectable })", () => {
     expect(h).toContain('action="/x" method="get"');
     expect(h).toContain('data-select-text="{n} valgt"');
     expect(h).toContain('value="b" aria-label="Vælg Mette" checked>');
-    expect(h).toContain('value="a" aria-label="Vælg Bager Hansen">');
+    expect(h).toContain('value="a" aria-label="Vælg Bager Holmen">');
     expect(h).toContain(">2 valgt</p>");
   });
 

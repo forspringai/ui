@@ -2975,7 +2975,7 @@ with its code.
   each marked control). The audit does not compute a name itself. A control the tree leaves out is not judged.
 - **Comparison** (`labelInName()`): lower case, whitespace collapsed, punctuation and symbols trimmed at the edges, whole words
   ("DA" is not in "Sprog: Dansk"). A space after a dot, slash, underscore, at-sign or hyphen is dropped from both: a `<wbr>`
-  in an address ("bager-hansen.<wbr>example") is a space in Chromium's name and none in the text.
+  in an address ("bager-holmen.<wbr>example") is a space in Chromium's name and none in the text.
 - **Two findings, one rule, one per control:** the name does not contain the visible text (the WCAG failure); the name contains it
   but does not start with it (stricter; what axe wanted of the language switcher in D-88). Both are warnings.
 - **Not axe's rule:** on the fixture axe's `label-content-name-mismatch` reports the same four controls, and also a `hidden` one
@@ -2989,7 +2989,7 @@ with its code.
     was a failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
     unchanged; the accessible name of such a link changes: a product that sets `homeLabel` and tests the brand link by its exact name sees
     that name change at its bump (a substring match does not). This is the one helper change. Test in `test/html.test.ts`.
-  - The bar's org switcher summary ("Bager Hansen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
+  - The bar's org switcher summary ("Bager Holmen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
     name) and the `.go` links (the glyph is CSS `::after`, not text): pass.
   - `langSwitch()`: its code is an `aria-hidden` span, so the rule skips it (no visible words); its name starts with the code by construction
     ("EN, ...", D-88 and `test/fixtures/lang-switch.html`). A visible code with a name that starts with it passes (`button#lang-ok`).
@@ -4123,7 +4123,74 @@ Context: kit lint gate G (Board card "Salg UI systemic fix"). Platform source dr
 - **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-144). A neutral full-width divider and the 2 px active nav marker pass.
 Existing legitimate hits are entries `{ file, rule, match, reason }` in `lint-allow.json`; they match by file, rule and text, not line. A stale entry or one without a reason fails the gate. Proof: `test/fixtures/lint-source-red.css` must be caught by all three rules (test/lint-source.test.ts), and the real tree is green.
 
-## D-147: the dead-code check, `pnpm knip`: an unused file, export or dependency fails ui-ci (no version bump)
+## D-147: A customer tint keeps the delineation in dark too (0.107.6, 2026-12-10)
+
+lead-brand. D-54 held the card a visible step over the tint's page in light only and called dark
+unaffected. It is not: the dark page is the tint moved UP by the family's soft-to-page step (0.030 OKLab L),
+so a lighter dark tint (a near-grey #1d1d1d, or any hue at L 0.22 and over) closes the page on the card,
+and past L 0.25 puts the page above it. A sweep of 710 dark tints across hues, L 0.20 to 0.30, found 579
+with a page under 0.035 from the card and no refusal. In light, white and every pale tint swept (hue every
+15 degrees, L 0.95 to 1, chroma 0 to 0.04) were already refused, so light needed no change; its tests now
+name #ffffff and #fcfffe.
+
+- **`theme.tint.page_delineation` applies in both modes**: card minus page, signed, at least 0.025 in light
+  and 0.035 in dark, the step `test/contrast.test.ts` holds the family to. The fix is the nearest passing
+  tint at the same hue, as before, and every case's fix passes the rule. A dark tint derived from a light one
+  is searched on the same rule, so it never lands on a closed page.
+- The oracle's L3 law and the README row state both thresholds.
+- **The demo's example dark tint moves** from #26211d to its fix, #1c1916 (the old one made a page 0.020 from the
+  card), and the oracle's constructed dark tint from #1c2028 to its fix, #151921. `dist/` is rebuilt.
+
+## D-148: the approval page's kit parts: `approval({ details, changes.groups, outcome.label, outcome.undo })`, `segmented()`, `revisions()` (0.108.0, 2026-12-10)
+
+Context: a partner's design of the approval page (8 points; the coordinator's approval-page review of 8 Dec 2026). The design is
+adopted, the draft's HTML is not (own colours, inline px, hand-drawn buttons: the RCA's D2/D5 class). The page is platform-drawn, so it is
+built from the kit and the kit's look rules apply to it. Five kit parts; points 2, 3 and 5 already existed (facts, a warning effect, the
+buttons).
+- **`details`** (point 1): `{ label?, items: [{ label, value }] }`, a native `details.approval-details`, closed, after the facts and any
+  `explain()` trail, before the buttons or the outcome; the explain fold's look (one shared rule), each value as `code`, broken anywhere
+  so a long id never widens the card. "Tekniske detaljer" / "Technical details". The heading and the summary stay outside it.
+- **`changes.groups`** (point 4): `{ groups: [{ label, items: [{ line, name? }], total?, moreHref? }] }`, one `.approval-group` per kind
+  of change, its label with the count (`.approval-group-count`, in the page's number format) over its own ruled `.approval-changes` box,
+  one change a row. The kernel gives one item per change and `line` is the whole sentence, which already names the thing ("Nyt felt på
+  Aftale: Forventet lukket (dato)."), so the kit draws `line` alone; `name` ("Aftale") is only the caller's sort and group key and is
+  never drawn (an earlier draft drew it over the line, which said the name twice). The count is the group's number of items, or
+  `total`; the kit never reads or invents a count inside a sentence ("4 aftaler flytter med" is the sentence's own words). An empty group is left out; no group with anything in it is "Intet ændres.". The flat
+  `{ items }` is kept as the simple case (the kit is public, so no break): a list of like things such as 14 reminders. `ApprovalChanges`
+  is the union.
+- **`outcome.label` and `outcome.undo`** (point 8): `label` replaces the status word ("Live nu"), `by` and `at` follow as before.
+  `undo: { label?, action, fields? }` puts "Fortryd" / "Undo" after the line (`.approval-outcome-line`, wrapping) as a POST form with
+  the caller's hidden fields: a `button({ variant: "ghost", small: true })`, not hand-drawn, so it has the kit's hit area on a phone.
+  Approved only: a rejected or expired request has nothing to take back. The server keeps the undo window (until a newer version goes
+  live, at most 7 days, for an app); `undo.until` is that window in the page's words, drawn under the line
+  (`.approval-undo-until`), and the kit computes nothing from it.
+- **`segmented()`** (point 6, and filters): `{ name, legend, options: [{ value, label }], value?, id?, hideLegend?, form? }`. Real radios
+  in a fieldset with a legend, so it works with no script (arrow keys, the form posts `name=value`, a screen reader hears a radio group);
+  it has no button of its own. The radio is clipped, not hidden, and keeps the focus; the ring is drawn on its label. Each label is the
+  control's height (`--control-height`, 44 px) and at least `--control-touch` wide, so the hit area is the drawn box at every width (D-138,
+  no `::after` needed). The row's box has the field's hairline and `--radius-input`, not the button's radius: a box of choices, and
+  `looks-like-control` reads a button-radius box as a pretend button. The chosen segment is filled with the ink (as the chip in force).
+  On a phone the row fills the width, the segments share it equally (`flex: 1 1 0`) but never shrink below their longest word
+  (`min-width: auto` there: the 44 px floor overrode it and "administratorer" ran 1.3 px out of its box at 380, a `clip` error), and a
+  long label wraps in its segment. An empty legend or no options throws.
+- **The phone's facts stretch (a fix to D-24's layout).** At 560 px and under `.approval-facts` is a flex column that kept the wide
+  grid's `align-items: baseline`, so each fact shrank to its content and a ruled box of changes stopped short of the card's edge (242
+  of 316 px at 390). It is `stretch` now; the flat list's box on the components page had long enough items to fill the row, so no visual
+  baseline changed.
+- **`revisions()`** (point 7, also SiteSpring's and DataSpring's histories): `{ lang, id, items: [{ title, meta?, current?, restore? }],
+  label?, currentLabel? }`, a `ul.list.list-stack.revisions`: the current row tagged with the success `tag()` ("I drift nu" / "In
+  production"), every other row with `restore` a ghost small "Gå tilbage hertil" / "Restore this" in a POST form. No approval words and
+  no role logic: who may go back (for an app: everyone who may approve) is the page's decision, made by passing `restore` or not.
+  `button({ describedBy })` is new for it (`aria-describedby`), so ten equal buttons are told apart by their row's title.
+- **No one-sided border.** The new boxes are full-box hairlines (`.approval-changes`, `.segmented-options`, the list); the folds and the
+  rows use the kit's existing full-width neutral dividers.
+- **Fixture:** `dist/demo/pages/approval.{da,en}.html` (demo/approval-page.ts), all five parts with invented data and the partner's own six change sentences word for word, in AppSpring's bar. Off
+  the components page, so the visual baselines do not change. test/audit.test.ts runs ui-audit on it at 390 and 1440, light and dark,
+  with `--basics-error`: no finding.
+- **Words:** Danish and English, in the existing `AGENT` table (`details`, `undo`) and a new `REVISIONS` table.
+- **Order:** this release follows 0.107.5 (#158, D-144) and the theme tint (#157, D-147); it merges after both.
+
+## D-150: the dead-code check, `pnpm knip`: an unused file, export or dependency fails ui-ci (no version bump)
 
 Context: tick 0of, approved by Peter (area 2). Nothing failed on dead code, and a package with a public API cannot tell by eye which export is dead. Decision: knip (`knip.jsonc`, exact-pinned dev dependency) runs as a ui-ci stage after `lint:source` and fails on any unused file, export, exported type or dependency. The entry points are the src files the package.json `exports` map and `bin` compile to (so every public export counts as used), the scripts, the demo, the Worker stub and the tests. `dist/` (committed build output) and `test/fixtures/` (text and pages the checkers read, not imports) are ignored; `axe-core` is ignored as a dependency because src/audit/audit.ts resolves it at run time. A new public entry goes in the exports map and in knip's `entry`.
 
