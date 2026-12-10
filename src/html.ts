@@ -1110,7 +1110,7 @@ export function taskRow(o: TaskRowOptions): ListItem {
 const REVISIONS: Record<Lang, { label: string; current: string; restore: string }> = {
   da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
   en: { label: "Versions", current: "In production", restore: "Restore this" },
-  es: { label: "Versiones", current: "En producción", restore: "Restaurar esta" },
+  es: { label: "Versiones", current: "En producción", restore: "Restaurar" },
 };
 
 export type RevisionItem = {
@@ -3278,7 +3278,7 @@ export type CutoffOptions = {
 const CUTOFF: Record<Lang, { before: string; passed: string; under: string; d: string; h: string; min: string }> = {
   da: { before: "Frist om", passed: "Frist overskredet", under: "under 1 min", d: "d", h: "t", min: "min" },
   en: { before: "Cut-off in", passed: "Cut-off passed", under: "under 1 min", d: "d", h: "h", min: "min" },
-  es: { before: "Plazo en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
+  es: { before: "Vence en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
 };
 
 /** "1 h 20 min", "2 d 3 h", "20 min": the minutes left rounded up (a countdown says 20 min until it is 19), the

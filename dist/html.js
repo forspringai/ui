@@ -614,7 +614,7 @@ export function taskRow(o) {
 const REVISIONS = {
     da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
     en: { label: "Versions", current: "In production", restore: "Restore this" },
-    es: { label: "Versiones", current: "En producción", restore: "Restaurar esta" },
+    es: { label: "Versiones", current: "En producción", restore: "Restaurar" },
 };
 /**
  * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
@@ -2102,7 +2102,7 @@ export const holdScript = (nonce) => scriptTag(HOLD_SCRIPT, nonce);
 const CUTOFF = {
     da: { before: "Frist om", passed: "Frist overskredet", under: "under 1 min", d: "d", h: "t", min: "min" },
     en: { before: "Cut-off in", passed: "Cut-off passed", under: "under 1 min", d: "d", h: "h", min: "min" },
-    es: { before: "Plazo en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
+    es: { before: "Vence en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
 };
 /** "1 h 20 min", "2 d 3 h", "20 min": the minutes left rounded up (a countdown says 20 min until it is 19), the
  *  units of the page's language. Nothing left is "under 1 min". */
