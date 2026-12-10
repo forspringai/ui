@@ -4122,3 +4122,21 @@ Context: kit lint gate G (Board card "Salg UI systemic fix"). Platform source dr
 - **touch-floor:** a px `width`, `height`, `min-height` or `min-width` under 44 on `button`, `input`, `select`, `.chip`, `.badge`, outside a `::after`/`::before` hit area (D-138).
 - **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-144). A neutral full-width divider and the 2 px active nav marker pass.
 Existing legitimate hits are entries `{ file, rule, match, reason }` in `lint-allow.json`; they match by file, rule and text, not line. A stale entry or one without a reason fails the gate. Proof: `test/fixtures/lint-source-red.css` must be caught by all three rules (test/lint-source.test.ts), and the real tree is green.
+
+## D-147: A customer tint keeps the delineation in dark too (0.107.6, 2026-12-10)
+
+lead-brand. D-54 held the card a visible step over the tint's page in light only and called dark
+unaffected. It is not: the dark page is the tint moved UP by the family's soft-to-page step (0.030 OKLab L),
+so a lighter dark tint (a near-grey #1d1d1d, or any hue at L 0.22 and over) closes the page on the card,
+and past L 0.25 puts the page above it. A sweep of 710 dark tints across hues, L 0.20 to 0.30, found 579
+with a page under 0.035 from the card and no refusal. In light, white and every pale tint swept (hue every
+15 degrees, L 0.95 to 1, chroma 0 to 0.04) were already refused, so light needed no change; its tests now
+name #ffffff and #fcfffe.
+
+- **`theme.tint.page_delineation` applies in both modes**: card minus page, signed, at least 0.025 in light
+  and 0.035 in dark, the step `test/contrast.test.ts` holds the family to. The fix is the nearest passing
+  tint at the same hue, as before, and every case's fix passes the rule. A dark tint derived from a light one
+  is searched on the same rule, so it never lands on a closed page.
+- The oracle's L3 law and the README row state both thresholds.
+- **The demo's example dark tint moves** from #26211d to its fix, #1c1916 (the old one made a page 0.020 from the
+  card), and the oracle's constructed dark tint from #1c2028 to its fix, #151921. `dist/` is rebuilt.
