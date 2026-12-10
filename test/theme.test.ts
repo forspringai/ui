@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { contrast, distance, fromOklch, mix, oklch } from "../src/color.ts";
+import { contrast, distance, fromOklch, mix, oklab, oklch } from "../src/color.ts";
 import { PRODUCTS, ROLES } from "../src/family.ts";
 import {
   CODES,
@@ -175,6 +175,11 @@ const CASES: { code: Code; path: string; file: unknown }[] = [
   { code: "theme.tint.mark_contrast", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#d5e7da" } } } },
   // lg7: a near-white tint makes a near-white page, and panes lose the grey-page delineation (ui D-41).
   { code: "theme.tint.page_delineation", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#eef6f0" } } } },
+  // D-147: white and near-white tints are refused in light too, and a dark tint that lifts the page onto the card is refused.
+  { code: "theme.tint.page_delineation", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#ffffff" } } } },
+  { code: "theme.tint.page_delineation", path: "brand.tint.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#fcfffe" } } } },
+  { code: "theme.tint.page_delineation", path: "brand.tint.dark", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#e7efe9", dark: "#1d1d1d" } } } },
+  { code: "theme.tint.page_delineation", path: "brand.tint.dark", file: { level: "brand", brand: { accent: { light: "#0f5132" }, tint: { light: "#e7efe9", dark: "#261a1e" } } } },
   { code: "theme.logo.alt_missing", path: "brand.logo.alt", file: { level: "brand", brand: { accent: { light: "#0f5132" }, logo: { light: "logo.svg", alt: "  " } } } },
   { code: "theme.logo.unsafe_url", path: "brand.logo.light", file: { level: "brand", brand: { accent: { light: "#0f5132" }, logo: { light: "javascript:alert(1)", alt: "Acme" } } } },
   { code: "theme.guideline.unavailable", path: "level", file: { level: "guideline", brand: { accent: { light: "#0f5132" } }, guideline: { radius: "round" } } },
@@ -465,3 +470,23 @@ test("an accent's contrast fix keeps its hue: yellow to olive, not grey", () => 
     expect(again.ok, `${c} -> ${fix}`).toBe(true);
   }
 });
+
+// D-147: the page a tint makes keeps the card's step in both modes, whatever the hue.
+test("no accepted tint, near-white in light or lifted in dark, closes the page on the card", () => {
+  let checked = 0;
+  for (let h = 0; h < 360; h += 60) {
+    for (const [mode, ls] of [["light", [0.94, 1]], ["dark", [0.2, 0.24, 0.28]]] as const) {
+      for (const l of ls) for (const c of [0, 0.03]) {
+        const t = fromOklch(l, c, h);
+        if (!t) continue;
+        const file = { level: "brand", brand: { accent: { light: "#0f5132" }, tint: mode === "light" ? { light: t } : { light: "#e7efe9", dark: t } } };
+        const v = validateTheme(file);
+        if (v.errors.length) continue;
+        checked++;
+        const page = customerTheme(file).roles[mode].background;
+        expect(oklab(ROLES[mode].card)[0] - oklab(page)[0], `${mode} ${t}`).toBeGreaterThanOrEqual(mode === "light" ? 0.025 : 0.035);
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(0);
+}, 60_000);

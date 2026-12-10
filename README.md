@@ -883,7 +883,7 @@ teal).
 | `theme.accent.label_contrast` | Neither the family's label nor the ink reaches 4.5:1 on the filled accent | a colour |
 | `theme.tint.text_contrast` | A text role (foreground, body, muted, status) under 4.5:1 on the tinted page or soft surface | a colour |
 | `theme.tint.mark_contrast` | A signal mark under 3:1 on the tinted page or soft surface | a colour |
-| `theme.tint.page_delineation` | Light only: the page the tint makes sits less than 0.025 OKLab L under the card, so panes stop reading as panes (D-54) | a colour |
+| `theme.tint.page_delineation` | The page the tint makes sits less than 0.025 (light) or 0.035 (dark) OKLab L under the card, so panes stop reading as panes (D-54, D-147) | a colour |
 | `theme.logo.alt_missing` | A logo with no `alt`, or a blank one | |
 | `theme.logo.unsafe_url` | A logo that is not `https:`, `data:image/` or a bundle path (no `..`, no `//`) | |
 | `theme.guideline.unavailable` | The Guideline level, or a guideline block: not available yet (hub D-117) | `brand` |

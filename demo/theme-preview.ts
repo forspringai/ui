@@ -15,7 +15,7 @@ export const EXAMPLE_THEME = {
   level: "brand",
   brand: {
     accent: { light: "#6c3012", dark: "#e08a5c" },
-    tint: { light: "#f1ebe4", dark: "#26211d" },
+    tint: { light: "#f1ebe4", dark: "#1c1916" },
     charts: [
       { light: "#6c3012", dark: "#e08a5c" },
       { light: "#2f6690", dark: "#6fa8d6" },
