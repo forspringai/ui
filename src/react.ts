@@ -7,46 +7,117 @@
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
 
-import { createElement, useEffect, type ReactElement } from "react";
-import { actions, approval, bar, button, help, type HelpCallbacks, type HelpConfig, type HelpOptions, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
-import { connectPanel, type ConnectPanelOptions } from "./connect.ts";
-import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
+import { createElement, type ReactElement, useEffect } from 'react'
+import { type ConnectPanelOptions, connectPanel } from './connect.ts'
+import {
+  type ActionsOptions,
+  type ApprovalOptions,
+  actions,
+  approval,
+  type BarOptions,
+  type ButtonOptions,
+  bar,
+  button,
+  type ChangedValueOptions,
+  type ConfirmDestructiveOptions,
+  type CutoffOptions,
+  changedValue,
+  confirmDestructive,
+  cutoff,
+  type DialogOptions,
+  type DiffOptions,
+  dialog,
+  diff,
+  type ErrorSummaryOptions,
+  type ExplainOptions,
+  errorSummary,
+  explain,
+  type HelpCallbacks,
+  type HelpConfig,
+  type HelpOptions,
+  type HoldToConfirmOptions,
+  type Html,
+  help,
+  holdToConfirm,
+  type IconName,
+  icon,
+  type Lang,
+  type PaginationOptions,
+  type ProgressOptions,
+  pagination,
+  progress,
+  type TableOptions,
+  type ToastOptions,
+  type TooltipOptions,
+  table,
+  toast,
+  toastRegion,
+  tooltip,
+} from './html.ts'
+import {
+  accountUnavailablePage,
+  type ChooseOrgOptions,
+  chooseOrgPage,
+  type NoOrgOptions,
+  noOrgPage,
+  type OrgPickerOptions,
+  orgPicker,
+  type RefusedOptions,
+  refusedPage,
+} from './pages.ts'
 
-const UNESCAPE: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
-const unescape = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, (e) => UNESCAPE[e]!);
+const UNESCAPE: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+}
+const unescape = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, (e) => UNESCAPE[e]!)
 
 // React names a few attributes in camelCase and warns on the HTML spelling; the bytes it writes are the
 // same. The stroke ones are an icon's (D-26). autoFocus is a boolean to React (an empty string draws
 // nothing); in an app it focuses the element when it mounts, as the attribute does on a page load.
-const PROP: Record<string, string> = { class: "className", tabindex: "tabIndex", autofocus: "autoFocus", "stroke-width": "strokeWidth", "stroke-linecap": "strokeLinecap", "stroke-linejoin": "strokeLinejoin" };
+const PROP: Record<string, string> = {
+  class: 'className',
+  tabindex: 'tabIndex',
+  autofocus: 'autoFocus',
+  'stroke-width': 'strokeWidth',
+  'stroke-linecap': 'strokeLinecap',
+  'stroke-linejoin': 'strokeLinejoin',
+}
 
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export function fromHtml(h: Html, key?: string): ReactElement {
   // Attribute names may have a capital: an svg's viewBox.
-  const m = /^<([a-z][a-z0-9-]*)((?:\s[a-zA-Z][a-zA-Z0-9-]*="[^"]*")*)>([\s\S]*)<\/\1>$/.exec(String(h));
-  if (!m) throw new Error("fromHtml: expected a single element");
-  const props: Record<string, unknown> = { dangerouslySetInnerHTML: { __html: m[3]! } };
-  if (key !== undefined) props.key = key;
+  const m = /^<([a-z][a-z0-9-]*)((?:\s[a-zA-Z][a-zA-Z0-9-]*="[^"]*")*)>([\s\S]*)<\/\1>$/.exec(
+    String(h),
+  )
+  if (!m) throw new Error('fromHtml: expected a single element')
+  const props: Record<string, unknown> = { dangerouslySetInnerHTML: { __html: m[3]! } }
+  if (key !== undefined) props.key = key
   for (const a of m[2]!.matchAll(/\s([a-zA-Z][a-zA-Z0-9-]*)="([^"]*)"/g)) {
-    const name = PROP[a[1]!] ?? a[1]!;
-    props[name] = name === "autoFocus" ? true : unescape(a[2]!);
+    const name = PROP[a[1]!] ?? a[1]!
+    props[name] = name === 'autoFocus' ? true : unescape(a[2]!)
   }
-  return createElement(m[1]!, props);
+  return createElement(m[1]!, props)
 }
 
 /** The help panel's options and the product's callbacks together (D-136): submit, list and capture as props. */
-export type HelpProps = HelpOptions & Partial<HelpCallbacks>;
+export type HelpProps = HelpOptions & Partial<HelpCallbacks>
 
 /** The configure() argument for a Help's props: only the callbacks given, so a Help with only `list` never clears a
  *  `submit` the product set elsewhere (configure() sets every key it is handed, undefined too); null when none is given. */
-export function helpConfigOf(p: Partial<HelpCallbacks> & { id?: string | undefined }): HelpConfig | null {
-  const c: HelpConfig = {};
-  if (p.submit) c.submit = p.submit;
-  if (p.list) c.list = p.list;
-  if (p.capture) c.capture = p.capture;
-  if (!c.submit && !c.list && !c.capture) return null;
-  if (p.id !== undefined) c.id = p.id;
-  return c;
+export function helpConfigOf(
+  p: Partial<HelpCallbacks> & { id?: string | undefined },
+): HelpConfig | null {
+  const c: HelpConfig = {}
+  if (p.submit) c.submit = p.submit
+  if (p.list) c.list = p.list
+  if (p.capture) c.capture = p.capture
+  if (!c.submit && !c.list && !c.capture) return null
+  if (p.id !== undefined) c.id = p.id
+  return c
 }
 
 /** Gives the help panel the product's callbacks: through window.forspringHelp.configure() when helpScript() (HELP_SCRIPT)
@@ -55,122 +126,140 @@ export function helpConfigOf(p: Partial<HelpCallbacks> & { id?: string | undefin
  *  (useCallback) or an inline arrow configures on every render. No cleanup: an unmount leaves the callbacks in place
  *  (the next Help replaces them), as taking them away could take a `submit` the product's own script set. */
 function useHelp(p: HelpProps | undefined): void {
-  const id = p?.id;
-  const submit = p?.submit;
-  const list = p?.list;
-  const capture = p?.capture;
+  const id = p?.id
+  const submit = p?.submit
+  const list = p?.list
+  const capture = p?.capture
   useEffect(() => {
-    const c = helpConfigOf({ id, submit, list, capture });
-    if (!c) return;
-    const g = globalThis as { forspringHelp?: { configure?: (c: HelpConfig) => void } | HelpConfig[] };
-    const h = g.forspringHelp;
-    if (h && !Array.isArray(h) && typeof h.configure === "function") h.configure(c);
-    else (g.forspringHelp = Array.isArray(h) ? h : []).push(c);
-  }, [id, submit, list, capture]);
+    const c = helpConfigOf({ id, submit, list, capture })
+    if (!c) return
+    const g = globalThis as {
+      forspringHelp?: { configure?: (c: HelpConfig) => void } | HelpConfig[]
+    }
+    const h = g.forspringHelp
+    if (h && !Array.isArray(h) && typeof h.configure === 'function') h.configure(c)
+    else (g.forspringHelp = Array.isArray(h) ? h : []).push(c)
+  }, [id, submit, list, capture])
 }
 
 /** The bar: wordmark, org switcher, product switcher, help, user menu (bar() in @forspring/ui/html). `help` takes the
  *  product's submit, list and capture too (D-136); put helpScript() (or HELP_SCRIPT) on the page once. */
-export const Bar = (props: Omit<BarOptions, "help"> & { help?: HelpProps }): ReactElement => {
-  useHelp(props.help);
-  return fromHtml(bar(props));
-};
+export const Bar = (props: Omit<BarOptions, 'help'> & { help?: HelpProps }): ReactElement => {
+  useHelp(props.help)
+  return fromHtml(bar(props))
+}
 
 /** The help button and its panel alone (help() in @forspring/ui/html, D-136), for an app's own frame. Its props are
  *  help()'s options and the product's submit, list and capture; put helpScript() (or HELP_SCRIPT) on the page once. */
 export const Help = (props: HelpProps): ReactElement => {
-  useHelp(props);
-  return fromHtml(help(props));
-};
+  useHelp(props)
+  return fromHtml(help(props))
+}
 
 /** Choose an organisation (chooseOrgPage). The app sets the response status itself, if it has one. */
-export const ChooseOrg = (props: ChooseOrgOptions): ReactElement => fromHtml(chooseOrgPage(props).body);
+export const ChooseOrg = (props: ChooseOrgOptions): ReactElement =>
+  fromHtml(chooseOrgPage(props).body)
 
 /** Choose an organisation at sign-in (orgPicker): one POST form and button per org, no handlers needed. An app's
  *  in-app switcher can draw the same list. */
-export const OrgPicker = (props: OrgPickerOptions): ReactElement => fromHtml(orgPicker(props));
+export const OrgPicker = (props: OrgPickerOptions): ReactElement => fromHtml(orgPicker(props))
 
 /** No organisation yet (noOrgPage). */
-export const NoOrg = (props: NoOrgOptions): ReactElement => fromHtml(noOrgPage(props).body);
+export const NoOrg = (props: NoOrgOptions): ReactElement => fromHtml(noOrgPage(props).body)
 
 /** A refusal by its reason (refusedPage). */
-export const Refused = (props: RefusedOptions): ReactElement => fromHtml(refusedPage(props).body);
+export const Refused = (props: RefusedOptions): ReactElement => fromHtml(refusedPage(props).body)
 
 /** The account not answering (accountUnavailablePage). */
-export const AccountUnavailable = (props: { lang: RefusedOptions["lang"]; retryHref?: string; command?: string; ref?: string }): ReactElement => fromHtml(accountUnavailablePage(props).body);
+export const AccountUnavailable = (props: {
+  lang: RefusedOptions['lang']
+  retryHref?: string
+  command?: string
+  ref?: string
+}): ReactElement => fromHtml(accountUnavailablePage(props).body)
 
 /** Connect an agent (connectPanel in @forspring/ui/connect, D-19). The tabs need no handlers; for the
  *  copy buttons, put connectScript() (or CONNECT_SCRIPT) on the page once: it listens on the document,
  *  so it works for panels React draws after it has run. */
-export const ConnectAgent = (props: ConnectPanelOptions): ReactElement => fromHtml(connectPanel(props));
+export const ConnectAgent = (props: ConnectPanelOptions): ReactElement =>
+  fromHtml(connectPanel(props))
 
 /** An action row (actions() in @forspring/ui/html, D-41): the primary first, then the secondary ones,
  *  the destructive one apart at the far end. Give it the buttons as Html, from button() or
  *  dialogTrigger(), as ToastRegion takes its toasts. */
-export const Actions = (props: ActionsOptions): ReactElement => fromHtml(actions(props));
+export const Actions = (props: ActionsOptions): ReactElement => fromHtml(actions(props))
 
 /** A native dialog (dialog() in @forspring/ui/html, D-23). It draws closed: put dialogScript() (or
  *  DIALOG_SCRIPT) on the page once and a trigger with data-dialog-open="<id>", or call showModal() on
  *  the element by its id. The script listens on the document, so dialogs drawn after it ran open too. */
-export const Dialog = (props: DialogOptions): ReactElement => fromHtml(dialog(props));
+export const Dialog = (props: DialogOptions): ReactElement => fromHtml(dialog(props))
 
 /** The destructive-action confirm (confirmDestructive). The server checks the typed name again. */
-export const ConfirmDestructive = (props: ConfirmDestructiveOptions): ReactElement => fromHtml(confirmDestructive(props));
+export const ConfirmDestructive = (props: ConfirmDestructiveOptions): ReactElement =>
+  fromHtml(confirmDestructive(props))
 
 /** An agent's request for approval (approval() in @forspring/ui/html, D-24). Approve and reject are
  *  plain POST forms, so it needs no handlers; the product's server decides and redraws it with
  *  `outcome`. */
-export const Approval = (props: ApprovalOptions): ReactElement => fromHtml(approval(props));
+export const Approval = (props: ApprovalOptions): ReactElement => fromHtml(approval(props))
 
 /** A change to fields or text, as the caller computed it (diff()). */
-export const Diff = (props: DiffOptions): ReactElement => fromHtml(diff(props));
+export const Diff = (props: DiffOptions): ReactElement => fromHtml(diff(props))
 
 /** "Why Spring did this": the agent's steps in a closed details element (explain()). */
-export const Explain = (props: ExplainOptions): ReactElement => fromHtml(explain(props));
+export const Explain = (props: ExplainOptions): ReactElement => fromHtml(explain(props))
 
 /** A table in its scrolling frame, with search, filters, the stated order and paging when given
  *  `controls` (table() in @forspring/ui/html, D-25). The search is a GET form and the rest are links,
  *  so it needs no handlers: the URL is the state, and the server draws the page asked for. */
-export const Table = (props: TableOptions): ReactElement => fromHtml(table(props));
+export const Table = (props: TableOptions): ReactElement => fromHtml(table(props))
 
 /** "1–6 af 248" with Previous and Next as links (pagination()). */
-export const Pagination = (props: PaginationOptions): ReactElement => fromHtml(pagination(props));
+export const Pagination = (props: PaginationOptions): ReactElement => fromHtml(pagination(props))
 
 /** The message after a POST and its 303 (toast() in @forspring/ui/html, D-26). Dismiss is a link to
  *  `dismissHref`; put toastScript() (or TOAST_SCRIPT) on the page for an instant dismiss and the
  *  optional auto-hide, which never hides a danger toast. */
-export const Toast = (props: ToastOptions): ReactElement => fromHtml(toast(props));
+export const Toast = (props: ToastOptions): ReactElement => fromHtml(toast(props))
 
 /** Several toasts stacked at the bottom of the window (toastRegion()); `toasts` is Html from toast(). */
-export const ToastRegion = (props: { lang: Lang; toasts: Html | Html[]; label?: string }): ReactElement => fromHtml(toastRegion(props));
+export const ToastRegion = (props: {
+  lang: Lang
+  toasts: Html | Html[]
+  label?: string
+}): ReactElement => fromHtml(toastRegion(props))
 
 /** A button and a native popover with a short explanation (tooltip()). It needs no handlers: the
  *  browser opens it from the button. Never the only copy of something a person needs to act. */
-export const Tooltip = (props: TooltipOptions): ReactElement => fromHtml(tooltip(props));
+export const Tooltip = (props: TooltipOptions): ReactElement => fromHtml(tooltip(props))
 
 /** One of the package's icons, inline SVG in currentColor (icon()); aria-hidden unless given a label. */
-export const Icon = (props: { name: IconName; label?: string }): ReactElement => fromHtml(icon(props.name, props.label === undefined ? {} : { label: props.label }));
+export const Icon = (props: { name: IconName; label?: string }): ReactElement =>
+  fromHtml(icon(props.name, props.label === undefined ? {} : { label: props.label }))
 
 /** A failed submit's summary (errorSummary, D-30): it takes focus when it mounts. Nothing when there
  *  are no errors. */
 export const ErrorSummary = (props: ErrorSummaryOptions): ReactElement | null => {
-  const h = errorSummary(props);
-  return String(h) ? fromHtml(h) : null;
-};
+  const h = errorSummary(props)
+  return String(h) ? fromHtml(h) : null
+}
 
 /** A button (button() in @forspring/ui/html). With `progress` it is the working-then-done button
  *  (D-53): put buttonScript() (or BUTTON_SCRIPT) on the page once, and send `ui:button-done` on the
  *  button when the work ends. */
-export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(props));
+export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(props))
 
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
-export const ChangedValue = (props: ChangedValueOptions & { children: Html | string | number }): ReactElement => fromHtml(changedValue(props.children, props));
+export const ChangedValue = (
+  props: ChangedValueOptions & { children: Html | string | number },
+): ReactElement => fromHtml(changedValue(props.children, props))
 
 /** A danger action held for a second on a phone (holdToConfirm(), D-53); needs holdScript(). */
-export const HoldToConfirm = (props: HoldToConfirmOptions): ReactElement => fromHtml(holdToConfirm(props));
+export const HoldToConfirm = (props: HoldToConfirmOptions): ReactElement =>
+  fromHtml(holdToConfirm(props))
 
 /** A cut-off chip (cutoff(), D-53); countdownScript() keeps it current. */
-export const Cutoff = (props: CutoffOptions): ReactElement => fromHtml(cutoff(props));
+export const Cutoff = (props: CutoffOptions): ReactElement => fromHtml(cutoff(props))
 
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
-export const Progress = (props: ProgressOptions): ReactElement => fromHtml(progress(props));
+export const Progress = (props: ProgressOptions): ReactElement => fromHtml(progress(props))

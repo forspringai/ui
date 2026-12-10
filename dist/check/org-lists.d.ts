@@ -1,4 +1,4 @@
-export type OrgListRule = "words" | "control" | "class";
+export type OrgListRule = 'words' | 'control' | 'class';
 export type OrgListFinding = {
     file: string;
     line: number;

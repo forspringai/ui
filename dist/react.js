@@ -6,28 +6,41 @@
 //
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
-import { createElement, useEffect } from "react";
-import { actions, approval, bar, button, help, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip } from "./html.js";
-import { connectPanel } from "./connect.js";
-import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage } from "./pages.js";
-const UNESCAPE = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+import { createElement, useEffect } from 'react';
+import { connectPanel } from './connect.js';
+import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, pagination, progress, table, toast, toastRegion, tooltip, } from './html.js';
+import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
+const UNESCAPE = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+};
 const unescape = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (e) => UNESCAPE[e]);
 // React names a few attributes in camelCase and warns on the HTML spelling; the bytes it writes are the
 // same. The stroke ones are an icon's (D-26). autoFocus is a boolean to React (an empty string draws
 // nothing); in an app it focuses the element when it mounts, as the attribute does on a page load.
-const PROP = { class: "className", tabindex: "tabIndex", autofocus: "autoFocus", "stroke-width": "strokeWidth", "stroke-linecap": "strokeLinecap", "stroke-linejoin": "strokeLinejoin" };
+const PROP = {
+    class: 'className',
+    tabindex: 'tabIndex',
+    autofocus: 'autoFocus',
+    'stroke-width': 'strokeWidth',
+    'stroke-linecap': 'strokeLinecap',
+    'stroke-linejoin': 'strokeLinejoin',
+};
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export function fromHtml(h, key) {
     // Attribute names may have a capital: an svg's viewBox.
     const m = /^<([a-z][a-z0-9-]*)((?:\s[a-zA-Z][a-zA-Z0-9-]*="[^"]*")*)>([\s\S]*)<\/\1>$/.exec(String(h));
     if (!m)
-        throw new Error("fromHtml: expected a single element");
+        throw new Error('fromHtml: expected a single element');
     const props = { dangerouslySetInnerHTML: { __html: m[3] } };
     if (key !== undefined)
         props.key = key;
     for (const a of m[2].matchAll(/\s([a-zA-Z][a-zA-Z0-9-]*)="([^"]*)"/g)) {
         const name = PROP[a[1]] ?? a[1];
-        props[name] = name === "autoFocus" ? true : unescape(a[2]);
+        props[name] = name === 'autoFocus' ? true : unescape(a[2]);
     }
     return createElement(m[1], props);
 }
@@ -63,7 +76,7 @@ function useHelp(p) {
             return;
         const g = globalThis;
         const h = g.forspringHelp;
-        if (h && !Array.isArray(h) && typeof h.configure === "function")
+        if (h && !Array.isArray(h) && typeof h.configure === 'function')
             h.configure(c);
         else
             (g.forspringHelp = Array.isArray(h) ? h : []).push(c);

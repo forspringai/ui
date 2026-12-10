@@ -6,23 +6,23 @@
 //
 // One sheet, always: the page is 210 x 297 mm with nothing that scrolls, and a browser test prints it and counts the pages.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { model } from "../src/emit.ts";
-import { html, mark, raw, type Html } from "../src/html.ts";
-import { publicText } from "./brand-guide.ts";
-import { PRODUCT_NAME } from "./brand-visual.ts";
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { model } from '../src/emit.ts'
+import { type Html, html, mark, raw } from '../src/html.ts'
+import { publicText } from './brand-guide.ts'
+import { PRODUCT_NAME } from './brand-visual.ts'
 
-const root = join(import.meta.dirname, "..");
-const read = (p: string) => readFileSync(join(root, p), "utf8");
+const root = join(import.meta.dirname, '..')
+const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
 /** The voice's four traits: the bold name and the first sentence after "Which means:", word for word. */
 export function traits(voice: string): { name: string; means: string }[] {
-  const part = voice.slice(voice.search(/^## 1\. /m), voice.search(/^## 2\. /m));
+  const part = voice.slice(voice.search(/^## 1\. /m), voice.search(/^## 2\. /m))
   return [...publicText(part).matchAll(/\*\*([^*]+?)\.?\*\* Which means: ([^.]+\.)/g)].map((x) => ({
     name: x[1]!,
     means: x[2]![0]!.toUpperCase() + x[2]!.slice(1),
-  }));
+  }))
 }
 
 const STYLE = `
@@ -71,17 +71,21 @@ html,body{margin:0;background:#fff}
 .op-traits strong{display:block;color:var(--foreground);font-family:var(--font-display);font-weight:800;font-size:10pt}
 .op-foot{display:flex;justify-content:space-between;gap:6mm;padding:4mm 14mm 7mm;font-size:8pt;color:var(--muted-foreground);border-top:1px solid var(--border);margin:0 14mm;padding-left:0;padding-right:0}
 .op-foot strong{color:var(--foreground)}
-`;
+`
 
 export function brandOnePage(): string {
-  const m = model(join(root, "tokens"));
-  const version = (JSON.parse(read("package.json")) as { version: string }).version;
-  const voice = read("brand/voice.md");
-  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/.exec(voice)![1]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim();
-  const c = (role: string, mode: "light" | "dark") => m.colors[role]![mode];
+  const m = model(join(root, 'tokens'))
+  const version = (JSON.parse(read('package.json')) as { version: string }).version
+  const voice = read('brand/voice.md')
+  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/
+    .exec(voice)![1]!
+    .replace(/^> /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const c = (role: string, mode: 'light' | 'dark') => m.colors[role]![mode]
   const swatch = (name: string, bg: string, ink: string) =>
-    html`<li class="op-swatch" style="${raw(`background:${bg};color:${ink}`)}"><strong>${name}</strong><span class="op-hex">${bg}</span></li>`;
-  const products = Object.keys(PRODUCT_NAME);
+    html`<li class="op-swatch" style="${raw(`background:${bg};color:${ink}`)}"><strong>${name}</strong><span class="op-hex">${bg}</span></li>`
+  const products = Object.keys(PRODUCT_NAME)
   const body = html`<div class="op">
 <div class="op-top" data-theme="dark" data-product="forspring">
 <div>
@@ -108,23 +112,27 @@ ${mark()}
 <section>
 <h2>Colour</h2>
 <ul class="op-swatches">
-${swatch("Paper", c("background", "light"), c("foreground", "light"))}
-${swatch("Graphite", c("background", "dark"), c("foreground", "dark"))}
-${swatch("Indigo", c("primary", "light"), c("background", "light"))}
+${swatch('Paper', c('background', 'light'), c('foreground', 'light'))}
+${swatch('Graphite', c('background', 'dark'), c('foreground', 'dark'))}
+${swatch('Indigo', c('primary', 'light'), c('background', 'light'))}
 </ul>
 <ul class="op-status">${(
     [
-      ["Success", "success"],
-      ["Warning", "warning"],
-      ["Danger", "danger"],
-      ["Info", "info"],
+      ['Success', 'success'],
+      ['Warning', 'warning'],
+      ['Danger', 'danger'],
+      ['Info', 'info'],
     ] as const
-  ).map(([name, role]) => html`<li><span class="op-chip" style="${raw(`background:${c(role, "light")}`)}"></span>${name}<br><span class="op-hex">${c(role, "light")}</span></li>`)}</ul>
+  ).map(
+    ([name, role]) =>
+      html`<li><span class="op-chip" style="${raw(`background:${c(role, 'light')}`)}"></span>${name}<br><span class="op-hex">${c(role, 'light')}</span></li>`,
+  )}</ul>
 </section>
 <section class="op-wide">
 <h2>Every product</h2>
 <ul class="op-products">${products.map(
-    (p) => html`<li><span class="op-tile" data-product="${p}">${mark()}</span><strong>${PRODUCT_NAME[p]}</strong><span class="op-hex">${m.product[p]?.primary.light ?? ""}</span></li>`,
+    (p) =>
+      html`<li><span class="op-tile" data-product="${p}">${mark()}</span><strong>${PRODUCT_NAME[p]}</strong><span class="op-hex">${m.product[p]?.primary.light ?? ''}</span></li>`,
   )}</ul>
 </section>
 <section class="op-wide">
@@ -141,7 +149,7 @@ ${swatch("Indigo", c("primary", "light"), c("background", "light"))}
 </section>
 </div>
 <div class="op-foot"><p>The full guide, the files and the tokens: <strong>brand.forspring.ai</strong></p><p>Fonts under the SIL Open Font Licence</p></div>
-</div>`;
+</div>`
   return `<!doctype html>
 <html lang="en" data-theme="light">
 <head>
@@ -155,5 +163,5 @@ ${swatch("Indigo", c("primary", "light"), c("background", "light"))}
 ${String(body)}
 </body>
 </html>
-`;
+`
 }

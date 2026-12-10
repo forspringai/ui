@@ -9,80 +9,316 @@
 // every product and theme and fails on any mark, and on a button variant in components.css that is not on
 // the page, so a new variant cannot drift unseen.
 
-import { actions, button, dialogTrigger, googleButton, holdToConfirm, html, icon, notice, raw, removableTag, shell, strip, toast, type Html } from "../src/html.ts";
+import {
+  actions,
+  button,
+  dialogTrigger,
+  googleButton,
+  type Html,
+  holdToConfirm,
+  html,
+  icon,
+  notice,
+  raw,
+  removableTag,
+  shell,
+  strip,
+  toast,
+} from '../src/html.ts'
 
 /** The sizes a button can be: what the tokens say each measures. */
 export const SIZES = {
-  default: "the default control: --control-height tall, 12px by 20px of padding, --radius-button, 600 at 14px, a 1px border",
-  small: "the small control: --control-height-small tall, 4px by 12px of padding, --radius-button, 600 at 13px, a 1px border",
-  "icon-small": "an icon-only small control: a --control-height-small square, --radius-button, a 1px border",
-  "tag-x": "a removable tag's x: a 24px circle with no border (D-52); a phone's touch box overhangs (D-65)",
-  filter: "a filter chip: the small control's height, a pill (999px), 500 at 14px; a filter, not an action",
+  default:
+    'the default control: --control-height tall, 12px by 20px of padding, --radius-button, 600 at 14px, a 1px border',
+  small:
+    'the small control: --control-height-small tall, 4px by 12px of padding, --radius-button, 600 at 13px, a 1px border',
+  'icon-small':
+    'an icon-only small control: a --control-height-small square, --radius-button, a 1px border',
+  'tag-x':
+    "a removable tag's x: a 24px circle with no border (D-52); a phone's touch box overhangs (D-65)",
+  filter:
+    "a filter chip: the small control's height, a pill (999px), 500 at 14px; a filter, not an action",
   google: "Google's own button (D-35): Google's sizes and colours, not ours",
-} as const;
-export type Size = keyof typeof SIZES;
+} as const
+export type Size = keyof typeof SIZES
 
-type Row = { id: string; name: string; size: Size; sample: Html; note?: string; /** The element measured, when not the first button. */ target?: string };
+type Row = {
+  id: string
+  name: string
+  size: Size
+  sample: Html
+  note?: string /** The element measured, when not the first button. */
+  target?: string
+}
 
 // Buttons that do things to a page are inert here: no form posts, no link leaves.
-const b = (o: Parameters<typeof button>[0]) => button({ type: "button", ...o });
+const b = (o: Parameters<typeof button>[0]) => button({ type: 'button', ...o })
 
 export const ROWS: readonly { group: string; rows: Row[] }[] = [
   {
-    group: "Actions, default size",
+    group: 'Actions, default size',
     rows: [
-      { id: "primary", name: "Primary", size: "default", sample: b({ label: "Save" }) },
-      { id: "primary-link", name: "Primary, a link", size: "default", sample: button({ label: "Open SiteSpring", href: "#" }) },
-      { id: "ghost", name: "Secondary (ghost)", size: "default", sample: b({ label: "Cancel", variant: "ghost" }) },
-      { id: "ghost-link", name: "Secondary, a link", size: "default", sample: button({ label: "See the changes", variant: "ghost", href: "#" }) },
-      { id: "danger", name: "Destructive", size: "default", sample: b({ label: "Delete site", variant: "danger" }) },
-      { id: "success", name: "Success", size: "default", sample: b({ label: "Approve", variant: "success" }) },
-      { id: "warning", name: "Warning", size: "default", sample: b({ label: "Choose a plan", variant: "warning" }) },
-      { id: "critical", name: "Critical", size: "default", sample: b({ label: "Stop the run", variant: "critical" }) },
-      { id: "icon-label", name: "With an icon", size: "default", sample: b({ label: "New customer", icon: "plus" }) },
-      { id: "icon-label-ghost", name: "Ghost with an icon", size: "default", sample: b({ label: "Download CSV", icon: "download", variant: "ghost" }) },
-      { id: "hold", name: "Hold to confirm", size: "default", sample: holdToConfirm({ lang: "en", id: "inv-hold", label: "Delete site", holdLabel: "Hold to delete the site", dialog: "inv-none", href: "#", action: "#", fields: {} }) },
+      { id: 'primary', name: 'Primary', size: 'default', sample: b({ label: 'Save' }) },
+      {
+        id: 'primary-link',
+        name: 'Primary, a link',
+        size: 'default',
+        sample: button({ label: 'Open SiteSpring', href: '#' }),
+      },
+      {
+        id: 'ghost',
+        name: 'Secondary (ghost)',
+        size: 'default',
+        sample: b({ label: 'Cancel', variant: 'ghost' }),
+      },
+      {
+        id: 'ghost-link',
+        name: 'Secondary, a link',
+        size: 'default',
+        sample: button({ label: 'See the changes', variant: 'ghost', href: '#' }),
+      },
+      {
+        id: 'danger',
+        name: 'Destructive',
+        size: 'default',
+        sample: b({ label: 'Delete site', variant: 'danger' }),
+      },
+      {
+        id: 'success',
+        name: 'Success',
+        size: 'default',
+        sample: b({ label: 'Approve', variant: 'success' }),
+      },
+      {
+        id: 'warning',
+        name: 'Warning',
+        size: 'default',
+        sample: b({ label: 'Choose a plan', variant: 'warning' }),
+      },
+      {
+        id: 'critical',
+        name: 'Critical',
+        size: 'default',
+        sample: b({ label: 'Stop the run', variant: 'critical' }),
+      },
+      {
+        id: 'icon-label',
+        name: 'With an icon',
+        size: 'default',
+        sample: b({ label: 'New customer', icon: 'plus' }),
+      },
+      {
+        id: 'icon-label-ghost',
+        name: 'Ghost with an icon',
+        size: 'default',
+        sample: b({ label: 'Download CSV', icon: 'download', variant: 'ghost' }),
+      },
+      {
+        id: 'hold',
+        name: 'Hold to confirm',
+        size: 'default',
+        sample: holdToConfirm({
+          lang: 'en',
+          id: 'inv-hold',
+          label: 'Delete site',
+          holdLabel: 'Hold to delete the site',
+          dialog: 'inv-none',
+          href: '#',
+          action: '#',
+          fields: {},
+        }),
+      },
     ],
   },
   {
-    group: "Actions, small size",
+    group: 'Actions, small size',
     rows: [
-      { id: "small-primary", name: "Primary, small", size: "small", sample: b({ label: "Accept", small: true }) },
-      { id: "small-ghost", name: "Ghost, small (the theme preview's Use)", size: "small", sample: b({ label: "Use #6e6e00", variant: "ghost", small: true }) },
-      { id: "small-danger", name: "Destructive, small", size: "small", sample: b({ label: "Remove", variant: "danger", small: true }) },
-      { id: "small-icon", name: "Icon only, small", size: "icon-small", sample: b({ label: "", icon: "trash", variant: "danger", small: true, ariaLabel: "Delete the customer" }) },
-      { id: "row-menu", name: "A row's folded actions (D-138; no border on a phone)", size: "icon-small", sample: b({ label: "", icon: "more-horizontal", variant: "ghost", small: true, ariaLabel: "More", rowMenu: true }) },
-      { id: "bare", name: "A bare icon control (D-138; the bar's nav button)", size: "icon-small", sample: b({ label: "", icon: "menu", ariaLabel: "Menu", bare: true }) },
-      { id: "notice-action", name: "A notice's action", size: "small", sample: notice({ tone: "warning", text: "Your trial ends in 3 days.", action: { label: "Choose a plan", href: "#" } }) },
-      { id: "dialog-trigger", name: "A dialog's trigger, small", size: "small", sample: dialogTrigger({ dialog: "inv-none", href: "#", label: "Rename", variant: "ghost", small: true }) },
-      { id: "bar-menu", name: "A bar menu (org, products)", size: "small", sample: raw('<details class="switcher bar-menu"><summary>Products</summary></details>') },
-      { id: "file", name: "A file input's button", size: "small", sample: raw('<input type="file" aria-label="Theme file">') },
-      { id: "toast-undo", name: "A toast's Undo", size: "small", sample: toast({ lang: "en", id: "inv-toast-undo", tone: "success", text: "The page is archived.", dismissHref: "#", undo: { action: "#", fields: {} } }), target: ".toast-undo-form button" },
-      { id: "toast-close", name: "A toast's close", size: "icon-small", sample: toast({ lang: "en", id: "inv-toast-close", tone: "info", text: "The export has started.", dismissHref: "#" }), target: ".toast-dismiss" },
-      { id: "strip-action", name: "The strip's way out (D-48)", size: "small", sample: strip({ text: "You are viewing as a viewer.", action: { label: "Stop viewing as", href: "#" } }), target: ".strip-action" },
-      { id: "copy", name: "Copy (the connect panel)", size: "small", sample: raw('<button type="button" class="ghost small connect-copy"><span class="copy-label">Copy<span class="visually-hidden"> the command</span></span><span class="copy-done">Copied</span></button>') },
+      {
+        id: 'small-primary',
+        name: 'Primary, small',
+        size: 'small',
+        sample: b({ label: 'Accept', small: true }),
+      },
+      {
+        id: 'small-ghost',
+        name: "Ghost, small (the theme preview's Use)",
+        size: 'small',
+        sample: b({ label: 'Use #6e6e00', variant: 'ghost', small: true }),
+      },
+      {
+        id: 'small-danger',
+        name: 'Destructive, small',
+        size: 'small',
+        sample: b({ label: 'Remove', variant: 'danger', small: true }),
+      },
+      {
+        id: 'small-icon',
+        name: 'Icon only, small',
+        size: 'icon-small',
+        sample: b({
+          label: '',
+          icon: 'trash',
+          variant: 'danger',
+          small: true,
+          ariaLabel: 'Delete the customer',
+        }),
+      },
+      {
+        id: 'row-menu',
+        name: "A row's folded actions (D-138; no border on a phone)",
+        size: 'icon-small',
+        sample: b({
+          label: '',
+          icon: 'more-horizontal',
+          variant: 'ghost',
+          small: true,
+          ariaLabel: 'More',
+          rowMenu: true,
+        }),
+      },
+      {
+        id: 'bare',
+        name: "A bare icon control (D-138; the bar's nav button)",
+        size: 'icon-small',
+        sample: b({ label: '', icon: 'menu', ariaLabel: 'Menu', bare: true }),
+      },
+      {
+        id: 'notice-action',
+        name: "A notice's action",
+        size: 'small',
+        sample: notice({
+          tone: 'warning',
+          text: 'Your trial ends in 3 days.',
+          action: { label: 'Choose a plan', href: '#' },
+        }),
+      },
+      {
+        id: 'dialog-trigger',
+        name: "A dialog's trigger, small",
+        size: 'small',
+        sample: dialogTrigger({
+          dialog: 'inv-none',
+          href: '#',
+          label: 'Rename',
+          variant: 'ghost',
+          small: true,
+        }),
+      },
+      {
+        id: 'bar-menu',
+        name: 'A bar menu (org, products)',
+        size: 'small',
+        sample: raw('<details class="switcher bar-menu"><summary>Products</summary></details>'),
+      },
+      {
+        id: 'file',
+        name: "A file input's button",
+        size: 'small',
+        sample: raw('<input type="file" aria-label="Theme file">'),
+      },
+      {
+        id: 'toast-undo',
+        name: "A toast's Undo",
+        size: 'small',
+        sample: toast({
+          lang: 'en',
+          id: 'inv-toast-undo',
+          tone: 'success',
+          text: 'The page is archived.',
+          dismissHref: '#',
+          undo: { action: '#', fields: {} },
+        }),
+        target: '.toast-undo-form button',
+      },
+      {
+        id: 'toast-close',
+        name: "A toast's close",
+        size: 'icon-small',
+        sample: toast({
+          lang: 'en',
+          id: 'inv-toast-close',
+          tone: 'info',
+          text: 'The export has started.',
+          dismissHref: '#',
+        }),
+        target: '.toast-dismiss',
+      },
+      {
+        id: 'strip-action',
+        name: "The strip's way out (D-48)",
+        size: 'small',
+        sample: strip({
+          text: 'You are viewing as a viewer.',
+          action: { label: 'Stop viewing as', href: '#' },
+        }),
+        target: '.strip-action',
+      },
+      {
+        id: 'copy',
+        name: 'Copy (the connect panel)',
+        size: 'small',
+        sample: raw(
+          '<button type="button" class="ghost small connect-copy"><span class="copy-label">Copy<span class="visually-hidden"> the command</span></span><span class="copy-done">Copied</span></button>',
+        ),
+      },
     ],
   },
   {
-    group: "States",
+    group: 'States',
     rows: [
-      { id: "working", name: "Working (D-53)", size: "default", sample: button({ label: "Publish", progress: { lang: "en", state: "working" } }) },
-      { id: "done", name: "Done (D-53)", size: "default", sample: button({ label: "Publish", progress: { lang: "en", state: "done" } }) },
-      { id: "unavailable", name: "Unavailable until the name is typed (D-23)", size: "default", sample: raw('<form class="dialog-form" onsubmit="return false"><input required aria-label="Type the name" hidden><div class="dialog-actions"><button type="button" class="danger">Delete site</button></div></form>'), note: "a live button in muted words: pressing it says what is missing" },
+      {
+        id: 'working',
+        name: 'Working (D-53)',
+        size: 'default',
+        sample: button({ label: 'Publish', progress: { lang: 'en', state: 'working' } }),
+      },
+      {
+        id: 'done',
+        name: 'Done (D-53)',
+        size: 'default',
+        sample: button({ label: 'Publish', progress: { lang: 'en', state: 'done' } }),
+      },
+      {
+        id: 'unavailable',
+        name: 'Unavailable until the name is typed (D-23)',
+        size: 'default',
+        sample: raw(
+          '<form class="dialog-form" onsubmit="return false"><input required aria-label="Type the name" hidden><div class="dialog-actions"><button type="button" class="danger">Delete site</button></div></form>',
+        ),
+        note: 'a live button in muted words: pressing it says what is missing',
+      },
     ],
   },
   {
-    group: "Shapes of their own",
+    group: 'Shapes of their own',
     rows: [
-      { id: "tag-x", name: "A removable tag's x", size: "tag-x", sample: removableTag({ text: "Chef", remove: { label: "Remove Chef from Carla", name: "role", value: "chef" } }) },
-      { id: "chip", name: "A filter chip", size: "filter", sample: raw('<a class="chip" href="#">Overdue <span class="chip-count">3</span></a>') },
-      { id: "google", name: "Continue with Google", size: "google", sample: googleButton("Continue with Google") },
+      {
+        id: 'tag-x',
+        name: "A removable tag's x",
+        size: 'tag-x',
+        sample: removableTag({
+          text: 'Chef',
+          remove: { label: 'Remove Chef from Carla', name: 'role', value: 'chef' },
+        }),
+      },
+      {
+        id: 'chip',
+        name: 'A filter chip',
+        size: 'filter',
+        sample: raw('<a class="chip" href="#">Overdue <span class="chip-count">3</span></a>'),
+      },
+      {
+        id: 'google',
+        name: 'Continue with Google',
+        size: 'google',
+        sample: googleButton('Continue with Google'),
+      },
     ],
   },
-];
+]
 
 const rowHtml = (r: Row) =>
-  html`<tr data-row="${r.id}" data-size="${r.size}"${raw(r.target ? ` data-target="${r.target}"` : "")}><th scope="row">${r.name}${r.note ? html`<br><span class="meta">${r.note}</span>` : ""}<br><span class="meta">${r.size}</span></th><td class="inv-sample">${r.sample}</td><td class="inv-sample inv-focus">${r.sample}</td><td class="inv-m" data-m="box"></td><td class="inv-m" data-m="type"></td><td class="inv-m" data-m="paint"></td><td class="inv-m" data-m="ring"></td></tr>`;
+  html`<tr data-row="${r.id}" data-size="${r.size}"${raw(r.target ? ` data-target="${r.target}"` : '')}><th scope="row">${r.name}${r.note ? html`<br><span class="meta">${r.note}</span>` : ''}<br><span class="meta">${r.size}</span></th><td class="inv-sample">${r.sample}</td><td class="inv-sample inv-focus">${r.sample}</td><td class="inv-m" data-m="box"></td><td class="inv-m" data-m="type"></td><td class="inv-m" data-m="paint"></td><td class="inv-m" data-m="ring"></td></tr>`
 
 const STYLE = raw(`<style>
 .wrap { max-width: 100rem; }
@@ -101,7 +337,7 @@ const STYLE = raw(`<style>
 .inv-m .bad::before { content: "≠ "; }
 #inv-summary .notice { margin: 0 0 var(--space-6); }
 #inv-sizes { margin: 0 0 var(--space-4); padding-inline-start: var(--space-5); }
-</style>`);
+</style>`)
 
 // Measures every sample against its size's tokens, and writes what it found beside it. data-drift on the
 // table is the count of values off their tokens; the browser test reads it.
@@ -166,9 +402,17 @@ if (q.get("product")) form.product.value = q.get("product");
 if (q.get("theme")) form.theme.value = q.get("theme");
 form.addEventListener("change", apply);
 document.fonts.ready.then(apply);
-</script>`);
+</script>`)
 
-const PRODUCTS = ["forspring", "spring", "sitespring", "dataspring", "appspring", "pulsespring", "flowspring"];
+const PRODUCTS = [
+  'forspring',
+  'spring',
+  'sitespring',
+  'dataspring',
+  'appspring',
+  'pulsespring',
+  'flowspring',
+]
 
 /** The button inventory, written to dist/demo/buttons.html. */
 export function buttonsPage(): string {
@@ -187,20 +431,25 @@ ${ROWS.map((g) => html`<tbody><tr><th colspan="7" scope="rowgroup">${g.group}</t
 </table></div>
 <h2>In a row</h2>
 <p>A form's actions (D-69): one row, the primary first, the destructive one at the end, wrapping only when there is no room.</p>
-${actions({ primary: b({ label: "Save" }), secondary: b({ label: "Cancel", variant: "ghost" }), destructive: b({ label: "Remove lead", variant: "danger" }) })}
-<p>${icon("info")} Products draw these with @forspring/ui's classes and helpers; a product's own button is held to the same sizes by ui-audit's control rules.</p>`;
+${actions({ primary: b({ label: 'Save' }), secondary: b({ label: 'Cancel', variant: 'ghost' }), destructive: b({ label: 'Remove lead', variant: 'danger' }) })}
+<p>${icon('info')} Products draw these with @forspring/ui's classes and helpers; a product's own button is held to the same sizes by ui-audit's control rules.</p>`
   return (
     String(
       shell({
-        lang: "en",
-        title: "Buttons",
-        productLabel: "ui",
-        homeLabel: "Forspring ui, all components",
-        brandBase: "../brand/",
-        head: raw(`<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><link rel="stylesheet" href="../google-button.css">${STYLE}`),
-        footer: [{ label: "All components", href: "index.html" }, { label: "Theme preview", href: "theme-preview.html" }],
+        lang: 'en',
+        title: 'Buttons',
+        productLabel: 'ui',
+        homeLabel: 'Forspring ui, all components',
+        brandBase: '../brand/',
+        head: raw(
+          `<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><link rel="stylesheet" href="../google-button.css">${STYLE}`,
+        ),
+        footer: [
+          { label: 'All components', href: 'index.html' },
+          { label: 'Theme preview', href: 'theme-preview.html' },
+        ],
         body: html`${body}${SCRIPT}`,
       }),
-    ) + "\n"
-  );
+    ) + '\n'
+  )
 }

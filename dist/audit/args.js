@@ -1,7 +1,7 @@
 // ui-audit's arguments. A usage error (an unknown flag, no URL) exits 64; a value that is the wrong
 // shape (a URL that is not http(s), a budget that is not a size, a product that does not exist)
 // exits 2 (suite-standards §6).
-import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from "./audit.js";
+import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from './audit.js';
 export const USAGE = `ui-audit <url...> [options]
 
 Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/ui's tokens.
@@ -54,13 +54,21 @@ export function parseSize(s) {
     if (!m)
         return null;
     const n = Number(m[1]);
-    const unit = (m[2] ?? "b").toLowerCase();
-    return Math.round(n * (unit.startsWith("k") ? 1024 : unit.startsWith("m") ? 1024 * 1024 : 1));
+    const unit = (m[2] ?? 'b').toLowerCase();
+    return Math.round(n * (unit.startsWith('k') ? 1024 : unit.startsWith('m') ? 1024 * 1024 : 1));
 }
 export function parseArgs(argv, products, env = {}) {
-    let format = env.UI_AUDIT_FORMAT === "text" ? "text" : "json";
-    const usage = (note) => ({ refusal: { ok: false, reason: "usage", note: `${note}. Run ui-audit --help.` }, exit: 64, format });
-    const invalid = (reason, note) => ({ refusal: { ok: false, reason, note }, exit: 2, format });
+    let format = env.UI_AUDIT_FORMAT === 'text' ? 'text' : 'json';
+    const usage = (note) => ({
+        refusal: { ok: false, reason: 'usage', note: `${note}. Run ui-audit --help.` },
+        exit: 64,
+        format,
+    });
+    const invalid = (reason, note) => ({
+        refusal: { ok: false, reason, note },
+        exit: 2,
+        format,
+    });
     const urls = [];
     const flags = new Map();
     const allowOriginArgs = [];
@@ -71,29 +79,46 @@ export function parseArgs(argv, products, env = {}) {
     let basicsError = false;
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === "--help" || a === "-h")
+        if (a === '--help' || a === '-h')
             help = true;
-        else if (a === "--json")
-            flags.set("format", "json");
-        else if (a === "--marketing")
+        else if (a === '--json')
+            flags.set('format', 'json');
+        else if (a === '--marketing')
             marketing = true;
-        else if (a === "--rich-app")
+        else if (a === '--rich-app')
             richApp = true;
-        else if (a === "--palette-error")
+        else if (a === '--palette-error')
             paletteError = true;
-        else if (a === "--basics-error")
+        else if (a === '--basics-error')
             basicsError = true;
-        else if (a.startsWith("--")) {
-            const eq = a.indexOf("=");
+        else if (a.startsWith('--')) {
+            const eq = a.indexOf('=');
             const name = a.slice(2, eq === -1 ? undefined : eq);
-            if (name === "marketing" || name === "rich-app" || name === "palette-error" || name === "basics-error")
+            if (name === 'marketing' ||
+                name === 'rich-app' ||
+                name === 'palette-error' ||
+                name === 'basics-error')
                 return usage(`--${name} takes no value`);
-            if (!["budget-js", "product", "allow-spacing", "allow-status", "cookie-env", "allow-origin", "wait-for", "wait-timeout", "settle", "crawl", "crawl-parallel", "format", "redlines"].includes(name))
+            if (![
+                'budget-js',
+                'product',
+                'allow-spacing',
+                'allow-status',
+                'cookie-env',
+                'allow-origin',
+                'wait-for',
+                'wait-timeout',
+                'settle',
+                'crawl',
+                'crawl-parallel',
+                'format',
+                'redlines',
+            ].includes(name))
                 return usage(`unknown option --${name}`);
             const value = eq === -1 ? argv[++i] : a.slice(eq + 1);
-            if (value === undefined || value.startsWith("--"))
+            if (value === undefined || value.startsWith('--'))
                 return usage(`--${name} needs a value`);
-            if (name === "allow-origin")
+            if (name === 'allow-origin')
                 allowOriginArgs.push(value);
             else
                 flags.set(name, value);
@@ -101,63 +126,73 @@ export function parseArgs(argv, products, env = {}) {
         else
             urls.push(a);
     }
-    if (flags.has("format")) {
-        const f = flags.get("format");
-        if (f !== "json" && f !== "text")
+    if (flags.has('format')) {
+        const f = flags.get('format');
+        if (f !== 'json' && f !== 'text')
             return usage(`--format is json or text, not ${f}`);
         format = f;
     }
     if (help)
-        return { opts: { urls, budgetJs: 0, allowSpacing: [], widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES }, format, help: true };
+        return {
+            opts: { urls, budgetJs: 0, allowSpacing: [], widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES },
+            format,
+            help: true,
+        };
     if (!urls.length)
-        return usage("give at least one URL");
+        return usage('give at least one URL');
     for (const u of urls) {
         let parsed;
         try {
             parsed = new URL(u);
         }
         catch {
-            return invalid("invalid_url", `${u} is not a URL; give an absolute http(s) URL such as http://127.0.0.1:8787/`);
+            return invalid('invalid_url', `${u} is not a URL; give an absolute http(s) URL such as http://127.0.0.1:8787/`);
         }
         if (!/^https?:$/.test(parsed.protocol))
-            return invalid("invalid_url", `${u} is not http(s); serve the page (fonts do not load from file://)`);
+            return invalid('invalid_url', `${u} is not http(s); serve the page (fonts do not load from file://)`);
     }
     let budgetJs = 0;
-    if (flags.has("budget-js")) {
-        const n = parseSize(flags.get("budget-js"));
+    if (flags.has('budget-js')) {
+        const n = parseSize(flags.get('budget-js'));
         if (n === null)
-            return invalid("invalid_budget", `--budget-js takes a size such as 0, 20kb or 300kb, not ${flags.get("budget-js")}`);
+            return invalid('invalid_budget', `--budget-js takes a size such as 0, 20kb or 300kb, not ${flags.get('budget-js')}`);
         budgetJs = n;
     }
-    const product = flags.get("product");
+    const product = flags.get('product');
     if (product !== undefined && !products.includes(product))
-        return invalid("unknown_product", `--product is one of ${products.join(", ")}`);
+        return invalid('unknown_product', `--product is one of ${products.join(', ')}`);
     let allowSpacing = [];
-    if (flags.has("allow-spacing")) {
-        const parts = flags.get("allow-spacing").split(",").map((s) => s.trim().replace(/px$/, ""));
+    if (flags.has('allow-spacing')) {
+        const parts = flags
+            .get('allow-spacing')
+            .split(',')
+            .map((s) => s.trim().replace(/px$/, ''));
         allowSpacing = parts.map(Number);
-        if (parts.some((p) => p === "") || allowSpacing.some((n) => !Number.isFinite(n) || n < 0))
-            return invalid("invalid_spacing", "--allow-spacing takes px values separated by commas, such as 2,6,10,14,18");
+        if (parts.some((p) => p === '') || allowSpacing.some((n) => !Number.isFinite(n) || n < 0))
+            return invalid('invalid_spacing', '--allow-spacing takes px values separated by commas, such as 2,6,10,14,18');
     }
     let allowStatus = [];
-    if (flags.has("allow-status")) {
-        const parts = flags.get("allow-status").split(",").map((s) => s.trim());
+    if (flags.has('allow-status')) {
+        const parts = flags
+            .get('allow-status')
+            .split(',')
+            .map((s) => s.trim());
         allowStatus = parts.map(Number);
         if (parts.some((p) => !/^\d{3}$/.test(p)) || allowStatus.some((n) => n < 400 || n > 599))
-            return invalid("invalid_status", "--allow-status takes HTTP statuses from 400 to 599 separated by commas, such as 403,503");
+            return invalid('invalid_status', '--allow-status takes HTTP statuses from 400 to 599 separated by commas, such as 403,503');
     }
     // The cookie is a session: it comes from the environment, never argv (which other users on the
     // host can read in the process list), and is never echoed, not even in a refusal.
     let cookie;
-    if (flags.has("cookie-env")) {
-        const name = flags.get("cookie-env");
+    if (flags.has('cookie-env')) {
+        const name = flags.get('cookie-env');
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))
-            return invalid("invalid_cookie_env", "--cookie-env takes the name of an environment variable (letters, digits, _), not a cookie");
+            return invalid('invalid_cookie_env', '--cookie-env takes the name of an environment variable (letters, digits, _), not a cookie');
         cookie = env[name];
         if (!cookie)
-            return invalid("cookie_env_unset", `environment variable ${name} is unset or empty; set it to a Cookie header value (name=value; name2=value2)`);
+            return invalid('cookie_env_unset', `environment variable ${name} is unset or empty; set it to a Cookie header value (name=value; name2=value2)`);
         if (/[\r\n]/.test(cookie))
-            return invalid("invalid_cookie", `environment variable ${name} holds a line break; a Cookie header value is one line`);
+            return invalid('invalid_cookie', `environment variable ${name} holds a line break; a Cookie header value is one line`);
     }
     // An origin, not a URL: a path would suggest only part of the host is allowed, which it is not.
     const allowOrigins = [];
@@ -167,10 +202,15 @@ export function parseArgs(argv, products, env = {}) {
             u = new URL(o);
         }
         catch {
-            return invalid("invalid_origin", `--allow-origin takes an origin such as http://127.0.0.1:8788, not ${o}`);
+            return invalid('invalid_origin', `--allow-origin takes an origin such as http://127.0.0.1:8788, not ${o}`);
         }
-        if (!/^https?:$/.test(u.protocol) || u.pathname !== "/" || u.search || u.hash || u.username || u.password)
-            return invalid("invalid_origin", `--allow-origin takes an http(s) origin with no path, such as http://127.0.0.1:8788, not ${o}`);
+        if (!/^https?:$/.test(u.protocol) ||
+            u.pathname !== '/' ||
+            u.search ||
+            u.hash ||
+            u.username ||
+            u.password)
+            return invalid('invalid_origin', `--allow-origin takes an http(s) origin with no path, such as http://127.0.0.1:8788, not ${o}`);
         if (!allowOrigins.includes(u.origin))
             allowOrigins.push(u.origin);
     }
@@ -179,30 +219,55 @@ export function parseArgs(argv, products, env = {}) {
             return undefined;
         const v = flags.get(name);
         if (!/^\d+$/.test(v) || Number(v) < min)
-            return invalid(`invalid_${name.replace("-", "_")}`, `--${name} takes a whole number of milliseconds${min ? ` from ${min}` : ""}, such as 2000, not ${v}`);
+            return invalid(`invalid_${name.replace('-', '_')}`, `--${name} takes a whole number of milliseconds${min ? ` from ${min}` : ''}, such as 2000, not ${v}`);
         return Number(v);
     };
-    const waitTimeout = ms("wait-timeout", 1);
-    if (typeof waitTimeout === "object")
+    const waitTimeout = ms('wait-timeout', 1);
+    if (typeof waitTimeout === 'object')
         return waitTimeout;
-    const settle = ms("settle", 0);
-    if (typeof settle === "object")
+    const settle = ms('settle', 0);
+    if (typeof settle === 'object')
         return settle;
-    const crawlArg = flags.get("crawl");
-    if (crawlArg !== undefined && (!/^\d+$/.test(crawlArg) || Number(crawlArg) < 1 || Number(crawlArg) > 5))
-        return invalid("invalid_crawl", `--crawl takes a depth from 1 to 5, such as 2, not ${crawlArg}`);
-    const parArg = flags.get("crawl-parallel");
-    if (parArg !== undefined && (!/^\d+$/.test(parArg) || Number(parArg) < 1 || Number(parArg) > CRAWL_PARALLEL_MAX))
-        return invalid("invalid_crawl_parallel", `--crawl-parallel takes a number from 1 to ${CRAWL_PARALLEL_MAX}, such as 2, not ${parArg}`);
+    const crawlArg = flags.get('crawl');
+    if (crawlArg !== undefined &&
+        (!/^\d+$/.test(crawlArg) || Number(crawlArg) < 1 || Number(crawlArg) > 5))
+        return invalid('invalid_crawl', `--crawl takes a depth from 1 to 5, such as 2, not ${crawlArg}`);
+    const parArg = flags.get('crawl-parallel');
+    if (parArg !== undefined &&
+        (!/^\d+$/.test(parArg) || Number(parArg) < 1 || Number(parArg) > CRAWL_PARALLEL_MAX))
+        return invalid('invalid_crawl_parallel', `--crawl-parallel takes a number from 1 to ${CRAWL_PARALLEL_MAX}, such as 2, not ${parArg}`);
     if (parArg !== undefined && crawlArg === undefined)
-        return usage("--crawl-parallel needs --crawl");
-    const waitFor = flags.get("wait-for");
+        return usage('--crawl-parallel needs --crawl');
+    const waitFor = flags.get('wait-for');
     if (waitFor !== undefined && !waitFor.trim())
-        return invalid("invalid_wait_for", "--wait-for takes a CSS selector, such as main h1");
-    const redlines = flags.get("redlines");
+        return invalid('invalid_wait_for', '--wait-for takes a CSS selector, such as main h1');
+    const redlines = flags.get('redlines');
     if (redlines !== undefined && !redlines.trim())
-        return invalid("invalid_redlines", "--redlines takes a directory, such as alignment-report");
-    return { opts: { urls, budgetJs, product, marketing, richApp, paletteError, basicsError, allowSpacing, allowStatus, cookie, allowOrigins, waitFor, waitTimeout, settle, ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}), ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}), widths: DEFAULT_WIDTHS, themes: DEFAULT_THEMES, redlines }, format };
+        return invalid('invalid_redlines', '--redlines takes a directory, such as alignment-report');
+    return {
+        opts: {
+            urls,
+            budgetJs,
+            product,
+            marketing,
+            richApp,
+            paletteError,
+            basicsError,
+            allowSpacing,
+            allowStatus,
+            cookie,
+            allowOrigins,
+            waitFor,
+            waitTimeout,
+            settle,
+            ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}),
+            ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}),
+            widths: DEFAULT_WIDTHS,
+            themes: DEFAULT_THEMES,
+            redlines,
+        },
+        format,
+    };
 }
 /**
  * Takes the cookie, and each value in it, out of text about to be printed. Nothing the audit
@@ -219,9 +284,9 @@ const decoded = (s) => {
 export function redactor(cookie) {
     if (!cookie)
         return (t) => t;
-    const secrets = [cookie, ...cookie.split(";").map((p) => p.slice(p.indexOf("=") + 1).trim())]
+    const secrets = [cookie, ...cookie.split(';').map((p) => p.slice(p.indexOf('=') + 1).trim())]
         .filter((s) => s.length >= 4)
         .flatMap((s) => [s, encodeURIComponent(s), decoded(s), JSON.stringify(s).slice(1, -1)])
         .sort((a, b) => b.length - a.length);
-    return (t) => secrets.reduce((acc, s) => acc.split(s).join("[redacted]"), t);
+    return (t) => secrets.reduce((acc, s) => acc.split(s).join('[redacted]'), t);
 }

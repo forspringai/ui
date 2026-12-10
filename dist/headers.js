@@ -24,13 +24,13 @@ export function consentHeaders(init = {}) {
     const h = {};
     for (const [k, v] of Object.entries(init))
         h[k.toLowerCase()] = v;
-    const kept = (h["content-security-policy"] ?? "")
-        .split(";")
+    const kept = (h['content-security-policy'] ?? '')
+        .split(';')
         .map((d) => d.trim())
         .filter((d) => d && !/^frame-ancestors(\s|$)/i.test(d));
-    h["content-security-policy"] = [...kept, NO_FRAMES].join("; ");
-    h["x-frame-options"] = "DENY";
-    h["cache-control"] = "no-store";
+    h['content-security-policy'] = [...kept, NO_FRAMES].join('; ');
+    h['x-frame-options'] = 'DENY';
+    h['cache-control'] = 'no-store';
     return h;
 }
 /**
@@ -42,15 +42,15 @@ export function consentHeaders(init = {}) {
  */
 export function consentHeaderGaps(get) {
     const gaps = [];
-    const csp = get("content-security-policy") ?? "";
+    const csp = get('content-security-policy') ?? '';
     const ancestors = csp
-        .split(";")
+        .split(';')
         .map((d) => d.trim())
         .find((d) => /^frame-ancestors(\s|$)/i.test(d));
-    if (!ancestors || ancestors.replace(/\s+/g, " ").toLowerCase() !== NO_FRAMES)
-        gaps.push(ancestors ? `CSP ${ancestors}` : "no frame-ancestors in its CSP");
-    const cache = (get("cache-control") ?? "").toLowerCase();
+    if (!ancestors || ancestors.replace(/\s+/g, ' ').toLowerCase() !== NO_FRAMES)
+        gaps.push(ancestors ? `CSP ${ancestors}` : 'no frame-ancestors in its CSP');
+    const cache = (get('cache-control') ?? '').toLowerCase();
     if (!/(^|[\s,])no-store([\s,]|$)/.test(cache))
-        gaps.push(`Cache-Control ${cache || "missing"}`);
+        gaps.push(`Cache-Control ${cache || 'missing'}`);
     return gaps;
 }
