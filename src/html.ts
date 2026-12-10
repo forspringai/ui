@@ -1734,7 +1734,7 @@ export function confirmDestructive(o: ConfirmDestructiveOptions): Html {
 
 // --- Help: "Hjælp" beside the person, "Hvad skete der?" and "Mine sager" (D-136) ---------------------
 
-/** The help panel's languages: the kit's three (D-136, D-150). */
+/** The help panel's languages: the kit's three (D-136, D-152). */
 export type HelpLang = Lang;
 
 /** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",

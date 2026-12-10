@@ -4190,7 +4190,7 @@ buttons).
 - **Words:** Danish and English, in the existing `AGENT` table (`details`, `undo`) and a new `REVISIONS` table.
 - **Order:** this release follows 0.107.5 (#158, D-144) and the theme tint (#157, D-147); it merges after both.
 
-## D-150: Mexican Spanish in the kit: `Lang` is `"da" | "en" | "es"` (no version bump)
+## D-152: Mexican Spanish in the kit: `Lang` is `"da" | "en" | "es"` (no version bump)
 
 Context: the brand lead's sheet of 137 phrases (es-MX, always tú, read by a native speaker before release). `es` is the language code, `es-MX` the locale.
 - **`Lang` widens to `"da" | "en" | "es"`**, so every `Record<Lang, …>` table needs an `es` entry or the typecheck fails: the bar, access levels, language names, buttons, form and error words, notice labels, tasks, revisions, table, selection, confirm, toast, agent (approval, diff, explain), locale, hold and cut-off words. `HelpLang` is now `Lang` (the help panel's Spanish is unchanged and matches the sheet word for word).
