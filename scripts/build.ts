@@ -6,12 +6,16 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { assets } from "../src/assets.ts";
-import { TokenProblems, build, familyTs, model } from "../src/emit.ts";
-import { renderPngs } from "./brand-png.ts";
-import { lockupsTs, readWordmarks } from "../src/brand.ts";
+import { pageScriptsTs } from "./page-scripts.ts";
 
 const root = join(import.meta.dirname, "..");
+// src/page-scripts.ts, the browser scripts compiled from src/scripts/ (tick u7l): written first, because
+// src/html.ts imports it and everything below imports src/html.ts (so those imports wait until it exists).
+writeFileSync(join(root, "src", "page-scripts.ts"), pageScriptsTs(root));
+const { assets } = await import("../src/assets.ts");
+const { TokenProblems, build, familyTs, model } = await import("../src/emit.ts");
+const { renderPngs } = await import("./brand-png.ts");
+const { lockupsTs, readWordmarks } = await import("../src/brand.ts");
 try {
   const files: Record<string, string | Buffer> = { ...build(join(root, "tokens")), ...assets(root) };
   // The brand PNGs, rendered from the SVGs in Chromium (hub D-101).
@@ -30,8 +34,7 @@ try {
   // file, written before the compile below picks it up.
   writeFileSync(join(root, "src", "family.ts"), familyTs(model(join(root, "tokens"))));
   // src/lockups.ts, each product's light lockup for shareImage() (D-70), the same way.
-  writeFileSync(join(root, "src", "lockups.ts"), lockupsTs(model(join(root, "tokens")), readWordmarks(root)));
-  // html, refusals, pages, connect, react and theme (.js and .d.ts), so a product imports the helpers with no TypeScript loader (Node will not
+  writeFileSync(join(root, "src", "lockups.ts"), lockupsTs(model(join(root, "tokens")), readWordmarks(root)));  // html, refusals, pages, connect, react and theme (.js and .d.ts), so a product imports the helpers with no TypeScript loader (Node will not
   // strip types inside node_modules).
   execFileSync(join(root, "node_modules/.bin/tsc"), ["-p", join(root, "tsconfig.html.json")], { stdio: "inherit" });
   // The design audit's bin, ui-audit, for the same reason.
@@ -39,7 +42,7 @@ try {
   // The vendored alignment measurer (D-66) is plain JavaScript the audit injects into the page; tsc does not copy it.
   mkdirSync(join(root, "dist", "audit", "vendor"), { recursive: true });
   copyFileSync(join(root, "src", "audit", "vendor", "alignment-measure.js"), join(root, "dist", "audit", "vendor", "alignment-measure.js"));
-  console.log(`dist/: ${[...Object.keys(files), "html, icons, icons/paths, icons/lucide, refusals, pages, connect, react, theme, chart-svg, family, color (.js, .d.ts)", "audit/", "brand/<product>/ (3 SVG, 5 PNG, site.webmanifest)"].filter((n) => !n.startsWith("brand/") || n.includes("<")).join(", ")}`);
+  console.log(`dist/: ${[...Object.keys(files), "html, icons, icons/paths, icons/lucide, refusals, pages, connect, react, theme, chart-svg, family, color, page-scripts (.js, .d.ts)", "audit/", "brand/<product>/ (3 SVG, 5 PNG, site.webmanifest)"].filter((n) => !n.startsWith("brand/") || n.includes("<")).join(", ")}`);
 } catch (e) {
   if (!(e instanceof TokenProblems)) throw e;
   console.error(e.message);

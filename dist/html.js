@@ -9,6 +9,7 @@
 import { iconSvg } from "./icons.js";
 import { safeLogo } from "./logo.js";
 import { BODY_CLASS } from "./body-classes.js";
+import { BUTTON_SCRIPT } from "./page-scripts.js";
 import { ICON_NAMES, ICON_PATHS } from "./icons/lucide.js";
 export { ICON_NAMES };
 // A consent page's headers (D-77): never framed, never stored.
@@ -1679,62 +1680,8 @@ const scriptTag = (text, nonce) => html `<script${raw(nonce ? ` nonce="${nonce.r
  * bubbling event on the button or its form when it knows. A page restored from the back-forward cache
  * resets every busy button. Without the script the server draws the state (`progress.state`).
  */
-export const BUTTON_SCRIPT = `(() => {
-  const DONE_MS = 2000;
-  const saved = new WeakMap();
-  const timers = new WeakMap();
-  const find = (t) => (t instanceof Element ? (t.matches("button[data-working]") ? t : t.querySelector("button[data-working]")) : null);
-  const say = (b, text) => {
-    const s = b.parentElement && b.parentElement.querySelector('[role="status"]');
-    if (s) s.textContent = text;
-  };
-  const reset = (b) => {
-    clearTimeout(timers.get(b));
-    if (saved.has(b)) b.innerHTML = saved.get(b);
-    saved.delete(b);
-    b.removeAttribute("aria-busy");
-    b.removeAttribute("data-state");
-    say(b, "");
-  };
-  const show = (b, state) => {
-    clearTimeout(timers.get(b));
-    if (!saved.has(b) && !b.hasAttribute("data-state")) saved.set(b, b.innerHTML);
-    b.setAttribute("data-state", state);
-    if (state === "working") {
-      b.setAttribute("aria-busy", "true");
-      const spin = document.createElement("span");
-      spin.className = "spinner";
-      spin.setAttribute("aria-hidden", "true");
-      b.replaceChildren(spin, document.createTextNode(b.getAttribute("data-working")));
-      say(b, b.getAttribute("data-working"));
-    } else {
-      b.removeAttribute("aria-busy");
-      const tpl = b.parentElement && b.parentElement.querySelector("template[data-done-icon]");
-      b.replaceChildren(...(tpl ? [tpl.content.cloneNode(true)] : []), document.createTextNode(b.getAttribute("data-done")));
-      say(b, b.getAttribute("data-done"));
-      timers.set(b, setTimeout(() => reset(b), DONE_MS));
-    }
-  };
-  document.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest("button[data-working]") : null;
-    if (b && b.getAttribute("aria-busy") === "true") e.preventDefault();
-  });
-  document.addEventListener("submit", (e) => {
-    const b = e.submitter instanceof Element ? e.submitter.closest("button[data-working]") : find(e.target);
-    if (!b) return;
-    if (b.getAttribute("aria-busy") === "true") return e.preventDefault();
-    show(b, "working");
-  });
-  for (const [type, f] of [["ui:button-working", (b) => show(b, "working")], ["ui:button-done", (b) => show(b, "done")], ["ui:button-reset", reset]]) {
-    document.addEventListener(type, (e) => {
-      const b = find(e.target);
-      if (b) f(b);
-    });
-  }
-  addEventListener("pageshow", (e) => {
-    if (e.persisted) for (const b of document.querySelectorAll('button[data-working][aria-busy="true"]')) reset(b);
-  });
-})();`;
+// Written in src/scripts/button.ts (typed against the DOM) and compiled by pnpm build (tick u7l).
+export { BUTTON_SCRIPT };
 /** BUTTON_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const buttonScript = (nonce) => scriptTag(BUTTON_SCRIPT, nonce);
 export function changedValue(content, o = {}) {
