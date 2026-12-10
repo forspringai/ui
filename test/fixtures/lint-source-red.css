@@ -1,0 +1,23 @@
+/* RED fixture for test/lint-source.test.ts: every rule of lint:source must catch something here. Not shipped. */
+.fixture-panel {
+  color: #ff0000;
+  background: rgb(10 20 30);
+  border: 1px solid var(--border);
+}
+button.fixture-small {
+  min-height: 20px;
+  width: 30px;
+}
+.fixture-callout {
+  border-left: 4px solid var(--primary);
+}
+.fixture-card {
+  border-top: 3px solid var(--primary);
+}
+/* allowed: */
+.fixture-card-footer {
+  border-top: 1px solid var(--border);
+}
+button.fixture-ok {
+  min-height: var(--control-touch);
+}
