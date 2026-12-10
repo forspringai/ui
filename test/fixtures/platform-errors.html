@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>platform-errors: the same two faults on a kit part and on an author part</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-144: the look rules block on what the platform draws and advise on what an author chose. The same two faults appear twice: a
+     control forced under 44 px and a bordered box that is no control, once in the kit's bar (and in an element the shell marks
+     data-platform-panel), once as an author's own element in main. Invented names. -->
+<style>
+  .acme-dot { width: 24px; height: 24px; padding: 0; border: 1px solid #888; background: #fff; border-radius: 4px; }
+  .acme-chip { display: inline-block; padding: 2px 6px; border: 1px solid #888; border-radius: var(--radius-button); }
+  .tiny { min-height: 0; min-width: 0; height: 24px; width: 24px; padding: 0; }
+  .tool { margin-block: 48px; }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner">
+  <a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span></a>
+  <button type="button" class="tiny" id="bar-tiny" aria-label="Bar tool"></button>
+  <span class="acme-chip" id="bar-mark">AC</span>
+</div></header>
+<main>
+  <h1>Acme board</h1>
+  <p class="tool"><button type="button" class="acme-dot" id="author-dot" aria-label="Pick colour"></button></p>
+  <p class="tool"><span class="acme-chip" id="author-mark">AC</span></p>
+  <details class="corner-menu" data-platform-panel="" open><summary>Where</summary>
+    <div class="menu tool"><span class="acme-chip" id="panel-mark">AC</span> <button type="button" class="tiny" id="panel-tiny" aria-label="Panel tool"></button></div>
+  </details>
+  <p class="tool"><button type="button" class="ghost small" style="min-height:0;min-width:0;height:24px;width:24px;padding:0" id="kit-tiny" aria-label="Kit tool"></button></p>
+</main>
+</body>
+</html>

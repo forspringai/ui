@@ -191,7 +191,7 @@ export const SECTIONS_STYLE = `
 .bg-trait,.bg-pair{padding:var(--space-5);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
 .bg-trait h4{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
 .bg-trait p,.bg-pair p{margin:0 0 var(--space-3)}
-.bg-say{padding-left:var(--space-3);border-left:3px solid var(--border)}
+.bg-say{padding:var(--space-2) var(--space-3);background:var(--muted);border-radius:var(--radius-card)}
 .bg-say:last-child{margin-bottom:0}
 .bg-yes{color:var(--success)}
 .bg-no{color:var(--danger)}
