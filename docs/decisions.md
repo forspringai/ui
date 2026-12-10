@@ -4122,15 +4122,20 @@ buttons).
 - **`details`** (point 1): `{ label?, items: [{ label, value }] }`, a native `details.approval-details`, closed, after the facts and any
   `explain()` trail, before the buttons or the outcome; the explain fold's look (one shared rule), each value as `code`, broken anywhere
   so a long id never widens the card. "Tekniske detaljer" / "Technical details". The heading and the summary stay outside it.
-- **`changes.groups`** (point 4): `{ groups: [{ label, items: [{ name, line? }], total?, moreHref? }] }`, one `.approval-group` per kind
+- **`changes.groups`** (point 4): `{ groups: [{ label, items: [{ line, name? }], total?, moreHref? }] }`, one `.approval-group` per kind
   of change, its label with the count (`.approval-group-count`, in the page's number format) over its own ruled `.approval-changes` box,
-  each change its name over its one human line. An empty group is left out; no group with anything in it is "Intet ændres.". The flat
+  one change a row. The kernel gives one item per change and `line` is the whole sentence, which already names the thing ("Nyt felt på
+  Aftale: Forventet lukket (dato)."), so the kit draws `line` alone; `name` ("Aftale") is only the caller's sort and group key and is
+  never drawn (an earlier draft drew it over the line, which said the name twice). The count is the group's number of items, or
+  `total`; the kit never reads or invents a count inside a sentence ("4 aftaler flytter med" is the sentence's own words). An empty group is left out; no group with anything in it is "Intet ændres.". The flat
   `{ items }` is kept as the simple case (the kit is public, so no break): a list of like things such as 14 reminders. `ApprovalChanges`
   is the union.
 - **`outcome.label` and `outcome.undo`** (point 8): `label` replaces the status word ("Live nu"), `by` and `at` follow as before.
   `undo: { label?, action, fields? }` puts "Fortryd" / "Undo" after the line (`.approval-outcome-line`, wrapping) as a POST form with
   the caller's hidden fields: a `button({ variant: "ghost", small: true })`, not hand-drawn, so it has the kit's hit area on a phone.
-  Approved only: a rejected or expired request has nothing to take back. The server keeps the undo window.
+  Approved only: a rejected or expired request has nothing to take back. The server keeps the undo window (until a newer version goes
+  live, at most 7 days, for an app); `undo.until` is that window in the page's words, drawn under the line
+  (`.approval-undo-until`), and the kit computes nothing from it.
 - **`segmented()`** (point 6, and filters): `{ name, legend, options: [{ value, label }], value?, id?, hideLegend?, form? }`. Real radios
   in a fieldset with a legend, so it works with no script (arrow keys, the form posts `name=value`, a screen reader hears a radio group);
   it has no button of its own. The radio is clipped, not hidden, and keeps the focus; the ring is drawn on its label. Each label is the
@@ -4146,11 +4151,12 @@ buttons).
   baseline changed.
 - **`revisions()`** (point 7, also SiteSpring's and DataSpring's histories): `{ lang, id, items: [{ title, meta?, current?, restore? }],
   label?, currentLabel? }`, a `ul.list.list-stack.revisions`: the current row tagged with the success `tag()` ("I drift nu" / "In
-  production"), every other row with `restore` a ghost small "Gå tilbage hertil" / "Restore this" in a POST form. No approval words.
+  production"), every other row with `restore` a ghost small "Gå tilbage hertil" / "Restore this" in a POST form. No approval words and
+  no role logic: who may go back (for an app: everyone who may approve) is the page's decision, made by passing `restore` or not.
   `button({ describedBy })` is new for it (`aria-describedby`), so ten equal buttons are told apart by their row's title.
 - **No one-sided border.** The new boxes are full-box hairlines (`.approval-changes`, `.segmented-options`, the list); the folds and the
   rows use the kit's existing full-width neutral dividers.
-- **Fixture:** `dist/demo/pages/approval.{da,en}.html` (demo/approval-page.ts), all five parts with invented data, in AppSpring's bar. Off
+- **Fixture:** `dist/demo/pages/approval.{da,en}.html` (demo/approval-page.ts), all five parts with invented data and the partner's own six change sentences word for word, in AppSpring's bar. Off
   the components page, so the visual baselines do not change. test/audit.test.ts runs ui-audit on it at 390 and 1440, light and dark,
   with `--basics-error`: no finding.
 - **Words:** Danish and English, in the existing `AGENT` table (`details`, `undo`) and a new `REVISIONS` table.

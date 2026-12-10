@@ -2621,17 +2621,20 @@ export type ApprovalOutcome = {
   label?: Content;
   /** An approved request that can still be taken back: "Fortryd" / "Undo" after the line, a ghost small button in a POST form
    *  with your hidden fields (the CSRF token, the request), so it works with no script (D-148). The server checks that the undo
-   *  window is still open. Drawn for `approved` only. */
-  undo?: { label?: Content; action: string; fields?: Record<string, string> };
+   *  window is still open. Drawn for `approved` only. `until` is that window in the page's words, drawn under the line ("Fortryd
+   *  kan bruges i op til 7 dage"): the kit computes no window. */
+  undo?: { label?: Content; action: string; fields?: Record<string, string>; until?: Content };
 };
 
 /** One short fact about what approving does. A warning ("Kan ikke fortrydes") takes a triangle and
  *  a danger a diamond, in the status colour, beside words that say it. */
 export type ApprovalEffect = { text: Content; tone?: "warning" | "danger" };
 
-/** One group of what an approval changes (D-148): "Nyt", "Ændret", with one human line per change ("Aktivitet": "får felterne
- *  Ansvarlig og Kilde-id"). `total` is the group's count when only the first few items are passed; "+k flere" links to `moreHref`. */
-export type ApprovalChangeGroup = { label: Content; items: { name: Content; line?: Content }[]; total?: number; moreHref?: string };
+/** One group of what an approval changes (D-148): "Nyt", "Ændret", one item per change. `line` is the whole sentence, and it
+ *  already names the thing ("Nyt felt på Aftale: Forventet lukket (dato)."), so it is drawn alone; `name` ("Aftale") is only the
+ *  caller's key for grouping and sorting and is never drawn. The group's count is its number of items, or `total` when only the
+ *  first few are passed ("+k flere" links to `moreHref`); the kit never reads a count out of a sentence. */
+export type ApprovalChangeGroup = { label: Content; items: { name?: string; line: Content }[]; total?: number; moreHref?: string };
 
 /** What an approval changes: the simple case, one flat list (`items`), or the changes in groups with a count each (`groups`). */
 export type ApprovalChanges = { items: Content[]; total?: number; show?: number; moreHref?: string } | { groups: ApprovalChangeGroup[] };
@@ -2705,7 +2708,7 @@ export function approval(o: ApprovalOptions): Html {
     const group = (g: ApprovalChangeGroup, i: number) => {
       const id = `${o.id}-changes-${i}`;
       const total = Math.max(g.items.length, g.total ?? g.items.length);
-      const rows = g.items.map((c) => html`<li><span class="approval-item-name">${c.name}</span>${c.line === undefined ? "" : html` <span class="approval-item-line">${c.line}</span>`}</li>`);
+      const rows = g.items.map((c) => html`<li>${c.line}</li>`);
       return html`<div class="approval-group"><p class="approval-group-label" id="${id}">${g.label} <span class="approval-group-count">${count(total, o.lang)}</span></p><ul class="approval-changes" aria-labelledby="${id}">${rows}${moreItem(total - g.items.length, g.moreHref)}</ul></div>`;
     };
     changes = groups.length ? html`<div class="approval-groups">${groups.map(group)}</div>` : html`<p>${t.nothing}</p>`;
@@ -2753,7 +2756,8 @@ function outcomeLine(out: ApprovalOutcome, t: AgentText, lang: Lang, titleId: st
   const undo = out.undo && out.status === "approved"
     ? html`<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: "ghost", small: true, describedBy: titleId })}</form>`
     : "";
-  return html`<div class="approval-outcome">${undo ? html`<div class="approval-outcome-line">${line}${undo}</div>` : line}${out.note ? html`<p>${out.note}</p>` : ""}</div>`;
+  const until = undo && out.undo?.until ? html`<p class="approval-undo-until">${out.undo.until}</p>` : "";
+  return html`<div class="approval-outcome">${undo ? html`<div class="approval-outcome-line">${line}${undo}</div>` : line}${until}${out.note ? html`<p>${out.note}</p>` : ""}</div>`;
 }
 
 /** A field that changes: its name and its value before and after. A missing value is "Ingen". */

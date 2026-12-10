@@ -430,10 +430,12 @@ approval({
   at? }` ("Ud fra e-conomic: åbne fakturaer · 09.02"), and the rule or skill it followed.
 
 - **The approval page's parts (D-148).** `details: { label?, items: [{ label, value }] }` folds the technical ids under
-  "Tekniske detaljer" / "Technical details", closed, after the facts. `changes: { groups: [{ label, items: [{ name, line? }],
-  total?, moreHref? }] }` draws one ruled box per group with its count ("Nyt 3", "Ændret 2"), one change a row, its name over its
-  line; an empty group is left out. `outcome: { status: "approved", label: "Live nu", undo: { label?, action, fields? } }` puts
-  "Fortryd" / "Undo" (a ghost small kit button in a POST form, described by the title) after the green line.
+  "Tekniske detaljer" / "Technical details", closed, after the facts. `changes: { groups: [{ label, items: [{ line, name? }],
+  total?, moreHref? }] }` draws one ruled box per group with its count ("Nyt 3", "Ændret 3"), one change a row, `line` alone (the
+  whole sentence, which names the thing: "Nyt felt på Aftale: Forventet lukket (dato)."); `name` is only a sort key and is never
+  drawn; an empty group is left out. `outcome: { status: "approved", label: "Live nu", undo: { label?, action, fields?, until? } }`
+  puts "Fortryd" / "Undo" (a ghost small kit button in a POST form, described by the title) after the green line, and `until`, the
+  undo window in the page's words, under it.
 
 ```ts
 import { approval, revisions, segmented } from "@forspring/ui/html";
@@ -450,7 +452,7 @@ revisions({ lang: "da", id: "versions", items: [
   label a 44 px segment (the hit area is the drawn box), the chosen one filled with the ink, the kit's focus ring; no script and no
   button of its own. A phone fills the row and wraps a long label inside its segment.
 - **`revisions({ lang, id, items: [{ title, meta?, current?, restore?: { label?, action, fields? } }], label?, currentLabel? })`**: a
-  `list()` with `stack`, the current row tagged (success tag), the others with a ghost small restore button in a POST form.
+  `list()` with `stack`, the current row tagged (success tag), the others given `restore` a ghost small restore button in a POST form (who may use it is the page's call: no role logic).
   `button({ describedBy })` is new for that: `aria-describedby`, so many equal buttons are told apart by their row.
 
 React: `<Approval />`, `<Diff />`, `<Explain />`, `<Segmented />` and `<Revisions />` from `@forspring/ui/react` draw the same markup.
@@ -952,7 +954,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
-**New in 0.108.0 (D-148):** the approval page's kit parts (partner review, eight points). `approval()` takes `details` (the technical ids in a closed "Tekniske detaljer" fold), `changes: { groups: [{ label, items: [{ name, line }] }] }` ("Nyt 3", "Ændret 2", one human line per change; the flat `items` stays the simple case) and `outcome.label` plus `outcome.undo` ("Live nu" with "Fortryd" as a POST form). `segmented()` is a radio group drawn as a segmented control, no script, 44 px segments. `revisions()` is a generic history: the version in production tagged "I drift nu", the others with "Gå tilbage hertil" as a POST form. `button({ describedBy })` sets `aria-describedby`. React: `<Segmented />`, `<Revisions />`. The demo page: `pages/approval.{da,en}.html`. docs/usage.md, Agent patterns.
+**New in 0.108.0 (D-148):** the approval page's kit parts (partner review, eight points). `approval()` takes `details` (the technical ids in a closed "Tekniske detaljer" fold), `changes: { groups: [{ label, items: [{ line, name? }] }] }` ("Nyt 3", "Ændret 3", one sentence per change drawn alone, `name` only a sort key; the flat `items` stays the simple case) and `outcome.label` plus `outcome.undo` ("Live nu" with "Fortryd" as a POST form, `until` the window in the page's words). `segmented()` is a radio group drawn as a segmented control, no script, 44 px segments. `revisions()` is a generic history: the version in production tagged "I drift nu", the others with "Gå tilbage hertil" as a POST form. `button({ describedBy })` sets `aria-describedby`. React: `<Segmented />`, `<Revisions />`. The demo page: `pages/approval.{da,en}.html`. docs/usage.md, Agent patterns.
 **New in 0.107.4 (D-143):** "Mine opgaver" in the bar and the pieces of its list page. `bar({ tasks: { count, href, label?, current? } })` (and `shell()`, the React `Bar`) draws the checklist icon (`clipboard-list`, already in the set) right before the help button, a bar item with the one look (D-142), the icon alone at every width, 44 px on a phone. A `.badge` on its corner shows the count to 99, "99+" above, nothing at 0; the link's name is "Mine opgaver, 6" / "My tasks, 6" (`label` for Spanish or another word). `taskRow({ lang, id, title, source, kind?, due?, high?, flags?, by?, detailHref?, approve?, reject?, menu? })` is one task as a `list()` row: tags for kind and source, the due text (`state: "today"` bold with a clock, `"overdue"` bold in the danger colour with a triangle), who asked with "Se detaljer", and for an approval Godkend and Afvis as POST forms (the person's own click; the product checks the session). `chipFilter({ lang, label, items })` is a labelled row of filter chips with counts. The warning notice is filled amber now (the strip's amber with its ink: 4.7:1 light, 8.2:1 dark). No new icon. docs/usage.md, Tasks.
 **New in 0.107.3 (D-142):** one look for every bar item. In `.bar-inner` the switchers, the person, the help button and any ghost, icon-only or bare button (or anything with `.bar-item`) have no border and no fill at rest, a muted wash on hover, a 32 px box (44 px square on a phone); the avatar keeps its disc. `button({ bar: true, icon, label: "", ariaLabel })` is the bar item for `controls` (class `bar-item`); `button({ pageMenu: true, ... })` is a page header's "..." (the row menu's borderless look, class `page-menu`). In a one-row bar the app name gives way last, cut with an ellipsis, and every other item keeps its width. Two new `ui-audit` basics that are always errors: `bar-overlap` (a bar item's box overlaps another's, its text runs under another item, or it runs past the window) and `bar-one-look` (the bar's buttons mix bordered and borderless), read from computed boxes and styles only. ui draws no divider in the bar.
 **New in 0.107.2 (D-141):** the bar is one row on a phone by default (560 px and under; opt out with `oneRow: false`, and a bar with `controls` keeps wrapping): the product switcher and the help button are their icon alone there, 44 px squares, the word their accessible name. An app's bar with wordmark, products, help and person fits 320 px in English and Danish.

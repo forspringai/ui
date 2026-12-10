@@ -9,7 +9,7 @@
 // 5 approve and put live / reject (approval's buttons)
 // 6 who approves (segmented())
 // 7 the versions, the one in production tagged, "Gå tilbage hertil" (revisions())
-// 8 "Live nu" with "Fortryd" (approval({ outcome: { label, undo } }))
+// 8 "Live nu" with "Fortryd" and the page's own words for the undo window (approval({ outcome: { label, undo: { until } } }))
 
 import { approval, button, card, html, revisions, segmented, type Html, type Lang } from "../src/html.ts";
 
@@ -17,33 +17,35 @@ const W = {
   da: {
     h1: "Godkendelser",
     lede: "Ændringer, som Spring har gjort klar, og som venter på, at nogen godkender dem.",
-    title: "Spring vil opdatere appen Ordrer",
-    summary: "Aktivitet får to nye felter, en side kommer til, og to ting skifter navn. Forslaget er klar til at gå i drift.",
+    title: "Spring vil opdatere appen Salg",
+    summary: "Aftaler får et nyt felt, en ny visning og en ny handling, og tre ting ændres. Forslaget er klar til at gå i drift.",
     by: "Maria Kexample",
     expires: "om 7 dage",
     newLabel: "Nyt",
     changedLabel: "Ændret",
+    // The partner's own sentences (answer of 10 Dec 2026), word for word: `line` is the whole sentence, `name` only the sort key.
     added: [
-      { name: "Aktivitet", line: "får felterne Ansvarlig og Kilde-id" },
-      { name: "Kvalitet", line: "en ny liste med tjek før levering" },
-      { name: "Kunder", line: "en ny side med kundens ordrer" },
+      { name: "Aftale", line: "Nyt felt på Aftale: Forventet lukket (dato)." },
+      { name: "Pipeline", line: "Ny visning: Pipeline som tavle, sorteret efter fase." },
+      { name: "Aftale", line: "Ny handling: Marker aftale som tabt, med en grund." },
     ],
     changed: [
-      { name: "Ordrer", line: "status Sendt hedder nu Afsendt" },
-      { name: "Forside", line: "viser de nyeste ordrer først" },
+      { name: "Tilbud", line: 'Fasen "Tilbud" hedder nu "Tilbud sendt". 4 aftaler flytter med.' },
+      { name: "Aftale", line: 'Feltet "Pris" på Aftale hedder nu "Pris pr. måned".' },
+      { name: "Ret aftale", line: '"Ret aftale" ændrer nu kun de felter, du udfylder.' },
     ],
     effects: [
-      { text: "Ændrer gemte data: 1.248 ordrer får den nye status", tone: "warning" as const },
-      { text: "Kan fortrydes i 30 minutter" },
+      { text: "Ændrer gemte data: 4 aftaler flytter til fasen Tilbud sendt", tone: "warning" as const },
+      { text: "Kan fortrydes i op til 7 dage" },
     ],
     ids: [
       { label: "Forslag", value: "prop_7f3a91" },
       { label: "Ændringssæt", value: "cs_2041" },
-      { label: "App", value: "app_orders" },
+      { label: "App", value: "app_sales" },
     ],
     approve: "Godkend og sæt i drift",
     whoTitle: "Hvem godkender",
-    whoText: "Gælder alle forslag til appen Ordrer.",
+    whoText: "Gælder alle forslag til appen Salg.",
     whoLegend: "Hvem må godkende",
     who: [
       { value: "me", label: "Kun mig" },
@@ -56,38 +58,40 @@ const W = {
     vMeta: ["Mette Kexample · 10. dec. kl. 14.02", "Spring for Maria Kexample · 8. dec. kl. 09.41", "Jonas Hexample · 2. dec. kl. 16.10"],
     after: "Efter godkendelse",
     live: "Live nu",
-    note: "Ændringen er i drift. Du kan fortryde den i 30 minutter.",
+    until: "Fortryd kan bruges i op til 7 dage, eller til en nyere version går i drift.",
+    note: "Ændringen er i drift.",
   },
   en: {
     h1: "Approvals",
     lede: "Changes Spring has prepared that wait for someone to approve them.",
-    title: "Spring wants to update the app Orders",
-    summary: "Activity gets two new fields, a page is added and two things are renamed. The proposal is ready to go live.",
+    title: "Spring wants to update the app Sales",
+    summary: "Deals get a new field, a new view and a new action, and three things change. The proposal is ready to go live.",
     by: "Maria Kexample",
     expires: "in 7 days",
     newLabel: "New",
     changedLabel: "Changed",
     added: [
-      { name: "Activity", line: "gets the fields Owner and Source id" },
-      { name: "Quality", line: "a new list of checks before delivery" },
-      { name: "Customers", line: "a new page with the customer's orders" },
+      { name: "Deal", line: "New field on Deal: Expected close (date)." },
+      { name: "Pipeline", line: "New view: Pipeline as a board, sorted by stage." },
+      { name: "Deal", line: "New action: Mark deal as lost, with a reason." },
     ],
     changed: [
-      { name: "Orders", line: "the status Sent is now called Shipped" },
-      { name: "Home", line: "shows the newest orders first" },
+      { name: "Quote", line: 'The stage "Quote" is now called "Quote sent". 4 deals move with it.' },
+      { name: "Deal", line: 'The field "Price" on Deal is now called "Price per month".' },
+      { name: "Edit deal", line: '"Edit deal" now changes only the fields you fill in.' },
     ],
     effects: [
-      { text: "Changes stored data: 1,248 orders get the new status", tone: "warning" as const },
-      { text: "Can be undone for 30 minutes" },
+      { text: "Changes stored data: 4 deals move to the stage Quote sent", tone: "warning" as const },
+      { text: "Can be undone for up to 7 days" },
     ],
     ids: [
       { label: "Proposal", value: "prop_7f3a91" },
       { label: "Change set", value: "cs_2041" },
-      { label: "App", value: "app_orders" },
+      { label: "App", value: "app_sales" },
     ],
     approve: "Approve and put live",
     whoTitle: "Who approves",
-    whoText: "Applies to every proposal for the app Orders.",
+    whoText: "Applies to every proposal for the app Sales.",
     whoLegend: "Who may approve",
     who: [
       { value: "me", label: "Only me" },
@@ -100,7 +104,8 @@ const W = {
     vMeta: ["Mette Kexample · 10 Dec, 14:02", "Spring for Maria Kexample · 8 Dec, 09:41", "Jonas Hexample · 2 Dec, 16:10"],
     after: "After approval",
     live: "Live now",
-    note: "The change is live. You can undo it for 30 minutes.",
+    until: "Undo works for up to 7 days, or until a newer version goes live.",
+    note: "The change is live.",
   },
 } as const;
 
@@ -138,7 +143,7 @@ export function approvalPageBody(lang: Lang): Html {
     ...common,
     id: "proposal-2040",
     headingLevel: 3,
-    outcome: { status: "approved", label: w.live, at: new Date(Date.UTC(2026, 11, 10, 13, 2)), undo: { action: "#", fields: FIELDS }, note: w.note },
+    outcome: { status: "approved", label: w.live, at: new Date(Date.UTC(2026, 11, 10, 13, 2)), undo: { action: "#", fields: FIELDS, until: w.until }, note: w.note },
   });
   return html`<h1>${w.h1}</h1><p class="lede">${w.lede}</p>${waiting}${who}${history}<section><h2>${w.after}</h2>${live}</section>`;
 }

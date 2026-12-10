@@ -293,17 +293,20 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
 - **`explain()`** is "Hvorfor Spring gjorde det", folded: under anything an agent did on its own, and
   inside an approval.
 - **An approval page** (D-148, the partner review's eight points): a plain `title` and one `summary` sentence, the ids under
-  `details: { items: [{ label, value }] }` ("Tekniske detaljer", closed); what changes as `changes: { groups: [{ label, items: [{ name,
-  line }], total?, moreHref? }] }` ("Nyt 3", "Ændret 2", one human line per change, never a raw id or code). The flat
+  `details: { items: [{ label, value }] }` ("Tekniske detaljer", closed); what changes as `changes: { groups: [{ label, items: [{ line,
+  name? }], total?, moreHref? }] }` ("Nyt 3", "Ændret 3"): one item per change, `line` the whole sentence that already names the thing
+  ("Nyt felt på Aftale: Forventet lukket (dato).", never a raw id or code), drawn alone; `name` is only your sort key, never drawn; the
+  count is the items' (or `total`), never read from a sentence. The flat
   `changes: { items }` stays the simple case for a list of like things (14 reminders). Once approved, `outcome: { status: "approved",
-  label: "Live nu", undo: { action, fields } }` draws the green line with "Fortryd" as a POST form; the server checks the undo
-  window. Draw the decided copy on every page that showed the request.
+  label: "Live nu", undo: { action, fields, until? } }` draws the green line with "Fortryd" as a POST form and `until`, the window in
+  your words ("Fortryd kan bruges i op til 7 dage"), under it; the server keeps and checks the window. Draw the decided copy on every page that showed the request.
 - **`segmented()`** is one choice among two to four, as real radios drawn as a segmented control ("Hvem godkender", a filter's "Alle /
   Mine"). Put it in a form with a submit (POST with the CSRF token for a setting, GET for a filter): it posts `name=value` with no
   script. Five or more choices, or long ones, are a `field({ control: "select" })`; a filter that is a link per choice is
   `chipFilter()`.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
-  every other one "Gå tilbage hertil" as a POST form (`restore`). Generic: an app's proposals, a site's published pages, a data
+  every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
+  not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data
   model's deploys. Check on the server that the person may go back and that the version still exists.
 - **`connectPanel()`** is the one "Connect an agent" panel (D-19, hub D-102). Don't build your own or
   show a key in the default tabs; keys live in its folded section. **`connectScript()`** (or

@@ -37,6 +37,12 @@ describe("revisions()", () => {
     expect(String(revisions({ ...HISTORY, items: [{ title: "v", current: true, restore: { action: "/r" } }] }))).not.toContain("<form");
   });
 
+  test("every row but the current one draws its restore; who may use it is the page's call, so no role option exists", () => {
+    const rows = String(revisions({ ...HISTORY, lang: "da", items: [{ title: "12", current: true }, ...[11, 10, 9].map((n) => ({ title: String(n), restore: { action: `/v/${n}` } }))] }));
+    expect(rows.match(/>Gå tilbage hertil<\/button>/g)).toHaveLength(3);
+    expect(rows.match(/I drift nu/g)).toHaveLength(1);
+  });
+
   test("Danish words; the caller's own words for the list, the tag and the button", () => {
     const da = String(revisions({ ...HISTORY, lang: "da" }));
     expect(da).toContain('aria-label="Versioner"');

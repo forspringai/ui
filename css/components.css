@@ -3729,8 +3729,8 @@
     font-weight: 600;
   }
 
-  /* Grouped changes (D-148): a group's name with its count over its own ruled box, one change a row, its name over its one human
-     line. The groups stack the facts' gap apart. */
+  /* Grouped changes (D-148): a group's name with its count over its own ruled box, one change a row, its sentence alone. The groups
+     stack the facts' gap apart. */
   .approval-groups {
     display: flex;
     flex-direction: column;
@@ -3750,14 +3750,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .approval-group .approval-item-name {
-    display: block;
-  }
-
-  .approval-item-line {
-    display: block;
-    color: var(--muted-foreground);
-  }
 
   .approval-more {
     font-size: var(--text-content-small);
@@ -3845,6 +3837,11 @@
   .approval-outcome > :is(p, .approval-outcome-line) + p {
     margin-top: var(--space-2);
     color: var(--muted-foreground);
+  }
+
+  /* The undo window, in the page's words, right under the line (D-148). */
+  .approval-outcome > .approval-undo-until {
+    font-size: var(--text-content-small);
   }
 
   /* "Live nu" with "Fortryd" after it on the same line (D-148), the button wrapping under the words when the line is full. */

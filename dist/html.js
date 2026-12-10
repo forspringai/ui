@@ -1642,7 +1642,7 @@ export function approval(o) {
         const group = (g, i) => {
             const id = `${o.id}-changes-${i}`;
             const total = Math.max(g.items.length, g.total ?? g.items.length);
-            const rows = g.items.map((c) => html `<li><span class="approval-item-name">${c.name}</span>${c.line === undefined ? "" : html ` <span class="approval-item-line">${c.line}</span>`}</li>`);
+            const rows = g.items.map((c) => html `<li>${c.line}</li>`);
             return html `<div class="approval-group"><p class="approval-group-label" id="${id}">${g.label} <span class="approval-group-count">${count(total, o.lang)}</span></p><ul class="approval-changes" aria-labelledby="${id}">${rows}${moreItem(total - g.items.length, g.moreHref)}</ul></div>`;
         };
         changes = groups.length ? html `<div class="approval-groups">${groups.map(group)}</div>` : html `<p>${t.nothing}</p>`;
@@ -1680,7 +1680,8 @@ function outcomeLine(out, t, lang, titleId) {
     const undo = out.undo && out.status === "approved"
         ? html `<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: "ghost", small: true, describedBy: titleId })}</form>`
         : "";
-    return html `<div class="approval-outcome">${undo ? html `<div class="approval-outcome-line">${line}${undo}</div>` : line}${out.note ? html `<p>${out.note}</p>` : ""}</div>`;
+    const until = undo && out.undo?.until ? html `<p class="approval-undo-until">${out.undo.until}</p>` : "";
+    return html `<div class="approval-outcome">${undo ? html `<div class="approval-outcome-line">${line}${undo}</div>` : line}${until}${out.note ? html `<p>${out.note}</p>` : ""}</div>`;
 }
 /**
  * A change to fields or text, as the caller computed it: no diffing here, so the server decides what

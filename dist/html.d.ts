@@ -1192,11 +1192,13 @@ export type ApprovalOutcome = {
     label?: Content;
     /** An approved request that can still be taken back: "Fortryd" / "Undo" after the line, a ghost small button in a POST form
      *  with your hidden fields (the CSRF token, the request), so it works with no script (D-148). The server checks that the undo
-     *  window is still open. Drawn for `approved` only. */
+     *  window is still open. Drawn for `approved` only. `until` is that window in the page's words, drawn under the line ("Fortryd
+     *  kan bruges i op til 7 dage"): the kit computes no window. */
     undo?: {
         label?: Content;
         action: string;
         fields?: Record<string, string>;
+        until?: Content;
     };
 };
 /** One short fact about what approving does. A warning ("Kan ikke fortrydes") takes a triangle and
@@ -1205,13 +1207,15 @@ export type ApprovalEffect = {
     text: Content;
     tone?: "warning" | "danger";
 };
-/** One group of what an approval changes (D-148): "Nyt", "Ændret", with one human line per change ("Aktivitet": "får felterne
- *  Ansvarlig og Kilde-id"). `total` is the group's count when only the first few items are passed; "+k flere" links to `moreHref`. */
+/** One group of what an approval changes (D-148): "Nyt", "Ændret", one item per change. `line` is the whole sentence, and it
+ *  already names the thing ("Nyt felt på Aftale: Forventet lukket (dato)."), so it is drawn alone; `name` ("Aftale") is only the
+ *  caller's key for grouping and sorting and is never drawn. The group's count is its number of items, or `total` when only the
+ *  first few are passed ("+k flere" links to `moreHref`); the kit never reads a count out of a sentence. */
 export type ApprovalChangeGroup = {
     label: Content;
     items: {
-        name: Content;
-        line?: Content;
+        name?: string;
+        line: Content;
     }[];
     total?: number;
     moreHref?: string;
