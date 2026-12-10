@@ -53,6 +53,8 @@ stage "install" pnpm install --frozen-lockfile
 stage "typecheck" pnpm typecheck
 # No live customer or org name in this public repo (D-57): UI_NAME_GUARD is a secret var on this trigger.
 stage "name-guard" node scripts/name-guard.ts
+# D-146: no hand-drawn colour or size in the kit's own source; legitimate hits are in lint-allow.json.
+stage "lint:source" pnpm lint:source
 # test/build.test.ts compares dist/ with a fresh build of the sources, so a commit that forgot
 # `pnpm build` fails here. Workers are limited: the builder is shared by the suite.
 stage "test" pnpm test:ci --maxWorkers="${CI_TEST_WORKERS:-2}"
