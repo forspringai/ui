@@ -1,0 +1,37 @@
+# The browser suite (D-32 visual baselines, the design audit, the micro-interaction scripts) on a GitHub-hosted runner,
+# so it no longer has to run on the shared dev host. ui-ci (a Workers Build) has no browser; this fills that gap.
+# No secrets are used. A failed visual test uploads the diff images.
+name: browser
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:browser
+      - name: Keep the visual diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diffs
+          path: |
+            test/visual/**/*-actual.png
+            test/visual/**/*-diff.png
+          if-no-files-found: ignore
