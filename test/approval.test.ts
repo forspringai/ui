@@ -279,3 +279,49 @@ describe("approval({ details }) (D-148)", () => {
     clean(String(approval({ ...REMINDERS, details: { label: evil, items: [{ label: evil, value: evil }] } })));
   });
 });
+
+// D-148: "Nyt 3", "Ændret 2": what changes, grouped, one human line per change. The flat `items` stays the simple case.
+describe("approval({ changes: { groups } }) (D-148)", () => {
+  const GROUPS: ApprovalOptions["changes"] = {
+    groups: [
+      { label: "New", items: [{ name: "Activity", line: "gets the fields Owner and Source id" }, { name: "Quality", line: "a new list of checks" }, { name: "Customers", line: "a new page" }] },
+      { label: "Changed", items: [{ name: "Orders", line: "the status Sent is renamed Shipped" }, { name: "Home" }] },
+      { label: "Removed", items: [] },
+    ],
+  };
+  const a = String(approval({ ...REMINDERS, id: "p-1", changes: GROUPS }));
+  const h0 = String(approval(REMINDERS));
+
+  test("one labelled box per group with its count, one line per change, under What changes", () => {
+    expect(a).toContain(
+      '<dt>What changes</dt><dd><div class="approval-groups"><div class="approval-group"><p class="approval-group-label" id="p-1-changes-0">New <span class="approval-group-count">3</span></p><ul class="approval-changes" aria-labelledby="p-1-changes-0"><li><span class="approval-item-name">Activity</span> <span class="approval-item-line">gets the fields Owner and Source id</span></li>',
+    );
+    expect(a).toContain('<p class="approval-group-label" id="p-1-changes-1">Changed <span class="approval-group-count">2</span></p><ul class="approval-changes" aria-labelledby="p-1-changes-1">');
+    expect(a).toContain('<li><span class="approval-item-name">Home</span></li></ul></div></div></dd>');
+    // an empty group is left out, not drawn as "0"
+    expect(a).not.toContain("Removed");
+  });
+
+  test("a group's total beyond the items drawn: the count is the total, then +k more, linked", () => {
+    const g = String(approval({ ...REMINDERS, id: "p-1", changes: { groups: [{ label: "Changed", items: [{ name: "Orders", line: "x" }], total: 1248, moreHref: "/p/1/changed" }] } }));
+    expect(g).toContain('Changed <span class="approval-group-count">1,248</span>');
+    expect(g).toContain('<li class="approval-more"><a href="/p/1/changed">+1247 more</a></li>');
+    const da = String(approval({ ...REMINDERS, lang: "da", id: "p-1", changes: { groups: [{ label: "Ændret", items: [{ name: "Ordrer" }], total: 1248 }] } }));
+    expect(da).toContain('Ændret <span class="approval-group-count">1.248</span>');
+    expect(da).toContain('<li class="approval-more">+1247 flere</li>');
+  });
+
+  test("no group with anything in it: Nothing changes", () => {
+    expect(String(approval({ ...REMINDERS, changes: { groups: [] } }))).toContain("<dd><p>Nothing changes.</p></dd>");
+    expect(String(approval({ ...REMINDERS, changes: { groups: [{ label: "New", items: [] }] } }))).toContain("<dd><p>Nothing changes.</p></dd>");
+  });
+
+  test("the flat items list still draws as before", () => {
+    expect(a).not.toContain("approval-item-name\">Acme");
+    expect(h0).toContain('<ul class="approval-changes"><li><span class="approval-item-name">Acme Nord ApS #2041</span> · 33 days · 12,400 kr.</li>');
+  });
+
+  test("escapes everything", () => {
+    clean(String(approval({ ...REMINDERS, id: evil, changes: { groups: [{ label: evil, items: [{ name: evil, line: evil }], total: 9, moreHref: evil }] } })));
+  });
+});

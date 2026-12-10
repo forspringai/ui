@@ -3648,6 +3648,36 @@
     font-weight: 600;
   }
 
+  /* Grouped changes (D-148): a group's name with its count over its own ruled box, one change a row, its name over its one human
+     line. The groups stack the facts' gap apart. */
+  .approval-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .approval-group-label {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .approval-group-count {
+    margin-inline-start: var(--space-1);
+    font-weight: 400;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .approval-group .approval-item-name {
+    display: block;
+  }
+
+  .approval-item-line {
+    display: block;
+    color: var(--muted-foreground);
+  }
+
   .approval-more {
     font-size: var(--text-content-small);
     color: var(--muted-foreground);

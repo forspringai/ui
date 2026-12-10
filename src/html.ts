@@ -2536,6 +2536,13 @@ export type ApprovalOutcome = {
  *  a danger a diamond, in the status colour, beside words that say it. */
 export type ApprovalEffect = { text: Content; tone?: "warning" | "danger" };
 
+/** One group of what an approval changes (D-148): "Nyt", "Ændret", with one human line per change ("Aktivitet": "får felterne
+ *  Ansvarlig og Kilde-id"). `total` is the group's count when only the first few items are passed; "+k flere" links to `moreHref`. */
+export type ApprovalChangeGroup = { label: Content; items: { name: Content; line?: Content }[]; total?: number; moreHref?: string };
+
+/** What an approval changes: the simple case, one flat list (`items`), or the changes in groups with a count each (`groups`). */
+export type ApprovalChanges = { items: Content[]; total?: number; show?: number; moreHref?: string } | { groups: ApprovalChangeGroup[] };
+
 export type ApprovalOptions = {
   lang: Lang;
   /** The section's id, unique on the page; the title's id derives from it. */
@@ -2558,8 +2565,9 @@ export type ApprovalOptions = {
   /** What it changes, one item each: an item is one Content, or an array of parts written with " · "
    *  between them (["Acme Nord ApS #2041", "33 dage", "12.400 kr."]). The first `show` (3) are drawn,
    *  then "+k flere", where k is `total` (default: the items' count) less those drawn, linked to
-   *  `moreHref`. So a caller can pass only the first few of a long list. */
-  changes: { items: Content[]; total?: number; show?: number; moreHref?: string };
+   *  `moreHref`. So a caller can pass only the first few of a long list. That flat list is the simple case; `{ groups }` draws
+   *  one box per kind of change with its count ("Nyt 3", "Ændret 2"), one line per change, and leaves an empty group out (D-148). */
+  changes: ApprovalChanges;
   /** What approving costs or touches: "Sender 14 mails fra finance@", "Kan ikke fortrydes". */
   effects?: ApprovalEffect[];
   /** POST forms, each with its hidden fields (the CSRF token and the request's id), as confirmDestructive's. */
@@ -2597,14 +2605,24 @@ export function approval(o: ApprovalOptions): Html {
   const h = o.headingLevel ?? 2;
   const fact = (label: string, value: Content) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
 
-  const show = Math.max(0, o.changes.show ?? 3);
-  const drawn = o.changes.items.slice(0, show);
-  const more = Math.max(0, (o.changes.total ?? o.changes.items.length) - drawn.length);
-  const item = (c: Content) => (Array.isArray(c) ? html`<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html` · ${p}`)}` : c);
-  const moreText = t.more(more);
-  const changes = drawn.length || more
-    ? html`<ul class="approval-changes">${drawn.map((c) => html`<li>${item(c)}</li>`)}${more ? html`<li class="approval-more">${o.changes.moreHref ? html`<a href="${safeHref(o.changes.moreHref)}">${moreText}</a>` : moreText}</li>` : ""}</ul>`
-    : html`<p>${t.nothing}</p>`;
+  const moreItem = (k: number, href?: string) => (k ? html`<li class="approval-more">${href ? html`<a href="${safeHref(href)}">${t.more(k)}</a>` : t.more(k)}</li>` : "");
+  let changes: Html;
+  if ("groups" in o.changes) {
+    const groups = o.changes.groups.filter((g) => g.items.length || (g.total ?? 0) > 0);
+    const group = (g: ApprovalChangeGroup, i: number) => {
+      const id = `${o.id}-changes-${i}`;
+      const total = Math.max(g.items.length, g.total ?? g.items.length);
+      const rows = g.items.map((c) => html`<li><span class="approval-item-name">${c.name}</span>${c.line === undefined ? "" : html` <span class="approval-item-line">${c.line}</span>`}</li>`);
+      return html`<div class="approval-group"><p class="approval-group-label" id="${id}">${g.label} <span class="approval-group-count">${count(total, o.lang)}</span></p><ul class="approval-changes" aria-labelledby="${id}">${rows}${moreItem(total - g.items.length, g.moreHref)}</ul></div>`;
+    };
+    changes = groups.length ? html`<div class="approval-groups">${groups.map(group)}</div>` : html`<p>${t.nothing}</p>`;
+  } else {
+    const show = Math.max(0, o.changes.show ?? 3);
+    const drawn = o.changes.items.slice(0, show);
+    const more = Math.max(0, (o.changes.total ?? o.changes.items.length) - drawn.length);
+    const item = (c: Content) => (Array.isArray(c) ? html`<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html` · ${p}`)}` : c);
+    changes = drawn.length || more ? html`<ul class="approval-changes">${drawn.map((c) => html`<li>${item(c)}</li>`)}${moreItem(more, o.changes.moreHref)}</ul>` : html`<p>${t.nothing}</p>`;
+  }
 
   const effects = o.effects?.length
     ? html`<ul class="approval-effects">${o.effects.map((e) => html`<li${raw(attrs({ class: e.tone }))}>${e.tone ? html`<strong>${e.text}</strong>` : e.text}</li>`)}</ul>`
