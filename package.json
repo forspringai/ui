@@ -102,7 +102,9 @@
     "typecheck": "tsc --noEmit",
     "name-guard": "node scripts/name-guard.ts",
     "test": "vitest run",
-    "lint:source": "node scripts/lint-source.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "lint:source":"node scripts/lint-source.ts",
     "demo": "node scripts/demo.ts",
     "audit": "node dist/audit/cli.js",
     "test:ci": "vitest run --exclude test/audit.test.ts --exclude test/visual.test.ts --exclude test/micro-browser.test.ts --exclude test/theme-preview-browser.test.ts --exclude test/buttons-browser.test.ts --exclude test/share-image-browser.test.ts --exclude test/brand-pdf-browser.test.ts",
@@ -113,6 +115,7 @@
     "publish:demo": "bash scripts/publish-demo.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.14",
     "@resvg/resvg-js": "2.6.2",
     "@tanstack/oracles": "0.0.1",
     "@types/node": "24.19.1",
