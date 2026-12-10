@@ -333,7 +333,7 @@ describe("approval({ outcome: { undo } }) (D-148)", () => {
 
   test("the green line, then Undo as a ghost small kit button in a POST form, the note under them", () => {
     expect(live).toContain(
-      '<div class="approval-outcome"><div class="approval-outcome-line"><p><span class="signal ok"><span class="signal-mark ok" aria-hidden="true"></span><span>Live now · <time datetime="2026-12-10T13:02:00.000Z">10 Dec 2026, 14:02</time></span></span></p><form method="post" action="/p/1/undo"><input type="hidden" name="csrf" value="tok-1"><button class="ghost small" type="submit" aria-describedby="approve-reminders-title">Undo</button></form></div><p>You can undo for 30 minutes.</p></div>',
+      '<div class="approval-outcome"><div class="approval-outcome-line"><p><span class="signal ok"><span class="signal-mark ok" aria-hidden="true"></span><span>Live now <time datetime="2026-12-10T13:02:00.000Z">10 Dec 2026, 14:02</time></span></span></p><form method="post" action="/p/1/undo"><input type="hidden" name="csrf" value="tok-1"><button class="ghost small" type="submit" aria-describedby="approve-reminders-title">Undo</button></form></div><p>You can undo for 30 minutes.</p></div>',
     );
   });
 

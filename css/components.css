@@ -2213,13 +2213,13 @@
   }
 
   .segmented-options > label:first-of-type {
-    border-start-start-radius: calc(var(--radius-input) - 1px);
-    border-end-start-radius: calc(var(--radius-input) - 1px);
+    border-start-start-radius: var(--radius-input);
+    border-end-start-radius: var(--radius-input);
   }
 
   .segmented-options > label:last-of-type {
-    border-start-end-radius: calc(var(--radius-input) - 1px);
-    border-end-end-radius: calc(var(--radius-input) - 1px);
+    border-start-end-radius: var(--radius-input);
+    border-end-end-radius: var(--radius-input);
   }
 
   .segmented-options > label:hover {
@@ -4333,9 +4333,12 @@
       padding: var(--space-6) var(--space-5);
     }
 
+    /* stretch, not the wide grid's baseline: in a column, baseline shrinks each fact to its content, and a ruled box of changes
+       stopped short of the card's edge (D-148). */
     .approval-facts {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       gap: var(--space-4);
     }
 
@@ -4358,8 +4361,11 @@
       display: flex;
     }
 
+    /* The segments share the row equally, never less than their longest word (min-width: auto, the flex default: a fixed floor let
+       "administratorer" run out of its box at 380). The row is wider than 44 per segment anyway. */
     .segmented-options > label {
       flex: 1 1 0;
+      min-width: auto;
       padding-inline: var(--space-2);
     }
 
