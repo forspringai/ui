@@ -74,7 +74,8 @@ test/              vitest: contrast, chart palette, DTCG validity, dist snapshot
                    (demo passes, test/fixtures/broken.html fails; layout.html breaks the five layout rules, D-41; shadcn.html passes --rich-app,
                    shadcn-drift.html fails it), the brand templates (templates.test.ts),
                    visual regression over the demo (visual.test.ts, baselines in test/visual/, D-32),
-                   customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS)
+                   customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS),
+                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-147)
 ```
 
 ## Commands
