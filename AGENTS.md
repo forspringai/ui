@@ -84,6 +84,7 @@ pnpm install --frozen-lockfile
 pnpm build        # tokens/ -> dist/
 pnpm typecheck
 pnpm test         # fails if dist/ is stale: run pnpm build and commit dist/ with the sources
+pnpm lint:source  # D-146: no hand-drawn colour, sub-44px control size or one-sided card border in css/ and src/; ui-ci runs it
 pnpm test:ci      # what ui-ci runs: all but the browser tests
 pnpm test:browser # the browser tests: the design audit, the visual tests and the micro-interaction scripts (pre-push runs them)
 pnpm test:visual:update  # rewrites test/visual/ baselines on purpose (D-32); look at every PNG it changes
@@ -173,6 +174,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   inset edge rule, and every line-height a `--leading-*` or a control's line box (`--_control-line*`).
   Media queries are px literals (a custom property cannot be read there) at a `breakpoint` value;
   test/components.test.ts checks all four.
+- **The source lint** (D-146, `pnpm lint:source`, `scripts/lint-source.ts`): a colour literal, a px width/height/min-height under 44 on a control, or a one-sided border on a card, callout or quote in `css/*.css` or a CSS/HTML string in `src/*.ts` fails ui-ci. A legitimate hit goes in `lint-allow.json` with a one-line reason; fix the source first, never widen the allow list to pass.
 - **Components use roles only.** No hex, rgb() or named colour in `css/components.css` or
   `css/shadcn.css` (a test greps both), type sizes from the chrome and content ladders, radii from the tokens. A shade the roles lack
   is a `color-mix()` of roles (`--_link`, `--_hover`, `--_tint`). Google's button is the one

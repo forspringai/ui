@@ -1,0 +1,152 @@
+[
+  {
+    "file": "css/components.css",
+    "rule": "touch-floor",
+    "match": "input[type=\"checkbox\"]:where(:not([data-kit] *) { width: 18px }",
+    "reason": "the checkbox's own 18px mark (AGENTS.md kept exception); not a touch control of its own"
+  },
+  {
+    "file": "css/components.css",
+    "rule": "touch-floor",
+    "match": "input[type=\"checkbox\"]:where(:not([data-kit] *) { height: 18px }",
+    "reason": "the checkbox's own 18px mark (AGENTS.md kept exception); not a touch control of its own"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#747775",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#8e918f",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#ffffff",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#131314",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#1f1f1f",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#e3e3e3",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#f8f9fb",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "#1f1f21",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "rgba(60, 64, 67, 0.3)",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/google-button.css",
+    "rule": "colour",
+    "match": "rgba(60, 64, 67, 0.15)",
+    "reason": "Google's sign-in button keeps Google's own colours; it is the one colour exception and has its own file (AGENTS.md)"
+  },
+  {
+    "file": "css/lang-switch.css",
+    "rule": "colour",
+    "match": "rgb(0 0 0 / 0.16)",
+    "reason": "fallback shadow of the standalone language switch when the product sets no --lang-switch-list-shadow"
+  },
+  {
+    "file": "src/dtcg.ts",
+    "rule": "colour",
+    "match": "rgb(x x x / x)",
+    "reason": "writes a token's alpha colour as CSS; this is the token pipeline, not a component"
+  },
+  {
+    "file": "src/html.ts",
+    "rule": "colour",
+    "match": "#ea4335",
+    "reason": "Google's four logo colours in the sign-in button's inline SVG (Google's brand rule)"
+  },
+  {
+    "file": "src/html.ts",
+    "rule": "colour",
+    "match": "#4285f4",
+    "reason": "Google's four logo colours in the sign-in button's inline SVG (Google's brand rule)"
+  },
+  {
+    "file": "src/html.ts",
+    "rule": "colour",
+    "match": "#fbbc05",
+    "reason": "Google's four logo colours in the sign-in button's inline SVG (Google's brand rule)"
+  },
+  {
+    "file": "src/html.ts",
+    "rule": "colour",
+    "match": "#34a853",
+    "reason": "Google's four logo colours in the sign-in button's inline SVG (Google's brand rule)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#1f1e1c",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#3a4fd1",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#b04616",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#047379",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#6222b6",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#3d4900",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  },
+  {
+    "file": "src/lockups.ts",
+    "rule": "colour",
+    "match": "#a3237a",
+    "reason": "product lockup SVG: the mark's accent and ink as brand file values, outside the component CSS (D-18)"
+  }
+]

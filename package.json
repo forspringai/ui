@@ -102,6 +102,7 @@
     "typecheck": "tsc --noEmit",
     "name-guard": "node scripts/name-guard.ts",
     "test": "vitest run",
+    "lint:source": "node scripts/lint-source.ts",
     "demo": "node scripts/demo.ts",
     "audit": "node dist/audit/cli.js",
     "test:ci": "vitest run --exclude test/audit.test.ts --exclude test/visual.test.ts --exclude test/micro-browser.test.ts --exclude test/theme-preview-browser.test.ts --exclude test/buttons-browser.test.ts --exclude test/share-image-browser.test.ts --exclude test/brand-pdf-browser.test.ts",
