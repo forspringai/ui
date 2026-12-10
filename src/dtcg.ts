@@ -223,7 +223,7 @@ function checkValue(path: string, type: string, v: Json, resolve: Resolver): str
 
 const componentsHex = (c: number[]) => `#${c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("")}`;
 
-export function colorHex(v: ColorValue): string {
+function colorHex(v: ColorValue): string {
   return componentsHex(v.components as number[]);
 }
 

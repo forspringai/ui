@@ -8,9 +8,9 @@
 // so the file it checks is the one the metadata points at. `--llms <file> --resource <url>` is the offline form of rule 1.
 // Every failing rule is reported, not just the first. There is no allowlist: a product runs the check once it complies.
 import { readFileSync } from "node:fs";
-export const HEADING = "## Connect over MCP";
+const HEADING = "## Connect over MCP";
 export const SIGN_IN = "Sign in with your Forspring account; your access follows your role in the org.";
-export const WELL_KNOWN = "/.well-known/oauth-protected-resource";
+const WELL_KNOWN = "/.well-known/oauth-protected-resource";
 export const USAGE = `forspring-ui-check mcp-discovery --url <origin> --name <name> [--mcp-path /mcp] [--json]
 forspring-ui-check mcp-discovery --llms <file> --resource <url> --name <name> [--json]
 
@@ -51,7 +51,7 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const flat = (s) => s.replace(/\s+/g, " ");
 const has = (text, needle) => new RegExp(`${escape(flat(needle))}${BOUNDARY}`).test(flat(text));
 /** The "## Connect over MCP" section: from its heading to the next "## " heading or the end. Null without the heading. */
-export function connectSection(llms) {
+function connectSection(llms) {
     const m = /^## Connect over MCP[ \t]*$/m.exec(llms);
     if (!m)
         return null;

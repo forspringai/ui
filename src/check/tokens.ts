@@ -20,9 +20,9 @@ import { collect, display } from "./paths.js";
 
 export type TokenRule = "unknown-var" | "raw-colour";
 export const TOKEN_RULES: readonly TokenRule[] = ["unknown-var", "raw-colour"];
-export type TokenFinding = { file: string; line: number; rule: TokenRule; selector: string; property?: string; text: string };
+type TokenFinding = { file: string; line: number; rule: TokenRule; selector: string; property?: string; text: string };
 export type TokenAllow = { file: string; rule: TokenRule; reason: string; tick: string; selector?: string };
-export type TokenCounts = {
+type TokenCounts = {
   rules: Record<TokenRule, number>;
   files: Record<string, Record<TokenRule, number>>;
   /** How many of each file's findings the allowlist covers (the raw counts above stay). */
@@ -196,7 +196,7 @@ function usesIn(css: string): Map<string, { line: number; fallback: boolean }> {
 }
 
 /** Findings in one stylesheet text: its unknown vars (against `known`) and its raw colours. */
-export function scanTokens(file: string, css: string, known: ReadonlySet<string>): TokenFinding[] {
+function scanTokens(file: string, css: string, known: ReadonlySet<string>): TokenFinding[] {
   const out: TokenFinding[] = [];
   for (const [name, u] of usesIn(css)) {
     if (known.has(name)) continue;

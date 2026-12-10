@@ -10,7 +10,7 @@ export type Mode = "light" | "dark";
 export const MODES: Mode[] = ["light", "dark"];
 
 // The default product: [data-product] unset means Forspring's blue.
-export const DEFAULT_PRODUCT = "forspring";
+const DEFAULT_PRODUCT = "forspring";
 
 // Roles that follow the product. Everything else is the same in every product. mark is the doll's
 // colour (hub D-101): the accent in a product, ink (the mark role) on Forspring's own pages.
@@ -181,7 +181,7 @@ function geometry(m: Model): string[] {
 
 const block = (selector: string, lines: string[]) => `${selector} {\n${lines.map((l) => `  ${l}`).join("\n")}\n}\n`;
 
-export function tokensCss(m: Model): string {
+function tokensCss(m: Model): string {
   const root = [
     // light-dark() picks by the used color-scheme of the element where a role is finally used, so
     // the explicit overrides below only have to set color-scheme and every role follows.
@@ -202,7 +202,7 @@ export function tokensCss(m: Model): string {
   ].join("\n");
 }
 
-export function themeCss(m: Model): string {
+function themeCss(m: Model): string {
   // Geometry and fonts carry literal values, not var(): Tailwind's namespaces (--radius-*, --font-*,
   // --text-*) use the same names as tokens.css, and `--font-sans: var(--font-sans)` would refer to
   // itself. The values are the same tokens, so the two files cannot disagree.
@@ -278,7 +278,7 @@ function values(m: Model) {
   };
 }
 
-export function tokensJs(m: Model): string {
+function tokensJs(m: Model): string {
   const v = values(m);
   const out = [`// ${HEADER}\n`];
   for (const [k, val] of Object.entries(v)) out.push(`export const ${k} = Object.freeze(${JSON.stringify(val, null, 2)});\n`);
@@ -292,7 +292,7 @@ export function themeFor(product, mode) {
   return out.join("\n");
 }
 
-export function tokensDts(m: Model): string {
+function tokensDts(m: Model): string {
   const v = values(m);
   const union = (xs: string[]) => xs.map((x) => JSON.stringify(x)).join(" | ");
   return `// ${HEADER}

@@ -1,9 +1,9 @@
 // The audit's output shape (suite-standards §6: JSON on stdout by default). A finding names the rule,
 // the element (a short CSS path), what was measured and what the standard expects.
 
-export type Severity = "error" | "warning" | "review";
+type Severity = "error" | "warning" | "review";
 
-export type Rule =
+type Rule =
   | "page-load"
   | "contrast"
   | "text-min"
