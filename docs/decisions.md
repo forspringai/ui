@@ -4110,7 +4110,7 @@ TaskSpring's first visible step (design of 8 Dec 2026): one checklist icon in ev
 Context: kit lint gate G (Board card "Salg UI systemic fix"). Platform source drew its own values instead of the kit's tokens, and nothing failed. Decision: `scripts/lint-source.ts` scans `css/*.css` and the CSS strings, inline styles and string literals of `src/*.ts` (the theme functions `theme.ts`, `color.ts`, `family.ts` and the token files are exempt for colour) and fails ui-ci (a stage after `name-guard`) on three rules.
 - **colour:** a `#hex`, `rgb()`, `hsl()`, `oklch()` (and kin) or named colour.
 - **touch-floor:** a px `width`, `height`, `min-height` or `min-width` under 44 on `button`, `input`, `select`, `.chip`, `.badge`, outside a `::after`/`::before` hit area (D-138).
-- **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-147). A neutral full-width divider and the 2 px active nav marker pass.
+- **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-144). A neutral full-width divider and the 2 px active nav marker pass.
 Existing legitimate hits are entries `{ file, rule, match, reason }` in `lint-allow.json`; they match by file, rule and text, not line. A stale entry or one without a reason fails the gate. Proof: `test/fixtures/lint-source-red.css` must be caught by all three rules (test/lint-source.test.ts), and the real tree is green.
 
 ## D-147: A customer tint keeps the delineation in dark too (tick 783)
