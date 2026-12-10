@@ -1084,6 +1084,55 @@ export function taskRow(o: TaskRowOptions): ListItem {
   return { name: html`<span id="${o.id}">${o.title}</span>`, meta, action };
 }
 
+// A history's words (D-148): generic, for an app's proposals, a site's published pages and a data model's deploys alike.
+const REVISIONS: Record<Lang, { label: string; current: string; restore: string }> = {
+  da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
+  en: { label: "Versions", current: "In production", restore: "Restore this" },
+};
+
+export type RevisionItem = {
+  /** The version's name: "Version 12", "Udgivet 10. dec.". */
+  title: Content;
+  /** Who made it and when, a line under the title: "Mette Kexample · 10. dec. kl. 14.02". */
+  meta?: Content;
+  /** The one in force: tagged "I drift nu" / "In production", and no restore (going back to where it is does nothing). */
+  current?: boolean;
+  /** Go back to this one: a ghost small "Gå tilbage hertil" / "Restore this" in a POST form with your hidden fields. */
+  restore?: { label?: Content; action: string; fields?: Record<string, string> };
+};
+
+export type RevisionsOptions = {
+  lang: Lang;
+  /** Unique on the page: each row's title takes `${id}-${index}`, and its button points at it. */
+  id: string;
+  /** Newest first. */
+  items: RevisionItem[];
+  /** The list's accessible name; "Versioner" / "Versions" by default. */
+  label?: string;
+  /** The current one's tag in words of your own ("Udgivet", "Live"); "I drift nu" / "In production" by default. */
+  currentLabel?: Content;
+};
+
+/**
+ * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
+ * nu", every other one with "Gå tilbage hertil" as a POST form (the product checks the session and that the version still
+ * exists). Generic: no approval words, for proposals, published pages and deploys alike. Rows stack on a phone (list's `stack`), so
+ * the button gets a line of its own; each button is described by its row's title, so ten "Gå tilbage hertil" are told apart.
+ */
+export function revisions(o: RevisionsOptions): Html {
+  const t = REVISIONS[o.lang];
+  const row = (r: RevisionItem, i: number) => {
+    const id = `${o.id}-${i}`;
+    const action = r.current
+      ? tag(o.currentLabel ?? t.current, "success")
+      : r.restore
+        ? html`<form method="post" action="${safeHref(r.restore.action)}">${hidden(r.restore.fields)}${button({ label: r.restore.label ?? t.restore, variant: "ghost", small: true, describedBy: id })}</form>`
+        : "";
+    return html`<li><span class="grow"><span class="name" id="${id}">${r.title}</span>${r.meta ? html`<br><span class="meta">${r.meta}</span>` : ""}</span>${action}</li>`;
+  };
+  return html`<ul class="list list-stack revisions" aria-label="${o.label ?? t.label}">${o.items.map(row)}</ul>`;
+}
+
 export type ChipFilterOptions = {
   lang: Lang;
   /** The group's name, shown above the chips and the nav's accessible name: "Type", "Kilde". */

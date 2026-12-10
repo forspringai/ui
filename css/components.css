@@ -1623,6 +1623,12 @@
     min-width: 12rem;
   }
 
+  /* A history (revisions(), D-148): the row's restore form is the row's action, with no margin of its own. */
+  ul.revisions > li > form {
+    display: flex;
+    margin: 0;
+  }
+
   .name {
     font-weight: 600;
     color: var(--foreground);
