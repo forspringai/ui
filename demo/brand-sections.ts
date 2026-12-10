@@ -69,8 +69,8 @@ function screen(mode: Mode): Html {
 <h2>Ny kunde</h2>
 ${notice({ tone: "success", text: "Kunden er gemt som kladde." })}
 <form class="form" action="#" onsubmit="return false">
-${field({ label: "Firmanavn", name: id("firma"), id: id("firma"), value: "Bager Hansen ApS" })}
-${field({ label: "Mail", name: id("mail"), id: id("mail"), type: "email", value: "kontakt@bagerhansen.example" })}
+${field({ label: "Firmanavn", name: id("firma"), id: id("firma"), value: "Bager Holmen ApS" })}
+${field({ label: "Mail", name: id("mail"), id: id("mail"), type: "email", value: "kontakt@bagerholmen.example" })}
 <div class="actions">${button({ label: "Opret kunde", type: "submit" })}${button({ label: "Annuller", variant: "ghost", type: "button" })}</div>
 </form>
 </div>

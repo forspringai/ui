@@ -7,7 +7,7 @@
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
 import { createElement, useEffect } from "react";
-import { actions, approval, bar, button, help, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip } from "./html.js";
+import { actions, approval, bar, segmented, revisions, button, help, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip } from "./html.js";
 import { connectPanel } from "./connect.js";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage } from "./pages.js";
 const UNESCAPE = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
@@ -110,6 +110,11 @@ export const ConfirmDestructive = (props) => fromHtml(confirmDestructive(props))
  *  plain POST forms, so it needs no handlers; the product's server decides and redraws it with
  *  `outcome`. */
 export const Approval = (props) => fromHtml(approval(props));
+/** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
+ *  handlers; put it in a form with a submit. */
+export const Segmented = (props) => fromHtml(segmented(props));
+/** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
+export const Revisions = (props) => fromHtml(revisions(props));
 /** A change to fields or text, as the caller computed it (diff()). */
 export const Diff = (props) => fromHtml(diff(props));
 /** "Why Spring did this": the agent's steps in a closed details element (explain()). */

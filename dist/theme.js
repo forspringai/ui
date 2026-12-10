@@ -81,8 +81,8 @@ export class ThemeRefused extends Error {
 const AA = 4.5;
 const NON_TEXT = 3;
 const APART = 10;
-/** The card stays a visible step off the page in light (OKLab L), as test/contrast.test.ts holds the family. */
-const DELINEATION = 0.025;
+/** The card stays a visible step off the page (OKLab L), as test/contrast.test.ts holds the family: light over, dark over too. */
+const DELINEATION = { light: 0.025, dark: 0.035 };
 const SURFACES = ["background", "card", "muted"];
 const TEXT_ROLES = ["foreground", "body-foreground", "muted-foreground", "success", "warning", "danger"];
 const MARK_ROLES = ["signal-ok", "signal-warn", "signal-down", "signal-off"];
@@ -233,11 +233,11 @@ function tintRule(mode) {
             { on: "muted", lum: luminance(hex) },
         ];
         const under = (roles, floor) => roles.flatMap(({ role, lum }) => ground.map(({ on, lum: g }) => ({ role, on, r: ratio(lum, g) }))).filter((x) => x.r < floor);
-        // Light only: the page the tint makes keeps the grey-page delineation, the card a visible step above it
-        // (ui D-41). A very light tint gives a near-white page and panes stop reading as panes. Dark is
-        // unaffected: its card sits 0.04 over the page whatever the tint.
-        const step = mode === "light" ? cardL - oklab(tintedPage(hex, mode))[0] : Infinity;
-        return { text: under(text, AA), marks: under(marks, NON_TEXT), delineation: step < DELINEATION ? step : null };
+        // The page the tint makes keeps the grey-page delineation, the card a visible step above it (ui D-41, D-147).
+        // A very light tint gives a near-white page in light and a page that closes on the card in dark, and panes
+        // stop reading as panes. The step is signed: a dark page lighter than its card is a refusal.
+        const step = cardL - oklab(tintedPage(hex, mode))[0];
+        return { text: under(text, AA), marks: under(marks, NON_TEXT), delineation: step < DELINEATION[mode] ? step : null };
     };
     const passes = (hex) => {
         const f = findings(hex);
@@ -465,7 +465,7 @@ function check(file, options) {
                     s.errors.push({ path, code: "theme.tint.mark_contrast", message: `the ${worst.role} mark is ${worst.r.toFixed(2)}:1 on the tinted ${worst.on} in ${mode} (a mark needs 3:1)${fix ? `; ${fix} is the nearest that passes` : ""}`, ...withFix });
                 }
                 if (f.delineation !== null) {
-                    s.errors.push({ path, code: "theme.tint.page_delineation", message: `${hex} is too light in ${mode}: the page it makes (${tintedPage(hex, mode)}) is only ${f.delineation.toFixed(3)} under the card in OKLab L, and panes need ${DELINEATION} to read as panes${fix ? `; ${fix} is the nearest that passes` : ""}`, ...withFix });
+                    s.errors.push({ path, code: "theme.tint.page_delineation", message: `${hex} is too light in ${mode}: the page it makes (${tintedPage(hex, mode)}) is only ${f.delineation.toFixed(3)} under the card in OKLab L, and panes need ${DELINEATION[mode]} to read as panes${fix ? `; ${fix} is the nearest that passes` : ""}`, ...withFix });
                 }
             }
             tints[mode] = hex;

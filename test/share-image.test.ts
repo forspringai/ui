@@ -78,11 +78,11 @@ test("'Koncert: Anker & Ankerkæde, 9. november': the date and the name stay who
 });
 
 test("no line ends on a joiner: og, and, +, – go with the next word; & holds both neighbours", () => {
-  expect(tokens("Æble & Co og Bager Hansen ApS + Ølstue – nu sammen")).toEqual(["Æble & Co", "og Bager", "Hansen", "ApS", "+ Ølstue", "– nu", "sammen"]);
+  expect(tokens("Æble & Co og Bager Holmen ApS + Ølstue – nu sammen")).toEqual(["Æble & Co", "og Bager", "Holmen", "ApS", "+ Ølstue", "– nu", "sammen"]);
   for (const h of [
     "Regnskab, løn og moms for små virksomheder og deres revisorer og bogholdere",
     "Websites, forms and analytics and search for every small business and its agency",
-    "Bager Hansen & Søn, Æble & Co Example og Ølstue Globex samler alt ét sted",
+    "Bager Holmen & Søn, Æble & Co Example og Ølstue Globex samler alt ét sted",
   ])
     for (const size of ["1200x630", "1080x1080"] as const) {
       const ls = lines(shareImage({ headline: h, domain: "x.example", size })).map((l) => l.replace(/&amp;/g, "&"));
