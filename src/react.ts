@@ -8,7 +8,7 @@
 // needs no React build step of its own.
 
 import { createElement, useEffect, type ReactElement } from "react";
-import { actions, approval, bar, button, help, type HelpCallbacks, type HelpConfig, type HelpOptions, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
+import { actions, approval, bar, segmented, type SegmentedOptions, button, help, type HelpCallbacks, type HelpConfig, type HelpOptions, changedValue, confirmDestructive, cutoff, holdToConfirm, progress, dialog, diff, errorSummary, explain, icon, pagination, table, toast, toastRegion, tooltip, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
 import { connectPanel, type ConnectPanelOptions } from "./connect.ts";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
 
@@ -121,6 +121,10 @@ export const ConfirmDestructive = (props: ConfirmDestructiveOptions): ReactEleme
  *  plain POST forms, so it needs no handlers; the product's server decides and redraws it with
  *  `outcome`. */
 export const Approval = (props: ApprovalOptions): ReactElement => fromHtml(approval(props));
+
+/** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
+ *  handlers; put it in a form with a submit. */
+export const Segmented = (props: SegmentedOptions): ReactElement => fromHtml(segmented(props));
 
 /** A change to fields or text, as the caller computed it (diff()). */
 export const Diff = (props: DiffOptions): ReactElement => fromHtml(diff(props));

@@ -1099,6 +1099,41 @@ export function chipFilter(o: ChipFilterOptions): Html {
   )}</ul></nav>`;
 }
 
+export type SegmentedOptions = {
+  /** The radios' name: what the form posts. */
+  name: string;
+  /** The group's name, above it and the fieldset's accessible name: "Hvem godkender". */
+  legend: Content;
+  /** A few short choices, in order. Two to four fit a phone's row; more is a select(). */
+  options: { value: string; label: Content }[];
+  /** The value in force, checked. None checked without it. */
+  value?: string;
+  /** The ids' prefix: `${id}-${value}`. The name by default; set it when one name is on the page twice. */
+  id?: string;
+  /** Keep the legend for a screen reader only, where the row's place already says it (a filter row under its heading). */
+  hideLegend?: boolean;
+  /** The id of the form the radios belong to, when the control sits outside it. */
+  form?: string;
+};
+
+/**
+ * One choice among a few, drawn as a segmented control (D-148): "Hvem godkender", a filter's "Alle / Mine / Venter". Real radios
+ * in a fieldset with a legend, each with its label as the segment, so it works with no script: the arrow keys move the choice, a
+ * screen reader hears a radio group, and the form around it posts `name=value`. It has no button of its own: put it in a form with
+ * a submit (a GET form for a filter, a POST form with the CSRF token for a setting). Each segment is the control's full 44 px
+ * height, so the hit area is the drawn box; the chosen one is filled with the ink, the focus ring is the kit's.
+ */
+export function segmented(o: SegmentedOptions): Html {
+  if (!String(render(o.legend)).trim()) throw new Error("segmented: legend is the group's only name; say what is chosen");
+  if (!o.options.length) throw new Error("segmented: options is empty; give the choices");
+  const prefix = o.id ?? o.name;
+  const option = (op: { value: string; label: Content }) => {
+    const id = `${prefix}-${op.value}`;
+    return html`<input${raw(attrs({ class: "segmented-input", type: "radio", id, name: o.name, value: op.value, form: o.form, checked: o.value !== undefined && op.value === o.value }))}><label for="${id}">${op.label}</label>`;
+  };
+  return html`<fieldset class="segmented"><legend class="${cls("segmented-legend", o.hideLegend && "visually-hidden")!}">${o.legend}</legend><div class="segmented-options">${o.options.map(option)}</div></fieldset>`;
+}
+
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */
 export type ColumnSort = { href: string; dir?: "asc" | "desc" | undefined };
 
