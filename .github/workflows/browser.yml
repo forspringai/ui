@@ -1,0 +1,67 @@
+# The browser suite (D-32 visual baselines, the design audit, the micro-interaction scripts) on a GitHub-hosted runner,
+# so it no longer has to run on the shared dev host. ui-ci (a Workers Build) has no browser; this fills that gap.
+# No secrets, read-only token. A failed visual test uploads the diff images.
+# "Run workflow" with update_baselines = true rewrites test/visual/*.png IN the runner (the one place whose fonts and
+# rendering count) and uploads them as an artifact; there is no write token here: a person or agent downloads the PNGs,
+# looks at each one, and commits them in a PR (D-32).
+# Actions are pinned by commit SHA (public repo): checkout v4, pnpm/action-setup v4, setup-node v4, upload-artifact v4.
+name: browser
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: "Rewrite the visual baselines in this runner and upload them (no tests are judged)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}-${{ inputs.update_baselines || false }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: ${{ !inputs.update_baselines }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:browser
+      - name: Keep the visual diffs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: visual-diffs
+          path: test/visual/__diff__/
+          if-no-files-found: ignore
+  update-baselines:
+    if: ${{ inputs.update_baselines }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm run test:visual:update
+      - name: Upload the new baselines
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: visual-baselines
+          path: test/visual/*.png
+          if-no-files-found: error

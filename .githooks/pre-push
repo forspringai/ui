@@ -1,7 +1,7 @@
 #!/bin/sh
-# The local gate before a push (ui D-31). ui-ci (a Workers Build, infra/ci-worker/build.sh) runs
-# typecheck and the test suite after the push, on every branch, but its builder has no browser.
-# So the checks that need one run here, before the push: test/audit.test.ts, which runs the design
+# The local gate before a push (ui D-31): typecheck only. ui-ci (a Workers Build) runs typecheck and the unit
+# suite after the push; the browser suite runs on GitHub Actions (browser.yml). Before 10 Dec the checks that need a
+# browser ran here: test/audit.test.ts, which runs the design
 # audit over the demo for every product and its own browser tests, and (with hub tick 860) the
 # visual tests. They take a few minutes and drive Chromium, so they run only when the pushed commits
 # touch what they check: the tokens, the CSS, the fonts, the helpers, the demo, the brand files,
@@ -60,9 +60,9 @@ fail() {
 echo "pre-push: typecheck"
 heavy pnpm -s typecheck || fail "typecheck"
 
+# The browser suite (test:browser: audit, visual baselines, micro tests) runs on a GitHub-hosted runner
+# (.github/workflows/browser.yml, "browser" check on every pull request and on main), not on this host
+# (cos 2295, Peter: heavy runs off the shared dev host). Run it here only on purpose: pnpm test:browser.
 if [ "$browser" = "1" ]; then
-  echo "pre-push: this push touches what the browser checks cover; running pnpm test:browser (Chromium, a few minutes)"
-  heavy pnpm -s test:browser || fail "test:browser"
-else
-  echo "pre-push: nothing the browser checks cover changed; ui-ci runs the suite after the push"
+  echo "pre-push: this push touches what the browser checks cover; the browser check runs on the PR (GitHub Actions). Run 'pnpm test:browser' here only if you want it before the push."
 fi
