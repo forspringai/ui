@@ -4112,3 +4112,46 @@ Context: kit lint gate G (Board card "Salg UI systemic fix"). Platform source dr
 - **touch-floor:** a px `width`, `height`, `min-height` or `min-width` under 44 on `button`, `input`, `select`, `.chip`, `.badge`, outside a `::after`/`::before` hit area (D-138).
 - **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-144). A neutral full-width divider and the 2 px active nav marker pass.
 Existing legitimate hits are entries `{ file, rule, match, reason }` in `lint-allow.json`; they match by file, rule and text, not line. A stale entry or one without a reason fails the gate. Proof: `test/fixtures/lint-source-red.css` must be caught by all three rules (test/lint-source.test.ts), and the real tree is green.
+
+## D-148: the approval page's kit parts: `approval({ details, changes.groups, outcome.label, outcome.undo })`, `segmented()`, `revisions()` (0.108.0, 2026-12-10)
+
+Context: a partner's design of the approval page (8 points; the coordinator's approval-page review of 8 Dec 2026). The design is
+adopted, the draft's HTML is not (own colours, inline px, hand-drawn buttons: the RCA's D2/D5 class). The page is platform-drawn, so it is
+built from the kit and the kit's look rules apply to it. Five kit parts; points 2, 3 and 5 already existed (facts, a warning effect, the
+buttons).
+- **`details`** (point 1): `{ label?, items: [{ label, value }] }`, a native `details.approval-details`, closed, after the facts and any
+  `explain()` trail, before the buttons or the outcome; the explain fold's look (one shared rule), each value as `code`, broken anywhere
+  so a long id never widens the card. "Tekniske detaljer" / "Technical details". The heading and the summary stay outside it.
+- **`changes.groups`** (point 4): `{ groups: [{ label, items: [{ name, line? }], total?, moreHref? }] }`, one `.approval-group` per kind
+  of change, its label with the count (`.approval-group-count`, in the page's number format) over its own ruled `.approval-changes` box,
+  each change its name over its one human line. An empty group is left out; no group with anything in it is "Intet ændres.". The flat
+  `{ items }` is kept as the simple case (the kit is public, so no break): a list of like things such as 14 reminders. `ApprovalChanges`
+  is the union.
+- **`outcome.label` and `outcome.undo`** (point 8): `label` replaces the status word ("Live nu"), `by` and `at` follow as before.
+  `undo: { label?, action, fields? }` puts "Fortryd" / "Undo" after the line (`.approval-outcome-line`, wrapping) as a POST form with
+  the caller's hidden fields: a `button({ variant: "ghost", small: true })`, not hand-drawn, so it has the kit's hit area on a phone.
+  Approved only: a rejected or expired request has nothing to take back. The server keeps the undo window.
+- **`segmented()`** (point 6, and filters): `{ name, legend, options: [{ value, label }], value?, id?, hideLegend?, form? }`. Real radios
+  in a fieldset with a legend, so it works with no script (arrow keys, the form posts `name=value`, a screen reader hears a radio group);
+  it has no button of its own. The radio is clipped, not hidden, and keeps the focus; the ring is drawn on its label. Each label is the
+  control's height (`--control-height`, 44 px) and at least `--control-touch` wide, so the hit area is the drawn box at every width (D-138,
+  no `::after` needed). The row's box has the field's hairline and `--radius-input`, not the button's radius: a box of choices, and
+  `looks-like-control` reads a button-radius box as a pretend button. The chosen segment is filled with the ink (as the chip in force).
+  On a phone the row fills the width, the segments share it equally (`flex: 1 1 0`) but never shrink below their longest word
+  (`min-width: auto` there: the 44 px floor overrode it and "administratorer" ran 1.3 px out of its box at 380, a `clip` error), and a
+  long label wraps in its segment. An empty legend or no options throws.
+- **The phone's facts stretch (a fix to D-24's layout).** At 560 px and under `.approval-facts` is a flex column that kept the wide
+  grid's `align-items: baseline`, so each fact shrank to its content and a ruled box of changes stopped short of the card's edge (242
+  of 316 px at 390). It is `stretch` now; the flat list's box on the components page had long enough items to fill the row, so no visual
+  baseline changed.
+- **`revisions()`** (point 7, also SiteSpring's and DataSpring's histories): `{ lang, id, items: [{ title, meta?, current?, restore? }],
+  label?, currentLabel? }`, a `ul.list.list-stack.revisions`: the current row tagged with the success `tag()` ("I drift nu" / "In
+  production"), every other row with `restore` a ghost small "Gå tilbage hertil" / "Restore this" in a POST form. No approval words.
+  `button({ describedBy })` is new for it (`aria-describedby`), so ten equal buttons are told apart by their row's title.
+- **No one-sided border.** The new boxes are full-box hairlines (`.approval-changes`, `.segmented-options`, the list); the folds and the
+  rows use the kit's existing full-width neutral dividers.
+- **Fixture:** `dist/demo/pages/approval.{da,en}.html` (demo/approval-page.ts), all five parts with invented data, in AppSpring's bar. Off
+  the components page, so the visual baselines do not change. test/audit.test.ts runs ui-audit on it at 390 and 1440, light and dark,
+  with `--basics-error`: no finding.
+- **Words:** Danish and English, in the existing `AGENT` table (`details`, `undo`) and a new `REVISIONS` table.
+- **Order:** this release follows 0.107.5 (#158, D-144) and the theme tint (#157, D-147); it merges after both.

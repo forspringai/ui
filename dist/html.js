@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.4";
+export const VERSION = "0.108.0";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -428,9 +428,9 @@ export function button(o) {
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel, "aria-describedby": o.describedBy }))}>${label}</a>`;
     }
-    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, "aria-describedby": o.describedBy, disabled: o.disabled };
     return html `<button${raw(attrs(a))}>${label}</button>`;
 }
 /**
@@ -589,10 +589,53 @@ export function taskRow(o) {
         : o.menu;
     return { name: html `<span id="${o.id}">${o.title}</span>`, meta, action };
 }
+// A history's words (D-148): generic, for an app's proposals, a site's published pages and a data model's deploys alike.
+const REVISIONS = {
+    da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
+    en: { label: "Versions", current: "In production", restore: "Restore this" },
+};
+/**
+ * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
+ * nu", every other one with "Gå tilbage hertil" as a POST form (the product checks the session and that the version still
+ * exists). Generic: no approval words, for proposals, published pages and deploys alike. Rows stack on a phone (list's `stack`), so
+ * the button gets a line of its own; each button is described by its row's title, so ten "Gå tilbage hertil" are told apart.
+ */
+export function revisions(o) {
+    const t = REVISIONS[o.lang];
+    const row = (r, i) => {
+        const id = `${o.id}-${i}`;
+        const action = r.current
+            ? tag(o.currentLabel ?? t.current, "success")
+            : r.restore
+                ? html `<form method="post" action="${safeHref(r.restore.action)}">${hidden(r.restore.fields)}${button({ label: r.restore.label ?? t.restore, variant: "ghost", small: true, describedBy: id })}</form>`
+                : "";
+        return html `<li><span class="grow"><span class="name" id="${id}">${r.title}</span>${r.meta ? html `<br><span class="meta">${r.meta}</span>` : ""}</span>${action}</li>`;
+    };
+    return html `<ul class="list list-stack revisions" aria-label="${o.label ?? t.label}">${o.items.map(row)}</ul>`;
+}
 /** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
  *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
 export function chipFilter(o) {
     return html `<nav class="chip-filter" aria-label="${o.label}"><span class="chip-filter-label" aria-hidden="true">${o.label}</span><ul>${o.items.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? "" : html ` <span class="chip-count">${count(f.count, o.lang)}</span>`}</a></li>`)}</ul></nav>`;
+}
+/**
+ * One choice among a few, drawn as a segmented control (D-148): "Hvem godkender", a filter's "Alle / Mine / Venter". Real radios
+ * in a fieldset with a legend, each with its label as the segment, so it works with no script: the arrow keys move the choice, a
+ * screen reader hears a radio group, and the form around it posts `name=value`. It has no button of its own: put it in a form with
+ * a submit (a GET form for a filter, a POST form with the CSRF token for a setting). Each segment is the control's full 44 px
+ * height, so the hit area is the drawn box; the chosen one is filled with the ink, the focus ring is the kit's.
+ */
+export function segmented(o) {
+    if (!String(render(o.legend)).trim())
+        throw new Error("segmented: legend is the group's only name; say what is chosen");
+    if (!o.options.length)
+        throw new Error("segmented: options is empty; give the choices");
+    const prefix = o.id ?? o.name;
+    const option = (op) => {
+        const id = `${prefix}-${op.value}`;
+        return html `<input${raw(attrs({ class: "segmented-input", type: "radio", id, name: o.name, value: op.value, form: o.form, checked: o.value !== undefined && op.value === o.value }))}><label for="${id}">${op.label}</label>`;
+    };
+    return html `<fieldset class="segmented"><legend class="${cls("segmented-legend", o.hideLegend && "visually-hidden")}">${o.legend}</legend><div class="segmented-options">${o.options.map(option)}</div></fieldset>`;
 }
 const TABLE = {
     da: {
@@ -1532,6 +1575,8 @@ const AGENT = {
         removed: "Fjernet:",
         explain: (agent) => `Hvorfor ${agent} gjorde det`,
         basedOn: "Ud fra",
+        details: "Tekniske detaljer",
+        undo: "Fortryd",
     },
     en: {
         waiting: "Waiting for approval",
@@ -1558,6 +1603,8 @@ const AGENT = {
         removed: "Removed:",
         explain: (agent) => `Why ${agent} did this`,
         basedOn: "Based on",
+        details: "Technical details",
+        undo: "Undo",
     },
 };
 const LOCALE = { da: "da-DK", en: "en-GB" };
@@ -1588,14 +1635,25 @@ export function approval(o) {
     const titleId = `${o.id}-title`;
     const h = o.headingLevel ?? 2;
     const fact = (label, value) => html `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-    const show = Math.max(0, o.changes.show ?? 3);
-    const drawn = o.changes.items.slice(0, show);
-    const more = Math.max(0, (o.changes.total ?? o.changes.items.length) - drawn.length);
-    const item = (c) => (Array.isArray(c) ? html `<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html ` · ${p}`)}` : c);
-    const moreText = t.more(more);
-    const changes = drawn.length || more
-        ? html `<ul class="approval-changes">${drawn.map((c) => html `<li>${item(c)}</li>`)}${more ? html `<li class="approval-more">${o.changes.moreHref ? html `<a href="${safeHref(o.changes.moreHref)}">${moreText}</a>` : moreText}</li>` : ""}</ul>`
-        : html `<p>${t.nothing}</p>`;
+    const moreItem = (k, href) => (k ? html `<li class="approval-more">${href ? html `<a href="${safeHref(href)}">${t.more(k)}</a>` : t.more(k)}</li>` : "");
+    let changes;
+    if ("groups" in o.changes) {
+        const groups = o.changes.groups.filter((g) => g.items.length || (g.total ?? 0) > 0);
+        const group = (g, i) => {
+            const id = `${o.id}-changes-${i}`;
+            const total = Math.max(g.items.length, g.total ?? g.items.length);
+            const rows = g.items.map((c) => html `<li><span class="approval-item-name">${c.name}</span>${c.line === undefined ? "" : html ` <span class="approval-item-line">${c.line}</span>`}</li>`);
+            return html `<div class="approval-group"><p class="approval-group-label" id="${id}">${g.label} <span class="approval-group-count">${count(total, o.lang)}</span></p><ul class="approval-changes" aria-labelledby="${id}">${rows}${moreItem(total - g.items.length, g.moreHref)}</ul></div>`;
+        };
+        changes = groups.length ? html `<div class="approval-groups">${groups.map(group)}</div>` : html `<p>${t.nothing}</p>`;
+    }
+    else {
+        const show = Math.max(0, o.changes.show ?? 3);
+        const drawn = o.changes.items.slice(0, show);
+        const more = Math.max(0, (o.changes.total ?? o.changes.items.length) - drawn.length);
+        const item = (c) => (Array.isArray(c) ? html `<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html ` · ${p}`)}` : c);
+        changes = drawn.length || more ? html `<ul class="approval-changes">${drawn.map((c) => html `<li>${item(c)}</li>`)}${moreItem(more, o.changes.moreHref)}</ul>` : html `<p>${t.nothing}</p>`;
+    }
     const effects = o.effects?.length
         ? html `<ul class="approval-effects">${o.effects.map((e) => html `<li${raw(attrs({ class: e.tone }))}>${e.tone ? html `<strong>${e.text}</strong>` : e.text}</li>`)}</ul>`
         : "";
@@ -1604,18 +1662,25 @@ export function approval(o) {
     // page are told apart.
     const described = raw(` aria-describedby="${esc(titleId)}"`);
     const actions = o.outcome
-        ? outcomeLine(o.outcome, t, o.lang)
+        ? outcomeLine(o.outcome, t, o.lang, titleId)
         : html `<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${described}>${o.approve.label ?? t.approve}</button></form>${o.edit ? html `<a class="button ghost" href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>` : ""}${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="ghost"${described}>${o.reject.label ?? t.reject}</button></form>` : ""}${o.draftHref ? html `<a class="go" href="${safeHref(o.draftHref)}">${t.draft}</a>` : ""}</div>`;
     const kicker = html `<p class="approval-kicker"><span class="approval-agent">${o.agent}</span>${o.outcome ? "" : html ` · ${t.waiting}`}</p>`;
     const title = raw(`<h${h} class="approval-title" id="${esc(titleId)}">${render(o.title)}</h${h}>`);
-    return html `<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html `<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${actions}</section>`;
+    const details = o.details?.items.length
+        ? html `<details class="approval-details"><summary>${o.details.label ?? t.details}</summary><dl class="approval-details-list">${o.details.items.map((d) => html `<div><dt>${d.label}</dt><dd><code>${d.value}</code></dd></div>`)}</dl></details>`
+        : "";
+    return html `<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html `<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${details}${actions}</section>`;
 }
-function outcomeLine(out, t, lang) {
+function outcomeLine(out, t, lang, titleId) {
     const by = out.by && out.status !== "expired" ? html ` ${t.by} ${out.by}` : "";
     const at = out.at ? html `${by ? " ·" : ""} ${when(out.at, lang)}` : "";
     // One span for the words: the signal is a flex row, and loose text and <time> would each be an
     // item with the row's gap between them.
-    return html `<div class="approval-outcome"><p>${signal(html `<span>${t.outcome[out.status]}${by}${at}</span>`, OUTCOME_SIGNAL[out.status])}</p>${out.note ? html `<p>${out.note}</p>` : ""}</div>`;
+    const line = html `<p>${signal(html `<span>${out.label ?? t.outcome[out.status]}${by}${at}</span>`, OUTCOME_SIGNAL[out.status])}</p>`;
+    const undo = out.undo && out.status === "approved"
+        ? html `<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: "ghost", small: true, describedBy: titleId })}</form>`
+        : "";
+    return html `<div class="approval-outcome">${undo ? html `<div class="approval-outcome-line">${line}${undo}</div>` : line}${out.note ? html `<p>${out.note}</p>` : ""}</div>`;
 }
 /**
  * A change to fields or text, as the caller computed it: no diffing here, so the server decides what
