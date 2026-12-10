@@ -78,7 +78,7 @@ export function safeHref(href: string): string {
 
 const cls = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ") || undefined;
 
-export type Lang = "da" | "en";
+export type Lang = "da" | "en" | "es";
 /** The suite's products (hub D-90, D-101); the same list as tokens.js's products, checked by a test. */
 export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "appspring" | "pulsespring" | "flowspring";
 
@@ -217,6 +217,7 @@ export const ACCESS_LEVELS: readonly AccessLevel[] = ["owner", "admin", "member"
 export const ACCESS_LEVEL_NAMES: Record<Lang, Record<AccessLevel, string>> = {
   da: { owner: "ejer", admin: "administrator", member: "medlem", viewer: "læser" },
   en: { owner: "owner", admin: "admin", member: "member", viewer: "viewer" },
+  es: { owner: "propietario", admin: "administrador", member: "miembro", viewer: "lector" },
 };
 
 /** An organisation as the bar and the pages show it: the customer's name and your access level there
@@ -252,7 +253,7 @@ export type UserMenu = {
   /** "Agents and keys in <org>": the account's agents page, filtered to this product. */
   agentsHref?: string;
   /** This page in each language; the page's own language is marked. */
-  languages?: Record<Lang, string>;
+  languages?: Partial<Record<Lang, string>>;
   /** The product's sign-out: a POST to `action` with `fields` as hidden inputs (its CSRF token). It ends
    *  the product's session and sends the browser to the account's end-session (hub D-99). */
   signOut: { action: string; fields?: Record<string, string> };
@@ -378,9 +379,25 @@ const BAR = {
     language: "Language",
     signOut: "Sign out of Forspring",
   },
+  es: {
+    orgs: "Tus organizaciones",
+    tasks: "Mis tareas",
+    switchOrg: "cambiar de organización",
+    people: (o: string) => `Administrar personas en ${o}`,
+    products: "Productos",
+    has: (o: string) => `${o} tiene`,
+    here: "aquí",
+    allOf: (o: string) => `Todo de ${o} en Forspring`,
+    menu: "tu cuenta",
+    account: "Tu cuenta de Forspring",
+    agents: (o?: string) => (o ? `Agentes y claves en ${o}` : "Agentes y claves"),
+    roleIn: (r: string, o: string) => `${r} en ${o}`,
+    language: "Idioma",
+    signOut: "Cerrar sesión en Forspring",
+  },
 };
 
-const LANG_NAMES: Record<Lang, string> = { da: "Dansk", en: "English" };
+const LANG_NAMES: Record<Lang, string> = { da: "Dansk", en: "English", es: "Español" };
 
 /**
  * The same page in another organisation: /o/acme/runs?x=1 becomes /o/globex/runs?x=1, and a path
@@ -514,8 +531,8 @@ function userMenu(u: UserMenu, t: (typeof BAR)[Lang], lang: Lang, org: Org | und
   const role = org ? html`<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>` : "";
   const agents = u.agentsHref ? html`<li><a href="${safeHref(u.agentsHref)}">${t.agents(org?.name)}</a></li>` : "";
   const langs = u.languages
-    ? html`<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${(["da", "en"] as const).map(
-        (l) => html`<a href="${safeHref(u.languages![l])}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`,
+    ? html`<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${(["da", "en", "es"] as const).filter((l) => u.languages![l] !== undefined).map(
+        (l) => html`<a href="${safeHref(u.languages![l]!)}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`,
       )}</p>`
     : "";
   const fields = Object.entries(u.signOut.fields ?? {}).map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`);
@@ -657,9 +674,10 @@ export function menuFrame(m: Menu, body: Content, narrow?: boolean): Html {
   return html`<div class="wrap app"><nav class="menu-fold-nav" aria-label="${m.label}"><details class="menu-fold"><summary><span>${m.toggle}</span>${current ? html`<span class="menu-fold-current">${current}</span>` : ""}</summary><div class="menu">${menuBody(m)}</div></details></nav><nav class="menu menu-side" aria-label="${m.label}">${menuBody(m)}</nav><main id="main"${raw(attrs({ class: cls(narrow && "narrow") }))}>${body}</main></div>`;
 }
 
+const SKIP: Record<Lang, string> = { da: "Spring til indhold", en: "Skip to content", es: "Saltar al contenido" };
+
 /** A whole page: doctype, head, skip link, bar, the menu when there is one, main and footer. */
 export function shell(o: ShellOptions): Html {
-  const da = o.lang === "da";
   const own = o.product === undefined || o.product === "forspring";
   const footer = o.footer?.length
     ? html`<footer><div class="wrap foot">${o.footer.map((l) => html`<a href="${safeHref(l.href)}"${raw(l.lang ? attrs({ lang: l.lang, hreflang: l.lang }) : "")}>${l.label}</a>`)}</div></footer>`
@@ -672,7 +690,7 @@ export function shell(o: ShellOptions): Html {
   const menu: Menu | undefined = o.menu ?? (navPages && o.nav ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] } : undefined);
   return html`<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · ${own ? "Forspring" : o.productLabel}</title>${icons}${o.head}</head>
-<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
+<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${SKIP[o.lang]}</a>
 ${bar(barOpts)}
 ${menu ? menuFrame(menu, o.body, o.narrow) : html`<main id="main" class="${cls("wrap", o.narrow && "narrow")!}">${o.body}</main>`}
 ${footer}</body></html>`;
@@ -726,6 +744,7 @@ export type ButtonOptions = {
 const BUTTON: Record<Lang, { working: string; done: string }> = {
   da: { working: "Arbejder…", done: "Færdig" },
   en: { working: "Working…", done: "Done" },
+  es: { working: "Trabajando…", done: "Listo" },
 };
 
 function buttonProgress(o: ButtonOptions, variant: string | null): Html {
@@ -858,6 +877,7 @@ export type Tone = "info" | "success" | "warning" | "error";
 const FORM: Record<Lang, { required: string; optional: string; summary: string; ref: string; refHint: string }> = {
   da: { required: "påkrævet", optional: "valgfri", summary: "Ret disse felter", ref: "Fejlkode", refHint: "Nævn den, hvis du skriver til os." },
   en: { required: "required", optional: "optional", summary: "Fix these fields", ref: "Reference", refHint: "Quote it if you contact us." },
+  es: { required: "obligatorio", optional: "opcional", summary: "Corrige estos campos", ref: "Referencia", refHint: "Menciónala si nos escribes." },
 };
 
 /**
@@ -913,6 +933,7 @@ export type NoticeOptions = {
 const NOTICE_LABEL: Record<Lang, Record<Tone, string>> = {
   da: { info: "Bemærk", success: "Udført", warning: "Advarsel", error: "Fejl" },
   en: { info: "Note", success: "Done", warning: "Warning", error: "Error" },
+  es: { info: "Nota", success: "Listo", warning: "Advertencia", error: "Error" },
 };
 
 // One default icon per tone: an i, a tick, a triangle and an octagon.
@@ -1033,6 +1054,7 @@ export function list(items: ListItem[], o: ListOptions = {}): Html {
 const TASK: Record<Lang, { details: string; high: string }> = {
   da: { details: "Se detaljer", high: "Høj" },
   en: { details: "See details", high: "High" },
+  es: { details: "Ver detalles", high: "Alta" },
 };
 
 export type TaskRowOptions = {
@@ -1088,6 +1110,7 @@ export function taskRow(o: TaskRowOptions): ListItem {
 const REVISIONS: Record<Lang, { label: string; current: string; restore: string }> = {
   da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
   en: { label: "Versions", current: "In production", restore: "Restore this" },
+  es: { label: "Versiones", current: "En producción", restore: "Restaurar esta" },
 };
 
 export type RevisionItem = {
@@ -1221,6 +1244,15 @@ const TABLE: Record<Lang, TableText> = {
     filters: (t) => `Filters for ${t}`,
     sortedBy: (c, d) => html`sorted by ${c}, ${d === "asc" ? "ascending" : "descending"}`,
   },
+  es: {
+    search: "Buscar",
+    of: "de",
+    prev: "Anterior",
+    next: "Siguiente",
+    pages: (t) => (t ? `Páginas de ${t}` : "Páginas"),
+    filters: (t) => `Filtros de ${t}`,
+    sortedBy: (c, d) => html`ordenado por ${c}, ${d === "asc" ? "ascendente" : "descendente"}`,
+  },
 };
 
 /** A count in the page's language: Danish writes 1.248, English 1,248. */
@@ -1345,6 +1377,7 @@ export type TableSelectable = {
 const SELECT: Record<Lang, { column: string; row: (label: string) => string; count: (n: number) => string; region: string }> = {
   da: { column: "Vælg", row: (l) => `Vælg ${l}`, count: (n) => `${n} valgt`, region: "Markering" },
   en: { column: "Select", row: (l) => `Select ${l}`, count: (n) => `${n} selected`, region: "Selection" },
+  es: { column: "Seleccionar", row: (l) => `Seleccionar ${l}`, count: (n) => `Seleccionados: ${n}`, region: "Selección" },
 };
 
 const isHtml = (c: unknown): c is Html => typeof c === "object" && c !== null && (c as Html)[BRAND] === true;
@@ -1606,6 +1639,15 @@ const CONFIRM: Record<Lang, ConfirmText> = {
     typeName: (name) => html`Type <b>${name}</b> to confirm`,
     exactly: (name) => `Type ${name} exactly as it is written.`,
   },
+  es: {
+    keep: "Conservar",
+    removes: (list) => html`Esto elimina ${list}.`,
+    removesList: "Esto elimina:",
+    and: "y",
+    irreversible: "No se puede deshacer.",
+    typeName: (name) => html`Escribe <b>${name}</b> para confirmar`,
+    exactly: (name) => `Escribe ${name} exactamente como aparece.`,
+  },
 };
 
 export type ConfirmDestructiveOptions = {
@@ -1692,8 +1734,8 @@ export function confirmDestructive(o: ConfirmDestructiveOptions): Html {
 
 // --- Help: "Hjælp" beside the person, "Hvad skete der?" and "Mine sager" (D-136) ---------------------
 
-/** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
-export type HelpLang = Lang | "es";
+/** The help panel's languages: the kit's three (D-136, D-150). */
+export type HelpLang = Lang;
 
 /** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
  *  with a trace_id; not drawn by this release). */
@@ -1942,7 +1984,7 @@ export const HELP_CASE_STATUSES: readonly HelpCaseStatus[] = ["received", "in_pr
 const HELP_STATUS_TONE: Partial<Record<HelpCaseStatus, "success" | "warning">> = { waiting_for_you: "warning", resolved: "success" };
 
 // The locale the panel writes its time in: the person's language, Mexican Spanish for es.
-const HELP_LOCALE: Record<HelpLang, string> = { da: "da-DK", en: "en-GB", es: "es-MX" };
+const HELP_LOCALE: Record<Lang, string> = { da: "da-DK", en: "en-GB", es: "es-MX" };
 
 /**
  * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
@@ -1967,7 +2009,7 @@ export function help(o: HelpOptions): Html {
   const shot = html`<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
   // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it. The script writes
   // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
-  const failed = html`<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html`<span data-help-error-text>${t.kept}</span>`, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+  const failed = html`<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html`<span data-help-error-text>${t.kept}</span>`, lang: o.lang })}</div>`;
   const casesButton = html`<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
   const close = html`<button type="button" class="ghost" data-help-close>${t.close}</button>`;
   const send = html`<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
@@ -1979,7 +2021,7 @@ export function help(o: HelpOptions): Html {
   const cases = html`<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}<button type="button" data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
   // The list that failed looks like the send that failed: the same error notice, words only; its retry is the foot's primary,
   // where a failed send's is.
-  const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang === "da" ? "da" : "en" });
+  const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang });
   const statuses = HELP_CASE_STATUSES.map((s) => tag(html`<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
   const templates = html`<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="${t.askedLead}" data-asked-open="${t.askedOpen}" hidden><span class="help-case-answer-label" data-question="${t.question}">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
   const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-locale": HELP_LOCALE[o.lang], "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
@@ -2305,6 +2347,7 @@ export type ToastTone = "success" | "warning" | "danger" | "info";
 const TOAST: Record<Lang, { dismiss: string; region: string; undo: string; tone: Record<ToastTone, string> }> = {
   da: { dismiss: "Luk", region: "Beskeder", undo: "Fortryd", tone: { success: "Udført", warning: "Advarsel", danger: "Fejl", info: "Bemærk" } },
   en: { dismiss: "Dismiss", region: "Messages", undo: "Undo", tone: { success: "Done", warning: "Warning", danger: "Error", info: "Note" } },
+  es: { dismiss: "Cerrar", region: "Mensajes", undo: "Deshacer", tone: { success: "Listo", warning: "Advertencia", danger: "Error", info: "Nota" } },
 };
 
 // A shape per tone as well as a colour, so the tone is never told by colour alone: a tick, a
@@ -2585,9 +2628,37 @@ const AGENT: Record<Lang, AgentText> = {
     details: "Technical details",
     undo: "Undo",
   },
+  es: {
+    waiting: "Esperando aprobación",
+    askedBy: "Solicitado por",
+    via: (who, agent) => html`${who} vía ${agent}`,
+    expires: "Vence",
+    why: "Por qué",
+    follows: "Sigue",
+    changes: "Qué cambia",
+    nothing: "No cambia nada.",
+    more: (k) => `+${k} más`,
+    effects: "Qué hace",
+    approve: "Aprobar",
+    edit: "Editar primero",
+    reject: "Rechazar",
+    draft: "Ver el borrador",
+    outcome: { approved: "Aprobado", rejected: "Rechazado", expired: "Vencido" },
+    by: "por",
+    field: "Campo",
+    before: "Antes",
+    after: "Después",
+    none: "Ninguno",
+    added: "Agregado:",
+    removed: "Eliminado:",
+    explain: (agent) => `Por qué ${agent} hizo esto`,
+    basedOn: "Con base en",
+    details: "Detalles técnicos",
+    undo: "Deshacer",
+  },
 };
 
-const LOCALE: Record<Lang, string> = { da: "da-DK", en: "en-GB" };
+const LOCALE: Record<Lang, string> = { da: "da-DK", en: "en-GB", es: "es-MX" };
 
 /** A moment: a Date, written in the page's language in Copenhagen's time (as the standard pages
  *  write one), a Date with the caller's own words for it ("om 2 timer"), or words alone. */
@@ -2606,7 +2677,7 @@ const hidden = (fields: Record<string, string> = {}) => Object.entries(fields).m
 const joinAnd = (items: Content[], and: string) => html`${items.map((l, i) => html`${i === 0 ? "" : i === items.length - 1 ? ` ${and} ` : ", "}${l}`)}`;
 
 const followsLinks = (links: Link[], t: AgentText, lang: Lang) =>
-  links.length ? html`<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html`<a href="${safeHref(l.href)}">${l.label}</a>`), lang === "da" ? "og" : "and")}</span>` : "";
+  links.length ? html`<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html`<a href="${safeHref(l.href)}">${l.label}</a>`), CONFIRM[lang].and)}</span>` : "";
 
 /** A decision that has been made: it replaces the buttons on every copy of the request (Spring's
  *  D-52: one decision closes them all), so nobody approves something already rejected. */
@@ -3109,7 +3180,7 @@ export type HoldToConfirmOptions = {
   fields?: Record<string, string>;
 };
 
-const HOLD: Record<Lang, string> = { da: "Hold nede", en: "Hold to confirm" };
+const HOLD: Record<Lang, string> = { da: "Hold nede", en: "Hold to confirm", es: "Mantén presionado" };
 
 export function holdToConfirm(o: HoldToConfirmOptions): Html {
   const hint = o.holdLabel ?? HOLD[o.lang];
@@ -3207,6 +3278,7 @@ export type CutoffOptions = {
 const CUTOFF: Record<Lang, { before: string; passed: string; under: string; d: string; h: string; min: string }> = {
   da: { before: "Frist om", passed: "Frist overskredet", under: "under 1 min", d: "d", h: "t", min: "min" },
   en: { before: "Cut-off in", passed: "Cut-off passed", under: "under 1 min", d: "d", h: "h", min: "min" },
+  es: { before: "Plazo en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
 };
 
 /** "1 h 20 min", "2 d 3 h", "20 min": the minutes left rounded up (a countdown says 20 min until it is 19), the
@@ -3312,3 +3384,6 @@ export function progress(o: ProgressOptions): Html {
   const a = { class: "progress", role: "progressbar", value, max: o.max, "aria-valuemin": 0, "aria-valuemax": o.max, "aria-valuenow": value, "aria-labelledby": `${id}-label` };
   return html`<div class="progress-block"><progress${raw(attrs(a))}></progress><p class="progress-label" id="${id}-label">${o.label}</p></div>`;
 }
+
+/** Every table keyed by Lang, for test/lang-es.test.ts (parity of da, en, es). Not for products. */
+export const LANG_TABLES_FOR_TEST = { ACCESS_LEVEL_NAMES, BAR, LANG_NAMES, SKIP, BUTTON, FORM, NOTICE_LABEL, TASK, REVISIONS, TABLE, SELECT, CONFIRM, HELP, HELP_LOCALE, TOAST, AGENT, LOCALE, HOLD, CUTOFF } as const;

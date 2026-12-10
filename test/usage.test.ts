@@ -24,6 +24,9 @@ const INTERNAL: Record<string, string> = {
   VERSION: "the release number, read by DEFAULT_BRAND_BASE and checked against package.json",
   MARK_VIEWBOX: "the doll's geometry, for the brand build (src/brand.ts)",
   MARK_PATHS: "the doll's paths, for the brand build (src/brand.ts)",
+  LANG_TABLES_FOR_TEST: "the words' tables, read by test/lang-es.test.ts for da/en/es parity",
+  PAGES_WORDS_FOR_TEST: "the standard pages' words, read by test/lang-es.test.ts for da/en/es parity",
+  CONNECT_WORDS_FOR_TEST: "the connect panel's words, read by test/lang-es.test.ts for da/en/es parity",
   googleFontFace: "the build writes it into google-button.css (src/assets.ts)",
 };
 

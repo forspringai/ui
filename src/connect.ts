@@ -115,6 +115,38 @@ const T = {
     theCommand: "the command",
     theAddress: "the address",
   },
+  es: {
+    title: "Conecta un agente",
+    lede: (p: string, o: string) =>
+      `Da a Claude, Cursor u otro agente acceso a ${p} en ${o}. Inicias sesión con tu cuenta de Forspring y apruebas en el navegador. No hay ninguna clave que copiar y puedes quitar el acceso cuando quieras.`,
+    choose: "Elige tu cliente",
+    other: "Otros clientes",
+    otherWho: "Cursor, VS Code, Codex y otros",
+    run: "Ejecuta en tu terminal:",
+    thenMcp: (name: Html, o: string, en: (s: string) => Html) => html`Luego escribe <code>/mcp</code> en Claude Code, elige <code>${name}</code> y ${en("Authenticate")}. Inicia sesión y aprueba ${o}.`,
+    headless: (cmd: Html) => html`En un servidor sin navegador: ejecuta ${cmd}, abre el enlace en otro dispositivo y pega la dirección a la que llegues.`,
+    aiOpen: (en: (s: string) => Html) => html`Abre ${en("Customize → Connectors")} y elige ${en("Add custom connector")}.`,
+    aiName: (p: string) => html`Nombre: <b>${p}</b>. Dirección:`,
+    aiAdd: (en: (s: string) => Html) => html`Haz clic en ${en("Add")}.`,
+    aiConnect: (o: string, en: (s: string) => Html) => html`Haz clic en ${en("Connect")}, inicia sesión con Forspring y aprueba ${o}.`,
+    aiTeam: (en: (s: string) => Html) => html`En Team y Enterprise, un propietario agrega la dirección en ${en("Organization settings → Connectors")}. Después cada persona hace clic en ${en("Connect")}.`,
+    server: "Dirección del servidor:",
+    oauth: "Los clientes que admiten OAuth inician sesión por sí solos: agrega la dirección y aprueba en el navegador.",
+    cursor: "Agregar a Cursor",
+    cli: (org: string, env: string) =>
+      html`La CLI muestra un código y un enlace. Abre el enlace en cualquier dispositivo y aprueba. También funciona por SSH y en un contenedor. La organización se elige con <code>--org ${org}</code>, <code>${env}</code> o un archivo <code>.forspring.json</code>.`,
+    ci: "Automatización y CI",
+    ciText: (o: string) => `Para un trabajo de CI o un agente que corre sin una persona presente. Una clave actúa como tú en ${o}, como máximo con nivel de administrador, hasta que la revoques. Cuando haya una persona presente, usa el inicio de sesión de arriba.`,
+    keyName: "Ponle nombre a la clave",
+    keyNameExample: "p. ej. GitHub Actions",
+    createKey: "Crear una clave",
+    key: "clave",
+    keys: (o: string) => `Ver y revocar todos los agentes en ${o}`,
+    copy: "Copiar",
+    copied: "Copiado",
+    theCommand: "el comando",
+    theAddress: "la dirección",
+  },
 };
 
 /** The MCP server's name in Claude Code and Cursor: the CLI's name, or <cli>-<org> with several orgs. */
@@ -142,7 +174,7 @@ export function connectPanel(o: ConnectPanelOptions): Html {
   const heading = (n: number, text: string, hid?: string) => raw(`<h${n}${hid ? ` id="${esc(hid)}"` : ""}>${esc(text)}</h${n}>`);
   // Claude's interface words, which stay English in the Danish copy.
   // Claude's own labels: another product's words, so ui-audit's customer-words leaves them be (D-95).
-  const en = (s: string): Html => (o.lang === "da" ? html`<i lang="en" data-third-party-words>${s}</i>` : html`<i data-third-party-words>${s}</i>`);
+  const en = (s: string): Html => (o.lang !== "en" ? html`<i lang="en" data-third-party-words>${s}</i>` : html`<i data-third-party-words>${s}</i>`);
 
   const copy = (what: string) =>
     html`<button type="button" class="ghost small connect-copy"><span class="copy-label">${t.copy}<span class="visually-hidden"> ${what}</span></span><span class="copy-done">${t.copied}</span></button>`;
@@ -207,3 +239,6 @@ export const CONNECT_SCRIPT = `(() => {
 export function connectScript(nonce?: string): Html {
   return html`<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, "")}"` : "")}>${raw(CONNECT_SCRIPT)}</script>`;
 }
+
+/** The panel words, for test/lang-es.test.ts. Not for products. */
+export const CONNECT_WORDS_FOR_TEST = T;

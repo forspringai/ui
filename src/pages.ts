@@ -74,9 +74,37 @@ const T = {
     signInAgain: "Sign in again",
     agent: "From an agent:",
   },
+  es: {
+    chooseTitle: "Elige una organización",
+    pickTitle: "Elige una organización",
+    pickNote: "Aquí no podrás cambiar esta elección después.",
+    pickNone: "No perteneces a ninguna organización que puedas elegir aquí.",
+    chooseText: (p?: string) => (p ? `Perteneces a varias organizaciones que tienen ${p}. ¿En cuál quieres trabajar?` : "Perteneces a varias organizaciones. ¿En cuál quieres trabajar?"),
+    lastHere: "Último uso aquí",
+    lastUsed: (d: string) => `último uso ${d}`,
+    noOrgTitle: "Todavía no tienes organización",
+    noOrgText: (who: string | undefined, p?: string) =>
+      `${who ? `Iniciaste sesión como ${who}, pero no perteneces` : "No perteneces"} a ninguna organización${p ? ` que tenga ${p}` : ""}.`,
+    askThese: "Pide a una de estas personas que te invite:",
+    askSomeone: (p?: string) => `Pide a quien se encarga de ${p ?? "Forspring"} en tu empresa que te invite.`,
+    account: "Tu cuenta de Forspring",
+    yourOrgs: "Tus organizaciones",
+    canAdd: "Pueden invitarte",
+    admins: "Administradores que pueden activarlo",
+    owners: "Propietarios",
+    hasRole: (r: string) => `Tienen el nivel de acceso ${r}`,
+    needs: (r: string) => `Requiere el nivel de acceso ${r}.`,
+    orgLine: (o: string) => `Organización: ${o}`,
+    keyFor: (o: string) => `La clave es para ${o}.`,
+    signIn: "Iniciar sesión",
+    billing: "Ir a pagos",
+    retry: "Intentar de nuevo",
+    signInAgain: "Iniciar sesión de nuevo",
+    agent: "De un agente:",
+  },
 };
 
-const LOCALE: Record<Lang, string> = { da: "da-DK", en: "en-GB" };
+const LOCALE: Record<Lang, string> = { da: "da-DK", en: "en-GB", es: "es-MX" };
 
 const when = (d: Date | string, lang: Lang) => (typeof d === "string" ? d : new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: "medium", timeZone: "Europe/Copenhagen" }).format(d));
 
@@ -294,3 +322,6 @@ export function signInFailedPage(o: SignInFailedOptions): StandardPage {
 export function accountUnavailablePage(o: { lang: Lang; retryHref?: string; command?: string; ref?: string }): StandardPage {
   return refusedPage({ ...o, reason: "account_unavailable" });
 }
+
+/** The standard pages words, for test/lang-es.test.ts. Not for products. */
+export const PAGES_WORDS_FOR_TEST = { T, LOCALE } as const;
