@@ -1871,7 +1871,7 @@ than one row holds, belong in the sidebar.
 
 **Breaking (visual only).** Products that relied on the side edge to find the chosen item now see the
 muted surface. No markup changes outside the new option.
-- **2026-12-09, quote line removed (D-144):** one-sided borders are banned (Peter, 9 Dec). The help panel's `.help-case-answer` was a 1px `--border` line at the inline start; it is now a subtle box: `--muted` background, no border, `--radius-card`, `--space-2` and `--space-3` padding. Label ("Vores svar" / "Vores spørgsmål") and pre-line text are as before. The bar's `.brand .sub` divider stays: a 1px `--input` rule inside the bar beside the wordmark, a divider and not a card, callout or quote.
+- **2026-12-09, quote line removed (D-144):** one-sided borders are banned (Peter, 9 Dec). The help panel's `.help-case-answer` was a 1px `--border` line at the inline start; it is now a subtle box: `--muted` background, no border, `--radius-card`, `--space-1` above and below and `--space-3` at the sides (`--space-2` made the help panel with six cases 8 px taller than its window at 1280, a scroller with no cue, so the clip rule failed). Label ("Vores svar" / "Vores spørgsmål") and pre-line text are as before. The bar's `.brand .sub` divider stays: a 1px `--input` rule inside the bar beside the wordmark, a divider and not a card, callout or quote.
 
 ## D-47: An app frame's own brand in the bar (0.33.0, 2026-11-19)
 
