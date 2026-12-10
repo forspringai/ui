@@ -291,7 +291,8 @@ describe('block selector (D-128)', () => {
     const audit = readFileSync(new URL('../src/audit/audit.ts', import.meta.url), 'utf8')
     expect(page).not.toContain('noscript, svg')
     expect(page).not.toMatch(/\bBLOCK\b/)
-    expect(audit).toContain('page.evaluate(collectSlopBlocks, { ...SLOP_BLOCK_CONFIG,')
+    // Any whitespace between the tokens: the formatter breaks the call over lines.
+    expect(audit).toMatch(/page\.evaluate\(collectSlopBlocks,\s*\{\s*\.\.\.SLOP_BLOCK_CONFIG,/)
   })
 })
 
