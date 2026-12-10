@@ -4123,7 +4123,7 @@ Context: kit lint gate G (Board card "Salg UI systemic fix"). Platform source dr
 - **one-sided:** `border-left/right/inline-*` (any colour), or `border-top/bottom` with a non-neutral colour, on a selector naming a card, callout, notice, quote, alert, banner, note, panel, tile or toast (D-144). A neutral full-width divider and the 2 px active nav marker pass.
 Existing legitimate hits are entries `{ file, rule, match, reason }` in `lint-allow.json`; they match by file, rule and text, not line. A stale entry or one without a reason fails the gate. Proof: `test/fixtures/lint-source-red.css` must be caught by all three rules (test/lint-source.test.ts), and the real tree is green.
 
-## D-147: A customer tint keeps the delineation in dark too (tick 783)
+## D-147: A customer tint keeps the delineation in dark too (0.107.6, 2026-12-10)
 
 lead-brand. D-54 held the card a visible step over the tint's page in light only and called dark
 unaffected. It is not: the dark page is the tint moved UP by the family's soft-to-page step (0.030 OKLab L),

@@ -233,7 +233,7 @@ function tintRule(mode) {
             { on: "muted", lum: luminance(hex) },
         ];
         const under = (roles, floor) => roles.flatMap(({ role, lum }) => ground.map(({ on, lum: g }) => ({ role, on, r: ratio(lum, g) }))).filter((x) => x.r < floor);
-        // The page the tint makes keeps the grey-page delineation, the card a visible step above it (ui D-41, D-144).
+        // The page the tint makes keeps the grey-page delineation, the card a visible step above it (ui D-41, D-147).
         // A very light tint gives a near-white page in light and a page that closes on the card in dark, and panes
         // stop reading as panes. The step is signed: a dark page lighter than its card is a refusal.
         const step = cardL - oklab(tintedPage(hex, mode))[0];
