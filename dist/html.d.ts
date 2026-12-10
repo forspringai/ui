@@ -18,7 +18,7 @@ export declare const raw: (s: string) => Html;
 /** A template whose interpolations are escaped unless they are Html. */
 export declare function html(strings: TemplateStringsArray, ...values: Content[]): Html;
 export declare function safeHref(href: string): string;
-export type Lang = "da" | "en";
+export type Lang = "da" | "en" | "es";
 /** The suite's products (hub D-90, D-101); the same list as tokens.js's products, checked by a test. */
 export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "appspring" | "pulsespring" | "flowspring";
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
@@ -134,7 +134,7 @@ export type UserMenu = {
     /** "Agents and keys in <org>": the account's agents page, filtered to this product. */
     agentsHref?: string;
     /** This page in each language; the page's own language is marked. */
-    languages?: Record<Lang, string>;
+    languages?: Partial<Record<Lang, string>>;
     /** The product's sign-out: a POST to `action` with `fields` as hidden inputs (its CSRF token). It ends
      *  the product's session and sends the browser to the account's end-session (hub D-99). */
     signOut: {
@@ -700,6 +700,15 @@ export type Column = {
     phoneHide?: boolean;
     sort?: ColumnSort | undefined;
 };
+type TableText = {
+    search: string;
+    of: string;
+    prev: string;
+    next: string;
+    pages: (table?: string) => string;
+    filters: (table: string) => string;
+    sortedBy: (column: Content, dir: "asc" | "desc") => Html;
+};
 /** One page of a list: rows `from` to `to` (1-based, inclusive; 0 and 0 when there are none) of
  *  `total`, how many pages there are, and the pages before and after this one when they exist. It
  *  spreads into pagination()'s options. */
@@ -927,6 +936,17 @@ export declare function dialogTrigger(o: {
 export declare const DIALOG_SCRIPT = "(() => {\n  if (typeof HTMLDialogElement !== \"function\") return;\n  document.addEventListener(\"click\", (e) => {\n    const t = e.target instanceof Element ? e.target.closest(\"[data-dialog-open]\") : null;\n    if (!t || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n    const d = document.getElementById(t.getAttribute(\"data-dialog-open\"));\n    if (!(d instanceof HTMLDialogElement) || d.open) return;\n    e.preventDefault();\n    d.addEventListener(\"close\", () => {\n      d.querySelectorAll(\"form\").forEach((f) => f.reset());\n      t.focus();\n    }, { once: true });\n    d.showModal();\n  });\n})();";
 /** DIALOG_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare function dialogScript(nonce?: string): Html;
+/** The confirm's own words, Danish and English. Like the bar's (D-17), they are the package's, so
+ *  every product asks the same way. */
+type ConfirmText = {
+    keep: string;
+    removes: (list: Html) => Html;
+    removesList: string;
+    and: string;
+    irreversible: string;
+    typeName: (name: string) => Html;
+    exactly: (name: string) => string;
+};
 export type ConfirmDestructiveOptions = {
     lang: Lang;
     /** The dialog's id, unique on the page; a dialogTrigger() names it. */
@@ -969,8 +989,8 @@ export type ConfirmDestructiveOptions = {
  * is the browser's, and a request can come from anywhere.
  */
 export declare function confirmDestructive(o: ConfirmDestructiveOptions): Html;
-/** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
-export type HelpLang = Lang | "es";
+/** The help panel's languages: the kit's three (D-136, D-152). */
+export type HelpLang = Lang;
 /** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
  *  with a trace_id; not drawn by this release). */
 export type HelpKind = "help" | "error";
@@ -1063,6 +1083,45 @@ export type HelpOptions = {
     /** Where the person signs in again: an https URL or a path on this site ("/log-ind"); anything else is left out. When a
      *  send fails with 401 (not signed in), the panel's primary action becomes a "Log ind" link here. */
     signInHref?: string;
+};
+type HelpText = {
+    trigger: string;
+    title: string;
+    field: string;
+    missing: string;
+    context: string;
+    product: string;
+    url: string;
+    org: string;
+    time: string;
+    browser: string;
+    version: string;
+    shot: string;
+    shotNote: string;
+    send: string;
+    sending: string;
+    retry: string;
+    errorLabel: string;
+    failed: string;
+    kept: string;
+    signIn: string;
+    signInButton: string;
+    waitMinutes: string;
+    close: string;
+    sent: string;
+    sentText: string;
+    cases: string;
+    newCase: string;
+    loading: string;
+    empty: string;
+    emptyText: string;
+    casesFailed: string;
+    casesFailedText: string;
+    answer: string;
+    question: string;
+    askedLead: string;
+    askedOpen: string;
+    status: Record<HelpCaseStatus, string>;
 };
 /** The six case statuses, in the order a case moves through them. */
 export declare const HELP_CASE_STATUSES: readonly HelpCaseStatus[];
@@ -1173,6 +1232,34 @@ export type TooltipOptions = {
  * hint, and what a button does is its label. A tooltip is for the curious, so it is fine to miss it.
  */
 export declare function tooltip(o: TooltipOptions): Html;
+type AgentText = {
+    waiting: string;
+    askedBy: string;
+    via: (who: Html, agent: string) => Html;
+    expires: string;
+    why: string;
+    follows: string;
+    changes: string;
+    nothing: string;
+    more: (k: number) => string;
+    effects: string;
+    approve: string;
+    edit: string;
+    reject: string;
+    draft: string;
+    outcome: Record<ApprovalOutcome["status"], string>;
+    by: string;
+    field: string;
+    before: string;
+    after: string;
+    none: string;
+    added: string;
+    removed: string;
+    explain: (agent: string) => string;
+    basedOn: string;
+    details: string;
+    undo: string;
+};
 /** A moment: a Date, written in the page's language in Copenhagen's time (as the standard pages
  *  write one), a Date with the caller's own words for it ("om 2 timer"), or words alone. */
 export type When = Date | string | {
@@ -1471,3 +1558,107 @@ export type ProgressOptions = {
     id?: string;
 };
 export declare function progress(o: ProgressOptions): Html;
+/** Every table keyed by Lang, for test/lang-es.test.ts (parity of da, en, es). Not for products. */
+export declare const LANG_TABLES_FOR_TEST: {
+    readonly ACCESS_LEVEL_NAMES: Record<Lang, Record<AccessLevel, string>>;
+    readonly BAR: {
+        da: {
+            orgs: string;
+            tasks: string;
+            switchOrg: string;
+            people: (o: string) => string;
+            products: string;
+            has: (o: string) => string;
+            here: string;
+            allOf: (o: string) => string;
+            menu: string;
+            account: string;
+            agents: (o?: string) => string;
+            roleIn: (r: string, o: string) => string;
+            language: string;
+            signOut: string;
+        };
+        en: {
+            orgs: string;
+            tasks: string;
+            switchOrg: string;
+            people: (o: string) => string;
+            products: string;
+            has: (o: string) => string;
+            here: string;
+            allOf: (o: string) => string;
+            menu: string;
+            account: string;
+            agents: (o?: string) => string;
+            roleIn: (r: string, o: string) => string;
+            language: string;
+            signOut: string;
+        };
+        es: {
+            orgs: string;
+            tasks: string;
+            switchOrg: string;
+            people: (o: string) => string;
+            products: string;
+            has: (o: string) => string;
+            here: string;
+            allOf: (o: string) => string;
+            menu: string;
+            account: string;
+            agents: (o?: string) => string;
+            roleIn: (r: string, o: string) => string;
+            language: string;
+            signOut: string;
+        };
+    };
+    readonly LANG_NAMES: Record<Lang, string>;
+    readonly SKIP: Record<Lang, string>;
+    readonly BUTTON: Record<Lang, {
+        working: string;
+        done: string;
+    }>;
+    readonly FORM: Record<Lang, {
+        required: string;
+        optional: string;
+        summary: string;
+        ref: string;
+        refHint: string;
+    }>;
+    readonly NOTICE_LABEL: Record<Lang, Record<Tone, string>>;
+    readonly TASK: Record<Lang, {
+        details: string;
+        high: string;
+    }>;
+    readonly REVISIONS: Record<Lang, {
+        label: string;
+        current: string;
+        restore: string;
+    }>;
+    readonly TABLE: Record<Lang, TableText>;
+    readonly SELECT: Record<Lang, {
+        column: string;
+        row: (label: string) => string;
+        count: (n: number) => string;
+        region: string;
+    }>;
+    readonly CONFIRM: Record<Lang, ConfirmText>;
+    readonly HELP: Record<Lang, HelpText>;
+    readonly HELP_LOCALE: Record<Lang, string>;
+    readonly TOAST: Record<Lang, {
+        dismiss: string;
+        region: string;
+        undo: string;
+        tone: Record<ToastTone, string>;
+    }>;
+    readonly AGENT: Record<Lang, AgentText>;
+    readonly LOCALE: Record<Lang, string>;
+    readonly HOLD: Record<Lang, string>;
+    readonly CUTOFF: Record<Lang, {
+        before: string;
+        passed: string;
+        under: string;
+        d: string;
+        h: string;
+        min: string;
+    }>;
+};

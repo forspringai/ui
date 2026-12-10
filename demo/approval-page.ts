@@ -111,7 +111,7 @@ const W = {
 
 const FIELDS = { csrf: "demo", proposal: "prop_7f3a91" };
 
-export function approvalPageBody(lang: Lang): Html {
+export function approvalPageBody(lang: Exclude<Lang, "es">): Html {
   const w = W[lang];
   const common = {
     lang,

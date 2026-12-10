@@ -166,6 +166,7 @@ export const ACCESS_LEVELS = ["owner", "admin", "member", "viewer"];
 export const ACCESS_LEVEL_NAMES = {
     da: { owner: "ejer", admin: "administrator", member: "medlem", viewer: "læser" },
     en: { owner: "owner", admin: "admin", member: "member", viewer: "viewer" },
+    es: { owner: "propietario", admin: "administrador", member: "miembro", viewer: "lector" },
 };
 // The bar's words are the suite's, not a product's: every product's bar says the same (D-17).
 const BAR = {
@@ -201,8 +202,24 @@ const BAR = {
         language: "Language",
         signOut: "Sign out of Forspring",
     },
+    es: {
+        orgs: "Tus organizaciones",
+        tasks: "Mis tareas",
+        switchOrg: "cambiar de organización",
+        people: (o) => `Administrar personas en ${o}`,
+        products: "Productos",
+        has: (o) => `${o} tiene`,
+        here: "aquí",
+        allOf: (o) => `Todo de ${o} en Forspring`,
+        menu: "tu cuenta",
+        account: "Tu cuenta de Forspring",
+        agents: (o) => (o ? `Agentes y claves en ${o}` : "Agentes y claves"),
+        roleIn: (r, o) => `${r} en ${o}`,
+        language: "Idioma",
+        signOut: "Cerrar sesión en Forspring",
+    },
 };
-const LANG_NAMES = { da: "Dansk", en: "English" };
+const LANG_NAMES = { da: "Dansk", en: "English", es: "Español" };
 /**
  * The same page in another organisation: /o/acme/runs?x=1 becomes /o/globex/runs?x=1, and a path
  * outside /o/ becomes the org's home. A page that does not exist there is the product's to send home.
@@ -273,7 +290,7 @@ function userMenu(u, t, lang, org) {
     const role = org ? html `<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>` : "";
     const agents = u.agentsHref ? html `<li><a href="${safeHref(u.agentsHref)}">${t.agents(org?.name)}</a></li>` : "";
     const langs = u.languages
-        ? html `<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${["da", "en"].map((l) => html `<a href="${safeHref(u.languages[l])}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`)}</p>`
+        ? html `<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${["da", "en", "es"].filter((l) => u.languages[l] !== undefined).map((l) => html `<a href="${safeHref(u.languages[l])}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`)}</p>`
         : "";
     const fields = Object.entries(u.signOut.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
     return html `<details class="switcher bar-menu user-menu"><summary><span class="avatar">${initials(u.name, u.email)}</span><span class="visually-hidden">: ${u.name}, ${t.menu}</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">${u.name}</span><span class="user-email">${u.email}</span>${role}</p><ul><li><a href="${safeHref(u.accountHref)}">${t.account}</a></li>${agents}</ul>${langs}<form class="user-signout" method="post" action="${safeHref(u.signOut.action)}">${fields}${button({ label: t.signOut, variant: "ghost", small: true, wide: true })}</form></div></details>`;
@@ -372,9 +389,9 @@ export function menuFrame(m, body, narrow) {
     const current = currentLabel(m);
     return html `<div class="wrap app"><nav class="menu-fold-nav" aria-label="${m.label}"><details class="menu-fold"><summary><span>${m.toggle}</span>${current ? html `<span class="menu-fold-current">${current}</span>` : ""}</summary><div class="menu">${menuBody(m)}</div></details></nav><nav class="menu menu-side" aria-label="${m.label}">${menuBody(m)}</nav><main id="main"${raw(attrs({ class: cls(narrow && "narrow") }))}>${body}</main></div>`;
 }
+const SKIP = { da: "Spring til indhold", en: "Skip to content", es: "Saltar al contenido" };
 /** A whole page: doctype, head, skip link, bar, the menu when there is one, main and footer. */
 export function shell(o) {
-    const da = o.lang === "da";
     const own = o.product === undefined || o.product === "forspring";
     const footer = o.footer?.length
         ? html `<footer><div class="wrap foot">${o.footer.map((l) => html `<a href="${safeHref(l.href)}"${raw(l.lang ? attrs({ lang: l.lang, hreflang: l.lang }) : "")}>${l.label}</a>`)}</div></footer>`
@@ -387,7 +404,7 @@ export function shell(o) {
     const menu = o.menu ?? (navPages && o.nav ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] } : undefined);
     return html `<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · ${own ? "Forspring" : o.productLabel}</title>${icons}${o.head}</head>
-<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
+<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${SKIP[o.lang]}</a>
 ${bar(barOpts)}
 ${menu ? menuFrame(menu, o.body, o.narrow) : html `<main id="main" class="${cls("wrap", o.narrow && "narrow")}">${o.body}</main>`}
 ${footer}</body></html>`;
@@ -395,6 +412,7 @@ ${footer}</body></html>`;
 const BUTTON = {
     da: { working: "Arbejder…", done: "Færdig" },
     en: { working: "Working…", done: "Done" },
+    es: { working: "Trabajando…", done: "Listo" },
 };
 function buttonProgress(o, variant) {
     const p = o.progress;
@@ -473,6 +491,7 @@ export function field(o) {
 const FORM = {
     da: { required: "påkrævet", optional: "valgfri", summary: "Ret disse felter", ref: "Fejlkode", refHint: "Nævn den, hvis du skriver til os." },
     en: { required: "required", optional: "optional", summary: "Fix these fields", ref: "Reference", refHint: "Quote it if you contact us." },
+    es: { required: "obligatorio", optional: "opcional", summary: "Corrige estos campos", ref: "Referencia", refHint: "Menciónala si nos escribes." },
 };
 /**
  * A platform error's short `ref` (hub D-88: the first characters of the request's traceparent), in
@@ -499,6 +518,7 @@ export function strip(o) {
 const NOTICE_LABEL = {
     da: { info: "Bemærk", success: "Udført", warning: "Advarsel", error: "Fejl" },
     en: { info: "Note", success: "Done", warning: "Warning", error: "Error" },
+    es: { info: "Nota", success: "Listo", warning: "Advertencia", error: "Error" },
 };
 // One default icon per tone: an i, a tick, a triangle and an octagon.
 const NOTICE_ICON = { info: "info", success: "check", warning: "alert-triangle", error: "alert-octagon" };
@@ -569,6 +589,7 @@ export function list(items, o = {}) {
 const TASK = {
     da: { details: "Se detaljer", high: "Høj" },
     en: { details: "See details", high: "High" },
+    es: { details: "Ver detalles", high: "Alta" },
 };
 /**
  * One task as a row of list() (D-143): the title, then a line of tags (kind, source, high) and the due text, and under it who asked
@@ -593,6 +614,7 @@ export function taskRow(o) {
 const REVISIONS = {
     da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
     en: { label: "Versions", current: "In production", restore: "Restore this" },
+    es: { label: "Versiones", current: "En producción", restore: "Restaurar" },
 };
 /**
  * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
@@ -656,6 +678,15 @@ const TABLE = {
         filters: (t) => `Filters for ${t}`,
         sortedBy: (c, d) => html `sorted by ${c}, ${d === "asc" ? "ascending" : "descending"}`,
     },
+    es: {
+        search: "Buscar",
+        of: "de",
+        prev: "Anterior",
+        next: "Siguiente",
+        pages: (t) => (t ? `Páginas de ${t}` : "Páginas"),
+        filters: (t) => `Filtros de ${t}`,
+        sortedBy: (c, d) => html `ordenado por ${c}, ${d === "asc" ? "ascendente" : "descendente"}`,
+    },
 };
 /** A count in the page's language: Danish writes 1.248, English 1,248. */
 const count = (n, lang) => new Intl.NumberFormat(LOCALE[lang]).format(n);
@@ -691,6 +722,7 @@ export function pagination(o) {
 const SELECT = {
     da: { column: "Vælg", row: (l) => `Vælg ${l}`, count: (n) => `${n} valgt`, region: "Markering" },
     en: { column: "Select", row: (l) => `Select ${l}`, count: (n) => `${n} selected`, region: "Selection" },
+    es: { column: "Seleccionar", row: (l) => `Seleccionar ${l}`, count: (n) => `Seleccionados: ${n}`, region: "Selección" },
 };
 const isHtml = (c) => typeof c === "object" && c !== null && c[BRAND] === true;
 const ARIA_SORT = { asc: "ascending", desc: "descending" };
@@ -868,6 +900,15 @@ const CONFIRM = {
         irreversible: "It can't be undone.",
         typeName: (name) => html `Type <b>${name}</b> to confirm`,
         exactly: (name) => `Type ${name} exactly as it is written.`,
+    },
+    es: {
+        keep: "Conservar",
+        removes: (list) => html `Esto elimina ${list}.`,
+        removesList: "Esto elimina:",
+        and: "y",
+        irreversible: "No se puede deshacer.",
+        typeName: (name) => html `Escribe <b>${name}</b> para confirmar`,
+        exactly: (name) => `Escribe ${name} exactamente como aparece.`,
     },
 };
 /**
@@ -1072,7 +1113,7 @@ export function help(o) {
     const shot = html `<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
     // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it. The script writes
     // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
-    const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+    const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang })}</div>`;
     const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
     const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
     const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
@@ -1084,7 +1125,7 @@ export function help(o) {
     const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}<button type="button" data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
     // The list that failed looks like the send that failed: the same error notice, words only; its retry is the foot's primary,
     // where a failed send's is.
-    const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang === "da" ? "da" : "en" });
+    const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang });
     const statuses = HELP_CASE_STATUSES.map((s) => tag(html `<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
     const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="${t.askedLead}" data-asked-open="${t.askedOpen}" hidden><span class="help-case-answer-label" data-question="${t.question}">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
     const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-locale": HELP_LOCALE[o.lang], "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
@@ -1401,6 +1442,7 @@ export const helpScript = (nonce) => scriptTag(HELP_SCRIPT, nonce);
 const TOAST = {
     da: { dismiss: "Luk", region: "Beskeder", undo: "Fortryd", tone: { success: "Udført", warning: "Advarsel", danger: "Fejl", info: "Bemærk" } },
     en: { dismiss: "Dismiss", region: "Messages", undo: "Undo", tone: { success: "Done", warning: "Warning", danger: "Error", info: "Note" } },
+    es: { dismiss: "Cerrar", region: "Mensajes", undo: "Deshacer", tone: { success: "Listo", warning: "Advertencia", danger: "Error", info: "Nota" } },
 };
 // A shape per tone as well as a colour, so the tone is never told by colour alone: a tick, a
 // triangle, an octagon and an i.
@@ -1606,8 +1648,36 @@ const AGENT = {
         details: "Technical details",
         undo: "Undo",
     },
+    es: {
+        waiting: "Esperando aprobación",
+        askedBy: "Solicitado por",
+        via: (who, agent) => html `${who} vía ${agent}`,
+        expires: "Vence",
+        why: "Por qué",
+        follows: "Sigue",
+        changes: "Qué cambia",
+        nothing: "No cambia nada.",
+        more: (k) => `+${k} más`,
+        effects: "Qué hace",
+        approve: "Aprobar",
+        edit: "Editar primero",
+        reject: "Rechazar",
+        draft: "Ver el borrador",
+        outcome: { approved: "Aprobado", rejected: "Rechazado", expired: "Vencido" },
+        by: "por",
+        field: "Campo",
+        before: "Antes",
+        after: "Después",
+        none: "Ninguno",
+        added: "Agregado:",
+        removed: "Eliminado:",
+        explain: (agent) => `Por qué ${agent} hizo esto`,
+        basedOn: "Con base en",
+        details: "Detalles técnicos",
+        undo: "Deshacer",
+    },
 };
-const LOCALE = { da: "da-DK", en: "en-GB" };
+const LOCALE = { da: "da-DK", en: "en-GB", es: "es-MX" };
 function when(w, lang, time = "full") {
     if (typeof w === "string")
         return html `${w}`;
@@ -1618,7 +1688,7 @@ function when(w, lang, time = "full") {
 const hidden = (fields = {}) => Object.entries(fields).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
 /** "A, B og C", with the page's word for and. */
 const joinAnd = (items, and) => html `${items.map((l, i) => html `${i === 0 ? "" : i === items.length - 1 ? ` ${and} ` : ", "}${l}`)}`;
-const followsLinks = (links, t, lang) => links.length ? html `<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html `<a href="${safeHref(l.href)}">${l.label}</a>`), lang === "da" ? "og" : "and")}</span>` : "";
+const followsLinks = (links, t, lang) => links.length ? html `<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html `<a href="${safeHref(l.href)}">${l.label}</a>`), CONFIRM[lang].and)}</span>` : "";
 const OUTCOME_SIGNAL = { approved: "ok", rejected: "off", expired: "warn" };
 /**
  * An agent's request for approval, as a section a person can decide on: who asks and for whom, what
@@ -1957,7 +2027,7 @@ export const TABLE_SELECT_SCRIPT = `(() => {
 })();`;
 /** TABLE_SELECT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const tableSelectScript = (nonce) => scriptTag(TABLE_SELECT_SCRIPT, nonce);
-const HOLD = { da: "Hold nede", en: "Hold to confirm" };
+const HOLD = { da: "Hold nede", en: "Hold to confirm", es: "Mantén presionado" };
 export function holdToConfirm(o) {
     const hint = o.holdLabel ?? HOLD[o.lang];
     const a = raw(attrs({ class: "button danger hold-button", href: safeHref(o.href), "data-dialog-open": o.dialog, "data-hold-form": o.id }));
@@ -2032,6 +2102,7 @@ export const holdScript = (nonce) => scriptTag(HOLD_SCRIPT, nonce);
 const CUTOFF = {
     da: { before: "Frist om", passed: "Frist overskredet", under: "under 1 min", d: "d", h: "t", min: "min" },
     en: { before: "Cut-off in", passed: "Cut-off passed", under: "under 1 min", d: "d", h: "h", min: "min" },
+    es: { before: "Vence en", passed: "Plazo vencido", under: "menos de 1 min", d: "d", h: "h", min: "min" },
 };
 /** "1 h 20 min", "2 d 3 h", "20 min": the minutes left rounded up (a countdown says 20 min until it is 19), the
  *  units of the page's language. Nothing left is "under 1 min". */
@@ -2119,3 +2190,5 @@ export function progress(o) {
     const a = { class: "progress", role: "progressbar", value, max: o.max, "aria-valuemin": 0, "aria-valuemax": o.max, "aria-valuenow": value, "aria-labelledby": `${id}-label` };
     return html `<div class="progress-block"><progress${raw(attrs(a))}></progress><p class="progress-label" id="${id}-label">${o.label}</p></div>`;
 }
+/** Every table keyed by Lang, for test/lang-es.test.ts (parity of da, en, es). Not for products. */
+export const LANG_TABLES_FOR_TEST = { ACCESS_LEVEL_NAMES, BAR, LANG_NAMES, SKIP, BUTTON, FORM, NOTICE_LABEL, TASK, REVISIONS, TABLE, SELECT, CONFIRM, HELP, HELP_LOCALE, TOAST, AGENT, LOCALE, HOLD, CUTOFF };

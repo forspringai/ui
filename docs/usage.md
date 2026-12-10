@@ -329,7 +329,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   trigger's click into `showModal()`. Without it the trigger's link leads to the confirm page.
 - **`help()`** is the suite's help button and its panel (D-136): "Hjælp" beside the person, the same in every product.
   Give it to the bar as `bar({ help })` (or `shell()`), which puts it right before the avatar; call `help()` alone only for a
-  frame of your own. Its options: `lang` ("da", "en" or "es": only the help's words have Spanish), `product` (the name as
+  frame of your own. Its options: `lang` ("da", "en" or "es"), `product` (the name as
   the person knows it), `org`, `appVersion`, `id` (default "forspring-help"), `href` (a support page or `mailto:` the
   trigger links to when there is no script) and `before`, an empty slot above the text field kept for "ask Spring first,
   then file" (an answer or a suggestion drawn there), and `signInHref`, where the person signs in again (an https URL or
@@ -611,6 +611,7 @@ tilbage hertil." (voice §6).
 - **One language per page,** set by `shell({ lang })` and passed to every helper that takes `lang`.
   Customer screens are Danish first with English available (hub D-7); the user menu's `languages`
   links to this page in the other language. Internal and operator screens may be English only.
+  `Lang` is `"da" | "en" | "es"` (D-152): `es` is Mexican Spanish, always tú, with the locale es-MX; `languages` takes the ones the page has.
 - **Strings come from typed catalogs,** one record per language, as the package's own (`Record<Lang,
   …>`), so a missing translation fails the typecheck. No string literal in a template.
 - **The package's words are the package's:** the bar, the standard pages, the refusals, the confirm,
