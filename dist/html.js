@@ -75,7 +75,7 @@ export const PRODUCT_NAMES = {
     flowspring: "FlowSpring",
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.107.3";
+export const VERSION = "0.107.4";
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -171,6 +171,7 @@ export const ACCESS_LEVEL_NAMES = {
 const BAR = {
     da: {
         orgs: "Dine organisationer",
+        tasks: "Mine opgaver",
         switchOrg: "skift organisation",
         people: (o) => `Administrer brugere i ${o}`,
         products: "Produkter",
@@ -186,6 +187,7 @@ const BAR = {
     },
     en: {
         orgs: "Your organisations",
+        tasks: "My tasks",
         switchOrg: "switch organisation",
         people: (o) => `Manage people in ${o}`,
         products: "Products",
@@ -303,10 +305,19 @@ export function bar(o) {
     // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
     const header = cls("bar", (o.oneRow ?? o.controls === undefined) && "bar-one-row");
     // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
-    const helpButton = o.help ? help(o.help) : "";
+    const helpButton = html `${o.tasks ? tasksItem(o.tasks, t.tasks) : ""}${o.help ? help(o.help) : ""}`;
     return nav
         ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
         : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+}
+/** The tasks item (D-143): a bar item link with the checklist icon and, from 1, a count on its corner. The count is read in the name
+ *  ("Mine opgaver, 6"), so the badge is hidden from a screen reader; above 99 it says 99+. A count that is not a whole number from 0 is 0. */
+function tasksItem(k, word) {
+    const n = Number.isFinite(k.count) ? Math.max(0, Math.floor(k.count)) : 0;
+    const shown = n > 99 ? "99+" : String(n);
+    const label = k.label ?? word;
+    const a = { class: "button ghost small icon-only bare bar-item bar-tasks", href: safeHref(k.href), "aria-label": n > 0 ? `${label}, ${shown}` : label, "aria-current": k.current ? "page" : undefined };
+    return html `<a${raw(attrs(a))}>${icon("clipboard-list")}${n > 0 ? html `<span class="badge" aria-hidden="true">${shown}</span>` : ""}</a>`;
 }
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
 function appMark(a) {
@@ -494,7 +505,7 @@ const NOTICE_ICON = { info: "info", success: "check", warning: "alert-triangle",
 const NOTICE_BUTTON = { info: "ghost", success: "success", warning: "warning", error: "critical" };
 /**
  * What is true about this page, in words: errors and warnings are alerts, the rest polite status
- * messages (D-44). One style: a tinted fill in the tone, the tone's icon, the label in small caps,
+ * messages (D-44). One style: a tinted fill in the tone (the warning is filled with the amber itself, D-143), the tone's icon, the label in small caps,
  * and an optional action in the tone. Info is neutral. `signal` instead of `tone` reports a
  * monitored state (D-13): the neutral fill with the signal's mark as its icon.
  */
@@ -554,6 +565,34 @@ export function card(body) {
 /** The account's list: a name, an optional meta line under it, and an action at the end. */
 export function list(items, o = {}) {
     return html `<ul class="${cls("list", o.stack && "list-stack")}">${items.map((i) => html `<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html `<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`)}</ul>`;
+}
+const TASK = {
+    da: { details: "Se detaljer", high: "Høj" },
+    en: { details: "See details", high: "High" },
+};
+/**
+ * One task as a row of list() (D-143): the title, then a line of tags (kind, source, high) and the due text, and under it who asked
+ * with "Se detaljer". An approval ends with Godkend and Afvis; any other row ends with `menu`. Use list(rows, { stack: true }) so the
+ * approval's buttons sit on a line of their own on a phone.
+ */
+export function taskRow(o) {
+    const t = TASK[o.lang];
+    const due = o.due
+        ? html `<span class="${cls("task-due", o.due.state)}">${o.due.state === "today" ? icon("clock") : o.due.state === "overdue" ? icon("alert-triangle") : ""}${o.due.text}</span>`
+        : "";
+    const by = o.by || o.detailHref ? html `<span class="task-by">${o.by}${o.by && o.detailHref ? " · " : ""}${o.detailHref ? html `<a href="${safeHref(o.detailHref)}">${t.details}</a>` : ""}</span>` : "";
+    const meta = html `<span class="task-meta">${o.kind ? tag(o.kind) : ""}${tag(o.source)}${due}${o.high ? tag(t.high, "danger") : ""}${o.flags}</span>${by}`;
+    const described = raw(` aria-describedby="${esc(o.id)}"`);
+    const words = AGENT[o.lang];
+    const action = o.approve
+        ? html `<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit" class="small"${described}>${o.approve.label ?? words.approve}</button></form>${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="small ghost"${described}>${o.reject.label ?? words.reject}</button></form>` : ""}</div>`
+        : o.menu;
+    return { name: html `<span id="${o.id}">${o.title}</span>`, meta, action };
+}
+/** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
+ *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
+export function chipFilter(o) {
+    return html `<nav class="chip-filter" aria-label="${o.label}"><span class="chip-filter-label" aria-hidden="true">${o.label}</span><ul>${o.items.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? "" : html ` <span class="chip-count">${count(f.count, o.lang)}</span>`}</a></li>`)}</ul></nav>`;
 }
 const TABLE = {
     da: {
@@ -1237,13 +1276,13 @@ export const HELP_SCRIPT = `(() => {
     const ok = r && typeof r === "object";
     const note = ok && typeof r.note === "string" ? r.note.trim() : "";
     const s = ok ? Number(r.retry_after_s) : NaN;
-    const hint = ok && (r.status === 401 || r.reason === "not_signed_in") ? box.getAttribute("data-sign-in") : ok && (r.status === 429 || /rate_limited$/.test(String(r.reason))) && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
+    const hint = ok && r.status === 401 ? box.getAttribute("data-sign-in") : ok && r.status === 429 && s > 0 ? box.getAttribute("data-wait").replace("{n}", String(Math.max(1, Math.ceil(s / 60)))) : "";
     const text = box.querySelector("[data-help-error-text]");
     if (text) text.textContent = [note, hint, box.getAttribute("data-kept")].filter(Boolean).join(" ");
     const send = f.querySelector("[data-help-send]");
     const link = f.querySelector("[data-help-sign-in]");
-    const limited = ok && (r.status === 429 || /rate_limited$/.test(String(r.reason)));
-    const signedOut = ok && (r.status === 401 || r.reason === "not_signed_in");
+    const limited = ok && r.status === 429;
+    const signedOut = ok && r.status === 401;
     const had = send && document.activeElement === send;
     if (send) send.hidden = limited || (signedOut && !!link);
     if (link) link.hidden = !(signedOut && !limited);

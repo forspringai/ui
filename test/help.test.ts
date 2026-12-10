@@ -283,3 +283,24 @@ describe("the fixture", () => {
     expect(readFileSync(new URL("./fixtures/help.html", import.meta.url), "utf8")).toBe(helpPage());
   });
 });
+
+describe("no raw reason code reaches the page (t4f, account#160)", () => {
+  // A product's test greps the whole signed-in page for machine words ("a raw code must not reach a person"); the panel decides by the HTTP status only.
+  const CODES = /rate_limited|not_signed_in|help\.unavailable|org_unknown|invalid_body|org_required|not_a_member|product_off|org_suspended|role_too_low|org_mismatch|account_unavailable|[a-z]+_(?:limited|signed_in|unknown|unavailable|suspended|mismatch)\b/;
+
+  test("HELP_SCRIPT, help() and a bar with help carry none of them, in any language", () => {
+    expect(HELP_SCRIPT).not.toMatch(CODES);
+    for (const lang of ["da", "en", "es"] as const) {
+      expect(String(help({ ...base, lang }))).not.toMatch(CODES);
+      expect(String(bar({ lang: lang === "es" ? "en" : lang, productLabel: "DataSpring", product: "dataspring", help: { ...base, lang } }))).not.toMatch(CODES);
+    }
+    expect(String(helpScript())).not.toMatch(CODES);
+  });
+
+  test("the failure handler reads status 401 and 429 and never the reason", () => {
+    const failure = HELP_SCRIPT.slice(HELP_SCRIPT.indexOf("const failure ="), HELP_SCRIPT.indexOf("const failure =") + 1800);
+    expect(failure).toContain("r.status === 429");
+    expect(failure).toContain("r.status === 401");
+    expect(failure).not.toContain("r.reason");
+  });
+});
