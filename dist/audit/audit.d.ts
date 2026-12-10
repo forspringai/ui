@@ -112,7 +112,7 @@ export declare function marketingLadder(marketing: Record<string, number>): {
 };
 export declare function scale(browser: Browser, opts: AuditOptions, root?: string): Promise<Scale>;
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
 export declare function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[];
 export declare function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[];
 /**

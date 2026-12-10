@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look" | "one-sided-border";
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -19,6 +19,12 @@ export type BasicsFinding = {
     advisory?: boolean;
     /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
     error?: boolean;
+    /**
+     * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
+     * mark, or has only the kit's own classes. hit-area and looks-like-control are errors on such a part, whatever --basics-error
+     * says; on an author's own element they stay warnings.
+     */
+    platform?: boolean;
 };
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset
@@ -187,6 +193,20 @@ export declare function barOverlap(root?: ParentNode): BasicsFinding[];
 export declare function barOneLook(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
+/**
+ * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
+ * notice with a coloured start bar, a quote with a grey `border-inline-start: 4px`) reads as a left-edge stripe, the look of a generated
+ * page. Flagged: exactly one side drawn (a width of 1 px or more, a style that shows, a visible colour) and either 2 px or wider, in any
+ * colour (a grey bar is still a bar), or of any width in a colour that is not neutral (a channel spread over 24 of 255), or a 1 px neutral
+ * line on the left or right of a box that sets its text off (padding on that side or a fill of its own): a quote line is a bar. Allowed: a
+ * 1 px neutral line as a divider (table row rules, separators, list dividers, top and bottom rules, anything inside a bar, header, nav,
+ * footer or table, such as the bar's product-word divider); the underline of a tab or a
+ * nav link (the bottom side of a link, button, `[role=tab]` or `[role=menuitem]`, or of anything inside a `nav` or `[role=tablist]`, which
+ * marks the current item); table parts (`table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`) and `hr`. A focus ring is an
+ * outline, not a border, so it is never read. Computed styles and boxes only. Severity: an error on a platform-drawn part, a warning on an
+ * author's element (an error with --basics-error). Runs in one document.
+ */
+export declare function oneSidedBorder(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
     /** True in a frame: there is no bar to look for, the search starts at the frame's top. */

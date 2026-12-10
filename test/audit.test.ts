@@ -1500,6 +1500,31 @@ describe("the help panel (D-136)", () => {
     }
   }, 60_000);
 
+  // D-144: support's answer is a subtle box, never a quote line at one side: a muted fill, no border, the card radius.
+  test.each([1280, 380])("at %i px support's answer sits in a muted box with no border and the card radius", async (width) => {
+    const page = await open(width, "?state=cases-all");
+    try {
+      await page.waitForSelector(".help-cases-list li");
+      const m = await page.evaluate(() => {
+        const a = [...document.querySelectorAll<HTMLElement>(".help-case-answer")].find((e) => e.checkVisibility())!;
+        const st = getComputedStyle(a);
+        const probe = document.createElement("span");
+        probe.style.cssText = "background: var(--muted); border-radius: var(--radius-card)";
+        document.body.append(probe);
+        const ps = getComputedStyle(probe);
+        const want = { bg: ps.backgroundColor, radius: ps.borderTopLeftRadius };
+        probe.remove();
+        return { widths: [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth], bg: st.backgroundColor, radius: st.borderTopLeftRadius, want };
+      });
+      expect(m.widths).toEqual(["0px", "0px", "0px", "0px"]);
+      expect(m.bg).toBe(m.want.bg);
+      expect(m.radius).toBe(m.want.radius);
+      expect(m.radius).not.toBe("0px");
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   test.each(["light", "dark"] as const)("on a short window (%s) the foot sticks with a 1px top edge and a fade above it; with nothing scrolled the fade lies over empty card", async (theme) => {
     const page = await browser.newPage({ viewport: { width: 380, height: 640 }, colorScheme: theme });
     try {
@@ -2757,5 +2782,90 @@ describe("the phone filter: sheet, filter groups, chip row, badge (D-139)", () =
   test("ui-audit with --basics-error finds nothing on the page closed and the sheet open, at 390 and 1280", async () => {
     const r = await audit(options([`${base}/test/fixtures/filter-sheet.html`, `${base}/test/fixtures/filter-sheet.html?open`], { widths: [390, 1280], themes: ["light"], basicsError: true }), browser);
     expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 120_000);
+});
+
+// D-144: the look rules (hit-area, looks-like-control, bar-overlap, bar-one-look) are errors on what the platform draws (the kit's bar, a
+// part marked data-platform-*, an element carrying only the kit's own classes) and stay advice on an author's own element, whatever
+// --basics-error says. Computed boxes, styles and classes only.
+describe("platform-drawn parts are errors (D-144)", () => {
+  const fixture = () => `${base}/test/fixtures/platform-errors.html`;
+  const sev = (r: AuditResult, rule: string) => Object.fromEntries(all(r).filter((f) => f.rule === rule).map((f) => [f.selector.split(" > ").pop()!, f.severity]));
+
+  test("hit-area: the bar's, the panel's and the kit-classed control are errors without the flag, the author's button is a warning", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"] }), browser);
+    expect(sev(r, "hit-area")).toEqual({ "button#bar-tiny": "error", "button#panel-tiny": "error", "button#kit-tiny": "error", "summary": "error", "button#author-dot": "warning" });
+    expect(all(r).filter((f) => f.rule === "hit-area" && f.severity === "error").every((f) => f.platform === true)).toBe(true);
+    expect(all(r).find((f) => f.selector.endsWith("#author-dot"))!.platform).toBeUndefined();
+  }, 60_000);
+
+  test("looks-like-control: the bar's and the panel's boxes are errors without the flag, the author's is a warning", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"] }), browser);
+    expect(sev(r, "looks-like-control")).toEqual({ "span#bar-mark": "error", "span#panel-mark": "error", "span#author-mark": "warning" });
+  }, 60_000);
+
+  test("--basics-error makes the author's elements errors too", async () => {
+    const r = await audit(options([fixture()], { widths: [380], themes: ["light"], basicsError: true }), browser);
+    expect(sev(r, "hit-area")["button#author-dot"]).toBe("error");
+    expect(sev(r, "looks-like-control")["span#author-mark"]).toBe("error");
+  }, 60_000);
+
+  test("a bar item that overlaps another stays an error without the flag, and says platform", async () => {
+    const r = await audit(options([`${base}/test/fixtures/bar-one-look-red.html`], { widths: [320], themes: ["light"] }), browser);
+    const f = all(r).filter((x) => x.rule === "bar-overlap" || x.rule === "bar-one-look");
+    expect(f.length).toBeGreaterThan(0);
+    expect(f.every((x) => x.severity === "error" && x.platform === true)).toBe(true);
+  }, 60_000);
+});
+
+// one-sided-border (D-144): no accent bar. A box with a border on one side only, 2 px or wider in any colour or coloured at any width, is
+// an error on a platform-drawn part and a warning on an author's element.
+describe("one-sided-border (D-144)", () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === "one-sided-border");
+  const red = () => `${base}/test/fixtures/one-sided-border.html`;
+  const green = () => `${base}/test/fixtures/one-sided-border-green.html`;
+
+  test("an amber left bar, a grey 4px quote bar, a 3px primary top bar a coloured 1px line, and a 1px neutral inline-start line on a padded quote (with or without a fill) are warnings on author boxes; the kit notice turned into a bar is an error", async () => {
+    const r = await audit(options([red()], { widths: [1280], themes: ["light"] }), browser);
+    expect(Object.fromEntries(found(r).map((f) => [f.selector.split(" > ").pop()!, f.severity]))).toEqual({
+      "div#amber": "warning",
+      "blockquote#quote": "warning",
+      "div#top": "warning",
+      "div#thin": "warning",
+      "p#qline": "warning",
+      "div#qbox": "warning",
+      "div#bar-notice": "error",
+    });
+    expect(found(r).find((f) => f.selector.endsWith("#bar-notice"))!.platform).toBe(true);
+  }, 60_000);
+
+  test("--basics-error makes the author's bars errors", async () => {
+    const r = await audit(options([red()], { widths: [1280], themes: ["light"], basicsError: true }), browser);
+    expect(found(r).length).toBe(7);
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(["error"]));
+  }, 60_000);
+
+  test("a 1px neutral divider, the bar's product-word divider, list and footer rules, a tab underline, a bordered card, table rules and the kit's notices (every tone) give nothing, light and dark", async () => {
+    const r = await audit(options([green()], { widths: [1280, 380], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([]);
+  }, 60_000);
+
+  test("the kit's notices draw a full border and a background in every tone, never a bar", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(green());
+    const m = await page.evaluate(() =>
+      ["n-info", "n-success", "n-warning", "n-error"].map((id) => {
+        const st = getComputedStyle(document.getElementById(id)!);
+        const w = [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].map(parseFloat);
+        return { id, sides: w.filter((x) => x >= 1).length, bg: st.backgroundColor !== "rgba(0, 0, 0, 0)" };
+      }),
+    );
+    await page.close();
+    expect(m).toEqual(["n-info", "n-success", "n-warning", "n-error"].map((id) => ({ id, sides: 4, bg: true })));
+  }, 60_000);
+
+  test("ui's own demo and button inventory have no one-sided-border finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], { widths: [380, 1280], themes: ["light", "dark"] }), browser);
+    expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([]);
   }, 120_000);
 });

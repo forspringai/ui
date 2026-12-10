@@ -5,7 +5,7 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look";
+export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look" | "one-sided-border";
 export type BasicsFinding = {
   rule: BasicsRule;
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -21,6 +21,12 @@ export type BasicsFinding = {
   advisory?: boolean;
   /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
   error?: boolean;
+  /**
+   * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
+   * mark, or has only the kit's own classes. hit-area and looks-like-control are errors on such a part, whatever --basics-error
+   * says; on an author's own element they stay warnings.
+   */
+  platform?: boolean;
 };
 
 /**
@@ -1527,6 +1533,17 @@ export function buttonGap(root: ParentNode = document): BasicsFinding[] {
  * scroll back. Wider than 560 px with a fine pointer it reads nothing. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function hitArea(root: ParentNode = document): BasicsFinding[] {
+  // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
+  // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
+  // ui-audit sends this function's source into the page.
+  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const platformDrawn = (el: Element): boolean => {
+    if (el.closest(KIT_PARTS)) return true;
+    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
+    const classes = [...el.classList];
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+  };
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const FLOOR = 44; // tokens/geometry.json control.touch; test/basics-measures.test.ts holds them equal
   const PHONE = 560; // breakpoint.phone
@@ -1600,6 +1617,7 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
       expected: `a hit area of at least ${FLOOR} x ${FLOOR}px: ui's buttons get it from their ::after at 560px and under and on a coarse pointer; a control drawn in your own CSS needs min-height and min-width of var(--control-touch), or a ::after of that size`,
       note: "a thumb is about 44px wide; a smaller target is missed, and the control beside it is hit instead (D-138)",
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      ...(platformDrawn(el) ? { platform: true } : {}),
     });
   }
   window.scrollTo(startX, startY);
@@ -1617,6 +1635,17 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
  */
 export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
+  // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
+  // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
+  // ui-audit sends this function's source into the page.
+  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const platformDrawn = (el: Element): boolean => {
+    if (el.closest(KIT_PARTS)) return true;
+    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
+    const classes = [...el.classList];
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+  };
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const path = (el: Element): string => {
     const parts: string[] = [];
@@ -1664,6 +1693,7 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
       expected: "a label or mark with no border and no button radius (ui's orgBadge() for an org's mark, .tag or .chip for a label), or a real button or link",
       note: "a box that looks like a button and does nothing teaches the reader to tap it (an org's mark beside its switcher, RCA D3, D-138)",
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      ...(platformDrawn(el) ? { platform: true } : {}),
     });
   }
   return out;
@@ -1754,6 +1784,7 @@ export function barOverlap(root: ParentNode = document): BasicsFinding[] {
         note: "a bar item under another is cut off or tapped by mistake; the app name gives way with an ellipsis and every control keeps its own box (D-142)",
         rect: { x: r1(Math.min(ab.x, b.x)), y: r1(Math.min(ab.y, b.y)), width: r1(Math.max(ab.right, b.right) - Math.min(ab.x, b.x)), height: r1(Math.max(ab.bottom, b.bottom) - Math.min(ab.y, b.y)) },
         error: true,
+        platform: true,
       });
     };
     for (const a of items) {
@@ -1823,6 +1854,7 @@ export function barOneLook(root: ParentNode = document): BasicsFinding[] {
         note: "a bar that mixes boxed and borderless controls reads as three looks in one row (D-142)",
         rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
         error: true,
+        platform: true,
       });
     }
   }
@@ -1832,6 +1864,101 @@ export function barOneLook(root: ParentNode = document): BasicsFinding[] {
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root), ...barOverlap(root), ...barOneLook(root)];
+}
+
+/**
+ * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
+ * notice with a coloured start bar, a quote with a grey `border-inline-start: 4px`) reads as a left-edge stripe, the look of a generated
+ * page. Flagged: exactly one side drawn (a width of 1 px or more, a style that shows, a visible colour) and either 2 px or wider, in any
+ * colour (a grey bar is still a bar), or of any width in a colour that is not neutral (a channel spread over 24 of 255), or a 1 px neutral
+ * line on the left or right of a box that sets its text off (padding on that side or a fill of its own): a quote line is a bar. Allowed: a
+ * 1 px neutral line as a divider (table row rules, separators, list dividers, top and bottom rules, anything inside a bar, header, nav,
+ * footer or table, such as the bar's product-word divider); the underline of a tab or a
+ * nav link (the bottom side of a link, button, `[role=tab]` or `[role=menuitem]`, or of anything inside a `nav` or `[role=tablist]`, which
+ * marks the current item); table parts (`table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`) and `hr`. A focus ring is an
+ * outline, not a border, so it is never read. Computed styles and boxes only. Severity: an error on a platform-drawn part, a warning on an
+ * author's element (an error with --basics-error). Runs in one document.
+ */
+export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const path = (el: Element): string => {
+    const parts: string[] = [];
+    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+      let seg = n.tagName.toLowerCase();
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`);
+        break;
+      }
+      const classes = [...n.classList].slice(0, 2);
+      if (classes.length) seg += "." + classes.join(".");
+      parts.unshift(seg);
+    }
+    return parts.join(" > ");
+  };
+  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
+  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const platformDrawn = (el: Element): boolean => {
+    if (el.closest(KIT_PARTS)) return true;
+    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
+    const classes = [...el.classList];
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
+  };
+  // the colour as the browser paints it (rgb), however it was written: a 1px canvas takes any CSS colour
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c: string): [number, number, number, number] => {
+    if (!ctx) return [0, 0, 0, 1];
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "#000";
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
+  };
+  const NEUTRAL_SPREAD = 24;
+  const TABLE = /^(table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|hr)$/;
+  const sides = [["Top", "top"], ["Right", "right"], ["Bottom", "bottom"], ["Left", "left"]] as const;
+  const out: BasicsFinding[] = [];
+  for (const el of root.querySelectorAll("body *")) {
+    if (out.length >= 20) break;
+    if (TABLE.test(el.tagName.toLowerCase())) continue;
+    const st = getComputedStyle(el);
+    const drawn = sides.filter(([S]) => {
+      const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
+      const style = (st as unknown as Record<string, string>)[`border${S}Style`];
+      return w >= 1 && style !== "none" && style !== "hidden";
+    });
+    if (drawn.length !== 1) continue;
+    const [S, name] = drawn[0]!;
+    const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
+    const c = rgba((st as unknown as Record<string, string>)[`border${S}Color`]!);
+    if (c[3] < 0.05) continue;
+    if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) continue;
+    const spread = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+    const neutral = spread <= NEUTRAL_SPREAD;
+    if (w < 2 && neutral) {
+      // a 1px neutral line is a divider, except as a quote line: on a left or right side of a box that sets text off (padding on that
+      // side, or a fill of its own), outside a bar, nav, header, footer, table or tab list
+      if (name !== "left" && name !== "right") continue;
+      const pad = parseFloat((st as unknown as Record<string, string>)[`padding${S}`]!);
+      const fill = rgba(st.backgroundColor)[3] > 0.05;
+      if (!(pad > 0 || fill)) continue;
+      if (el.closest('header, [role="banner"], .bar, footer, nav, table, [role="tablist"], [role="table"], [role="grid"]')) continue;
+    }
+    // an underline: the current tab or nav item
+    if (name === "bottom" && (el.matches('a, button, [role="tab"], [role="menuitem"]') || el.closest('nav, [role="tablist"]'))) continue;
+    out.push({
+      rule: "one-sided-border",
+      selector: path(el),
+      message: `a ${el.tagName.toLowerCase()} with a ${r1(w)}px ${neutral ? "neutral" : "coloured"} border on its ${name} side only, ${r1(b.width)} x ${r1(b.height)}px`,
+      expected: "no accent bar: a full border on all four sides with a background, or no border (a 1px neutral line as a divider is fine); mark a state with a tag, an icon or a notice",
+      note: "a stripe on one edge of a card, notice or quote is the generated-page look; the family draws boxes with all four sides (D-144)",
+      rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      ...(platformDrawn(el) ? { platform: true } : {}),
+    });
+  }
+  return out;
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */

@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { collect, framesInView, collectLayout, collectPopovers } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, oneSidedBorder, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import { consentHeaderGaps } from "../headers.js";
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings } from "./alignment.js";
@@ -297,9 +297,10 @@ export const ratio = (a, b) => {
 const near = (a, b, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
 export function basicsFindings(list, asErrors) {
-    return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+    // D-144: a finding on a part the platform drew is an error whatever asErrors says; on an author's element it is a warning
+    return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error || b.platform ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note, ...(b.platform ? { platform: true } : {}) }));
 }
 export function findings(obs, sc, width, theme) {
     const out = [];
@@ -1317,7 +1318,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         }
         // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
         // tables there), named under its iframe
-        for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook]) {
+        for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, oneSidedBorder]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
                 if (f.result.length === 0)

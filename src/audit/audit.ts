@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import type { Browser, BrowserContext, Page, Request } from "playwright";
 import { collect, framesInView, collectLayout, collectPopovers, type Box, type ButtonObservation, type FieldObservation, type ButtonTokens, type FormItem, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type Rgba, type SlotObservation } from "./page.js";
-import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
+import { checkShape, controlPadding, controlWrap, kitLeak, barProbe, barGapFindings, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, oneSidedBorder, lineClip, orphanGlyph, measure as textMeasure, radiusConsistency, rowActionCentre, rowActionSize, viewportSpacing, type BasicsFinding } from "./basics-measures.js";
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from "./slop.js";
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from "./types.js";
 import { consentHeaderGaps } from "../headers.js";
@@ -361,9 +361,10 @@ const near = (a: number, b: number, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : "");
 
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110). */
+/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
 export function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[] {
-  return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note }));
+  // D-144: a finding on a part the platform drew is an error whatever asErrors says; on an author's element it is a warning
+  return list.map((b) => ({ rule: b.rule, severity: b.advisory ? "review" : asErrors || b.error || b.platform ? "error" : "warning", selector: b.selector, value: b.message, expected: b.expected, note: b.note, ...(b.platform ? { platform: true as const } : {}) }));
 }
 
 export function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[] {
@@ -1346,7 +1347,7 @@ async function auditPage(browser: Browser, url: string, width: number, theme: Th
     }
     // row-action-size, orphan-glyph, button-gap (D-135): the page's rows, and each direct frame's (an AppSpring region frame draws its
     // tables there), named under its iframe
-    for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook]) {
+    for (const measure of [rowActionSize, orphanGlyph, buttonGap, hitArea, looksLikeControl, barOverlap, barOneLook, oneSidedBorder]) {
       basics.push(...(await inPage(measure)));
       for (const f of await framesInView(page, measure)) {
         if (f.result.length === 0) continue;
