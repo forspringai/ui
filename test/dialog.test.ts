@@ -16,7 +16,7 @@ const SITE: ConfirmDestructiveOptions = {
   text: "The domain stops answering at once.",
   irreversible: true,
   confirmName: "bakery.example",
-  action: "/o/bager-hansen/sites/bakery.example/delete",
+  action: "/o/bager-holmen/sites/bakery.example/delete",
   fields: { csrf: "tok-123" },
   keepLabel: "Keep site",
   confirmLabel: "Delete site",
@@ -66,7 +66,7 @@ describe("confirmDestructive()", () => {
 
   test("Keep closes through form method=dialog; the confirm is a POST with the CSRF field", () => {
     expect(h).toContain('<form method="dialog" id="delete-site-close"></form>');
-    expect(h).toContain('<form class="dialog-form" method="post" action="/o/bager-hansen/sites/bakery.example/delete"><input type="hidden" name="csrf" value="tok-123">');
+    expect(h).toContain('<form class="dialog-form" method="post" action="/o/bager-holmen/sites/bakery.example/delete"><input type="hidden" name="csrf" value="tok-123">');
     // Keep is first in the footer, in focus; the destructive button is after it, in danger.
     expect(h).toContain('<div class="dialog-actions"><button type="submit" class="ghost" form="delete-site-close" value="close" autofocus>Keep site</button><button class="danger" type="submit">Delete site</button></div>');
     expect(h.match(/autofocus/g)).toHaveLength(1);
@@ -122,9 +122,9 @@ describe("confirmDestructive()", () => {
   });
 
   test("the fallback page keeps the POST, the field and the CSRF token; Keep links back", () => {
-    const p = String(confirmDestructive({ ...SITE, page: { keepHref: "/o/bager-hansen/sites/bakery.example" } }));
+    const p = String(confirmDestructive({ ...SITE, page: { keepHref: "/o/bager-holmen/sites/bakery.example" } }));
     expect(p).toMatch(/^<section class="dialog dialog-page" id="delete-site" aria-labelledby="delete-site-title"><h1/);
-    expect(p).toContain('<a class="button ghost" href="/o/bager-hansen/sites/bakery.example">Keep site</a><button class="danger" type="submit">Delete site</button>');
+    expect(p).toContain('<a class="button ghost" href="/o/bager-holmen/sites/bakery.example">Keep site</a><button class="danger" type="submit">Delete site</button>');
     expect(p).toContain('<input type="hidden" name="csrf" value="tok-123">');
     expect(p).toContain('pattern="bakery\\.example"');
   });

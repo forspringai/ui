@@ -3941,11 +3941,11 @@
 
   /* "Why it did that": a fold, closed, its summary a full control's height to tap. An approval's technical details (D-148) are
      the same fold. */
-  details:is(.explain, .approval-details) {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
   }
 
-  details:is(.explain, .approval-details) > summary {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -3956,11 +3956,11 @@
     list-style: none;
   }
 
-  details:is(.explain, .approval-details) > summary::-webkit-details-marker {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::-webkit-details-marker {
     display: none;
   }
 
-  details:is(.explain, .approval-details) > summary::before {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::before {
     content: "";
     width: 6px;
     height: 6px;
@@ -3970,7 +3970,7 @@
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  details:is(.explain, .approval-details)[open] > summary::before {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)[open] > summary::before {
     transform: translateY(-2px) rotate(45deg);
   }
 

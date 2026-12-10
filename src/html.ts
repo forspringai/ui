@@ -1330,7 +1330,7 @@ export type TableSelectable = {
   /** The checkbox's name and each row's value (the row's id), one per row, in row order. */
   name: string;
   ids: string[];
-  /** What each row is called, one per row, for the checkbox's name ("Select Bager Hansen"). */
+  /** What each row is called, one per row, for the checkbox's name ("Select Bager Holmen"). */
   labels: string[];
   /** Where the selection goes: a form around the table and `actions`. GET or POST (default POST);
    *  `fields` are hidden inputs (the CSRF token). */

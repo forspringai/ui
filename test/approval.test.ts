@@ -17,7 +17,7 @@ const REMINDERS: ApprovalOptions = {
   summary: "Spring prepared reminders for overdue invoices and is waiting for approval.",
   expires: new Date(Date.UTC(2026, 10, 12, 13, 0)),
   why: { text: "Invoices are 14+ days overdue.", links: [{ label: "the skill Chase overdue invoices, step 3", href: "/skills/chase-overdue#step-3" }] },
-  changes: { items: [["Acme Nord ApS #2041", "33 days", "12,400 kr."], ["Bager Hansen ApS #2038", "21 days", "3,150 kr."], ["Ølstue Globex #2044", "16 days", "8,720 kr."]], total: 14, moreHref: "/requests/r-1/items" },
+  changes: { items: [["Acme Nord ApS #2041", "33 days", "12,400 kr."], ["Bager Holmen ApS #2038", "21 days", "3,150 kr."], ["Ølstue Globex #2044", "16 days", "8,720 kr."]], total: 14, moreHref: "/requests/r-1/items" },
   effects: [{ text: "Sends 14 emails from finance@" }, { text: "Can't be undone", tone: "warning" }, { text: "Nothing is charged" }],
   approve: { label: "Approve and send", action: "/requests/r-1/approve", fields: { csrf: "tok-1", request: "r-1" } },
   edit: { href: "/requests/r-1/edit" },

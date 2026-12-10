@@ -2975,7 +2975,7 @@ with its code.
   each marked control). The audit does not compute a name itself. A control the tree leaves out is not judged.
 - **Comparison** (`labelInName()`): lower case, whitespace collapsed, punctuation and symbols trimmed at the edges, whole words
   ("DA" is not in "Sprog: Dansk"). A space after a dot, slash, underscore, at-sign or hyphen is dropped from both: a `<wbr>`
-  in an address ("bager-hansen.<wbr>example") is a space in Chromium's name and none in the text.
+  in an address ("bager-holmen.<wbr>example") is a space in Chromium's name and none in the text.
 - **Two findings, one rule, one per control:** the name does not contain the visible text (the WCAG failure); the name contains it
   but does not start with it (stricter; what axe wanted of the language switcher in D-88). Both are warnings.
 - **Not axe's rule:** on the fixture axe's `label-content-name-mismatch` reports the same four controls, and also a `hidden` one
@@ -2989,7 +2989,7 @@ with its code.
     was a failure and now follows them ("SiteSpring, Til forsiden"); one that does start with them is used as given. Words shown
     unchanged; the accessible name of such a link changes: a product that sets `homeLabel` and tests the brand link by its exact name sees
     that name change at its bump (a substring match does not). This is the one helper change. Test in `test/html.test.ts`.
-  - The bar's org switcher summary ("Bager Hansen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
+  - The bar's org switcher summary ("Bager Holmen ApS" + sr-only ", skift organisation"), the user menu summary ("MK" + sr-only
     name) and the `.go` links (the glyph is CSS `::after`, not text): pass.
   - `langSwitch()`: its code is an `aria-hidden` span, so the rule skips it (no visible words); its name starts with the code by construction
     ("EN, ...", D-88 and `test/fixtures/lang-switch.html`). A visible code with a name that starts with it passes (`button#lang-ok`).

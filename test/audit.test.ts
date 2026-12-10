@@ -2220,13 +2220,13 @@ describe("layout rules on measurements (D-41, D-42)", () => {
 
   test("clip: cut, spill and viewport findings say what and where; errors", () => {
     const f = run({ clips: [
-      { selector: "div.name", kind: "cut", by: 12.5, sides: ["end"], text: "Bager Hansen ApS" },
+      { selector: "div.name", kind: "cut", by: 12.5, sides: ["end"], text: "Bager Holmen ApS" },
       { selector: "a.chip", kind: "spill", by: 3, sides: ["bottom"], text: "Mon 17" },
       { selector: "div.table", kind: "viewport", by: 40, sides: ["end"], text: "" },
       { selector: "div.day-grid", kind: "scroll", by: 212, sides: ["bottom"], text: "" },
     ] });
     expect(f.map((x) => [x.rule, x.severity, x.selector, x.value])).toEqual([
-      ["clip", "error", "div.name", '"Bager Hansen ApS" cut by 12.5px at the end'],
+      ["clip", "error", "div.name", '"Bager Holmen ApS" cut by 12.5px at the end'],
       ["clip", "error", "a.chip", '"Mon 17" out of its box by 3px at the bottom'],
       ["clip", "error", "div.table", "40px past the window's end"],
       ["clip", "error", "div.day-grid", "212px more below, and nothing shows it"],
