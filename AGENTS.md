@@ -75,7 +75,7 @@ test/              vitest: contrast, chart palette, DTCG validity, dist snapshot
                    shadcn-drift.html fails it), the brand templates (templates.test.ts),
                    visual regression over the demo (visual.test.ts, baselines in test/visual/, D-32),
                    customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS),
-                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-147)
+                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-149)
 ```
 
 ## Commands
@@ -123,7 +123,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
 ## Using it in a product
 
 ```
-"@forspring/ui": "github:forspringai/ui#v0.107.5"
+"@forspring/ui": "github:forspringai/ui#v0.108.0"
 ```
 
 - Server-rendered pages: `tokens.css`, `fonts.css`, `components.css` in that order (plus
