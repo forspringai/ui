@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.107.6
+pnpm add github:forspringai/ui#v0.108.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -429,7 +429,34 @@ approval({
   this": a closed `details` with the steps as an ordered list, each `{ text, used?: { label, href? },
   at? }` ("Ud fra e-conomic: åbne fakturaer · 09.02"), and the rule or skill it followed.
 
-React: `<Approval />`, `<Diff />` and `<Explain />` from `@forspring/ui/react` draw the same markup.
+- **The approval page's parts (D-148).** `details: { label?, items: [{ label, value }] }` folds the technical ids under
+  "Tekniske detaljer" / "Technical details", closed, after the facts. `changes: { groups: [{ label, items: [{ line, name? }],
+  total?, moreHref? }] }` draws one ruled box per group with its count ("Nyt 3", "Ændret 3"), one change a row, `line` alone (the
+  whole sentence, which names the thing: "Nyt felt på Aftale: Forventet lukket (dato)."); `name` is only a sort key and is never
+  drawn; an empty group is left out. `outcome: { status: "approved", label: "Live nu", undo: { label?, action, fields?, until? } }`
+  puts "Fortryd" / "Undo" (a ghost small kit button in a POST form, described by the title) after the green line, and `until`, the
+  undo window in the page's words, under it.
+
+```ts
+import { approval, revisions, segmented } from "@forspring/ui/html";
+
+segmented({ name: "approver", legend: "Hvem må godkende", value: "admins",
+  options: [{ value: "me", label: "Kun mig" }, { value: "admins", label: "Ejere og administratorer" }] });  // in your form, with a submit
+revisions({ lang: "da", id: "versions", items: [
+  { title: "Version 12", meta: "Mette Kexample · 10. dec. kl. 14.02", current: true },                  // "I drift nu"
+  { title: "Version 11", meta: "…", restore: { action: "/v/11/restore", fields: { csrf } } },           // "Gå tilbage hertil"
+] });
+```
+
+- **`segmented({ name, legend, options: [{ value, label }], value?, id?, hideLegend?, form? })`**: real radios in a fieldset, each
+  label a 44 px segment (the hit area is the drawn box), the chosen one filled with the ink, the kit's focus ring; no script and no
+  button of its own. A phone fills the row and wraps a long label inside its segment.
+- **`revisions({ lang, id, items: [{ title, meta?, current?, restore?: { label?, action, fields? } }], label?, currentLabel? })`**: a
+  `list()` with `stack`, the current row tagged (success tag), the others given `restore` a ghost small restore button in a POST form (who may use it is the page's call: no role logic).
+  `button({ describedBy })` is new for that: `aria-describedby`, so many equal buttons are told apart by their row.
+
+React: `<Approval />`, `<Diff />`, `<Explain />`, `<Segmented />` and `<Revisions />` from `@forspring/ui/react` draw the same markup.
+The approval page from these parts is `dist/demo/pages/approval.{da,en}.html`.
 The demo's "Agentgodkendelse" section shows a waiting request with its trail, one already approved,
 and a channel's setup before and after.
 
@@ -927,6 +954,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 from `@forspring/ui/audit` after it opens a state.
+**New in 0.108.0 (D-148):** the approval page's kit parts (partner review, eight points). `approval()` takes `details` (the technical ids in a closed "Tekniske detaljer" fold), `changes: { groups: [{ label, items: [{ line, name? }] }] }` ("Nyt 3", "Ændret 3", one sentence per change drawn alone, `name` only a sort key; the flat `items` stays the simple case) and `outcome.label` plus `outcome.undo` ("Live nu" with "Fortryd" as a POST form, `until` the window in the page's words). `segmented()` is a radio group drawn as a segmented control, no script, 44 px segments. `revisions()` is a generic history: the version in production tagged "I drift nu", the others with "Gå tilbage hertil" as a POST form. `button({ describedBy })` sets `aria-describedby`. React: `<Segmented />`, `<Revisions />`. The demo page: `pages/approval.{da,en}.html`. docs/usage.md, Agent patterns.
 **New in 0.107.6 (D-147):** `validateTheme` holds the card a visible step off the page in dark too. `theme.tint.page_delineation` was light only; a dark tint whose page closed on the card (a near-grey `#1d1d1d`, or any hue at lightness 0.22 and over) passed. It now needs at least 0.025 (light) and 0.035 (dark) OKLab L of card over page, and the refusal names the nearest tint that passes. A tint that passed before in dark may be refused now; check stored themes with `validateTheme`.
 **New in 0.107.5 (D-144):** the look rules block on what the platform draws and advise on what an author chose. `ui-audit`'s `hit-area` and `looks-like-control` are errors, with or without `--basics-error`, on a platform-drawn element: one inside the kit's own bar, sheet, dialog, help panel or notice (`header.bar`, `.bar-inner`, `.sheet`, `.dialog`, `.help-panel`, `.notice`), under any `data-platform-*` attribute, or carrying only the kit's own classes (a `.ghost.small` button with a style override); `bar-overlap` and `bar-one-look` stay always errors. An author's own element (a raw class of its own, in `main`) stays a warning, an error with `--basics-error`. Findings on a platform part carry `platform: true` in the JSON; `BasicsFinding.platform` in `@forspring/ui/basics-measures`. Read from computed boxes, styles and the kit's class names only. New basic `one-sided-border` (`oneSidedBorder`): no accent bar. A box with a border on one side only, 2 px or wider in any colour or coloured at any width, is an error on a platform-drawn part and a warning on an author's element (an error with `--basics-error`); a 1 px neutral line, a tab or nav underline, table rules and `hr` are fine.
 **New in 0.107.4 (D-143):** "Mine opgaver" in the bar and the pieces of its list page. `bar({ tasks: { count, href, label?, current? } })` (and `shell()`, the React `Bar`) draws the checklist icon (`clipboard-list`, already in the set) right before the help button, a bar item with the one look (D-142), the icon alone at every width, 44 px on a phone. A `.badge` on its corner shows the count to 99, "99+" above, nothing at 0; the link's name is "Mine opgaver, 6" / "My tasks, 6" (`label` for Spanish or another word). `taskRow({ lang, id, title, source, kind?, due?, high?, flags?, by?, detailHref?, approve?, reject?, menu? })` is one task as a `list()` row: tags for kind and source, the due text (`state: "today"` bold with a clock, `"overdue"` bold in the danger colour with a triangle), who asked with "Se detaljer", and for an approval Godkend and Afvis as POST forms (the person's own click; the product checks the session). `chipFilter({ lang, label, items })` is a labelled row of filter chips with counts. The warning notice is filled amber now (the strip's amber with its ink: 4.7:1 light, 8.2:1 dark). No new icon. docs/usage.md, Tasks.

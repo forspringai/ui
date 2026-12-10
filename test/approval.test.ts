@@ -17,7 +17,7 @@ const REMINDERS: ApprovalOptions = {
   summary: "Spring prepared reminders for overdue invoices and is waiting for approval.",
   expires: new Date(Date.UTC(2026, 10, 12, 13, 0)),
   why: { text: "Invoices are 14+ days overdue.", links: [{ label: "the skill Chase overdue invoices, step 3", href: "/skills/chase-overdue#step-3" }] },
-  changes: { items: [["Acme Nord ApS #2041", "33 days", "12,400 kr."], ["Bager Hansen ApS #2038", "21 days", "3,150 kr."], ["Ølstue Globex #2044", "16 days", "8,720 kr."]], total: 14, moreHref: "/requests/r-1/items" },
+  changes: { items: [["Acme Nord ApS #2041", "33 days", "12,400 kr."], ["Bager Holmen ApS #2038", "21 days", "3,150 kr."], ["Ølstue Globex #2044", "16 days", "8,720 kr."]], total: 14, moreHref: "/requests/r-1/items" },
   effects: [{ text: "Sends 14 emails from finance@" }, { text: "Can't be undone", tone: "warning" }, { text: "Nothing is charged" }],
   approve: { label: "Approve and send", action: "/requests/r-1/approve", fields: { csrf: "tok-1", request: "r-1" } },
   edit: { href: "/requests/r-1/edit" },
@@ -247,5 +247,139 @@ describe("React wrappers draw the helpers' bytes", () => {
     expect(renderToStaticMarkup(createElement(Diff, d))).toBe(String(diff(d)));
     const e: ExplainOptions = { lang: "en", agent: "Spring", steps: [{ text: "Read", used: { label: "a", href: "/a" } }], follows: [{ label: "s", href: "/s" }] };
     expect(renderToStaticMarkup(createElement(Explain, e))).toBe(String(explain(e)));
+  });
+});
+
+// D-148: the approval page partner review's kit parts. A plain heading and one sentence stay in view; the technical ids fold away.
+describe("approval({ details }) (D-148)", () => {
+  const DETAILS = { items: [{ label: "Proposal", value: "prop_7f3a" }, { label: "Change set", value: "cs_2041" }] };
+
+  test("a closed details after the facts and before the buttons, ids in code, the heading and summary still in view", () => {
+    const a = String(approval({ ...REMINDERS, details: DETAILS }));
+    expect(a).toContain('<details class="approval-details"><summary>Technical details</summary><dl class="approval-details-list"><div><dt>Proposal</dt><dd><code>prop_7f3a</code></dd></div><div><dt>Change set</dt><dd><code>cs_2041</code></dd></div></dl></details>');
+    expect(a).not.toMatch(/<details[^>]* open/);
+    expect(a.indexOf('<dl class="approval-facts">')).toBeLessThan(a.indexOf('<details class="approval-details">'));
+    expect(a.indexOf('<details class="approval-details">')).toBeLessThan(a.indexOf('<div class="approval-actions">'));
+    // the heading and the sentence come before it, outside the fold
+    expect(a.indexOf('<p class="approval-summary">')).toBeLessThan(a.indexOf("<details"));
+  });
+
+  test("after an explain trail, and kept once decided; Danish words; a label of the caller's own", () => {
+    const a = String(approval({ ...REMINDERS, explain: explain({ lang: "en", agent: "Spring", steps: [{ text: "x" }] }), details: DETAILS }));
+    expect(a.indexOf('<details class="explain">')).toBeLessThan(a.indexOf('<details class="approval-details">'));
+    const done = String(approval({ ...REMINDERS, details: DETAILS, outcome: { status: "approved" } }));
+    expect(done.indexOf('<details class="approval-details">')).toBeLessThan(done.indexOf('<div class="approval-outcome">'));
+    expect(String(approval({ ...REMINDERS, lang: "da", details: DETAILS }))).toContain("<summary>Tekniske detaljer</summary>");
+    expect(String(approval({ ...REMINDERS, details: { ...DETAILS, label: "Ids" } }))).toContain("<summary>Ids</summary>");
+    expect(String(approval({ ...REMINDERS, details: { items: [] } }))).not.toContain("<details");
+    expect(String(approval(REMINDERS))).not.toContain("approval-details");
+  });
+
+  test("escapes everything", () => {
+    clean(String(approval({ ...REMINDERS, details: { label: evil, items: [{ label: evil, value: evil }] } })));
+  });
+});
+
+// D-148: "Nyt 3", "Ændret 3": what changes, grouped, one sentence per change. The sentence is the whole line: it already names the
+// thing, so the kit draws `line` alone; `name` is only the caller's key for grouping and sorting, never drawn. The group's count is
+// its number of items (or the caller's `total`); the kit never counts inside a sentence. The flat `items` stays the simple case.
+const NEW_DA = [
+  { name: "Aftale", line: "Nyt felt på Aftale: Forventet lukket (dato)." },
+  { name: "Pipeline", line: "Ny visning: Pipeline som tavle, sorteret efter fase." },
+  { name: "Aftale", line: "Ny handling: Marker aftale som tabt, med en grund." },
+];
+const CHANGED_DA = [
+  { name: "Tilbud", line: 'Fasen "Tilbud" hedder nu "Tilbud sendt". 4 aftaler flytter med.' },
+  { name: "Aftale", line: 'Feltet "Pris" på Aftale hedder nu "Pris pr. måned".' },
+  { name: "Ret aftale", line: '"Ret aftale" ændrer nu kun de felter, du udfylder.' },
+];
+
+describe("approval({ changes: { groups } }) (D-148)", () => {
+  const GROUPS: ApprovalOptions["changes"] = { groups: [{ label: "Nyt", items: NEW_DA }, { label: "Ændret", items: CHANGED_DA }, { label: "Fjernet", items: [] }] };
+  const a = String(approval({ ...REMINDERS, lang: "da", id: "p-1", changes: GROUPS }));
+  const h0 = String(approval(REMINDERS));
+
+  test("one labelled box per group with its count, each change its sentence alone, under Hvad ændres", () => {
+    expect(a).toContain(
+      '<dt>Hvad ændres</dt><dd><div class="approval-groups"><div class="approval-group"><p class="approval-group-label" id="p-1-changes-0">Nyt <span class="approval-group-count">3</span></p><ul class="approval-changes" aria-labelledby="p-1-changes-0"><li>Nyt felt på Aftale: Forventet lukket (dato).</li><li>Ny visning: Pipeline som tavle, sorteret efter fase.</li><li>Ny handling: Marker aftale som tabt, med en grund.</li></ul></div>',
+    );
+    expect(a).toContain(
+      '<p class="approval-group-label" id="p-1-changes-1">Ændret <span class="approval-group-count">3</span></p><ul class="approval-changes" aria-labelledby="p-1-changes-1"><li>Fasen &quot;Tilbud&quot; hedder nu &quot;Tilbud sendt&quot;. 4 aftaler flytter med.</li><li>Feltet &quot;Pris&quot; på Aftale hedder nu &quot;Pris pr. måned&quot;.</li><li>&quot;Ret aftale&quot; ændrer nu kun de felter, du udfylder.</li></ul></div></div></dd>',
+    );
+    // an empty group is left out, not drawn as "0"
+    expect(a).not.toContain("Fjernet");
+  });
+
+  test("the name is never drawn: not before the line, not as a heading; the count is the items', never read from a sentence", () => {
+    const one = String(approval({ ...REMINDERS, lang: "da", id: "p-1", changes: { groups: [{ label: "Ændret", items: [{ name: "Tilbud", line: CHANGED_DA[0]!.line }] }] } }));
+    expect(one).toContain('Ændret <span class="approval-group-count">1</span>');
+    expect(one).not.toContain(">Tilbud<");
+    expect(one).not.toContain("approval-item-name");
+    expect(String(approval({ ...REMINDERS, id: "p-1", changes: { groups: [{ label: "New", items: [{ line: "A line with no name." }] }] } }))).toContain("<li>A line with no name.</li>");
+  });
+
+  test("a group's total beyond the items drawn: the count is the total, then +k more, linked", () => {
+    const g = String(approval({ ...REMINDERS, id: "p-1", changes: { groups: [{ label: "Changed", items: [{ line: "x" }], total: 1248, moreHref: "/p/1/changed" }] } }));
+    expect(g).toContain('Changed <span class="approval-group-count">1,248</span>');
+    expect(g).toContain('<li class="approval-more"><a href="/p/1/changed">+1247 more</a></li>');
+    const da = String(approval({ ...REMINDERS, lang: "da", id: "p-1", changes: { groups: [{ label: "Ændret", items: [{ line: "x" }], total: 1248 }] } }));
+    expect(da).toContain('Ændret <span class="approval-group-count">1.248</span>');
+    expect(da).toContain('<li class="approval-more">+1247 flere</li>');
+  });
+
+  test("no group with anything in it: Nothing changes", () => {
+    expect(String(approval({ ...REMINDERS, changes: { groups: [] } }))).toContain("<dd><p>Nothing changes.</p></dd>");
+    expect(String(approval({ ...REMINDERS, changes: { groups: [{ label: "New", items: [] }] } }))).toContain("<dd><p>Nothing changes.</p></dd>");
+  });
+
+  test("the flat items list still draws as before", () => {
+    expect(h0).toContain('<ul class="approval-changes"><li><span class="approval-item-name">Acme Nord ApS #2041</span> · 33 days · 12,400 kr.</li>');
+  });
+
+  test("escapes everything", () => {
+    clean(String(approval({ ...REMINDERS, id: evil, changes: { groups: [{ label: evil, items: [{ name: evil, line: evil }], total: 9, moreHref: evil }] } })));
+  });
+});
+
+// D-148: "Live nu" with "Fortryd" after it: a POST form that works with no script, the button the kit's own.
+describe("approval({ outcome: { undo } }) (D-148)", () => {
+  const at = new Date(Date.UTC(2026, 11, 10, 13, 2));
+  const live = String(approval({ ...REMINDERS, outcome: { status: "approved", label: "Live now", at, undo: { action: "/p/1/undo", fields: { csrf: "tok-1" } }, note: "You can undo for 30 minutes." } }));
+
+  test("the green line, then Undo as a ghost small kit button in a POST form, the note under them", () => {
+    expect(live).toContain(
+      '<div class="approval-outcome"><div class="approval-outcome-line"><p><span class="signal ok"><span class="signal-mark ok" aria-hidden="true"></span><span>Live now <time datetime="2026-12-10T13:02:00.000Z">10 Dec 2026, 14:02</time></span></span></p><form method="post" action="/p/1/undo"><input type="hidden" name="csrf" value="tok-1"><button class="ghost small" type="submit" aria-describedby="approve-reminders-title">Undo</button></form></div><p>You can undo for 30 minutes.</p></div>',
+    );
+  });
+
+  test("the label replaces the status word only; by still follows; Danish Fortryd; a label of the caller's own", () => {
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved", label: "Live", by: "Mette" } }))).toContain("<span>Live by Mette</span>");
+    const da = String(approval({ ...REMINDERS, lang: "da", outcome: { status: "approved", label: "Live nu", undo: { action: "/u" } } }));
+    expect(da).toContain("<span>Live nu</span>");
+    expect(da).toContain(">Fortryd</button>");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved", undo: { action: "/u", label: "Take it back" } } }))).toContain(">Take it back</button>");
+  });
+
+  test("the undo window in the page's words under the line, before the note; the kit computes no window", () => {
+    const da = String(approval({ ...REMINDERS, lang: "da", outcome: { status: "approved", label: "Live nu", undo: { action: "/u", until: "Fortryd kan bruges i op til 7 dage, eller til en nyere version går i drift." }, note: "Ændringen er i drift." } }));
+    expect(da).toContain(
+      '<form method="post" action="/u"><button class="ghost small" type="submit" aria-describedby="approve-reminders-title">Fortryd</button></form></div><p class="approval-undo-until">Fortryd kan bruges i op til 7 dage, eller til en nyere version går i drift.</p><p>Ændringen er i drift.</p></div>',
+    );
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved", undo: { action: "/u" } } }))).not.toContain("approval-undo-until");
+    // no undo drawn, so no window either
+    expect(String(approval({ ...REMINDERS, outcome: { status: "rejected", undo: { action: "/u", until: "7 days" } } }))).not.toContain("7 days");
+    clean(String(approval({ ...REMINDERS, outcome: { status: "approved", undo: { action: "/u", until: evil } } })));
+  });
+
+  test("no undo on a rejected or expired request, and none unless asked", () => {
+    expect(String(approval({ ...REMINDERS, outcome: { status: "rejected", undo: { action: "/u" } } }))).not.toContain("<form");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "expired", undo: { action: "/u" } } }))).not.toContain("<form");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved" } }))).not.toContain("approval-outcome-line");
+  });
+
+  test("escapes everything and drops a javascript: action", () => {
+    const out = String(approval({ ...REMINDERS, outcome: { status: "approved", label: evil, undo: { label: evil, action: "javascript:alert(1)", fields: { [evil]: evil } } } }));
+    clean(out);
+    expect(out).not.toContain("javascript:");
   });
 });
