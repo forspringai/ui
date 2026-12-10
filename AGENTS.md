@@ -114,7 +114,7 @@ suite's model (hub `docs/suite-infrastructure.md`, "CI on Cloudflare"). Two halv
   and, when the pushed commits touch tokens, CSS, helpers, the demo, brand files or `dist/`,
   `pnpm test:browser` (the design audit over the demo for every product, the audit's browser
   tests, and the visual regression tests, D-32). The builder has no browser, so this is the only place they run before a merge (test/micro-browser.test.ts too).
-  `SKIP_GATE=1 git push` skips it, consciously. Before a release, run the full `pnpm test` as well.
+  There is no way to skip it: fix the failure (install a missing dependency, or push from a worktree that has it). Before a release, run the full `pnpm test` as well.
 
 The trigger, the stub and the repo connection were made through the Workers Builds API with the
 `prd_deploy` token, no dashboard (hub recipe; ids in docs/decisions.md D-31).

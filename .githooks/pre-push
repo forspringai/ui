@@ -8,12 +8,7 @@
 # dist/, or the browser tests and their baselines themselves.
 #
 # Installed by `pnpm install` (the `prepare` script sets core.hooksPath).
-# Conscious override: SKIP_GATE=1 git push   (ui-ci still runs the rest after the push)
-
-if [ "${SKIP_GATE:-}" = "1" ]; then
-  echo "pre-push: SKIP_GATE=1, pushing without the gate (ui-ci will still run the suite)"
-  exit 0
-fi
+# No override: a failing hook is fixed (install the missing dependency, or push from a worktree that has it).
 
 zero=0000000000000000000000000000000000000000
 pushing=0
@@ -53,7 +48,7 @@ fi
 
 fail() {
   echo ""
-  echo "pre-push: $1 is red, push refused. Fix it, or consciously SKIP_GATE=1 git push."
+  echo "pre-push: $1 is red, push refused. Fix it."
   exit 1
 }
 
