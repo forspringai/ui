@@ -249,3 +249,33 @@ describe("React wrappers draw the helpers' bytes", () => {
     expect(renderToStaticMarkup(createElement(Explain, e))).toBe(String(explain(e)));
   });
 });
+
+// D-148: the approval page partner review's kit parts. A plain heading and one sentence stay in view; the technical ids fold away.
+describe("approval({ details }) (D-148)", () => {
+  const DETAILS = { items: [{ label: "Proposal", value: "prop_7f3a" }, { label: "Change set", value: "cs_2041" }] };
+
+  test("a closed details after the facts and before the buttons, ids in code, the heading and summary still in view", () => {
+    const a = String(approval({ ...REMINDERS, details: DETAILS }));
+    expect(a).toContain('<details class="approval-details"><summary>Technical details</summary><dl class="approval-details-list"><div><dt>Proposal</dt><dd><code>prop_7f3a</code></dd></div><div><dt>Change set</dt><dd><code>cs_2041</code></dd></div></dl></details>');
+    expect(a).not.toMatch(/<details[^>]* open/);
+    expect(a.indexOf('<dl class="approval-facts">')).toBeLessThan(a.indexOf('<details class="approval-details">'));
+    expect(a.indexOf('<details class="approval-details">')).toBeLessThan(a.indexOf('<div class="approval-actions">'));
+    // the heading and the sentence come before it, outside the fold
+    expect(a.indexOf('<p class="approval-summary">')).toBeLessThan(a.indexOf("<details"));
+  });
+
+  test("after an explain trail, and kept once decided; Danish words; a label of the caller's own", () => {
+    const a = String(approval({ ...REMINDERS, explain: explain({ lang: "en", agent: "Spring", steps: [{ text: "x" }] }), details: DETAILS }));
+    expect(a.indexOf('<details class="explain">')).toBeLessThan(a.indexOf('<details class="approval-details">'));
+    const done = String(approval({ ...REMINDERS, details: DETAILS, outcome: { status: "approved" } }));
+    expect(done.indexOf('<details class="approval-details">')).toBeLessThan(done.indexOf('<div class="approval-outcome">'));
+    expect(String(approval({ ...REMINDERS, lang: "da", details: DETAILS }))).toContain("<summary>Tekniske detaljer</summary>");
+    expect(String(approval({ ...REMINDERS, details: { ...DETAILS, label: "Ids" } }))).toContain("<summary>Ids</summary>");
+    expect(String(approval({ ...REMINDERS, details: { items: [] } }))).not.toContain("<details");
+    expect(String(approval(REMINDERS))).not.toContain("approval-details");
+  });
+
+  test("escapes everything", () => {
+    clean(String(approval({ ...REMINDERS, details: { label: evil, items: [{ label: evil, value: evil }] } })));
+  });
+});

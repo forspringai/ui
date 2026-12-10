@@ -2437,6 +2437,8 @@ type AgentText = {
   removed: string;
   explain: (agent: string) => string;
   basedOn: string;
+  details: string;
+  undo: string;
 };
 
 const AGENT: Record<Lang, AgentText> = {
@@ -2465,6 +2467,8 @@ const AGENT: Record<Lang, AgentText> = {
     removed: "Fjernet:",
     explain: (agent) => `Hvorfor ${agent} gjorde det`,
     basedOn: "Ud fra",
+    details: "Tekniske detaljer",
+    undo: "Fortryd",
   },
   en: {
     waiting: "Waiting for approval",
@@ -2491,6 +2495,8 @@ const AGENT: Record<Lang, AgentText> = {
     removed: "Removed:",
     explain: (agent) => `Why ${agent} did this`,
     basedOn: "Based on",
+    details: "Technical details",
+    undo: "Undo",
   },
 };
 
@@ -2565,6 +2571,10 @@ export type ApprovalOptions = {
   draftHref?: string;
   /** An explain() trail, drawn after the facts. */
   explain?: Content;
+  /** The technical ids (the proposal's, the change set's), folded in a closed details under "Tekniske detaljer" / "Technical
+   *  details" after the facts and the trail, so the heading and the summary say it in plain words and the ids are there for
+   *  whoever asks (D-148). Each value is drawn as code. No items: nothing is drawn. */
+  details?: { label?: Content; items: { label: Content; value: Content }[] };
   /** Decided already: the outcome line replaces the buttons and the expiry. */
   outcome?: ApprovalOutcome;
 };
@@ -2617,7 +2627,10 @@ export function approval(o: ApprovalOptions): Html {
 
   const kicker = html`<p class="approval-kicker"><span class="approval-agent">${o.agent}</span>${o.outcome ? "" : html` · ${t.waiting}`}</p>`;
   const title = raw(`<h${h} class="approval-title" id="${esc(titleId)}">${render(o.title)}</h${h}>`);
-  return html`<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html`<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${actions}</section>`;
+  const details = o.details?.items.length
+    ? html`<details class="approval-details"><summary>${o.details.label ?? t.details}</summary><dl class="approval-details-list">${o.details.items.map((d) => html`<div><dt>${d.label}</dt><dd><code>${d.value}</code></dd></div>`)}</dl></details>`
+    : "";
+  return html`<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html`<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${details}${actions}</section>`;
 }
 
 function outcomeLine(out: ApprovalOutcome, t: AgentText, lang: Lang): Html {

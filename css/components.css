@@ -3815,12 +3815,13 @@
     text-decoration: none;
   }
 
-  /* "Why it did that": a fold, closed, its summary a full control's height to tap. */
-  details.explain {
+  /* "Why it did that": a fold, closed, its summary a full control's height to tap. An approval's technical details (D-148) are
+     the same fold. */
+  details:is(.explain, .approval-details) {
     border-top: 1px solid var(--border);
   }
 
-  details.explain > summary {
+  details:is(.explain, .approval-details) > summary {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -3831,11 +3832,11 @@
     list-style: none;
   }
 
-  details.explain > summary::-webkit-details-marker {
+  details:is(.explain, .approval-details) > summary::-webkit-details-marker {
     display: none;
   }
 
-  details.explain > summary::before {
+  details:is(.explain, .approval-details) > summary::before {
     content: "";
     width: 6px;
     height: 6px;
@@ -3845,8 +3846,42 @@
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  details.explain[open] > summary::before {
+  details:is(.explain, .approval-details)[open] > summary::before {
     transform: translateY(-2px) rotate(45deg);
+  }
+
+  /* An approval's ids (D-148): label beside value as the facts are, the values in the mono face, broken anywhere so a long id
+     never widens the card on a phone. */
+  .approval .approval-details {
+    margin-top: var(--space-5);
+  }
+
+  .approval .explain + .approval-details {
+    margin-top: 0;
+  }
+
+  .approval-details-list {
+    display: grid;
+    grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    align-items: baseline;
+    margin: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .approval-details-list > div {
+    display: contents;
+  }
+
+  .approval-details-list dt {
+    font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
+    color: var(--muted-foreground);
+  }
+
+  .approval-details-list dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .explain-body {
@@ -4180,12 +4215,19 @@
       gap: var(--space-4);
     }
 
-    .approval-facts > div {
+    .approval-facts > div,
+    .approval-details-list > div {
       display: block;
     }
 
     .approval-facts dt {
       margin-bottom: var(--space-1);
+    }
+
+    .approval-details-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
     }
 
     .approval-actions > :is(form, .button) {
