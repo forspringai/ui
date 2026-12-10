@@ -325,3 +325,35 @@ describe("approval({ changes: { groups } }) (D-148)", () => {
     clean(String(approval({ ...REMINDERS, id: evil, changes: { groups: [{ label: evil, items: [{ name: evil, line: evil }], total: 9, moreHref: evil }] } })));
   });
 });
+
+// D-148: "Live nu" with "Fortryd" after it: a POST form that works with no script, the button the kit's own.
+describe("approval({ outcome: { undo } }) (D-148)", () => {
+  const at = new Date(Date.UTC(2026, 11, 10, 13, 2));
+  const live = String(approval({ ...REMINDERS, outcome: { status: "approved", label: "Live now", at, undo: { action: "/p/1/undo", fields: { csrf: "tok-1" } }, note: "You can undo for 30 minutes." } }));
+
+  test("the green line, then Undo as a ghost small kit button in a POST form, the note under them", () => {
+    expect(live).toContain(
+      '<div class="approval-outcome"><div class="approval-outcome-line"><p><span class="signal ok"><span class="signal-mark ok" aria-hidden="true"></span><span>Live now · <time datetime="2026-12-10T13:02:00.000Z">10 Dec 2026, 14:02</time></span></span></p><form method="post" action="/p/1/undo"><input type="hidden" name="csrf" value="tok-1"><button class="ghost small" type="submit" aria-describedby="approve-reminders-title">Undo</button></form></div><p>You can undo for 30 minutes.</p></div>',
+    );
+  });
+
+  test("the label replaces the status word only; by still follows; Danish Fortryd; a label of the caller's own", () => {
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved", label: "Live", by: "Mette" } }))).toContain("<span>Live by Mette</span>");
+    const da = String(approval({ ...REMINDERS, lang: "da", outcome: { status: "approved", label: "Live nu", undo: { action: "/u" } } }));
+    expect(da).toContain("<span>Live nu</span>");
+    expect(da).toContain(">Fortryd</button>");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved", undo: { action: "/u", label: "Take it back" } } }))).toContain(">Take it back</button>");
+  });
+
+  test("no undo on a rejected or expired request, and none unless asked", () => {
+    expect(String(approval({ ...REMINDERS, outcome: { status: "rejected", undo: { action: "/u" } } }))).not.toContain("<form");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "expired", undo: { action: "/u" } } }))).not.toContain("<form");
+    expect(String(approval({ ...REMINDERS, outcome: { status: "approved" } }))).not.toContain("approval-outcome-line");
+  });
+
+  test("escapes everything and drops a javascript: action", () => {
+    const out = String(approval({ ...REMINDERS, outcome: { status: "approved", label: evil, undo: { label: evil, action: "javascript:alert(1)", fields: { [evil]: evil } } } }));
+    clean(out);
+    expect(out).not.toContain("javascript:");
+  });
+});

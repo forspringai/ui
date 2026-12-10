@@ -3761,9 +3761,22 @@
     margin: 0;
   }
 
-  .approval-outcome > p + p {
+  .approval-outcome > :is(p, .approval-outcome-line) + p {
     margin-top: var(--space-2);
     color: var(--muted-foreground);
+  }
+
+  /* "Live nu" with "Fortryd" after it on the same line (D-148), the button wrapping under the words when the line is full. */
+  .approval-outcome-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .approval-outcome-line > p,
+  .approval-outcome-line > form {
+    margin: 0;
   }
 
   .approval-outcome .signal {

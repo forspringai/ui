@@ -705,6 +705,9 @@ export type ButtonOptions = {
   value?: string;
   /** The accessible name, when the visible label alone is ambiguous ("Log ud" on which device). */
   ariaLabel?: string;
+  /** The id of what the button acts on, as `aria-describedby` (D-148): three "Gå tilbage hertil" in a list are told apart by
+   *  their row's title, and the visible label stays the name. */
+  describedBy?: string;
   /** Kept for the account's markup (D-5), but don't use it: a disabled button cannot be focused, says
    *  nothing about why, and needs script to come back (D-23). Keep the button live and let the submit
    *  say what is missing, or leave it out and say why in words (docs/usage.md section 4). */
@@ -756,9 +759,9 @@ export function button(o: ButtonOptions): Html {
   const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
   if (o.progress && o.href === undefined) return buttonProgress(o, variant);
   if (o.href !== undefined) {
-    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel }))}>${label}</a>`;
+    return html`<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel, "aria-describedby": o.describedBy }))}>${label}</a>`;
   }
-  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, disabled: o.disabled };
+  const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, "aria-describedby": o.describedBy, disabled: o.disabled };
   return html`<button${raw(attrs(a))}>${label}</button>`;
 }
 
@@ -2530,6 +2533,12 @@ export type ApprovalOutcome = {
   at?: When;
   /** What follows from it, in Spring's words: "Påmindelserne er sendt." */
   note?: Content;
+  /** The line's words in place of the status word, for the state it put something in: "Live nu" (D-148). `by` and `at` follow. */
+  label?: Content;
+  /** An approved request that can still be taken back: "Fortryd" / "Undo" after the line, a ghost small button in a POST form
+   *  with your hidden fields (the CSRF token, the request), so it works with no script (D-148). The server checks that the undo
+   *  window is still open. Drawn for `approved` only. */
+  undo?: { label?: Content; action: string; fields?: Record<string, string> };
 };
 
 /** One short fact about what approving does. A warning ("Kan ikke fortrydes") takes a triangle and
@@ -2636,7 +2645,7 @@ export function approval(o: ApprovalOptions): Html {
   // page are told apart.
   const described = raw(` aria-describedby="${esc(titleId)}"`);
   const actions = o.outcome
-    ? outcomeLine(o.outcome, t, o.lang)
+    ? outcomeLine(o.outcome, t, o.lang, titleId)
     : html`<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${described}>${o.approve.label ?? t.approve}</button></form>${
         o.edit ? html`<a class="button ghost" href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>` : ""
       }${o.reject ? html`<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="ghost"${described}>${o.reject.label ?? t.reject}</button></form>` : ""}${
@@ -2651,12 +2660,16 @@ export function approval(o: ApprovalOptions): Html {
   return html`<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html`<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${details}${actions}</section>`;
 }
 
-function outcomeLine(out: ApprovalOutcome, t: AgentText, lang: Lang): Html {
+function outcomeLine(out: ApprovalOutcome, t: AgentText, lang: Lang, titleId: string): Html {
   const by = out.by && out.status !== "expired" ? html` ${t.by} ${out.by}` : "";
   const at = out.at ? html`${by ? " ·" : ""} ${when(out.at, lang)}` : "";
   // One span for the words: the signal is a flex row, and loose text and <time> would each be an
   // item with the row's gap between them.
-  return html`<div class="approval-outcome"><p>${signal(html`<span>${t.outcome[out.status]}${by}${at}</span>`, OUTCOME_SIGNAL[out.status])}</p>${out.note ? html`<p>${out.note}</p>` : ""}</div>`;
+  const line = html`<p>${signal(html`<span>${out.label ?? t.outcome[out.status]}${by}${at}</span>`, OUTCOME_SIGNAL[out.status])}</p>`;
+  const undo = out.undo && out.status === "approved"
+    ? html`<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: "ghost", small: true, describedBy: titleId })}</form>`
+    : "";
+  return html`<div class="approval-outcome">${undo ? html`<div class="approval-outcome-line">${line}${undo}</div>` : line}${out.note ? html`<p>${out.note}</p>` : ""}</div>`;
 }
 
 /** A field that changes: its name and its value before and after. A missing value is "Ingen". */
