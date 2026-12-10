@@ -1,6 +1,6 @@
-export type SuiteLang = "da" | "en";
+export type SuiteLang = 'da' | 'en';
 export type SuiteProduct = {
-    key: "dataspring" | "sitespring" | "appspring" | "pulsespring" | "flowspring";
+    key: 'dataspring' | 'sitespring' | 'appspring' | 'pulsespring' | 'flowspring';
     name: string;
     /** The site's address in each language. */
     url: Readonly<Record<SuiteLang, string>>;
@@ -9,8 +9,8 @@ export type SuiteProduct = {
 };
 /** Forspring, which every row and llms.txt names first. */
 export declare const FORSPRING: {
-    readonly name: "Forspring";
-    readonly url: "https://forspring.ai";
+    readonly name: 'Forspring';
+    readonly url: 'https://forspring.ai';
 };
 /**
  * The products with a site, in vision.md's order. Spring and BrainSpring have no site yet, so they are not
@@ -24,14 +24,14 @@ export declare const SUITE: readonly SuiteProduct[];
  */
 export declare function suiteRow(o: {
     lang: SuiteLang;
-    current?: SuiteProduct["key"];
+    current?: SuiteProduct['key'];
 }): string;
 /**
  * llms.txt's closing section, "## The Forspring suite", in English as every llms.txt is: the site's own
  * product first in the sentence, then every product's one line and address (the page's own unlinked).
  */
 export declare function suiteLlms(o: {
-    current?: SuiteProduct["key"];
+    current?: SuiteProduct['key'];
 }): string;
 /** Each language's name in itself: a reader looks for their own language's word. */
 export declare const LANG_NAMES: Readonly<Record<SuiteLang, string>>;
@@ -56,7 +56,7 @@ export declare function langSwitch(o: {
  * account" (lead-brand words it). With no script, or on any doubt, the link stays "Log ind". Every value is escaped.
  */
 export declare function signInButton(o: {
-    product: SuiteProduct["key"] | "forspring";
+    product: SuiteProduct['key'] | 'forspring';
     lang: SuiteLang;
     signInHref: string;
     sessionUrl: string;
