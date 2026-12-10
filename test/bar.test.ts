@@ -4,13 +4,14 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { bar, button, esc, initials, list, orgPath, shell, strip, type BarOptions } from "../src/html.ts";
+import { bar, button, chipFilter, esc, initials, list, orgPath, shell, strip, taskRow, type BarOptions } from "../src/html.ts";
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, refusedPage } from "../src/pages.ts";
 import { AccountUnavailable, Bar, ChooseOrg, NoOrg, Refused } from "../src/react.ts";
 import { agentFix, isRefusal, REFUSAL_REASONS, REFUSALS, type RefusalText } from "../src/refusals.ts";
 import { phoneRowsPage } from "./fixtures/phone-rows.page.ts";
 import { barPhonePage } from "./fixtures/bar-phone.page.ts";
 import { barOneLookPage } from "./fixtures/bar-one-look.page.ts";
+import { barTasksPage, tasksPage } from "./fixtures/tasks.page.ts";
 
 const evil = `<script>alert("x")</script>&'`;
 
@@ -419,5 +420,87 @@ describe("the phone-width options (D-132)", () => {
 
   test("test/fixtures/phone-rows.html is the helpers' own output (node test/fixtures/phone-rows.page.ts writes it)", () => {
     expect(readFileSync(new URL("./fixtures/phone-rows.html", import.meta.url), "utf8")).toBe(phoneRowsPage());
+  });
+});
+
+describe("Mine opgaver in the bar and its list page (D-143)", () => {
+  const badge = (count: number, extra: Partial<NonNullable<BarOptions["tasks"]>> = {}) => String(bar({ ...opts, tasks: { count, href: "/opgaver", ...extra } }));
+  const item = (h: string) => h.match(/<a class="button ghost small icon-only bare bar-item bar-tasks"[^>]*>.*?<\/a>/s)?.[0] ?? "";
+
+  test("the item is a bar item link to the list, the checklist icon, right before the help button and after the switchers", () => {
+    const h = String(bar({ ...opts, tasks: { count: 6, href: "/opgaver" }, help: { lang: "en", product: "DataSpring" } }));
+    expect(item(h)).toMatch(/^<a class="button ghost small icon-only bare bar-item bar-tasks" href="\/opgaver" aria-label="My tasks, 6"><svg[^>]*aria-hidden="true"/);
+    expect(h.indexOf("product-switcher")).toBeLessThan(h.indexOf("bar-tasks"));
+    expect(h.indexOf("bar-tasks")).toBeLessThan(h.indexOf("help-trigger"));
+    expect(h.indexOf("help-trigger")).toBeLessThan(h.indexOf("user-menu"));
+  });
+
+  test("the badge shows 1 to 99, '99+' above, and nothing at 0; the name carries the same count", () => {
+    for (const [n, shown] of [[1, "1"], [6, "6"], [99, "99"], [100, "99+"], [120, "99+"], [5000, "99+"]] as const) {
+      const i = item(badge(n));
+      expect(i, String(n)).toContain(`<span class="badge" aria-hidden="true">${shown}</span>`);
+      expect(i, String(n)).toContain(`aria-label="My tasks, ${shown}"`);
+    }
+    for (const n of [0, -3, Number.NaN, Number.POSITIVE_INFINITY, 0.4]) {
+      expect(item(badge(n)), String(n)).not.toContain("badge");
+      expect(item(badge(n)), String(n)).toContain(`aria-label="My tasks"`);
+    }
+    expect(item(badge(6.9))).toContain(">6</span>");
+  });
+
+  test("the name is in the bar's language, a label replaces it, current marks the page, the href is made safe", () => {
+    expect(item(String(bar({ ...opts, lang: "da", tasks: { count: 6, href: "/o" } })))).toContain('aria-label="Mine opgaver, 6"');
+    expect(item(badge(6, { label: "Mis tareas" }))).toContain('aria-label="Mis tareas, 6"');
+    expect(item(badge(6, { current: true }))).toContain('aria-current="page"');
+    expect(item(badge(6))).not.toContain("aria-current");
+    expect(item(badge(6, { href: "javascript:alert(1)" }))).not.toContain("javascript:");
+    expect(item(badge(6, { label: evil }))).not.toContain("<script>");
+  });
+
+  test("without tasks the bar has no item; the React Bar draws the same markup", () => {
+    expect(String(bar(opts))).not.toContain("bar-tasks");
+    const tasks = { count: 6, href: "/opgaver" };
+    expect(renderToStaticMarkup(createElement(Bar, { ...opts, tasks }))).toBe(String(bar({ ...opts, tasks })));
+  });
+
+  test("taskRow: an approval ends in Godkend and Afvis as POST forms that name the title; a task ends in its menu", () => {
+    const row = taskRow({ lang: "da", id: "t-1", title: "Ny farve på knapper", source: "AppSpring", by: "Foreslået af Maria Kjær", detailHref: "/d", approve: { action: "/go", fields: { csrf: "x" } }, reject: { action: "/no" } });
+    const h = String(list([row], { stack: true }));
+    expect(h).toContain('<span id="t-1">Ny farve på knapper</span>');
+    expect(h).toContain('<form method="post" action="/go"><input type="hidden" name="csrf" value="x"><button type="submit" class="small" aria-describedby="t-1">Godkend</button></form>');
+    expect(h).toContain('class="small ghost" aria-describedby="t-1">Afvis</button>');
+    expect(h).toContain('Foreslået af Maria Kjær · <a href="/d">Se detaljer</a>');
+    const task = String(list([taskRow({ lang: "en", id: "t-2", title: "Call", source: "Meetings", kind: "Task", menu: "MENU" })]));
+    expect(task).toContain("MENU</li>");
+    expect(task).not.toContain("<form");
+  });
+
+  test("taskRow: today is bold with a clock, overdue with a triangle, a plain date has neither; high is a danger tag; all text is escaped", () => {
+    const due = (d: { text: string; state?: "today" | "overdue" }, extra = {}) => String(list([taskRow({ lang: "da", id: "t", title: evil, source: evil, due: d, ...extra })]));
+    expect(due({ text: "i dag", state: "today" })).toMatch(/<span class="task-due today"><svg[^>]*>.*?<\/svg>i dag<\/span>/s);
+    expect(due({ text: "i går", state: "overdue" })).toMatch(/<span class="task-due overdue"><svg/);
+    expect(due({ text: "fre." })).toContain('<span class="task-due">fre.</span>');
+    expect(due({ text: "i dag" }, { high: true })).toContain('<span class="tag danger">Høj</span>');
+    expect(due({ text: "i dag" })).not.toContain("<script>");
+  });
+
+  test("chipFilter: a nav named by its label, chips with counts in the page's language, the one in force marked", () => {
+    const h = String(chipFilter({ lang: "da", label: "Kilde", items: [{ label: "Alle", href: "?", count: 1248, current: true }, { label: "Spring", href: "?k=spring", count: 6 }] }));
+    expect(h).toContain('<nav class="chip-filter" aria-label="Kilde">');
+    expect(h).toContain('<a class="chip" href="?" aria-current="true">Alle <span class="chip-count">1.248</span></a>');
+    expect(h).toContain('<a class="chip" href="?k=spring">Spring <span class="chip-count">6</span></a>');
+  });
+
+  test("test/fixtures/tasks.da.html and bar-tasks.{en,da}.html are the helpers' own output (node test/fixtures/tasks.page.ts writes them)", () => {
+    expect(readFileSync(new URL("./fixtures/tasks.da.html", import.meta.url), "utf8")).toBe(tasksPage());
+    for (const l of ["en", "da"] as const) expect(readFileSync(new URL(`./fixtures/bar-tasks.${l}.html`, import.meta.url), "utf8")).toBe(barTasksPage(l));
+  });
+
+  test("the list page's counts agree: the bar's badge, every Alle chip (wide type and source, phone type, the sheet's source), and the rows", () => {
+    const h = tasksPage();
+    expect(h).toContain('<span class="badge" aria-hidden="true">6</span>');
+    expect(h.match(/<span id="t-\d">/g)).toHaveLength(6);
+    expect(h.match(/>Alle <span class="chip-count">6<\/span>/g)).toHaveLength(4);
+    expect(h.indexOf("Skal godkendes")).toBeLessThan(h.indexOf("Til dig"));
   });
 });

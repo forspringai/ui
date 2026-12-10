@@ -2358,9 +2358,30 @@
     --_fill: light-dark(color-mix(in srgb, var(--success) 18%, var(--card)), color-mix(in srgb, var(--success) 9%, var(--card)));
   }
 
+  /* The warning is filled with the strip's amber at full strength (D-143, the D-48 roles): --strip-warn-foreground on --strip-warn is
+     4.7:1 in the light theme (the ink on the amber) and 8.2:1 in the dark one (the dark card on the light amber). Its label, title, text
+     and icon take that one colour, so the whole notice is one family with strip(); the other tones keep their tint. */
   .notice.warning {
-    --_tone: var(--warning);
-    --_fill: light-dark(color-mix(in srgb, var(--warning) 18%, var(--card)), color-mix(in srgb, var(--warning) 9%, var(--card)));
+    --_tone: var(--strip-warn-foreground);
+    --_fill: var(--strip-warn);
+    color: var(--strip-warn-foreground);
+  }
+
+  .notice.warning .notice-title {
+    color: inherit;
+  }
+
+  /* The action on the filled amber, ghost or the tone's own warning button: an outline in the notice's colour (a warning fill would vanish into it). */
+  .notice.warning > .button {
+    background: transparent;
+    color: var(--strip-warn-foreground);
+    border-color: var(--strip-warn-foreground);
+  }
+
+  .notice.warning > .button:hover {
+    background: color-mix(in srgb, var(--strip-warn-foreground) 15%, var(--strip-warn));
+    border-color: var(--strip-warn-foreground);
+    color: var(--strip-warn-foreground);
   }
 
   .notice.error {
@@ -4283,10 +4304,11 @@
   }
 
   /* In a two-line list row (a name over a meta line) the menu sits on the first line, not between the lines: its box's centre on the
-     name's line box (the body's line). One-line rows keep align-items: center. */
+     name's line box (the body's line). One-line rows keep align-items: center. The nudge is a transform, not a margin: the margin was
+     an off-grid length ui-audit's spacing rule reports (D-143), and the row's height is the text's, so nothing else moves. */
   ul.list li:has(> .grow .meta) > :is(button, .button).row-menu {
     align-self: flex-start;
-    margin-block-start: calc((var(--text-content-body) * var(--leading-content-body) - var(--control-height-small)) / 2);
+    transform: translateY(calc((var(--text-content-body) * var(--leading-content-body) - var(--control-height-small)) / 2));
   }
 
   /* The last control of its row has no neighbour on its outer side: the hit area is the full 44 px there (and on the inner side when
@@ -4518,6 +4540,7 @@
   /* On a touch screen a wrapped group's chips (32 drawn, a 44 hit area) are 12 px apart between lines: the hit areas meet and never overlap. */
   @media (pointer: coarse), (max-width: 560px) {
     .filter-group > :is(ul, .filter-group-chips),
+    .chip-filter > ul,
     .table-filters ul {
       row-gap: var(--space-3);
     }
@@ -4541,6 +4564,82 @@
     }
   }
 
+
+  /* --- Tasks (D-143) ----------------------------------------------------------------------------- */
+
+  /* The bar's tasks item: a bar item (one look, D-142) with the count on the icon's corner. The pill is the page's .badge, lifted out of
+     flow onto the corner with a transform (an optical nudge) and ringed in the bar's own colour so it never merges with the icon, in
+     either theme. It takes no tap: the whole item is the link. The current page's icon takes the accent. */
+  .bar-tasks {
+    position: relative;
+    flex: none;
+  }
+
+  .bar-tasks > .badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    margin: 0;
+    transform: translate(25%, -25%);
+    outline: 2px solid var(--card);
+    pointer-events: none;
+  }
+
+  .bar-tasks[aria-current="page"] > .icon {
+    color: var(--primary);
+  }
+
+  /* A task row (taskRow()): tags and the due text on one wrapping line under the title; who asked under that. */
+  .task-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+  }
+
+  .task-due {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* "i dag" and "overdue" are heavier than the line around them, and carry a shape (clock, triangle) as well as a word. */
+  .task-due.today {
+    color: var(--foreground);
+    font-weight: 700;
+  }
+
+  .task-due.overdue {
+    color: var(--danger);
+    font-weight: 700;
+  }
+
+  .task-by {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+
+  /* A page's filter group: its name above a row of chips; groups stack with the form's rhythm. */
+  .chip-filter {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .chip-filter-label {
+    font: 700 var(--text-chrome-label)/var(--leading-chrome-label) var(--font-sans);
+    color: var(--muted-foreground);
+  }
+
+  .chip-filter > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
   /* --- The bar's one look (D-142) -------------------------------------------------------------- */
 

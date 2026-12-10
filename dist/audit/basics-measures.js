@@ -155,7 +155,8 @@ export function rowActionCentre(root = document, minGap = 8) {
             for (let e = parent; e && e !== stop && !hidden; e = e.parentElement) {
                 const b = e.getBoundingClientRect();
                 const st = getComputedStyle(e);
-                hidden = b.width <= 1.5 || b.height <= 1.5 || (st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
+                // and a count or a mark lifted out of the flow onto a corner (the bar's tasks badge, D-143) is not on the row's text line either
+                hidden = b.width <= 1.5 || b.height <= 1.5 || st.position === "absolute" || st.position === "fixed";
             }
             if (hidden)
                 continue;
