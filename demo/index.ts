@@ -12,6 +12,7 @@ import { themePreviewPage } from "./theme-preview.ts";
 import { buttonsPage } from "./buttons.ts";
 import { brandGuidePage } from "./brand-guide.ts";
 import { brandOnePage } from "./brand-onepage.ts";
+import { approvalPageBody } from "./approval-page.ts";
 
 const PRODUCTS = [
   ["forspring", "Forspring"],
@@ -678,6 +679,30 @@ function confirmPages(out: Record<string, string>) {
   }
 }
 
+/** dist/demo/pages/approval.<lang>.html: the approval page from the kit's parts (D-148), in AppSpring's bar. Kept off the
+ *  components page, so its look and the visual baselines stay as they are. */
+function approvalPages(out: Record<string, string>) {
+  for (const lang of ["da", "en"] as const) {
+    const da = lang === "da";
+    out[`pages/approval.${lang}.html`] = String(
+      shell({
+        lang,
+        product: "appspring",
+        productLabel: "AppSpring",
+        homeLabel: da ? "AppSpring, forside" : "AppSpring, home",
+        title: da ? "Godkendelser" : "Approvals",
+        brandBase: "../../brand/",
+        head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`),
+        org: { current: ORGS[0]!, orgs: ORGS, path: "/o/bager-hansen/approvals", peopleHref: "#" },
+        products: { items: [{ name: "AppSpring", href: "/o/bager-hansen/", current: true }, { name: "DataSpring", href: "#" }, { name: "SiteSpring", href: "#" }], accountHref: "#" },
+        userMenu: METTE(lang, "approval.da.html", "approval.en.html"),
+        footer: [da ? { label: "English", href: "approval.en.html", lang: "en" } : { label: "Dansk", href: "approval.da.html", lang: "da" }, { label: da ? "Alle komponenter" : "All components", href: "../index.html" }],
+        body: approvalPageBody(lang),
+      }),
+    ) + "\n";
+  }
+}
+
 // The founder's case (D-41): the page from the ui-sdk-trial (trial/pages.ts, "ours") as he saw it, on
 // 0.26.0: bar()'s product switcher in a page's own nav, two field() selects and a Save in a bare form,
 // and a dialogTrigger() in a paragraph, all with no class of their own. Then the same lead drawn with
@@ -740,6 +765,7 @@ export function standardPages(): Record<string, string> {
   connectPages(out);
   confirmPages(out);
   orgPickerPages(out);
+  approvalPages(out);
   out["pages/lead.en.html"] = leadPage();
   out["theme-preview.html"] = themePreviewPage();
   out["buttons.html"] = buttonsPage();

@@ -207,6 +207,15 @@ describe("the demo page", () => {
     expect(all(r)).toEqual([]);
     expect(r.ok).toBe(true);
   }, 120_000);
+
+  // The approval page (D-148): approval() with details, grouped changes and undo, segmented() and revisions(), in AppSpring's
+  // bar. No finding at all, the basics (hit-area, looks-like-control, the row rules) as errors, at a phone's 390 and 1440.
+  test("the approval page passes, in Danish and English, 390 and 1440, light and dark, basics as errors", async () => {
+    const r = await audit(options([`${base}/dist/demo/pages/approval.da.html`, `${base}/dist/demo/pages/approval.en.html`], { product: "appspring", widths: [390, 1440], basicsError: true }), browser);
+    expect(r.pages).toHaveLength(8);
+    expect(all(r).map((f) => `${f.rule} ${f.selector} @${f.width} ${f.theme}: ${f.value ?? ""}`)).toEqual([]);
+    expect(r.ok).toBe(true);
+  }, 180_000);
 });
 
 describe("signed-in and refusal pages", () => {
