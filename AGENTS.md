@@ -74,7 +74,8 @@ test/              vitest: contrast, chart palette, DTCG validity, dist snapshot
                    (demo passes, test/fixtures/broken.html fails; layout.html breaks the five layout rules, D-41; shadcn.html passes --rich-app,
                    shadcn-drift.html fails it), the brand templates (templates.test.ts),
                    visual regression over the demo (visual.test.ts, baselines in test/visual/, D-32),
-                   customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS)
+                   customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS),
+                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-149)
 ```
 
 ## Commands
@@ -85,6 +86,7 @@ pnpm build        # tokens/ -> dist/
 pnpm typecheck
 pnpm test         # fails if dist/ is stale: run pnpm build and commit dist/ with the sources
 pnpm lint:source  # D-146: no hand-drawn colour, sub-44px control size or one-sided card border in css/ and src/; ui-ci runs it
+pnpm knip         # dead code: an unused file, export or dependency fails; ui-ci runs it (knip.jsonc)
 pnpm test:ci      # what ui-ci runs: all but the browser tests
 pnpm test:browser # the browser tests: the design audit, the visual tests and the micro-interaction scripts (pre-push runs them)
 pnpm test:visual:update  # rewrites test/visual/ baselines on purpose (D-32); look at every PNG it changes
@@ -175,6 +177,10 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   Media queries are px literals (a custom property cannot be read there) at a `breakpoint` value;
   test/components.test.ts checks all four.
 - **The source lint** (D-146, `pnpm lint:source`, `scripts/lint-source.ts`): a colour literal, a px width/height/min-height under 44 on a control, or a one-sided border on a card, callout or quote in `css/*.css` or a CSS/HTML string in `src/*.ts` fails ui-ci. A legitimate hit goes in `lint-allow.json` with a one-line reason; fix the source first, never widen the allow list to pass.
+- **No dead code** (`pnpm knip`, `knip.jsonc`; ui-ci runs it after typecheck). The entry points are the files the
+  package.json `exports` map and `bin` compile from, the scripts, the demo and the tests; any other unused export, file or
+  dependency fails. A new public entry is added to both the exports map and knip's `entry`. Remove the dead export; never
+  widen `ignore` to pass (a legitimate one gets a one-line reason in knip.jsonc).
 - **Components use roles only.** No hex, rgb() or named colour in `css/components.css` or
   `css/shadcn.css` (a test greps both), type sizes from the chrome and content ladders, radii from the tokens. A shade the roles lack
   is a `color-mix()` of roles (`--_link`, `--_hover`, `--_tint`). Google's button is the one

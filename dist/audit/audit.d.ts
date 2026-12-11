@@ -1,15 +1,15 @@
-import type { Browser, Page } from "playwright";
-import { type ButtonObservation, type FieldObservation, type ButtonTokens, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from "./page.js";
-import { type BasicsFinding } from "./basics-measures.js";
-import type { AuditOptions, AuditResult, Finding, Theme } from "./types.js";
-export type { AuditOptions, AuditResult, Finding, PageResult } from "./types.js";
+import type { Browser, Page } from 'playwright';
+import { type BasicsFinding } from './basics-measures.js';
+import { type ButtonObservation, type ButtonTokens, type FieldObservation, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from './page.js';
+import type { AuditOptions, AuditResult, Finding, Theme } from './types.js';
+export type { AuditOptions, AuditResult, Finding, PageResult } from './types.js';
 export declare const DEFAULT_WIDTHS: number[];
 export declare const DEFAULT_THEMES: Theme[];
 /** Below this width the phone floors apply: primary controls 44 px tall (D-5's 560 px breakpoint, the
  * breakpoint.phone token since D-27; test/components.test.ts holds the two equal). */
 export declare const PHONE_WIDTH = 560;
 /** Label in Name (D-106): compare the visible text with the accessible name, case-insensitive, whitespace collapsed, edge punctuation trimmed. */
-export declare function labelInName(text: string, name: string): "missing" | "late" | null;
+export declare function labelInName(text: string, name: string): 'missing' | 'late' | null;
 /**
  * The condition components.css draws anchored menus under (D-41). Without it the menus take the
  * fallback: absolute under the trigger, clamped to the viewport (Firefox today). A Chromium cannot be
@@ -49,12 +49,12 @@ export declare function loadTokens(root?: string): Promise<Tokens>;
 /** A slot's family values (D-33): token names, resolved against tokens.js when the audit runs. */
 export type SlotSpec = {
     /** A radius token, or a pill (999px and over). */
-    radius?: "button" | "card" | "input" | "panel" | "pill";
+    radius?: 'button' | 'card' | 'input' | 'panel' | 'pill';
     /**
      * min-height: "control" is --control-height, --control-height-small at a small data-size, and
      * --control-touch on a phone (D-14); "space.<n>" is that space step at any width.
      */
-    height?: "control" | `space.${number}`;
+    height?: 'control' | `space.${number}`;
     /** font-size, a ladder step: "chrome.body", "content.small". */
     text?: string;
     /** font-size at a small data-size. */
@@ -88,7 +88,7 @@ type Scale = {
     basicsError?: boolean;
     allowSpacing: number[];
     /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
-    rich?: Pick<Tokens, "radius" | "control" | "space" | "text">;
+    rich?: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>;
     /** The layout rules' thresholds (D-41); scale() always sets them. */
     layout?: LayoutScale;
     /** The field sizes field-shape holds a text field to; scale() always sets them. */
@@ -120,7 +120,7 @@ export declare function findings(obs: Observations, sc: Scale, width: number, th
  * value, which css/shadcn.css sets. The generic rules accept any token (a 6px button, 14px input
  * text); this one knows which token each part takes.
  */
-export declare function primitives(slots: SlotObservation[], t: NonNullable<Scale["rich"]>, width: number): Finding[];
+export declare function primitives(slots: SlotObservation[], t: NonNullable<Scale['rich']>, width: number): Finding[];
 /** The thresholds the layout rules read: the rhythm tokens, and the surface steps in OKLab L. */
 export type LayoutScale = {
     /** The rhythm tokens in px (tokens.rhythm); a stack whose every gap is one of them is on the rhythm. */
@@ -177,8 +177,8 @@ export type ButtonShape = {
     name: string;
     height: ShapeToken;
     padY?: ShapeToken;
-    padX?: ShapeToken | "square";
-    radius: ShapeToken | "round";
+    padX?: ShapeToken | 'square';
+    radius: ShapeToken | 'round';
     font?: ShapeToken;
     weight?: string;
     border: number;
@@ -207,7 +207,7 @@ export type FieldScale = {
     textarea: number;
 };
 /** The field sizes from the tokens; a token that is missing throws, naming it, so a token change cannot test old numbers. */
-export declare function fieldScale(t: Pick<Tokens, "radius" | "control" | "space" | "text">): FieldScale;
+export declare function fieldScale(t: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>): FieldScale;
 export declare function fieldShapes(list: readonly FieldObservation[], t: FieldScale, phone: boolean): Finding[];
 export declare function buttonShapes(list: readonly ButtonObservation[], t: ButtonTokens, phone: boolean): Finding[];
 /**

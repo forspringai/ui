@@ -1,4 +1,4 @@
-export type OverrideRule = "reach-in" | "restyle" | "important";
+export type OverrideRule = 'reach-in' | 'restyle' | 'important';
 export declare const OVERRIDE_RULES: readonly OverrideRule[];
 export type OverrideFinding = {
     file: string;
@@ -16,7 +16,7 @@ export type OverrideAllow = {
     tick: string;
     selector?: string;
 };
-export type OverrideCounts = {
+type OverrideCounts = {
     rules: Record<OverrideRule, number>;
     files: Record<string, Record<OverrideRule, number>>;
     /** How many of each file's findings the allowlist covers (the raw counts above stay). */
@@ -40,7 +40,7 @@ export declare function stripComments(src: string): string;
 export declare function loadUiClasses(file?: string): Set<string>;
 /** Every finding in one file's text (`file` is how it is reported). */
 export declare function scanCss(file: string, css: string, ui: ReadonlySet<string>): OverrideFinding[];
-export type ValuedDecl = {
+type ValuedDecl = {
     prop: string;
     value: string;
     important: boolean;
@@ -69,3 +69,4 @@ export declare function checkOverrides(roots: string[], o: {
     allow?: string;
     uiClasses?: ReadonlySet<string>;
 }): OverrideResult;
+export {};

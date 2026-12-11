@@ -1,6 +1,6 @@
-import { type Html, type Lang, type Product } from "./html.ts";
+import { type Html, type Lang, type Product } from './html.ts';
 /** The four tabs, in their order. */
-export declare const CONNECT_CLIENTS: readonly ["claude-code", "claude-ai", "other", "cli"];
+export declare const CONNECT_CLIENTS: readonly ['claude-code', 'claude-ai', 'other', 'cli'];
 export type ConnectClient = (typeof CONNECT_CLIENTS)[number];
 export type ConnectPanelOptions = {
     lang: Lang;

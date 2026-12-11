@@ -48,11 +48,11 @@ export type SlopBlock = {
  * - `doc`: the document to read; the global `document` when omitted (a browser through page.evaluate).
  */
 export declare function collectSlopBlocks(cfg: SlopBlockConfig, doc?: Document): SlopBlock[];
-export type SlopLang = "en" | "da";
+export type SlopLang = 'en' | 'da';
 /** A rule's fix: one text for a one-language rule; for a rule of any language, the fix in each (D-104). */
 export type SlopRule = {
     id: string;
-    lang: SlopLang | "any";
+    lang: SlopLang | 'any';
     re: RegExp;
     fix: string | Record<SlopLang, string>;
 };

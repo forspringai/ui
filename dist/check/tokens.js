@@ -12,11 +12,11 @@
 // It reads rules in style sheets, `@media`/`@supports`/`@layer` blocks and `<style>` blocks; @keyframes, @font-face and inline
 // `style=""` are not read. Exceptions live in the same .forspring-ui-allow.json as org-lists and overrides:
 // [{ file, rule, reason, tick, selector? }]; for unknown-var the `selector` is the var name, for raw-colour the rule's selector.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { cssFiles, parseRulesV, squash, styleBlocks, stripComments } from "./overrides.js";
-import { collect, display } from "./paths.js";
-export const TOKEN_RULES = ["unknown-var", "raw-colour"];
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { cssFiles, parseRulesV, squash, stripComments, styleBlocks } from './overrides.js';
+import { collect, display } from './paths.js';
+export const TOKEN_RULES = ['unknown-var', 'raw-colour'];
 const HOST = /\.(ts|tsx|js|jsx|mjs|cjs|html)$/;
 // --- Definitions --------------------------------------------------------------------------------------
 /** Every custom property declared in a stylesheet text (`--x:` on the left, `@property --x`). */
@@ -36,12 +36,12 @@ function declaredIn(css) {
  */
 function declaredInHost(text) {
     const out = new Set();
-    if (text.includes("<style"))
+    if (text.includes('<style'))
         for (const css of styleBlocks(text))
             for (const v of declaredIn(css))
                 out.add(v);
     for (const m of text.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
-        for (const v of declaredIn(m[1] ?? m[2] ?? ""))
+        for (const v of declaredIn(m[1] ?? m[2] ?? ''))
             out.add(v);
     for (const m of text.matchAll(/@property\s+(--[\w-]+)/g))
         out.add(m[1]);
@@ -54,17 +54,21 @@ function declaredInHost(text) {
 /** Every custom property ui's CSS declares, read from the package's own files at run time (dist/*.css, or css/ and dist/ in the source tree). */
 export function loadUiVars(dirs) {
     const here = import.meta.dirname ?? dirname(new URL(import.meta.url).pathname);
-    const candidates = dirs ?? [join(here, ".."), join(here, "..", "..", "css"), join(here, "..", "..", "dist")];
+    const candidates = dirs ?? [
+        join(here, '..'),
+        join(here, '..', '..', 'css'),
+        join(here, '..', '..', 'dist'),
+    ];
     const vars = new Set();
     let read = 0;
     for (const d of candidates) {
         if (!existsSync(d))
             continue;
         for (const n of readdirSync(d)) {
-            if (!n.endsWith(".css"))
+            if (!n.endsWith('.css'))
                 continue;
             read++;
-            for (const v of declaredIn(readFileSync(join(d, n), "utf8")))
+            for (const v of declaredIn(readFileSync(join(d, n), 'utf8')))
                 vars.add(v);
         }
     }
@@ -73,33 +77,33 @@ export function loadUiVars(dirs) {
     return vars;
 }
 // --- Colours ------------------------------------------------------------------------------------------
-const NAMED = new Set(("aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse " +
-    "chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta " +
-    "darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet " +
-    "deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green " +
-    "greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral " +
-    "lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray " +
-    "lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple " +
-    "mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite " +
-    "navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink " +
-    "plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue " +
-    "slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen").split(" "));
+const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse ' +
+    'chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta ' +
+    'darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet ' +
+    'deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green ' +
+    'greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral ' +
+    'lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray ' +
+    'lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple ' +
+    'mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite ' +
+    'navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink ' +
+    'plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue ' +
+    'slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
 /** Properties that take a colour: a named colour is read as one only here (a name elsewhere is an identifier: animation-name: red). */
 const COLOUR_PROP = /^(color|background(-color|-image)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(-color)?|caret-color|accent-color|column-rule(-color)?|scrollbar-color|text-emphasis(-color)?|-webkit-text-fill-color|stop-color|flood-color|lighting-color)$/;
 const FUNC = /\b(rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\(/g;
 /** The value with url(...) emptied and strings emptied: what is left can hold a colour. */
 function maskValue(v) {
-    let out = "";
+    let out = '';
     for (let i = 0; i < v.length; i++) {
         const c = v[i];
         if (c === '"' || c === "'") {
             let j = i + 1;
             while (j < v.length && v[j] !== c)
-                j += v[j] === "\\" ? 2 : 1;
+                j += v[j] === '\\' ? 2 : 1;
             out += '""';
             i = j;
         }
-        else if (v.startsWith("url(", i)) {
+        else if (v.startsWith('url(', i)) {
             let depth = 0;
             let j = i + 3;
             for (; j < v.length; j++) {
@@ -107,14 +111,14 @@ function maskValue(v) {
                     const q = v[j];
                     j++;
                     while (j < v.length && v[j] !== q)
-                        j += v[j] === "\\" ? 2 : 1;
+                        j += v[j] === '\\' ? 2 : 1;
                 }
-                else if (v[j] === "(")
+                else if (v[j] === '(')
                     depth++;
-                else if (v[j] === ")" && --depth === 0)
+                else if (v[j] === ')' && --depth === 0)
                     break;
             }
-            out += "url()";
+            out += 'url()';
             i = j;
         }
         else
@@ -126,9 +130,9 @@ function maskValue(v) {
 function args(v, open) {
     let depth = 0;
     for (let i = open; i < v.length; i++) {
-        if (v[i] === "(")
+        if (v[i] === '(')
             depth++;
-        else if (v[i] === ")" && --depth === 0)
+        else if (v[i] === ')' && --depth === 0)
             return { text: v.slice(open + 1, i), end: i };
     }
     return { text: v.slice(open + 1), end: v.length };
@@ -136,13 +140,16 @@ function args(v, open) {
 /** Whether a (masked) value holds a colour literal on property `prop`. */
 function hasRawColour(prop, masked) {
     // var(--x) is a token whatever its name; a fallback literal inside var(--x, #123) is a literal, so blank only var()s with no fallback
-    const v = masked.replace(/var\(\s*--[\w-]+\s*\)/g, "var");
+    const v = masked.replace(/var\(\s*--[\w-]+\s*\)/g, 'var');
     if (/#[0-9a-fA-F]{3,8}\b/.test(v))
         return true;
     for (const m of v.matchAll(FUNC)) {
         // a colour function is raw only with a number of its own: rgb(var(--x) / 50%) and oklch(from var(--x) l c h) are built from tokens
         const a = args(v, m.index + m[0].length - 1).text;
-        const body = a.split("/")[0].replace(/var\([^()]*\)/g, "").replace(/\bfrom\b/g, "");
+        const body = a
+            .split('/')[0]
+            .replace(/var\([^()]*\)/g, '')
+            .replace(/\bfrom\b/g, '');
         if (/\d/.test(body))
             return true;
     }
@@ -154,7 +161,7 @@ function hasRawColour(prop, masked) {
             if (!NAMED.has(w[0]))
                 continue;
             const end = w.index + w[0].length;
-            if (low[end] === "(" || low.slice(end).match(/^\s*\(/))
+            if (low[end] === '(' || low.slice(end).match(/^\s*\(/))
                 continue;
             if (math.some(([from, to]) => w.index > from && w.index < to))
                 continue;
@@ -178,14 +185,14 @@ function usesIn(css) {
     const out = new Map();
     for (const m of src.matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)) {
         const name = m[1];
-        const line = src.slice(0, m.index).split("\n").length;
+        const line = src.slice(0, m.index).split('\n').length;
         const prev = out.get(name);
-        out.set(name, { line: prev?.line ?? line, fallback: (prev?.fallback ?? false) || m[2] === "," });
+        out.set(name, { line: prev?.line ?? line, fallback: (prev?.fallback ?? false) || m[2] === ',' });
     }
     return out;
 }
 /** Findings in one stylesheet text: its unknown vars (against `known`) and its raw colours. */
-export function scanTokens(file, css, known) {
+function scanTokens(file, css, known) {
     const out = [];
     for (const [name, u] of usesIn(css)) {
         if (known.has(name))
@@ -193,22 +200,29 @@ export function scanTokens(file, css, known) {
         out.push({
             file,
             line: u.line,
-            rule: "unknown-var",
+            rule: 'unknown-var',
             selector: name,
-            text: `var(${name}) has no definition in ui's CSS or in any scanned file${u.fallback ? " (it has a fallback, which hides the typo)" : ""}`,
+            text: `var(${name}) has no definition in ui's CSS or in any scanned file${u.fallback ? ' (it has a fallback, which hides the typo)' : ''}`,
         });
     }
     const seen = new Set();
     for (const r of parseRulesV(stripComments(css))) {
-        const selector = r.selectors.join(", ");
+        const selector = r.selectors.join(', ');
         for (const d of r.decls) {
-            if (d.prop.startsWith("--"))
+            if (d.prop.startsWith('--'))
                 continue;
             const key = `${selector}\u0000${d.prop}`;
             if (seen.has(key) || !hasRawColour(d.prop, maskValue(d.value)))
                 continue;
             seen.add(key);
-            out.push({ file, line: d.line, rule: "raw-colour", selector, property: d.prop, text: `${d.prop} holds a colour literal: use a token (var(--...))` });
+            out.push({
+                file,
+                line: d.line,
+                rule: 'raw-colour',
+                selector,
+                property: d.prop,
+                text: `${d.prop} holds a colour literal: use a token (var(--...))`,
+            });
         }
     }
     return out.sort((a, b) => a.line - b.line || TOKEN_RULES.indexOf(a.rule) - TOKEN_RULES.indexOf(b.rule));
@@ -220,7 +234,7 @@ export function readTokensAllow(path) {
         return { entries: [], problems: [] };
     let raw;
     try {
-        raw = JSON.parse(readFileSync(path, "utf8"));
+        raw = JSON.parse(readFileSync(path, 'utf8'));
     }
     catch (e) {
         return { entries: [], problems: [`${path}: not JSON (${e.message})`] };
@@ -230,31 +244,31 @@ export function readTokensAllow(path) {
     const entries = [];
     const problems = [];
     raw.forEach((e, i) => {
-        if (!e || typeof e !== "object" || !TOKEN_RULES.includes(e.rule))
+        if (!e || typeof e !== 'object' || !TOKEN_RULES.includes(e.rule))
             return; // another check's entry
-        if (typeof e.file !== "string" || typeof e.reason !== "string" || !e.reason.trim())
+        if (typeof e.file !== 'string' || typeof e.reason !== 'string' || !e.reason.trim())
             problems.push(`${path}[${i}]: needs file, rule (unknown-var|raw-colour) and reason`);
-        else if (typeof e.tick !== "string" || !e.tick.trim())
+        else if (typeof e.tick !== 'string' || !e.tick.trim())
             problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
-        else if ("selector" in e && (typeof e.selector !== "string" || !e.selector.trim()))
+        else if ('selector' in e && (typeof e.selector !== 'string' || !e.selector.trim()))
             problems.push(`${path}[${i}] ${e.file} (${e.rule}): selector must be the var name (unknown-var) or the rule's selector (raw-colour)`);
         else
             entries.push(e);
     });
     return { entries, problems };
 }
-const zero = () => ({ "unknown-var": 0, "raw-colour": 0 });
+const zero = () => ({ 'unknown-var': 0, 'raw-colour': 0 });
 /** Scans `roots` (paths relative to `cwd`, or absolute) and applies the allowlist. `uiVars` is ui's own var list (default: read from the package). */
 export function checkTokens(roots, o) {
     const ui = o.uiVars ?? loadUiVars();
-    const { entries, problems } = readTokensAllow(resolve(o.cwd, o.allow ?? ".forspring-ui-allow.json"));
+    const { entries, problems } = readTokensAllow(resolve(o.cwd, o.allow ?? '.forspring-ui-allow.json'));
     const { files, missing } = collect(roots, o.cwd, cssFiles);
     // Pass 1: what the scanned files define. Pass 2: what they use.
-    const texts = files.map((f) => ({ f, rel: display(o.cwd, f), text: readFileSync(f, "utf8") }));
+    const texts = files.map((f) => ({ f, rel: display(o.cwd, f), text: readFileSync(f, 'utf8') }));
     const known = new Set(ui);
     const sheets = [];
     for (const t of texts) {
-        if (t.f.endsWith(".css")) {
+        if (t.f.endsWith('.css')) {
             sheets.push({ rel: t.rel, css: t.text });
             for (const v of declaredIn(t.text))
                 known.add(v);
@@ -263,7 +277,7 @@ export function checkTokens(roots, o) {
             if (HOST.test(t.f))
                 for (const v of declaredInHost(t.text))
                     known.add(v);
-            if (t.text.includes("<style"))
+            if (t.text.includes('<style'))
                 for (const css of styleBlocks(t.text))
                     sheets.push({ rel: t.rel, css });
         }
@@ -273,7 +287,7 @@ export function checkTokens(roots, o) {
     for (const s of sheets) {
         for (const f of scanTokens(s.rel, s.css, known)) {
             // one unknown-var per file and name, across the file's several style blocks
-            if (f.rule === "unknown-var") {
+            if (f.rule === 'unknown-var') {
                 const k = `${f.file}\u0000${f.selector}`;
                 if (unknownSeen.has(k))
                     continue;
@@ -291,7 +305,9 @@ export function checkTokens(roots, o) {
     const findings = [];
     const allowed = [];
     for (const f of all) {
-        const hit = entries.filter((x) => x.file === f.file && x.rule === f.rule && (x.selector === undefined || squash(x.selector) === squash(f.selector)));
+        const hit = entries.filter((x) => x.file === f.file &&
+            x.rule === f.rule &&
+            (x.selector === undefined || squash(x.selector) === squash(f.selector)));
         if (hit.length > 0) {
             for (const e of hit)
                 used.add(e);
@@ -301,5 +317,14 @@ export function checkTokens(roots, o) {
         else
             findings.push(f);
     }
-    return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), counts, scanned: files.length, missing };
+    return {
+        ok: findings.length === 0 && problems.length === 0,
+        findings,
+        allowed,
+        problems,
+        unused: entries.filter((e) => !used.has(e)),
+        counts,
+        scanned: files.length,
+        missing,
+    };
 }

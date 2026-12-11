@@ -12,7 +12,7 @@
 // holds a page to the same three answers.
 
 /** The directive that refuses every frame. */
-export const NO_FRAMES = "frame-ancestors 'none'";
+export const NO_FRAMES = "frame-ancestors 'none'"
 
 /**
  * The page's own headers with the three a consent page needs set over them: its CSP keeps every other
@@ -22,17 +22,19 @@ export const NO_FRAMES = "frame-ancestors 'none'";
  *
  *   return new Response(html, { headers: consentHeaders({ "content-type": "text/html; charset=utf-8", ...pageSecurityHeaders() }) });
  */
-export function consentHeaders(init: Readonly<Record<string, string>> = {}): Record<string, string> {
-  const h: Record<string, string> = {};
-  for (const [k, v] of Object.entries(init)) h[k.toLowerCase()] = v;
-  const kept = (h["content-security-policy"] ?? "")
-    .split(";")
+export function consentHeaders(
+  init: Readonly<Record<string, string>> = {},
+): Record<string, string> {
+  const h: Record<string, string> = {}
+  for (const [k, v] of Object.entries(init)) h[k.toLowerCase()] = v
+  const kept = (h['content-security-policy'] ?? '')
+    .split(';')
     .map((d) => d.trim())
-    .filter((d) => d && !/^frame-ancestors(\s|$)/i.test(d));
-  h["content-security-policy"] = [...kept, NO_FRAMES].join("; ");
-  h["x-frame-options"] = "DENY";
-  h["cache-control"] = "no-store";
-  return h;
+    .filter((d) => d && !/^frame-ancestors(\s|$)/i.test(d))
+  h['content-security-policy'] = [...kept, NO_FRAMES].join('; ')
+  h['x-frame-options'] = 'DENY'
+  h['cache-control'] = 'no-store'
+  return h
 }
 
 /**
@@ -43,14 +45,15 @@ export function consentHeaders(init: Readonly<Record<string, string>> = {}): Rec
  * its absence is not a gap.
  */
 export function consentHeaderGaps(get: (name: string) => string | null | undefined): string[] {
-  const gaps: string[] = [];
-  const csp = get("content-security-policy") ?? "";
+  const gaps: string[] = []
+  const csp = get('content-security-policy') ?? ''
   const ancestors = csp
-    .split(";")
+    .split(';')
     .map((d) => d.trim())
-    .find((d) => /^frame-ancestors(\s|$)/i.test(d));
-  if (!ancestors || ancestors.replace(/\s+/g, " ").toLowerCase() !== NO_FRAMES) gaps.push(ancestors ? `CSP ${ancestors}` : "no frame-ancestors in its CSP");
-  const cache = (get("cache-control") ?? "").toLowerCase();
-  if (!/(^|[\s,])no-store([\s,]|$)/.test(cache)) gaps.push(`Cache-Control ${cache || "missing"}`);
-  return gaps;
+    .find((d) => /^frame-ancestors(\s|$)/i.test(d))
+  if (!ancestors || ancestors.replace(/\s+/g, ' ').toLowerCase() !== NO_FRAMES)
+    gaps.push(ancestors ? `CSP ${ancestors}` : 'no frame-ancestors in its CSP')
+  const cache = (get('cache-control') ?? '').toLowerCase()
+  if (!/(^|[\s,])no-store([\s,]|$)/.test(cache)) gaps.push(`Cache-Control ${cache || 'missing'}`)
+  return gaps
 }

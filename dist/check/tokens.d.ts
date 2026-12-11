@@ -1,6 +1,6 @@
-export type TokenRule = "unknown-var" | "raw-colour";
+export type TokenRule = 'unknown-var' | 'raw-colour';
 export declare const TOKEN_RULES: readonly TokenRule[];
-export type TokenFinding = {
+type TokenFinding = {
     file: string;
     line: number;
     rule: TokenRule;
@@ -15,7 +15,7 @@ export type TokenAllow = {
     tick: string;
     selector?: string;
 };
-export type TokenCounts = {
+type TokenCounts = {
     rules: Record<TokenRule, number>;
     files: Record<string, Record<TokenRule, number>>;
     /** How many of each file's findings the allowlist covers (the raw counts above stay). */
@@ -33,8 +33,6 @@ export type TokenResult = {
 };
 /** Every custom property ui's CSS declares, read from the package's own files at run time (dist/*.css, or css/ and dist/ in the source tree). */
 export declare function loadUiVars(dirs?: string[]): Set<string>;
-/** Findings in one stylesheet text: its unknown vars (against `known`) and its raw colours. */
-export declare function scanTokens(file: string, css: string, known: ReadonlySet<string>): TokenFinding[];
 /** Reads the allowlist: this check's entries only; problems for each of them that is malformed or lacks a tick. */
 export declare function readTokensAllow(path: string): {
     entries: TokenAllow[];
@@ -46,3 +44,4 @@ export declare function checkTokens(roots: string[], o: {
     allow?: string;
     uiVars?: ReadonlySet<string>;
 }): TokenResult;
+export {};

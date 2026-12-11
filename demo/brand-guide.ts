@@ -7,101 +7,136 @@
 // ui.appspring.app/dist/demo/brand/ and at the root of its own host, where the publish step puts tokens.css, fonts.css,
 // components.css, brand/ and fonts/ beside index.html (a path above the root resolves to the root).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { model } from "../src/emit.ts";
-import { html, raw, shell, type Html } from "../src/html.ts";
-import { componentsSection, downloadsSection, SECTIONS_STYLE, typeSection, voiceSection } from "./brand-sections.ts";
-import { colourSection, COPY_SCRIPT, hero, markSection, VISUAL_STYLE } from "./brand-visual.ts";
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { model } from '../src/emit.ts'
+import { type Html, html, raw, shell } from '../src/html.ts'
+import {
+  componentsSection,
+  downloadsSection,
+  SECTIONS_STYLE,
+  typeSection,
+  voiceSection,
+} from './brand-sections.ts'
+import { COPY_SCRIPT, colourSection, hero, markSection, VISUAL_STYLE } from './brand-visual.ts'
 
-const root = join(import.meta.dirname, "..");
-const read = (p: string) => readFileSync(join(root, p), "utf8");
+const root = join(import.meta.dirname, '..')
+const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
 // The guide is public; its Markdown sources are written for the team and the agents, with decision numbers, file names, ticks
 // and people in them. publicText() keeps the rule and drops the reference: a parenthesis or a "from <file>" that only cites
 // one goes, and a line that still names one is left out (a source list, a "ask lead-x"). The source files keep everything.
-const REF = /\bD-\d+|\bhub\b|\btick [a-z0-9]{3}\b|[\w./-]+\.(?:md|astro|ts|json)\b|\bforspringai\/|\blead-[a-z]+\b|\bcos\b|\bPeter\b|\bAnders\b|\b[Ss]ection \d+/;
+const REF =
+  /\bD-\d+|\bhub\b|\btick [a-z0-9]{3}\b|[\w./-]+\.(?:md|astro|ts|json)\b|\bforspringai\/|\blead-[a-z]+\b|\bcos\b|\bPeter\b|\bAnders\b|\b[Ss]ection \d+/
 // A paragraph or list item wrapped over several source lines becomes one line, so a cut never splits a sentence. Fences,
 // tables, headings, quotes and blank lines stay as they are.
-const BLOCK_START = /^\s*(?:[-*+]\s|\d+\.\s|#|\||>|```|$)/;
+const BLOCK_START = /^\s*(?:[-*+]\s|\d+\.\s|#|\||>|```|$)/
 function unwrap(src: string): string[] {
-  const out: string[] = [];
-  let fence = false;
-  for (const line of src.split("\n")) {
-    if (/^\s*```/.test(line)) fence = !fence;
-    const prev = out.length ? out[out.length - 1]! : "";
-    const joinable = !fence && !BLOCK_START.test(line) && prev.trim() !== "" && !/^\s*(?:#|\||```)/.test(prev);
-    if (joinable) out[out.length - 1] = `${prev} ${line.trim()}`;
-    else out.push(line);
+  const out: string[] = []
+  let fence = false
+  for (const line of src.split('\n')) {
+    if (/^\s*```/.test(line)) fence = !fence
+    const prev = out.length ? out[out.length - 1]! : ''
+    const joinable =
+      !fence && !BLOCK_START.test(line) && prev.trim() !== '' && !/^\s*(?:#|\||```)/.test(prev)
+    if (joinable) out[out.length - 1] = `${prev} ${line.trim()}`
+    else out.push(line)
   }
-  return out;
+  return out
 }
 
 export function publicText(src: string): string {
-  return unwrap(src)
-    .map((line) =>
-      line
-        // a link into a source file keeps its words: [Words](vision.md#words) -> Words
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text: string, href: string) => (/^https?:/.test(href) && !REF.test(href) ? m : text))
-        .replace(/`?[\w./-]+\.md`?['’]s /g, "the ")
-        .replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, (m) => (REF.test(m) ? "" : m))
-        .replace(/, (?:from|in|see) `?[\w./-]+\.md`?,/g, "")
-        .replace(/\bPeter or a customer\b/g, "a customer")
-        .replace(/\bPeter['’]s (\w)/g, (_m, c: string) => `the ${c}`),
-    )
-    // a sentence that still cites a source is left out (a table row whole); so is a line the cuts left as a fragment
-    .map((line) => (REF.test(line) && !/^\s*\|/.test(line) ? line.split(/(?<=[.!?:])\s+(?=[A-Z"“*(])/).filter((x) => !REF.test(x)).join(" ") || "\u0000" : line))
-    .filter((line) => line !== "\u0000" && !REF.test(line) && !/^\s*(?:[-*]\s+|\d+\.\s+)?[:.,;]/.test(line) && !/^\s*(?:[-*]\s+|\d+\.\s+)$/.test(line))
-    .join("\n");
+  return (
+    unwrap(src)
+      .map((line) =>
+        line
+          // a link into a source file keeps its words: [Words](vision.md#words) -> Words
+          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text: string, href: string) =>
+            /^https?:/.test(href) && !REF.test(href) ? m : text,
+          )
+          .replace(/`?[\w./-]+\.md`?['’]s /g, 'the ')
+          .replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, (m) => (REF.test(m) ? '' : m))
+          .replace(/, (?:from|in|see) `?[\w./-]+\.md`?,/g, '')
+          .replace(/\bPeter or a customer\b/g, 'a customer')
+          .replace(/\bPeter['’]s (\w)/g, (_m, c: string) => `the ${c}`),
+      )
+      // a sentence that still cites a source is left out (a table row whole); so is a line the cuts left as a fragment
+      .map((line) =>
+        REF.test(line) && !/^\s*\|/.test(line)
+          ? line
+              .split(/(?<=[.!?:])\s+(?=[A-Z"“*(])/)
+              .filter((x) => !REF.test(x))
+              .join(' ') || '\u0000'
+          : line,
+      )
+      .filter(
+        (line) =>
+          line !== '\u0000' &&
+          !REF.test(line) &&
+          !/^\s*(?:[-*]\s+|\d+\.\s+)?[:.,;]/.test(line) &&
+          !/^\s*(?:[-*]\s+|\d+\.\s+)$/.test(line),
+      )
+      .join('\n')
+  )
 }
-const json = (p: string) => JSON.parse(read(p));
+const json = (p: string) => JSON.parse(read(p))
 
 function section(id: string, title: string, body: Html | string): Html {
-  return html`<section class="bg-section" aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${typeof body === "string" ? raw(body) : body}</section>`;
+  return html`<section class="bg-section" aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${typeof body === 'string' ? raw(body) : body}</section>`
 }
 
 const STYLE = `<style>
 .bg-doc{max-width:72ch}
 ${VISUAL_STYLE}
 ${SECTIONS_STYLE}
-</style>`;
+</style>`
 
 export function brandGuidePage(): string {
-  const m = model(join(root, "tokens"));
-  const version = json("package.json").version as string;
-  const readme = read("brand/README.md");
-  const voice = read("brand/voice.md");
+  const m = model(join(root, 'tokens'))
+  const version = json('package.json').version as string
+  const readme = read('brand/README.md')
+  const voice = read('brand/voice.md')
   const toc: [string, string][] = [
-    ["bg-mark", "The mark"],
-    ["bg-colour", "Colour"],
-    ["bg-type", "Type"],
-    ["bg-components", "Components"],
-    ["bg-voice", "Voice and words"],
-    ["bg-download", "Downloads"],
-  ];
+    ['bg-mark', 'The mark'],
+    ['bg-colour', 'Colour'],
+    ['bg-type', 'Type'],
+    ['bg-components', 'Components'],
+    ['bg-voice', 'Voice and words'],
+    ['bg-download', 'Downloads'],
+  ]
   // The brand idea is the voice's "one line", word for word (the first quote after its heading).
-  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/.exec(voice)![1]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim();
+  const idea = /\*\*The one line\*\*[\s\S]*?\n((?:> .*\n)+)/
+    .exec(voice)![1]!
+    .replace(/^> /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   const body = html`${hero(idea, version)}
-${section("bg-mark", "The mark", markSection())}
-${section("bg-colour", "Colour", colourSection(m, json("tokens/palette.json").palette.ramp))}
-${section("bg-type", "Type", typeSection(json("tokens/geometry.json"), voice))}
-${section("bg-components", "Components", componentsSection())}
-${section("bg-voice", "Voice and words", voiceSection(voice, readme))}
-${section("bg-download", "Downloads", downloadsSection())}`;
+${section('bg-mark', 'The mark', markSection())}
+${section('bg-colour', 'Colour', colourSection(m, json('tokens/palette.json').palette.ramp))}
+${section('bg-type', 'Type', typeSection(json('tokens/geometry.json'), voice))}
+${section('bg-components', 'Components', componentsSection())}
+${section('bg-voice', 'Voice and words', voiceSection(voice, readme))}
+${section('bg-download', 'Downloads', downloadsSection())}`
   return (
     String(
       shell({
-        lang: "en",
-        title: "Brand guide",
-        productLabel: "Brand guide",
-        homeLabel: "Forspring brand guide",
-        home: "./",
-        brandBase: "../../brand/",
-        head: raw(`<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">${STYLE}`),
-        footer: [{ label: "Component gallery", href: "https://ui.appspring.app/components" }],
-        menu: { label: "Brand guide", toggle: "Sections", groups: [{ items: toc.map(([id, label]) => ({ label, href: `#${id}` })) }] },
+        lang: 'en',
+        title: 'Brand guide',
+        productLabel: 'Brand guide',
+        homeLabel: 'Forspring brand guide',
+        home: './',
+        brandBase: '../../brand/',
+        head: raw(
+          `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">${STYLE}`,
+        ),
+        footer: [{ label: 'Component gallery', href: 'https://ui.appspring.app/components' }],
+        menu: {
+          label: 'Brand guide',
+          toggle: 'Sections',
+          groups: [{ items: toc.map(([id, label]) => ({ label, href: `#${id}` })) }],
+        },
         body: html`${body}${raw(COPY_SCRIPT)}`,
       }),
-    ) + "\n"
-  );
+    ) + '\n'
+  )
 }

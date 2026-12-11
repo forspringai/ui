@@ -1,7 +1,7 @@
-import { type ReactElement } from "react";
-import { type SegmentedOptions, type RevisionsOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type CutoffOptions, type HoldToConfirmOptions, type ProgressOptions, type ConfirmDestructiveOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type Html, type IconName, type Lang, type PaginationOptions, type TableOptions, type ToastOptions, type TooltipOptions } from "./html.ts";
-import { type ConnectPanelOptions } from "./connect.ts";
-import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from "./pages.ts";
+import { type ReactElement } from 'react';
+import { type ConnectPanelOptions } from './connect.ts';
+import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
+import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from './pages.ts';
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export declare function fromHtml(h: Html, key?: string): ReactElement;
 /** The help panel's options and the product's callbacks together (D-136): submit, list and capture as props. */
@@ -13,7 +13,7 @@ export declare function helpConfigOf(p: Partial<HelpCallbacks> & {
 }): HelpConfig | null;
 /** The bar: wordmark, org switcher, product switcher, help, user menu (bar() in @forspring/ui/html). `help` takes the
  *  product's submit, list and capture too (D-136); put helpScript() (or HELP_SCRIPT) on the page once. */
-export declare const Bar: (props: Omit<BarOptions, "help"> & {
+export declare const Bar: (props: Omit<BarOptions, 'help'> & {
     help?: HelpProps;
 }) => ReactElement;
 /** The help button and its panel alone (help() in @forspring/ui/html, D-136), for an app's own frame. Its props are
@@ -30,7 +30,7 @@ export declare const NoOrg: (props: NoOrgOptions) => ReactElement;
 export declare const Refused: (props: RefusedOptions) => ReactElement;
 /** The account not answering (accountUnavailablePage). */
 export declare const AccountUnavailable: (props: {
-    lang: RefusedOptions["lang"];
+    lang: RefusedOptions['lang'];
     retryHref?: string;
     command?: string;
     ref?: string;
