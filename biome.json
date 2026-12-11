@@ -17,6 +17,7 @@
       "!src/icons/lucide.ts",
       "!src/family.ts",
       "!src/lockups.ts",
+      "!src/page-scripts.ts",
       "!src/audit/vendor",
       "!brand",
       "!fonts",

@@ -3,11 +3,12 @@
 // fails here. Run pnpm build after changing tokens.
 
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import * as tokens from '../dist/tokens.js'
+import { pageScriptsTs } from '../scripts/page-scripts.ts'
 import { assets } from '../src/assets.ts'
 import { build, familyTs, model } from '../src/emit.ts'
 
@@ -26,7 +27,14 @@ test('src/family.ts, the values @forspring/ui/theme checks against, matches the 
   )
 })
 
-test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family and color (.js, .d.ts) match a fresh compile of src/', () => {
+// Read and compared, not a file snapshot: a missing src/page-scripts.ts must fail, not be written.
+test("src/page-scripts.ts, the browser scripts' text, matches a fresh compile of src/scripts/ (tick u7l)", () => {
+  const file = join(root, 'src', 'page-scripts.ts')
+  expect(existsSync(file), 'src/page-scripts.ts is missing: run pnpm build').toBe(true)
+  expect(pageScriptsTs(root)).toBe(readFileSync(file, 'utf8'))
+})
+
+test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family, color and page-scripts (.js, .d.ts) match a fresh compile of src/', () => {
   const out = mkdtempSync(join(tmpdir(), 'forspring-ui-html-'))
   execFileSync(join(root, 'node_modules/.bin/tsc'), [
     '-p',
@@ -44,6 +52,7 @@ test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family an
     'theme',
     'family',
     'color',
+    'page-scripts',
   ].flatMap((n) => [`${n}.js`, `${n}.d.ts`]))
     expect(readFileSync(join(out, f), 'utf8')).toBe(readFileSync(join(root, 'dist', f), 'utf8'))
 })

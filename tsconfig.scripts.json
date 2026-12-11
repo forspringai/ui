@@ -1,0 +1,21 @@
+// The browser scripts in src/scripts/ (BUTTON_SCRIPT first; the pilot for the others). They run in a
+// page, so they check against the DOM and nothing from Node. pnpm typecheck checks them; pnpm build
+// compiles them (scripts/page-scripts.ts) into the strings src/page-scripts.ts exports. Comments are
+// dropped from the output because every page carries the text.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": false,
+    "moduleDetection": "legacy",
+    "skipLibCheck": true,
+    "removeComments": true,
+    "rootDir": "src/scripts",
+    "noEmit": true
+  },
+  "include": [],
+  "files": ["src/scripts/button.ts"]
+}

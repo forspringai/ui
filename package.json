@@ -99,7 +99,7 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "name-guard": "node scripts/name-guard.ts",
     "test": "vitest run",
     "lint": "biome check .",
