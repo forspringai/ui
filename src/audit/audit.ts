@@ -52,6 +52,7 @@ import {
   kitLeak,
   lineClip,
   looksLikeControl,
+  oneLanguage,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
@@ -2152,6 +2153,8 @@ async function auditPage(
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
+      // one-language (D-212): a review finding
+      oneLanguage,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
