@@ -57,6 +57,7 @@ type Rule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'text-wrap'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

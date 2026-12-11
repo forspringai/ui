@@ -5354,3 +5354,59 @@ describe('control-radius and control-height (D-155)', () => {
     ).toEqual([])
   }, 120_000)
 })
+
+// text-wrap (D-162): where a line breaks depends on the window, so the kit sets text-wrap and the audit reads the computed value:
+// headings balance, running text pretty (or balance). Always an error, one finding per selector path.
+describe('text-wrap (D-162)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280, 380], themes: ['light' as const] }
+
+  test('a heading and a paragraph with nothing set, and a heading that says wrap, are errors naming the element and its value', async () => {
+    const r = await audit(options([fx('text-wrap')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'text-wrap')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect([...new Set(f.map((x) => x.selector.split(' > ').pop()))].sort()).toEqual([
+      'h1#plain-heading',
+      'h2#forced-heading',
+      'p#plain-text',
+    ])
+    // one finding per selector path and width, not per element class
+    expect(f.filter((x) => x.width === 1280)).toHaveLength(3)
+    const h = f.find((x) => x.selector.endsWith('h1#plain-heading'))!
+    expect(h.value).toMatch(/^a heading <h1> has text-wrap "wrap"/)
+    expect(h.expected).toBe('set text-wrap: balance (headings)')
+    const p = f.find((x) => x.selector.endsWith('p#plain-text'))!
+    expect(p.value).toMatch(/^running text <p> has text-wrap "wrap"/)
+    expect(p.expected).toMatch(/^set text-wrap: pretty \(running text\)/)
+  }, 60_000)
+
+  test('a short heading, a one-word paragraph, code in a pre and a region kit are left out', async () => {
+    const r = await audit(options([fx('text-wrap')], desk), browser)
+    const ids = of(r, 'text-wrap').map((x) => x.selector)
+    for (const left of ['short-heading', 'one-word', 'kit-heading', 'pre'])
+      expect(ids.filter((s) => s.includes(left))).toEqual([])
+  }, 60_000)
+
+  test('the same page with balance on the headings and pretty (or balance) on the text has no finding', async () => {
+    const r = await audit(
+      options([fx('text-wrap-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'text-wrap')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no text-wrap finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'text-wrap').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})

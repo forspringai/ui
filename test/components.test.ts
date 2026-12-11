@@ -445,6 +445,29 @@ test('a paragraph sets at most --layout-measure and wraps pretty; .prose holds a
   expect(block('.prose')).toContain('max-inline-size: var(--layout-measure);')
 })
 
+// D-162: the kit sets where lines break: headings balance, running text pretty. The audit's text-wrap rule reads the computed value on
+// the demo; here the source says which elements and classes carry it.
+test('headings and the kit title classes balance; running text, descriptions and quotes set pretty (D-162)', () => {
+  const guard = ':where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)'
+  const rule = (sel: string) => {
+    const i = code.indexOf(`${sel} {`)
+    expect(i, sel).toBeGreaterThan(-1)
+    return code.slice(i, code.indexOf('}', i))
+  }
+  expect(rule(`h1${guard},\n  h2${guard},\n  h3${guard}`)).toContain('text-wrap: balance;')
+  expect(rule(`h4${guard},\n  h5${guard},\n  h6${guard}`)).toContain('text-wrap: balance;')
+  expect(rule(`li${guard},\n  dd${guard},\n  figcaption${guard},\n  blockquote${guard}`)).toContain(
+    'text-wrap: pretty;',
+  )
+  // the classed ones sit in the components layer (the base layer holds bare elements only, test/data-kit.test.ts)
+  expect(
+    rule(
+      '.notice-title,\n  .data-state-title,\n  .dialog-title,\n  .sheet-title,\n  .approval-title',
+    ),
+  ).toContain('text-wrap: balance;')
+  expect(rule('.hint,\n  .notice-body,\n  .approval-summary')).toContain('text-wrap: pretty;')
+})
+
 describe('the touch floor is the hit area (D-138)', () => {
   const css = readFileSync(join(import.meta.dirname, '..', 'css/components.css'), 'utf8')
   test("the phone's drawn 44px box excludes small, ghost and icon-only buttons; their hit area is an out-of-flow ::after", () => {

@@ -30,6 +30,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'buttonGap',
     'controlRadius',
     'controlHeight',
+    'textWrap',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -82,6 +83,23 @@ test('control-radius and control-height are always errors', async () => {
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   for (const rule of ['control-radius', 'control-height'])
     expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,800}?error: true,`))
+})
+
+// text-wrap (D-162) is an error without --basics-error: every finding carries error: true
+test('text-wrap is always an error', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = {
+    rule: 'text-wrap' as const,
+    selector: 'h1',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  }
+  expect(basicsFindings([f], false).map((x) => x.severity)).toEqual(['error'])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

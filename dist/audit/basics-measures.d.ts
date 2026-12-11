@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'text-wrap';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -216,6 +216,17 @@ export declare function controlRadius(root?: ParentNode): BasicsFinding[];
  * document.
  */
 export declare function controlHeight(root?: ParentNode): BasicsFinding[];
+/**
+ * text-wrap (D-162): where a line breaks depends on the window, so the kit sets it and the audit holds the computed value. A heading
+ * (h1 to h6, [role=heading], and the kit's title classes: .notice-title, .data-state-title, .dialog-title, .sheet-title,
+ * .approval-title) has text-wrap-style balance; running text (p, li, dd, figcaption, blockquote) has pretty, or balance. Read from the
+ * computed style, so it holds at any width and whatever sets it (the kit's base, a product's own CSS, an inherited value). One finding
+ * per distinct selector path and kind on a page, naming the element and its computed value. Left out: an element inside code, pre,
+ * kbd, samp, textarea, [contenteditable] or svg; one that cannot wrap (text-wrap-mode nowrap); one with no text of its own (a li that
+ * holds only a p: the p is read); text of a single word or under 12 characters (nothing to balance); anything in a region's own kit
+ * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
+ */
+export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**

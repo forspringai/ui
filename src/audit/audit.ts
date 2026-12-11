@@ -52,6 +52,7 @@ import {
   rowActionCentre,
   rowActionSize,
   measure as textMeasure,
+  textWrap,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -2120,6 +2121,8 @@ async function auditPage(
       // control-radius, control-height (D-155): always errors, like bar-overlap
       controlRadius,
       controlHeight,
+      // text-wrap (D-162): always an error too
+      textWrap,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
