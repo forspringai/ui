@@ -286,7 +286,9 @@ describe('multiCombobox(): the markup contract', () => {
   test('the root, label, field, chips, input, listbox, help and status', () => {
     expect(h).toMatch(/^<div class="multi-combobox" data-multi-combobox="" data-name="people"/)
     expect(h).toContain('<label class="mc-label" for="people-input">People</label>')
-    expect(h).toContain('<div class="mc-field"><ul class="mc-chips" aria-label="People, selected">')
+    expect(h).toContain(
+      '<div class="mc-field" data-control-box><ul class="mc-chips" aria-label="People, selected">',
+    )
     expect(h).toContain(
       '<input class="mc-input" id="people-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="people-list" aria-haspopup="listbox" aria-describedby="people-help people-status" autocomplete="off" placeholder="Type a name">',
     )

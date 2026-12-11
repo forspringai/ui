@@ -159,6 +159,42 @@ describe('form-rhythm', () => {
     expect(formFindings([form([field('a', 0)])], t)).toEqual([])
   })
 
+  // D-154: the multi-select's field box (.mc-field, data-control-box) holds chips and the input, 4 px padding and a hairline in.
+  // The page observes the box as the control and the element that holds label, box and help as the field: green. Observed by the
+  // input (the shape before the fix), the label is 13 px from it, 41 px under a row of chips, and the fields 21 px apart.
+  test('a composite field is measured to its box, not to the input inside it', () => {
+    const multi = (name: string, top: number, chipRows: number): FormItem => {
+      const boxH = 2 + 8 + 34 + chipRows * (24 + 4)
+      return {
+        selector: `div#${name}`,
+        box: box(0, top, 300, 22 + t.field + boxH),
+        label: { selector: `label.${name}`, box: box(0, top, 300, 22) },
+        control: {
+          selector: `div#${name} > div.mc-field`,
+          box: box(0, top + 22 + t.field, 300, boxH),
+        },
+      }
+    }
+    const byInput = (it: FormItem): FormItem => {
+      const c = it.control!.box
+      const inputY = c.y + 1 + 4 + (c.h - 44)
+      return {
+        ...it,
+        box: box(0, it.box.y, 300, inputY + 34 - it.box.y),
+        control: { selector: `input#${it.selector.slice(4)}-input`, box: box(5, inputY, 290, 34) },
+      }
+    }
+    const a = multi('a', 0, 0)
+    const b = multi('b', bottom(a) + t.stack, 1)
+    const c = multi('c', bottom(b) + t.stack, 0)
+    const actions = { selector: 'div.actions', box: box(0, bottom(c) + t.stack, 80, 44) }
+    expect(formFindings([form([a, b, c], actions)], t)).toEqual([])
+    const old = formFindings([form([a, b, c].map(byInput), actions)], t).map((f) => f.value)
+    expect(old).toContain('13px from its label to its control: label.a | input#a-input')
+    expect(old).toContain('41px from its label to its control: label.b | input#b-input')
+    expect(old).toContain('21px between fields: div#a | div#b')
+  })
+
   test('a finding appears once, however many times the same pair is seen', () => {
     const a = field('a', 0)
     const f = form([a, field('b', bottom(a))])

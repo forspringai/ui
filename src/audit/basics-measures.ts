@@ -2523,12 +2523,18 @@ export function controlRadius(root: ParentNode = document): BasicsFinding[] {
   probe.remove()
   type Control = { el: Element; rect: DOMRect; value: number; text: string }
   const groups = new Map<Element | null, Control[]>()
-  for (const el of root.querySelectorAll(CONTROL)) {
+  const seen = new Set<Element>()
+  for (const part of root.querySelectorAll(CONTROL)) {
     if (
-      el.matches('input') &&
-      NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase())
+      part.matches('input') &&
+      NOT_A_FIELD.includes((part.getAttribute('type') ?? '').trim().toLowerCase())
     )
       continue
+    // A composite's parts drawn in one box ([data-control-box]: the multi-select's field, D-154) are one control, and the box is
+    // its corner: the input inside has none, the chips' x buttons are round marks.
+    const el = part.closest('[data-control-box]') ?? part
+    if (seen.has(el)) continue
+    seen.add(el)
     if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
     if (EXEMPT.some((s) => el.matches(s))) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
@@ -2653,20 +2659,27 @@ export function controlHeight(root: ParentNode = document): BasicsFinding[] {
   probe.remove()
   type Control = { el: Element; rect: DOMRect; value: number }
   const groups = new Map<Element | null, Control[]>()
-  for (const el of root.querySelectorAll(CONTROL)) {
+  const seen = new Set<Element>()
+  for (const part of root.querySelectorAll(CONTROL)) {
     if (
-      el.matches('input') &&
-      NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase())
+      part.matches('input') &&
+      NOT_A_FIELD.includes((part.getAttribute('type') ?? '').trim().toLowerCase())
     )
       continue
-    if (el.matches('textarea')) continue
+    if (part.matches('textarea')) continue
     if (
-      el.matches('select') &&
-      (el.getAttribute('multiple') !== null || Number(el.getAttribute('size') ?? 0) > 1)
+      part.matches('select') &&
+      (part.getAttribute('multiple') !== null || Number(part.getAttribute('size') ?? 0) > 1)
     )
       continue
+    // A composite's parts drawn in one box ([data-control-box]: the multi-select's field, D-154) are one control: the box is its
+    // height, and the box says it is the kit's. Chips wrapped to a second row make it a block (over 1.5 heights, below).
+    const box = part.closest('[data-control-box]')
+    const el = box ?? part
+    if (seen.has(el)) continue
+    seen.add(el)
     if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
-    if (![...el.classList].every((c) => KIT.has(c))) continue
+    if (!box && ![...el.classList].every((c) => KIT.has(c))) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const rect = el.getBoundingClientRect()
     if (!(rect.width >= 2 && rect.height >= 2)) continue

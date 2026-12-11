@@ -4908,7 +4908,8 @@
 
   /* --- Multi-select combobox (D-154) ------------------------------------------------------------ */
 
-  /* multiCombobox(): one field box, the input's (hairline, radius, fill, the control's 44 px), with the chosen values inside it as
+  /* multiCombobox(): one field box, the input's (hairline, the control radius, fill, the control's 44 px; D-155), marked
+     data-control-box so the audit measures it as the control and its chips' x buttons and input as its parts (D-154), with the chosen values inside it as
      chips (the removable tag's pill and its x, D-52, D-65) and the text input after them. The ring is the kit's, drawn on the box while
      the input has focus. The list opens under the field at its static position (no script needed for that); when the room below is
      short the script sets data-up and --mc-up (the field's top), and it opens above instead, never over the field. Block flow on
@@ -4945,7 +4946,7 @@
     min-height: var(--control-height);
     padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
     border: 1px solid var(--input);
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-control);
     background: var(--card);
     cursor: text;
   }
