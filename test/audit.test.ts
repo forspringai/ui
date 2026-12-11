@@ -5608,8 +5608,8 @@ describe('section-rhythm, section-grounds and one-dark-surface, the site profile
     const r = await audit(options([fx('section-rhythm')], site), browser)
     const f = of(r, 'section-rhythm')
     expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
-      'error main > section#prices',
-      'error main > section#contact',
+      'error section#prices',
+      'error section#contact',
     ])
     expect(f[0]!.value).toBe(
       'section "Prices" has 52px top padding; sections take 64px (--space-16), 40px on a phone',
@@ -5627,8 +5627,8 @@ describe('section-rhythm, section-grounds and one-dark-surface, the site profile
     expect(of(green, 'section-rhythm')).toEqual([])
     const red = await audit(options([fx('section-rhythm')], { ...site, widths: [380] }), browser)
     expect(of(red, 'section-rhythm').map((x) => x.selector)).toEqual([
-      'main > section#prices',
-      'main > section#contact',
+      'section#prices',
+      'section#contact',
     ])
     expect(of(red, 'section-rhythm')[0]!.value).toBe(
       'section "Prices" has 52px top padding; sections take 64px (--space-16), 40px on a phone',
@@ -5638,7 +5638,7 @@ describe('section-rhythm, section-grounds and one-dark-surface, the site profile
   test('section-grounds: two muted sections in a row are one error naming both', async () => {
     const r = await audit(options([fx('section-grounds')], site), browser)
     const f = of(r, 'section-grounds')
-    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error main > section#contact'])
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error section#contact'])
     expect(f[0]!.value).toBe(
       'sections "Prices" and "Contact" are both on the muted ground; alternate background and muted',
     )
@@ -5652,7 +5652,7 @@ describe('section-rhythm, section-grounds and one-dark-surface, the site profile
   test('one-dark-surface: three dark sections on a light page are one error naming the extra two', async () => {
     const r = await audit(options([fx('one-dark-surface')], site), browser)
     const f = of(r, 'one-dark-surface')
-    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error main > section#c'])
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error section#c'])
     expect(f[0]!.value).toMatch(
       /^3 sections are dark on a light page \(the extra: "Contact", "Visit"\); at most one dark surface$/,
     )
