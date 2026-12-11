@@ -234,7 +234,7 @@ export const SLOP_RULES = [
     {
         id: 'x-not-y',
         lang: 'en',
-        re: /\b[\p{L}-]+, not (?:(?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}|as (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,4})[.!?]/giu,
+        re: /\b[\p{L}-]+, not (?:(?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}|as (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
         fix: 'say what it is; the contrast is a generated cadence',
     },
     {
@@ -351,7 +351,7 @@ export const SLOP_RULES = [
     {
         id: 'x-ikke-y',
         lang: 'da',
-        re: /\b[\p{L}-]+, ikke (?:(?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}|som (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,4})[.!?]/giu,
+        re: /\b[\p{L}-]+, ikke (?:(?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}|som (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
         fix: 'sig, hvad det er; kontrasten er en genereret kadence',
     },
     {
