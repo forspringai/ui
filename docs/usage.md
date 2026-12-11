@@ -400,6 +400,12 @@ markup React draws later works too.
   `ui:button-reset`) on the button or its form when the work ends. The button stays focusable, a
   second press is ignored, and the change is announced once through its status region. Use it for a
   save or a publish that takes more than a moment, not on every button.
+- **`ActionButton`** and **`LinkButton`** (`@forspring/ui/react`, D-161) are the button for a React app: real components with
+  `onClick`, `children`, `ref` (a prop in React 19), `className` after the kit's classes, and `data-*` and `aria-*` passed to
+  the element, drawing button()'s own classes. `<ActionButton variant="primary" | "ghost" | "secondary" | "danger" | "success" | "warning" | "critical" size="default" | "small" type="button" | "submit" | "reset" busy disabled iconOnly aria-label>`:
+  `type` is "button" unless given, `busy` sets `aria-busy`, draws the spinner and ignores a press with no script (the button
+  stays focusable), and `iconOnly` needs an `aria-label`. `secondary` is the kit's ghost (the only quiet bordered look it has).
+  `<LinkButton href>` is the same for navigation, an `<a class="button">`. The old `Button` (button()'s markup, no handlers) stays.
 - **`changedValue()`** wraps a value (a table cell's text, a stat) that has just changed, so it is
   tinted and the tint fades. **`changedScript()`** (**`CHANGED_SCRIPT`**) tints any node a product
   marks by sending `ui:changed` on it. A value that changes under the person's eyes (a live count),

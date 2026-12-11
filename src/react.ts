@@ -7,7 +7,13 @@
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
 
-import { createElement, type ReactElement, useEffect } from 'react'
+import {
+  type ComponentPropsWithRef,
+  createElement,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+} from 'react'
 import { type ConnectPanelOptions, connectPanel } from './connect.ts'
 import {
   type ActionsOptions,
@@ -49,6 +55,7 @@ import {
   type RevisionsOptions,
   revisions,
   type SegmentedOptions,
+  safeHref,
   segmented,
   type TableOptions,
   type ToastOptions,
@@ -69,6 +76,9 @@ import {
   type RefusedOptions,
   refusedPage,
 } from './pages.ts'
+import { type ButtonVariant, buttonClasses } from './react-button.ts'
+
+export { ActionButton, type ActionButtonProps, type ButtonVariant } from './react-button.ts'
 
 const UNESCAPE: Record<string, string> = {
   '&amp;': '&',
@@ -259,6 +269,25 @@ export const ErrorSummary = (props: ErrorSummaryOptions): ReactElement | null =>
  *  (D-53): put buttonScript() (or BUTTON_SCRIPT) on the page once, and send `ui:button-done` on the
  *  button when the work ends. */
 export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(props))
+
+export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
+  href: string
+  children?: ReactNode
+  variant?: ButtonVariant
+  size?: 'default' | 'small'
+} & ({ iconOnly: true; 'aria-label': string } | { iconOnly?: false })
+
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-161), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). */
+export function LinkButton(props: LinkButtonProps): ReactElement {
+  const { children, variant, size, iconOnly, className, href, ...rest } = props
+  const more = buttonClasses(variant, size, iconOnly, className)
+  return createElement(
+    'a',
+    { ...rest, className: more ? `button ${more}` : 'button', href: safeHref(href) },
+    children,
+  )
+}
 
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export const ChangedValue = (

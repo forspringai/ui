@@ -6,10 +6,12 @@
 //
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
-import { createElement, useEffect } from 'react';
+import { createElement, useEffect, } from 'react';
 import { connectPanel } from './connect.js';
-import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, pagination, progress, revisions, segmented, table, toast, toastRegion, tooltip, } from './html.js';
+import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, pagination, progress, revisions, safeHref, segmented, table, toast, toastRegion, tooltip, } from './html.js';
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
+import { buttonClasses } from './react-button.js';
+export { ActionButton } from './react-button.js';
 const UNESCAPE = {
     '&amp;': '&',
     '&lt;': '<',
@@ -159,6 +161,13 @@ export const ErrorSummary = (props) => {
  *  (D-53): put buttonScript() (or BUTTON_SCRIPT) on the page once, and send `ui:button-done` on the
  *  button when the work ends. */
 export const Button = (props) => fromHtml(button(props));
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-161), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). */
+export function LinkButton(props) {
+    const { children, variant, size, iconOnly, className, href, ...rest } = props;
+    const more = buttonClasses(variant, size, iconOnly, className);
+    return createElement('a', { ...rest, className: more ? `button ${more}` : 'button', href: safeHref(href) }, children);
+}
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export const ChangedValue = (props) => fromHtml(changedValue(props.children, props));
 /** A danger action held for a second on a phone (holdToConfirm(), D-53); needs holdScript(). */
