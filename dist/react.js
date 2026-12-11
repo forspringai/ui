@@ -6,10 +6,12 @@
 //
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
-import { createElement, useEffect } from 'react';
+import { createElement, useEffect, } from 'react';
 import { connectPanel } from './connect.js';
-import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, multiCombobox, pagination, progress, revisions, segmented, table, toast, toastRegion, tooltip, } from './html.js';
+import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, multiCombobox, pagination, progress, revisions, safeHref, segmented, table, toast, toastRegion, tooltip, } from './html.js';
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
+import { buttonClasses, slot } from './react-button.js';
+export { ActionButton } from './react-button.js';
 const UNESCAPE = {
     '&amp;': '&',
     '&lt;': '<',
@@ -163,6 +165,17 @@ export const ErrorSummary = (props) => {
  *  (D-53): put buttonScript() (or BUTTON_SCRIPT) on the page once, and send `ui:button-done` on the
  *  button when the work ends. */
 export const Button = (props) => fromHtml(button(props));
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-169), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
+ *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
+export function LinkButton(props) {
+    const { children, variant, size, iconOnly, className, href, asChild, ...rest } = props;
+    const more = buttonClasses(variant, size, iconOnly, className);
+    const cls = more ? `button ${more}` : 'button';
+    if (asChild)
+        return slot(children, { ...rest, className: cls });
+    return createElement('a', { ...rest, className: cls, href: safeHref(href) }, children);
+}
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export const ChangedValue = (props) => fromHtml(changedValue(props.children, props));
 /** A danger action held for a second on a phone (holdToConfirm(), D-53); needs holdScript(). */
@@ -171,6 +184,9 @@ export const HoldToConfirm = (props) => fromHtml(holdToConfirm(props));
 export const Cutoff = (props) => fromHtml(cutoff(props));
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export const Progress = (props) => fromHtml(progress(props));
+// The controlled dialog for a single-page app (D-170): dialog()'s markup with open, onOpenChange and onConfirm, no page
+// script. In a file of its own, as react-button.ts.
+export { ActionDialog } from './react-dialog.js';
 // The stateful parts for a single-page app (D-165): a menu button and tabs, real components with handlers, in files of
 // their own that import only React.
 export { Menu, MenuItem, MenuSeparator, MenuTrigger, } from './react-menu.js';

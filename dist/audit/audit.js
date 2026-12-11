@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, cardFlat, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1754,6 +1754,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             tightLeading,
             skippedHeading,
             ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+            // product-name and chrome-tone (D-173): always errors
+            productName,
+            chromeTone,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {

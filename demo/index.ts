@@ -4,7 +4,7 @@
 // pages around signing in (D-17) are pages of their own, in DataSpring, in Danish and English:
 // dist/demo/pages/<name>.<lang>.html, from standardPages().
 
-import { createElement as h, type ReactElement } from 'react'
+import { createElement, createElement as h, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { type ConnectPanelOptions, connectPanel, connectScript } from '../src/connect.ts'
 import {
@@ -67,7 +67,10 @@ import {
   type StandardPage,
 } from '../src/pages.ts'
 import {
+  ActionButton,
+  ActionDialog,
   fromHtml,
+  LinkButton,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -543,6 +546,50 @@ const checksTable = table({
   },
 })
 
+// The React button with asChild and the React dialog (D-169, D-170), drawn by the components on the server. This page has
+// no React: the dialog's trigger opens it through the page's dialogScript (data-dialog-open), and REACT_DIALOG_SCRIPT closes
+// it from its two buttons, as onOpenChange and onConfirm do in an app. test/react-dialog.test.ts and
+// test/react-dialog-browser.test.ts hold the components' own behaviour; ?open=react-dialog opens it for the audit.
+const reactSsr = (el: ReactElement) =>
+  raw(renderToStaticMarkup(el, { identifierPrefix: 'react-dialog-' }))
+const REACT_OPENER = { variant: 'danger', 'data-dialog-open': 'react-dialog' } as const
+const REACT_DEMO = actions({
+  primary: reactSsr(
+    createElement(
+      ActionButton,
+      { asChild: true },
+      createElement('a', { href: '#react' }, 'Ny tabel'),
+    ),
+  ),
+  secondary: reactSsr(
+    createElement(
+      LinkButton,
+      { asChild: true, variant: 'ghost' },
+      createElement('a', { href: '#react' }, 'Åbn ordrer'),
+    ),
+  ),
+  destructive: reactSsr(createElement(ActionButton, REACT_OPENER, 'Slet tabellen')),
+})
+const REACT_DIALOG = reactSsr(
+  createElement(
+    ActionDialog,
+    {
+      id: 'react-dialog',
+      lang: 'da',
+      open: false,
+      onOpenChange: () => {},
+      destructive: true,
+      title: 'Slet tabellen ordrer?',
+      onConfirm: () => {},
+      confirmLabel: 'Slet tabellen',
+    },
+    'Det fjerner 1.204 rækker og de 3 diagrammer, der bygger på dem. Det kan ikke fortrydes.',
+  ),
+)
+const REACT_DIALOG_SCRIPT = `<script>
+document.querySelectorAll("#react-dialog .dialog-actions > button").forEach((b) => b.addEventListener("click", () => document.getElementById("react-dialog").close()));
+</script>`
+
 // On a 422 page the summary takes focus on load. Here, in the middle of the gallery, that would scroll
 // every visit down to the form, so the demo drops only the autofocus; the rest is the helper's markup.
 const FORM_ERRORS = raw(
@@ -928,6 +975,11 @@ ${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ val
 </form>`)}
 </section>
 ${PARTS}
+<section id="react"><h2>React-knap og dialog</h2>
+<p>En app i React får kittets knap og dialog som komponenter. Med asChild bliver appens eget link til knappen uden noget omkring det, og dialogen åbner og lukker efter appens tilstand.</p>
+${REACT_DEMO}
+${REACT_DIALOG}${raw(REACT_DIALOG_SCRIPT)}
+</section>
 ${connectScript()}
 ${dialogScript()}
 ${multiComboboxScript()}

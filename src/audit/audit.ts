@@ -40,6 +40,7 @@ import {
   buttonGap,
   cardFlat,
   checkShape,
+  chromeTone,
   controlHeight,
   controlPadding,
   controlRadius,
@@ -54,6 +55,7 @@ import {
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
+  productName,
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
@@ -2147,6 +2149,9 @@ async function auditPage(
       tightLeading,
       skippedHeading,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      // product-name and chrome-tone (D-173): always errors
+      productName,
+      chromeTone,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
