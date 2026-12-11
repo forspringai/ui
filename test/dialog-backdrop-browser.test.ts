@@ -1,7 +1,7 @@
 // The modal dialog's dim covers the whole viewport at any scroll position and any page height (D-183). The native ::backdrop is
 // position:fixed, inset 0, in the top layer; this proves it in Chromium on a 4000 px page: its computed box, then viewport
 // screenshots at the top, in the middle and at the very bottom, compared pixel by pixel with the same page without the dialog.
-// Light dims towards ink; dark dims towards the ground. Runs in Chromium (pnpm test:browser; ui-ci has no browser).
+// Light dims towards ink; dark dims towards black. Runs in Chromium (pnpm test:browser; ui-ci has no browser).
 import { createReadStream, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -55,13 +55,9 @@ const SIZES = [
   { width: 390, height: 844 },
 ]
 
-// Dark: the dim is the ground colour at 45%, and the page's own ground is that colour, so on the bare page it changes nothing
-// (measured: 0 levels at every point). That is a finding (D-183), kept as a test.fails below that flips when the dim is visible.
-async function check(
-  size: { width: number; height: number },
-  scheme: 'light' | 'dark',
-  darkMustShow: boolean,
-) {
+// Dark: the dim is black at 55% (it was the ground colour at 45%, which changed nothing on a page whose ground is that colour).
+// Every point must be more than 8 luma levels darker than the bare page.
+async function check(size: { width: number; height: number }, scheme: 'light' | 'dark') {
   {
     const context = await browser.newContext({ viewport: size, colorScheme: scheme })
     const page = await context.newPage()
@@ -132,9 +128,10 @@ async function check(
               v,
               `light, scroll ${y}, point ${pts[k]}: ${before.toFixed(1)} -> ${v.toFixed(1)}`,
             ).toBeLessThanOrEqual(before * 0.75)
-          } else if (darkMustShow) {
+          } else {
+            // dims towards black: more than 8 levels darker
             expect(
-              Math.abs(v - before),
+              before - v,
               `dark, scroll ${y}, point ${pts[k]}: ${before.toFixed(1)} -> ${v.toFixed(1)}`,
             ).toBeGreaterThan(8)
           }
@@ -187,10 +184,5 @@ async function check(
 for (const size of SIZES)
   for (const scheme of ['light', 'dark'] as const)
     test(`the dim covers the whole viewport at every scroll position, ${size.width}x${size.height} ${scheme}`, async () => {
-      await check(size, scheme, false)
+      await check(size, scheme)
     }, 60_000)
-
-for (const size of SIZES)
-  test.fails(`FINDING D-183: the dark dim is visible on the page ground, ${size.width}x${size.height}`, async () => {
-    await check(size, 'dark', true)
-  }, 60_000)
