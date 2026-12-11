@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>card-flat: red</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-158: a card in flow with a drop shadow, a card with a gradient fill, an inset 1px edge, and a card with a zero-blur ring that is
+     not focused. Invented names. -->
+<style>
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); max-width: 24rem; }
+  .acme-raised { box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+  .acme-fade { background-image: linear-gradient(to bottom, #fff, #e8e8f4); }
+  .acme-edge { border: 0; box-shadow: inset 0 0 0 1px var(--border); }
+  .acme-ring { box-shadow: 0 0 0 2px var(--primary); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Acme prices</h1>
+  <section class="acme-card acme-raised" id="shadow"><h2>Pris</h2><p>Per month, billed yearly.</p></section>
+  <section class="acme-card acme-fade" id="gradient"><h2>Plus</h2><p>For small teams.</p></section>
+  <section class="acme-card acme-edge" id="inset"><h2>Kant</h2><p>An inset edge is a border drawn the wrong way.</p></section>
+  <section class="acme-card acme-ring" id="ring"><h2>Ring</h2><p>A ring on a card that has no focus.</p></section>
+</main>
+</body>
+</html>

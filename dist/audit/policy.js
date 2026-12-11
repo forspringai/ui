@@ -26,6 +26,8 @@ export const BASICS_RULES = [
     'bar-overlap',
     'bar-one-look',
     'one-sided-border',
+    'text-wrap',
+    'card-flat',
     'oversized-h1',
     'gradient-text',
     'bounce-easing',

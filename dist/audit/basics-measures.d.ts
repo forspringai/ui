@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -215,6 +215,17 @@ export declare function controlRadius(root?: ParentNode): BasicsFinding[];
  * document.
  */
 export declare function controlHeight(root?: ParentNode): BasicsFinding[];
+/**
+ * text-wrap (D-162): where a line breaks depends on the window, so the kit sets it and the audit holds the computed value. A heading
+ * (h1 to h6, [role=heading], and the kit's title classes: .notice-title, .data-state-title, .dialog-title, .sheet-title,
+ * .approval-title) has text-wrap-style balance; running text (p, li, dd, figcaption, blockquote) has pretty, or balance. Read from the
+ * computed style, so it holds at any width and whatever sets it (the kit's base, a product's own CSS, an inherited value). One finding
+ * per distinct selector path and kind on a page, naming the element and its computed value. Left out: an element inside code, pre,
+ * kbd, samp, textarea, [contenteditable] or svg; one that cannot wrap (text-wrap-mode nowrap); one with no text of its own (a li that
+ * holds only a p: the p is read); text of a single word or under 12 characters (nothing to balance); anything in a region's own kit
+ * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
+ */
+export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
@@ -284,6 +295,18 @@ export declare function barGapFindings(main: BarProbe, frames: {
     index: number;
     probe: BarProbe;
 }[]): BasicsFinding[];
+/**
+ * card-flat (D-158): cards are flat, a 1 px border and no drop shadow, no gradient; shadow is for what floats (brand/README.md
+ * section 6). A SURFACE (the definition radius-consistency uses, D-130: an element that draws a box, at least 48 by 32 px and
+ * narrower than its document; not a control, a tag, a chip, an image or a table part, and nothing inside a control) that does not
+ * float and has an outer `box-shadow` or a gradient `background-image` is a finding. Floating is: the element or an ancestor is
+ * absolute or fixed, a dialog, a popover, a menu, a tooltip, a toast or a sheet. Not read: the kit's switch (`.switch`,
+ * `[role=switch]`: its thumb has `--shadow-raised`); a scroll cue (a gradient with `background-attachment: local`, the kit's
+ * `.table-wrap`); a focus ring on an element that is `:focus-visible` now (`0 0 0 Npx`: no offset, no blur). An inset shadow is
+ * NOT exempt: an inset 1 px edge is a border drawn the wrong way. Computed styles and boxes only; runs in one document, so ui-audit
+ * runs it in the page and in each frame.
+ */
+export declare function cardFlat(root?: ParentNode): BasicsFinding[];
 /**
  * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
  * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of

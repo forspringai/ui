@@ -38,6 +38,7 @@ import {
   barProbe,
   bounceEasing,
   buttonGap,
+  cardFlat,
   checkShape,
   controlHeight,
   controlPadding,
@@ -58,6 +59,7 @@ import {
   rowActionSize,
   skippedHeading,
   measure as textMeasure,
+  textWrap,
   tightLeading,
   viewportSpacing,
 } from './basics-measures.js'
@@ -2135,6 +2137,9 @@ async function auditPage(
       // control-radius, control-height (D-155): always errors, like bar-overlap
       controlRadius,
       controlHeight,
+      cardFlat,
+      // text-wrap (D-162): always an error too
+      textWrap,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,

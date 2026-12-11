@@ -57,6 +57,8 @@ type Rule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'card-flat'
+  | 'text-wrap'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'
