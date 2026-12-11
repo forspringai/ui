@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlPadding, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlPadding, controlWrap, faceByRole, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -1732,6 +1732,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             barOverlap,
             barOneLook,
             oneSidedBorder,
+            faceByRole,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {

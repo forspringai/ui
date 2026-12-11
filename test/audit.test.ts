@@ -5289,3 +5289,34 @@ describe('one-sided-border (D-144)', () => {
     expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
 })
+
+// face-by-role (D-159): each face has one job. Archivo Condensed is for headings at 700 to 900, never running text; Space Mono is for code
+// and quoted identifiers, and the marketing eyebrow.
+describe('face-by-role (D-159)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'face-by-role')
+  const red = () => `${base}/test/fixtures/face-by-role-red.html`
+  const green = () => `${base}/test/fixtures/face-by-role-green.html`
+
+  test('a paragraph and a button in Condensed, a heading in Condensed at 400, a label and a paragraph in Mono, and an eyebrow that is not upper case at 13 px are findings', async () => {
+    const r = await audit(options([red()], { widths: [1280], themes: ['light'] }), browser)
+    const byId = Object.fromEntries(found(r).map((f) => [f.selector.split(' > ').pop()!, f.value]))
+    expect(Object.keys(byId).sort()).toEqual([
+      'button#btn',
+      'h2#thin',
+      'label#lbl',
+      'p#eyebrow-bad',
+      'p#mono-para',
+      'p#para',
+    ])
+    expect(byId['p#para']).toContain('p uses Archivo Condensed (display only')
+    expect(byId['label#lbl']).toContain('label uses Space Mono (code and identifiers only)')
+  }, 60_000)
+
+  test('an h1 at 900 and a long heading at 700 in Condensed, code, kbd, pre and [data-mono] in Mono, the upper case 13 px eyebrow, and Archivo text and labels give nothing, light and dark', async () => {
+    const r = await audit(
+      options([green()], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})

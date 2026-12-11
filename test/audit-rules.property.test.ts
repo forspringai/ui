@@ -539,6 +539,7 @@ const DOM_RULES = [
   'barOverlap',
   'barOneLook',
   'oneSidedBorder',
+  'faceByRole',
   'basicsMeasures',
 ]
 

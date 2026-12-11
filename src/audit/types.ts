@@ -55,6 +55,7 @@ type Rule =
   | 'bar-overlap'
   | 'bar-one-look'
   | 'one-sided-border'
+  | 'face-by-role'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'face-by-role';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -260,3 +260,13 @@ export declare function barGapFindings(main: BarProbe, frames: {
     index: number;
     probe: BarProbe;
 }[]): BasicsFinding[];
+/**
+ * face-by-role (D-159): each face has one job (brand README section 5, marketing.md). Archivo Condensed is for display: headings at
+ * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
+ * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
+ * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
+ * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
+ */
+export declare function faceByRole(root?: ParentNode): BasicsFinding[];

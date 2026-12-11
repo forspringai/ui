@@ -25,6 +25,7 @@ export type BasicsRule =
   | 'bar-overlap'
   | 'bar-one-look'
   | 'one-sided-border'
+  | 'face-by-role'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -2491,6 +2492,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...looksLikeControl(root),
     ...barOverlap(root),
     ...barOneLook(root),
+    ...faceByRole(root),
   ]
 }
 
@@ -2878,4 +2880,128 @@ export function barGapFindings(
       rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
     },
   ]
+}
+
+/**
+ * face-by-role (D-159): each face has one job (brand README section 5, marketing.md). Archivo Condensed is for display: headings at
+ * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
+ * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
+ * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
+ * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
+ */
+export function faceByRole(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const first = (ff: string) =>
+    ff
+      .split(',')[0]!
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+  const DISPLAY_ONLY = 'display only: headings 700 to 900'
+  const MONO_ONLY = 'code and identifiers only'
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (el.matches('script, style, noscript, template, head, title')) continue
+    if (el.closest('svg')) continue
+    const texts: Node[] = []
+    for (const n of el.childNodes)
+      if (n.nodeType === 3 && (n.nodeValue ?? '').trim() !== '') texts.push(n)
+    if (texts.length === 0) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    const cs = getComputedStyle(el)
+    const face = first(cs.fontFamily)
+    if (face !== 'archivo condensed' && face !== 'space mono') continue
+    const tag = el.tagName.toLowerCase()
+    const own = texts
+      .map((n) => n.nodeValue ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const weight = cs.fontWeight === 'bold' ? 700 : parseFloat(cs.fontWeight) || 400
+    const box = { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) }
+    const snippet = own.length > 40 ? `${own.slice(0, 40)}...` : own
+    if (face === 'archivo condensed') {
+      const heading = el.matches('h1, h2, h3, h4, h5, h6, [role="heading"]')
+      let bad = ''
+      if (heading) {
+        if (weight < 700) bad = ` at weight ${weight}`
+        else continue
+      } else {
+        let lines = 0
+        for (const n of texts) {
+          const range = document.createRange()
+          range.selectNodeContents(n)
+          const tops = new Set<number>()
+          for (const q of range.getClientRects()) if (q.width > 0) tops.add(Math.round(q.top))
+          range.detach()
+          lines = Math.max(lines, tops.size)
+        }
+        const running =
+          el.matches('p, li, td, dd, label') ||
+          el.closest('button, [role="button"], .button, label') !== null ||
+          own.length >= 40 ||
+          lines >= 2
+        if (!running) continue
+      }
+      out.push({
+        rule: 'face-by-role',
+        selector: path(el),
+        message: `${tag} uses Archivo Condensed${bad} (${DISPLAY_ONLY})`,
+        expected: `Archivo (--font-sans) for text, labels and buttons; Archivo Condensed (--font-display) only on h1 to h6 at 700 to 900. Text: "${snippet}"`,
+        note: 'each face has one job: Condensed is for what you read first, never running text (brand README section 5, D-159)',
+        rect: box,
+      })
+      continue
+    }
+    // Space Mono
+    if (el.closest('code, kbd, samp, pre, [data-mono]')) continue
+    if (el.closest('.eyebrow, [data-eyebrow]')) {
+      const size = parseFloat(cs.fontSize)
+      const upper =
+        cs.textTransform === 'uppercase' || (own === own.toUpperCase() && /[A-Z]/.test(own))
+      if (upper && Math.abs(size - 13) <= 0.5) continue
+      out.push({
+        rule: 'face-by-role',
+        selector: path(el),
+        message: `${tag} uses Space Mono as an eyebrow at ${r1(size)} px${upper ? '' : ', not upper case'} (the eyebrow is upper case at 13 px)`,
+        expected:
+          'the marketing eyebrow: Space Mono 400, upper case, 13 px (--text-marketing-eyebrow); anything else in Archivo',
+        note: `Space Mono is for ${MONO_ONLY}, and the marketing eyebrow (marketing.md, D-159). Text: "${snippet}"`,
+        rect: box,
+      })
+      continue
+    }
+    out.push({
+      rule: 'face-by-role',
+      selector: path(el),
+      message: `${tag} uses Space Mono (${MONO_ONLY})`,
+      expected: `Archivo (--font-sans), or put the text in code, kbd, samp, pre or [data-mono]. Text: "${snippet}"`,
+      note: 'a label or a paragraph in Space Mono is the finding the brand README names; Mono is for what you copy or quote (D-159)',
+      rect: box,
+    })
+  }
+  return out
 }

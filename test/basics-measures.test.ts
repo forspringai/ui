@@ -28,6 +28,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'rowActionSize',
     'orphanGlyph',
     'buttonGap',
+    'faceByRole',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')

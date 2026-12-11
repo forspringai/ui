@@ -180,7 +180,8 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 - **Labels are Archivo,** not a third face: tags, kickers, table heads, meta lines, chips and counts
   (tabular figures where numbers line up), and the notice label (600, small caps, 11 px or more,
   letter-spacing). Hierarchy comes from weight and the muted colour, not from the face. Space Mono is
-  for code and quoted identifiers only, never labels or paragraphs.
+  for code and quoted identifiers only, never labels or paragraphs; the one exception is the marketing
+  eyebrow (upper case, 13 px, marketing.md). `ui-audit`'s `face-by-role` reads both (D-159).
 - **Three ladders** (`tokens/geometry.json` `text`, ui D-4 and D-22): chrome and content below, and
   marketing for landing pages. Hierarchy comes from weight on these steps, not from colour.
 

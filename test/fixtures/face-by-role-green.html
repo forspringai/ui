@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>face-by-role: each face at its job</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-159: green. An h1 at 900 in Condensed, a long heading at 700, code, kbd and a pre in Space Mono, the marketing eyebrow (upper
+     case, 13 px, Space Mono), and text and labels in Archivo. Invented names. -->
+<style>
+  .acme-hero { font-family: var(--font-display); font-weight: 900; }
+  .acme-long { font-family: var(--font-display); font-weight: 700; }
+  .acme-eyebrow { font-family: var(--font-mono); font-weight: 400; font-size: 13px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<main>
+  <p class="acme-eyebrow eyebrow" id="eyebrow">Open orders</p>
+  <h1 id="title" class="acme-hero">Acme board</h1>
+  <h2 id="long" class="acme-long">The Holm Snedkeri opening hours changed on the first of the month</h2>
+  <p id="para">Holm Snedkeri has moved its opening hours. Press <kbd>Ctrl</kbd> and <code>K</code> to search.</p>
+  <label for="name">Customer name</label>
+  <input id="name" type="text">
+  <button id="btn" type="button">Save</button>
+  <pre id="pre">order-4711 shipped</pre>
+  <p>Order <span data-mono>4711</span></p>
+</main>
+</body>
+</html>

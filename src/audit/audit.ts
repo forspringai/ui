@@ -40,6 +40,7 @@ import {
   checkShape,
   controlPadding,
   controlWrap,
+  faceByRole,
   hitArea,
   kitLeak,
   lineClip,
@@ -2114,6 +2115,7 @@ async function auditPage(
       barOverlap,
       barOneLook,
       oneSidedBorder,
+      faceByRole,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
