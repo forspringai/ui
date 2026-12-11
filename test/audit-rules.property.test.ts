@@ -541,6 +541,7 @@ const DOM_RULES = [
   'oneSidedBorder',
   'cardFlat',
   'textWrap',
+  'statusNeedsWord',
   'basicsMeasures',
 ]
 
