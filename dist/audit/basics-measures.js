@@ -3353,7 +3353,7 @@ export function gradientText(root = document) {
         out.push({
             rule: 'gradient-text',
             selector: path(el),
-            message: `${path(el)} ("${text.length > 40 ? text.slice(0, 39) + '…' : text}") paints its text with a gradient (background-clip: text over ${cs.backgroundImage.split('(')[0]}-gradient)`,
+            message: `${path(el)} ("${text.length > 40 ? text.slice(0, 39) + '…' : text}") paints its text with a gradient (background-clip: text over ${cs.backgroundImage.split('(')[0]})`,
             expected: 'use a solid colour (--foreground or a role)',
             note: "text in a gradient has no one colour to hold to 4.5:1, and it is a template's look (D-163)",
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
