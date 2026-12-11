@@ -66,6 +66,7 @@ type Rule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'signin-link'
   | 'product-name'
   | 'chrome-tone'
   | 'alignment-shared-edge'
@@ -143,6 +144,8 @@ export type AuditOptions = {
   basicsError?: boolean
   /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
   profile?: 'app' | 'site'
+  /** The product's sign-in (D-202), an http(s) URL or a path: the page links it from the header and the footer. Without it the rule is silent. */
+  signinUrl?: string
   /** Audit waivers read from the repo's .forspring-ui-allow.json (D-157): each turns the one finding it names into a waived one. */
   waivers?: Waiver[]
   /**

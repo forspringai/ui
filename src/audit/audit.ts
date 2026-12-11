@@ -49,6 +49,7 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
+  signInLinks,
   kitLeak,
   lineClip,
   looksLikeControl,
@@ -2166,6 +2167,9 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // signin-link (D-202): only with --signin-url, the page only (not its frames); always an error
+    if (opts.signinUrl !== undefined)
+      basics.push(...(await page.evaluate(signInLinks, { href: opts.signinUrl })))
     found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
