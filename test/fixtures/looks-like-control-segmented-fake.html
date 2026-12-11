@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>looks-like-control: a fake segmented control and a fake button</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-168: the segmented control's look made of spans (no radio, no label for one) must still be an error, and so must a styled div. -->
+<style>
+  .fake-seg { display: inline-flex; border: 1px solid var(--input); border-radius: var(--radius-control); }
+  .fake-seg > span { padding: var(--space-2) var(--space-4); }
+  .fake-btn { display: inline-block; padding: var(--space-2) var(--space-4); border: 1px solid var(--input); border-radius: var(--radius-control); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Filter</h1>
+  <p><span class="fake-seg" id="fake-seg"><span>All</span><span>Mine</span></span> <div class="fake-btn" id="fake-btn">Open</div></p>
+  <p><span class="fake-seg" id="fake-radio-seg"><input type="radio" name="x" id="x1"><span>A span</span></span></p>
+</main>
+</body>
+</html>

@@ -5013,6 +5013,33 @@ describe('looks-like-control (D-138)', () => {
     expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 
+  test("the kit's segmented control (a bordered box of real radios and their labels) gives nothing, at 1280 and 380, light and dark (D-168)", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/looks-like-control-segmented.html`], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a segmented look made of spans, a styled div and a radio box holding a stray span are still errors (D-168)', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/looks-like-control-segmented-fake.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((f) => f.selector)).toEqual([
+      'span#fake-seg',
+      'div#fake-btn',
+      'span#fake-radio-seg',
+    ])
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['error']))
+  }, 60_000)
+
   test("the kit's bare icon control has no border, a wash on hover and a 44 px hit area at 380; the badge has no border and no button radius", async () => {
     const page = await browser.newPage({ viewport: { width: 380, height: 800 } })
     await page.goto(`${base}/test/fixtures/looks-like-control-green.html`)
