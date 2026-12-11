@@ -4352,6 +4352,16 @@ Context: a worker put `segmented()` on a real page and `ui-audit` gave a `looks-
 - **Fix (`looksLikeControl`, `src/audit/basics-measures.ts`):** an element is left out when it holds at least one `input[type=radio]` and every one of its element children is a radio input or a `label` with a `for`. By structure, not by class name, so a product's own radio group is covered, and a box of spans, a styled div, or a radio box that also holds a stray span is still an error. The component is unchanged.
 - Tests: `test/fixtures/looks-like-control-segmented.html` (the markup `segmented()` writes) and `looks-like-control-segmented-fake.html` (a span look-alike, a styled div, a radio box with a stray span); two browser tests named D-171 in test/audit.test.ts. The first fails on main (the box, at 1280 and 380, light and dark); the second passes before and after and proves the exemption did not open the rule.
 
+## D-194: before-done block mode: observeUntil, exit 2, the retry bounds (no version bump)
+
+Context: cos decision 2 (t49): observe for one week in the ui repo, then BLOCK (tick bd-block). D-191 made `observeUntil` the only mode switch; this tick acts on it.
+- **Mode:** `observeUntil` (YYYY-MM-DD) on or after today's LOCAL date is observe; after it, or no key, or a page list file that cannot be read, is block. No env var or flag switches it. The log says `mode` `observe` or `block`.
+- **Block mode exits 2** (report on stderr, which Claude reads) for an unwaived error on a reached page, `could-not-run`, `no-page`, `invalid-input` (including ui-audit exit 2, a refused waiver, and a bad page list file) and a refused host. Warnings and review findings exit 0. An over-budget skip exits 0 with its skip line (`skip-budget`) only when no unwaived error was found on the pages reached; an error found makes it exit 2. `blocked` in the log is true exactly when the run exits 2 for an audit outcome.
+- **Observe mode** prints the same report and exits 0 (`blocked` false), and ends with `before-done: observe mode until <date>; from <date+1> this blocks`. The host refusal, an unreadable pending file and the top-level guard still exit 2 in both modes (D-193).
+- **Retry bounds:** `<git common dir>/forspring-ui-check.state`, JSON keyed by the hook's `session_id`: `{ blocks, couldNotRun }`. `stop_hook_active` false deletes that session's entry first. A block adds 1 to `blocks`; `could-not-run` and `no-page` blocks also add 1 to `couldNotRun`. From the second block the report ends with `second block: fix or waive, do not retry unchanged`; from the third could-not-run block with `ask a person` (both still exit 2). A clean run deletes the entry. `retry` in the log is `blocks` before this run.
+- **ui-audit starts in the repo root**, so it finds `.forspring-ui-allow.json` wherever the hook ran.
+- **Tests:** `test/before-done-browser.test.ts` runs the bin in Chromium over the fixtures `test/fixtures/before-done/red` and `green` (a card with a box-shadow, rule `card-flat`, D-158, and the same card flat): observe, block, second block, clean, a waiver, a refused waiver, a refused key.
+
 ## D-193: before-done observe: one ui-audit per page, 20 lines, a log line per run (no version bump)
 
 Context: cos decision 2 (t49): OBSERVE for one week in the ui repo (report, never block), then BLOCK (tick bd-block).

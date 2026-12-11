@@ -11,7 +11,6 @@ export type SpawnResult = {
 };
 /** Runs one ui-audit with these arguments; kills it after timeoutMs. A parameter so tests need no Chromium. */
 export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult>;
-export declare const realSpawner: Spawner;
 export type Outcome = 'clean' | 'findings' | 'skip-budget' | 'could-not-run' | 'no-page' | 'refused-host' | 'invalid-input';
 /** The ui-audit arguments for one page, from the page list file's options. */
 export declare function auditArgs(url: string, c: CheckConfig): string[];

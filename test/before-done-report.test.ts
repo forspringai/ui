@@ -231,18 +231,24 @@ describe('runPages: the budget and the exit codes', () => {
 })
 
 describe('the bin run: log line, pending, stderr', () => {
-  test('a run that cannot get a browser still logs one parseable line and exits 0 (observe)', () => {
+  test('a run that cannot get a browser still logs one parseable line and blocks (exit 2, no observeUntil)', () => {
     // A fake ui-audit is not injectable through the bin, so make the page unreachable instead: a repo with no dist.
     const bare = mkdtempSync(join(tmpdir(), 'bd-bare-'))
     execFileSync('git', ['init', '-q', bare])
     writeFileSync(join(bare, '.forspring-ui-check.pending'), 'src/a.css\n')
     const log = join(bare, 'x.log')
     try {
-      execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
-        input: JSON.stringify({ cwd: bare, session_id: 's-1' }),
-        env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
-        stdio: ['pipe', 'pipe', 'pipe'],
-      })
+      let code = 0
+      try {
+        execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
+          input: JSON.stringify({ cwd: bare, session_id: 's-1' }),
+          env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
+          stdio: ['pipe', 'pipe', 'pipe'],
+        })
+      } catch (e) {
+        code = (e as { status: number }).status
+      }
+      expect(code).toBe(2)
       const line = JSON.parse(readFileSync(log, 'utf8').trim()) as Record<string, unknown>
       expect(Object.keys(line).sort()).toEqual(
         [
@@ -263,9 +269,9 @@ describe('the bin run: log line, pending, stderr', () => {
         ].sort(),
       )
       expect(line.outcome).toBe('no-page')
-      expect(line.mode).toBe('observe')
+      expect(line.mode).toBe('block')
       expect(line.session).toBe('s-1')
-      expect(line.blocked).toBe(false)
+      expect(line.blocked).toBe(true)
       expect(line.retry).toBe(0)
       expect(Number.isNaN(Date.parse(String(line.time)))).toBe(false)
       // findings or not-a-pass keep the pending list

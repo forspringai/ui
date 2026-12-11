@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>before-done: red</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/components.css">
+<!-- card-flat (D-158): one card in flow with a drop shadow. The CSS links are root paths: the test copies the kit's tokens.css, fonts.css, components.css and fonts/ next to this file. Invented names. -->
+<style>
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); max-width: 24rem; }
+  .acme-raised { box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Acme prices</h1>
+  <section class="acme-card acme-raised" id="shadow"><h2>Pris</h2><p>Per month, billed yearly.</p></section>
+</main>
+</body>
+</html>

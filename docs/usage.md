@@ -758,6 +758,13 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   (errors first, at most 5 warnings, the waivers applied, stale waivers, and for the first error a paste-ready waiver entry
   with owner and tick as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
   clean run only. Over budget: `before-done: skipped, over 90 s (audited 2 of 4 pages: /, /priser). Not a pass.`
+- **Block mode (tick bd-block, D-194):** `observeUntil` in the page list file (YYYY-MM-DD, at most 14 days ahead) is the only mode
+  switch. On or before that local date `run` is in observe mode: the report goes to stderr, the exit is 0, and the last line says
+  `before-done: observe mode until <date>; from <date+1> this blocks`. After it, or with no `observeUntil`, `run` blocks: exit 2
+  with the report on stderr for an unwaived error, `could not run`, `no page to audit`, a refused waiver or other invalid input.
+  Warnings and review findings exit 0. An over-budget skip exits 0 only when no unwaived error was found. The second block in a
+  session adds `second block: fix or waive, do not retry unchanged`; the third `could not run` adds `ask a person` (counts in
+  `forspring-ui-check.state` in the git common dir, per `session_id`, reset by `stop_hook_active` false or a clean run).
 - The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,
   never committed; `UI_CHECK_LOG` overrides): time, repo, host, session, mode, pages, audited, counts, rules, ms, outcome
   (`clean`, `findings`, `skip-budget`, `could-not-run`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
