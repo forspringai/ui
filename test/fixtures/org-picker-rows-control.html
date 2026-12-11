@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A 64 px control beside a 44 px button</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-166, the green twin: a real control drawn 64 px tall (a kit-classed div button, not an org-picker row) beside a 44 px
+     button still gets control-height. Invented names. -->
+<style>
+  #tall { height: 64px; }
+</style>
+</head>
+<body>
+<main class="narrow">
+  <div class="card">
+    <h1>Choose a plan</h1>
+    <div role="button" tabindex="0" class="button" id="tall">Business plan</div>
+    <button type="button" id="small-plan">Cancel</button>
+  </div>
+</main>
+</body>
+</html>

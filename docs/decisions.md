@@ -4265,6 +4265,13 @@ Context: a lone last word and headings of uneven line length depend on the windo
 - **Always an error**, like control-radius (D-156): `error: true` on every finding. It is in the policy's `BASICS_RULES` list (D-157), so no option drops it, and a false alarm gets a named waiver in `.forspring-ui-allow.json` like any basics finding.
 - Tests: test/fixtures/text-wrap.html (red) and text-wrap-green.html and the browser tests in test/audit.test.ts, the demo and button inventory with no finding, the CSS in test/components.test.ts, the export and always-an-error in test/basics-measures.test.ts.
 
+## D-166: the org list's choice rows are not controls for control-height or control-gap (no version bump)
+
+Context: lead-sitespring's bump PR (kit 0.109.0) got `control-height` errors on /device and /oauth ("64px tall beside a 44px button") and `control-gap` warnings ("1px apart") from the kit's own org list. `.org-picker-row` (the rows of `orgList()`, `orgPicker()`, `chooseOrgPage()`) is a two-line list row of about 64 px, divided from the next by the list's 1px `li + li` border. It is a choice row, not a control box.
+- **control-height skips `.org-picker-row`** (`src/audit/basics-measures.ts`). A real control drawn 64 px tall (a kit-classed div button) beside a 44 px one is still a finding.
+- **control-gap counts two `.org-picker-row` controls of one `.org-picker-list` as one composite** (`src/audit/page.ts`, with the segmented-group and tab cases), so their 1px separator is not a gap. A row beside another control (a button under the list) is still measured.
+- The component's CSS is unchanged.
+- Tests: `test/fixtures/org-picker-rows.html` (the kit's list markup, three rows, a 44 px button in the card) and `org-picker-rows-control.html` (64 px non-row control, green twin), three browser tests in test/audit.test.ts named D-166; the first two fail on main.
 ## D-163: five text and motion rules from the Impeccable trial, in our engine (no version bump)
 
 Context (lead-brand t4g, 11 Dec 2026): `impeccable@4.11.1` (Apache-2.0, 62 rules) was run beside ui-audit on five public pages and the kit demo; the trial table is kept in the factory's own notes, not in this repo. The faults it found and we missed were about text shape and decoration, none about alignment or spacing. Decision: port the ideas of five rules, written from their descriptions and the trial's examples in our engine (a measure in `basics-measures.ts`, computed styles and boxes of one document, run in the page and each frame, our thresholds and words); no code was taken, and NOTICE credits the catalogue. All five set `error: true`: errors without `--basics-error`, as D-156.

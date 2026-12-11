@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose an organisation</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-166: the kit's own org list (orgList(): a form and a .org-picker-row button per org, rows divided by the list's 1px
+     li + li border) in a card with a 44 px button, as /device and /oauth draw it. The rows are two-line list rows (about 64 px),
+     not controls: no control-height finding for them, and no control-gap finding between two rows of one list. Invented names. -->
+</head>
+<body>
+<main class="narrow">
+  <div class="card">
+    <h1>Choose an organisation</h1>
+    <ul class="org-picker-list org-picker-choices" data-forspring-org-list>
+      <li><form method="post" action="/choose"><button class="org-picker-row" type="submit" name="org" value="acme"><span class="org-picker-mark" aria-hidden="true">A</span><span class="org-picker-text"><span class="name">Acme Energi</span><span class="meta">Owner</span></span></button></form></li>
+      <li><form method="post" action="/choose"><button class="org-picker-row" type="submit" name="org" value="globex"><span class="org-picker-mark" aria-hidden="true">G</span><span class="org-picker-text"><span class="name">Globex Logistik</span><span class="meta">Admin</span></span></button></form></li>
+      <li><form method="post" action="/choose"><button class="org-picker-row" type="submit" name="org" value="initech"><span class="org-picker-mark" aria-hidden="true">I</span><span class="org-picker-text"><span class="name">Initech Service</span><span class="meta">Member</span></span></button></form></li>
+    </ul>
+    <button type="button" id="cancel">Cancel</button>
+  </div>
+</main>
+</body>
+</html>

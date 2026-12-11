@@ -2674,6 +2674,8 @@ export function controlHeight(root: ParentNode = document): BasicsFinding[] {
     )
       continue
     if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
+    // an org list's choice row (D-166) is a two-line list row, not a control box
+    if (el.matches('.org-picker-row')) continue
     if (![...el.classList].every((c) => KIT.has(c))) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const rect = el.getBoundingClientRect()
