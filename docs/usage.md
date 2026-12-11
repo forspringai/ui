@@ -393,6 +393,25 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   product's.
 - A tooltip is an overlay too (above, under Inputs); a menu is the bar's or the shell's, never a
   dialog.
+- **`Menu`** (`@forspring/ui/react`, D-165) is a button's list of actions in a React app: a row's "...", a toolbar's
+  "Eksporter", a user menu of the app's own. `<Menu open onOpenChange onSelect>` holds one **`MenuTrigger`** (a real
+  button, `ghost` unless given `className`; a row's "..." is `className="ghost small icon-only row-menu"` with an
+  `aria-label`), then **`MenuItem`**s (`value`, `href` for one that goes somewhere, `destructive`, `disabled`) and
+  **`MenuSeparator`**s, all direct children. It is controlled: keep `open` in state and set it from `onOpenChange`;
+  `onSelect(value)` is called when an item is chosen, and the menu then closes. It does the menu button pattern for you:
+  aria-haspopup, aria-expanded and aria-controls on the trigger, the arrows, Home, End and a letter to move, Escape and a
+  choice put focus back on the trigger, Tab and a press outside close it. The panel is a popover in the top layer, so a
+  table's frame never cuts it, placed under the trigger and flipped above when there is no room. Put the destructive item
+  last, after a separator; prefer leaving an item out to showing it `disabled`, and if you show it, say why in its words.
+  The classes (`.menu-panel`, `.menu-item`, `.menu-item-danger`, `.menu-separator`) are the kit's: an app that draws its
+  own menu uses them, not a look of its own.
+- **`Tabs`** (`@forspring/ui/react`, D-165) switch between views of one thing on one page (a customer's overview,
+  contacts, invoices), never between pages (that is the nav) and never a setting (that is `segmented()`).
+  `<Tabs value onValueChange>` holds a **`TabList`** (`aria-label` or `aria-labelledby`) of **`Tab`**s (`value`) and a
+  **`TabPanel`** per tab with the same `value`. The arrows move and choose at once, Home and End go to the ends, only the
+  chosen tab is in the Tab order; every panel is drawn (hidden but the chosen), so a half-filled form keeps its text. The
+  chosen tab is ink with the accent's 2 px rule under it, never colour alone. The row does not wrap: on a phone it scrolls
+  sideways and each tab is the touch floor tall. Classes: `.tabs`, `.tab-list`, `.tab`, `.tab-panel`.
 
 ### Micro-interactions (D-53)
 
@@ -490,7 +509,8 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
   reads as a unit in a `card()`, never a bare `section` with a background of its own.
 - **Colours** are the tokens of the theme the page is in (D-99): `ui-audit`'s `palette` rule holds every background, border and text colour to that theme's token colours (a light-only colour on a dark page is a finding); `palettes()` in `@forspring/ui/audit` returns them per theme. Use the roles (`var(--primary)`, `light-dark()` of two tokens), never a hex.
 - **Menus and popovers** open next to their trigger, below it or above when there is no room, inside
-  the window, with no script: use the bar's menus and `tooltip()`, never a panel positioned by hand.
+  the window, with no script: use the bar's menus and `tooltip()`, never a panel positioned by hand. A
+  React app uses `Menu` (D-165), which places its panel that way itself.
 - **Labels** sit in the middle of their control by their ink, cap top to baseline, which ui's font
   faces (`fonts.css`, `fontFaces()`) make true at every size (D-42). Never nudge one with padding.
 - **Nothing is cut**: a label wraps, or its box says the cut is meant (an ellipsis, a line clamp, a

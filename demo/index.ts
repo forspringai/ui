@@ -4,6 +4,8 @@
 // pages around signing in (D-17) are pages of their own, in DataSpring, in Danish and English:
 // dist/demo/pages/<name>.<lang>.html, from standardPages().
 
+import { createElement as h, type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { type ConnectPanelOptions, connectPanel, connectScript } from '../src/connect.ts'
 import {
   actions,
@@ -64,6 +66,17 @@ import {
   refusedPage,
   type StandardPage,
 } from '../src/pages.ts'
+import {
+  fromHtml,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '../src/react.ts'
 import { REFUSAL_REASONS, type Refusal } from '../src/refusals.ts'
 import { approvalPageBody } from './approval-page.ts'
 import { brandGuidePage } from './brand-guide.ts'
@@ -544,6 +557,140 @@ const FORM_ERRORS = raw(
   ).replace(' autofocus=""', ''),
 )
 
+// The React Menu and Tabs (D-165), drawn by the components themselves (renderToStaticMarkup), each render with its own id
+// prefix so two never share an id. This page has no React: PARTS_SCRIPT below does what the components do in an app
+// (open, place, the keys, close), so a person and the audit can use them here; test/react-menu.test.ts and
+// test/react-tabs.test.ts hold the components' own behaviour.
+const ssr = (prefix: string, el: ReactElement) =>
+  raw(renderToStaticMarkup(el, { identifierPrefix: `${prefix}-` }))
+const noop = () => {}
+
+const ROW_MENU = ssr(
+  'menu-row',
+  h(
+    Menu,
+    { open: false, onOpenChange: noop },
+    h(
+      MenuTrigger,
+      { className: 'ghost small icon-only row-menu', 'aria-label': 'Mere om Holm Snedkeri' },
+      fromHtml(icon('more-horizontal')),
+    ),
+    h(MenuItem, { value: 'open', href: '#menu-tabs' }, 'Åbn kunden'),
+    h(MenuItem, { value: 'rename' }, 'Omdøb'),
+    h(MenuItem, { value: 'copy' }, 'Kopiér link'),
+    h(MenuItem, { value: 'remind', disabled: true }, 'Send påmindelse (mangler mail)'),
+    h(MenuSeparator),
+    h(MenuItem, { value: 'delete', destructive: true }, 'Slet kunden'),
+  ),
+)
+
+const EXPORT_MENU = ssr(
+  'menu-export',
+  h(
+    Menu,
+    { open: false, onOpenChange: noop },
+    h(MenuTrigger, { className: 'ghost small' }, 'Eksporter'),
+    h(MenuItem, { value: 'csv' }, 'Som CSV'),
+    h(MenuItem, { value: 'xlsx' }, 'Som Excel-ark'),
+    h(MenuItem, { value: 'pdf' }, 'Som PDF'),
+  ),
+)
+
+const TAB_NAMES: [string, string, string][] = [
+  ['overblik', 'Overblik', 'Kundens tal for den seneste måned: besøg, ordrer og omsætning.'],
+  ['kontakter', 'Kontakter', 'De personer hos kunden, der får mails og fakturaer.'],
+  ['fakturaer', 'Fakturaer', 'Alle fakturaer til kunden, de nyeste først.'],
+  [
+    'integrationer',
+    'Integrationer',
+    'De systemer, kunden henter data fra, og hvornår de sidst svarede.',
+  ],
+  ['indstillinger', 'Indstillinger', 'Navn, adresse, CVR-nummer og sprog på fakturaen.'],
+  ['historik', 'Historik', 'Hvem der har ændret hvad, og hvornår.'],
+]
+
+const TABS = ssr(
+  'tabs',
+  h(
+    Tabs,
+    { value: 'overblik', onValueChange: noop },
+    h(
+      TabList,
+      { 'aria-label': 'Kunden Holm Snedkeri' },
+      TAB_NAMES.map(([value, label]) => h(Tab, { key: value, value }, label)),
+    ),
+    TAB_NAMES.map(([value, , text]) => h(TabPanel, { key: value, value }, h('p', null, text))),
+  ),
+)
+
+const PARTS = html`<section id="menu-tabs"><h2>Menu og faner</h2>
+<p>En menu samler handlinger bag én knap: pilene flytter mellem punkterne, Escape lukker og giver fokus tilbage til knappen. Det, der sletter noget, står sidst og i rødt.</p>
+${list([{ name: 'Holm Snedkeri', meta: 'Kunde siden marts 2024', action: ROW_MENU }])}
+<div class="demo-row" style="margin-top: var(--space-4)">${EXPORT_MENU}</div>
+<p>Faner skifter mellem visninger af det samme. Pilene vælger fanen med det samme. På en telefon ruller rækken til siden i stedet for at bryde om.</p>
+${TABS}
+</section>`
+
+// What the React Menu and Tabs do, for this page only (see PARTS above).
+const PARTS_SCRIPT = `<script>
+(() => {
+  const items = (m) => [...m.querySelectorAll('[role="menuitem"]')];
+  const place = (t, m) => {
+    const g = t.getBoundingClientRect(), p = m.getBoundingClientRect(), w = document.documentElement.clientWidth, h = innerHeight;
+    const below = g.bottom + 4 + p.height <= h - 8 || h - g.bottom >= g.top;
+    m.style.top = (below ? g.bottom + 4 : g.top - 4 - p.height) + "px";
+    m.style.left = Math.max(8, g.left + p.width <= w - 8 ? g.left : g.right - p.width) + "px";
+  };
+  for (const t of document.querySelectorAll('#menu-tabs [aria-haspopup="menu"]')) {
+    const m = document.getElementById(t.getAttribute("aria-controls"));
+    const isOpen = () => t.getAttribute("aria-expanded") === "true";
+    const open = (last) => {
+      m.hidden = false; m.showPopover(); t.setAttribute("aria-expanded", "true"); place(t, m);
+      const list = items(m); (list[last ? list.length - 1 : 0] || m).focus();
+    };
+    const close = (back) => {
+      if (m.matches(":popover-open")) m.hidePopover();
+      m.hidden = true; t.setAttribute("aria-expanded", "false"); if (back) t.focus();
+    };
+    t.addEventListener("click", () => (isOpen() ? close(true) : open(false)));
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(e.key === "ArrowUp"); }
+    });
+    m.addEventListener("keydown", (e) => {
+      const list = items(m), n = list.length, i = list.indexOf(document.activeElement);
+      const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "Tab") { t.focus(); close(false); }
+      else if (to !== undefined) { e.preventDefault(); list[to].focus(); }
+    });
+    m.addEventListener("click", (e) => {
+      const it = e.target.closest('[role="menuitem"]');
+      if (!it) return;
+      e.preventDefault();
+      if (it.getAttribute("aria-disabled") !== "true") close(true);
+    });
+    document.addEventListener("pointerdown", (e) => { if (isOpen() && !m.contains(e.target) && !t.contains(e.target)) close(false); }, true);
+  }
+  for (const list of document.querySelectorAll('#menu-tabs [role="tablist"]')) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const pick = (tab) => {
+      for (const x of tabs) {
+        const on = x === tab;
+        x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+      }
+      tab.focus();
+    };
+    list.addEventListener("click", (e) => { const tab = e.target.closest('[role="tab"]'); if (tab) pick(tab); });
+    list.addEventListener("keydown", (e) => {
+      const n = tabs.length, i = tabs.indexOf(document.activeElement);
+      const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (i >= 0 && to !== undefined) { e.preventDefault(); pick(tabs[to]); }
+    });
+  }
+})();
+</script>`
+
 const body = html`${controls}
 ${crumbs('Placering', [
   { label: 'Forside', href: '#' },
@@ -780,10 +927,11 @@ ${multiCombobox({ name: 'mc-off', label: 'Godkendere', options: MC_PEOPLE, selec
 ${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ value: 'kunde-4711', label: '' }, ...MC_CUSTOMERS.slice(0, 4)], selected: ['kunde-4711'], help: 'En kunde uden navn vises med sit id, så fejlen i data kan ses.' })}
 </form>`)}
 </section>
+${PARTS}
 ${connectScript()}
 ${dialogScript()}
 ${multiComboboxScript()}
-${raw(SCRIPT)}${raw(LIVE)}`
+${raw(SCRIPT)}${raw(LIVE)}${raw(PARTS_SCRIPT)}`
 
 export function demoPage(): string {
   return String(
