@@ -31,6 +31,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'controlRadius',
     'controlHeight',
     'textWrap',
+    'stretchedImage',
     'oversizedH1',
     'gradientText',
     'bounceEasing',
@@ -107,6 +108,23 @@ test('text-wrap is always an error', async () => {
   expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
+})
+
+// stretched-image (D-179) is an error without --basics-error: every finding carries error: true
+test('stretched-image is always an error', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = {
+    rule: 'stretched-image' as const,
+    selector: 'img',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  }
+  expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  expect(src).toMatch(/rule: 'stretched-image',[\s\S]{0,1200}?error: true,/)
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

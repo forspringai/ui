@@ -28,6 +28,7 @@ export const BASICS_RULES = [
     'one-sided-border',
     'text-wrap',
     'card-flat',
+    'stretched-image',
     'oversized-h1',
     'gradient-text',
     'bounce-easing',

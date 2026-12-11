@@ -2756,6 +2756,7 @@ export function basicsMeasures(root = document) {
         ...skippedHeading(root),
         ...cardFlat(root),
         ...textWrap(root),
+        ...stretchedImage(root),
     ];
 }
 /**
@@ -3249,6 +3250,95 @@ export function cardFlat(root = document) {
                 rect: box,
             });
         }
+    }
+    return out;
+}
+/**
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered `img` (a bitmap or an svg file) whose content box
+ * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` with a viewBox and
+ * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
+ * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
+ * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
+ */
+export function stretchedImage(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const KEEPS = ['cover', 'contain', 'scale-down', 'none'];
+    const out = [];
+    const seen = new Set();
+    for (const el of root.querySelectorAll('img, svg')) {
+        if (out.length >= 20)
+            break;
+        let nw = 0;
+        let nh = 0;
+        if (el instanceof HTMLImageElement) {
+            if (!el.complete)
+                continue;
+            nw = el.naturalWidth;
+            nh = el.naturalHeight;
+        }
+        else {
+            if (el.closest('svg') !== el)
+                continue;
+            if (!/^none\b/.test(el.getAttribute('preserveAspectRatio')?.trim() ?? ''))
+                continue;
+            const vb = (el.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(parseFloat);
+            if (vb.length !== 4)
+                continue;
+            nw = vb[2];
+            nh = vb[3];
+        }
+        if (!(nw > 0 && nh > 0))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cs = getComputedStyle(el);
+        if (KEEPS.includes(cs.objectFit))
+            continue;
+        const rect = el.getBoundingClientRect();
+        const side = (a, b) => parseFloat(cs.getPropertyValue(a)) + parseFloat(cs.getPropertyValue(b)) || 0;
+        const w = rect.width -
+            side('padding-left', 'padding-right') -
+            side('border-left-width', 'border-right-width');
+        const h = rect.height -
+            side('padding-top', 'padding-bottom') -
+            side('border-top-width', 'border-bottom-width');
+        if (w < 8 || h < 8)
+            continue;
+        const natural = nw / nh;
+        const box = w / h;
+        if (Math.abs(box / natural - 1) <= 0.02)
+            continue;
+        const selector = path(el);
+        const key = `${selector} ${r2(box)} ${r2(natural)}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        out.push({
+            rule: 'stretched-image',
+            selector,
+            message: `image ${selector} is drawn ${r1(w)} x ${r1(h)} px (ratio ${r2(box)}) but its natural size is ${nw} x ${nh} (ratio ${r2(natural)}): it is stretched by ${r1(Math.abs(box / natural - 1) * 100)} percent`,
+            expected: `a box of ratio ${r2(natural)} (within 2 percent), or object-fit: cover, contain or scale-down`,
+            note: 'a stretched image, a squeezed logo or a stretched doll reads as broken; set one dimension and let the other follow (height: auto) or fit it with object-fit (D-179)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+            error: true,
+        });
     }
     return out;
 }

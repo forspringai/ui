@@ -59,6 +59,7 @@ type Rule =
   | 'control-height'
   | 'card-flat'
   | 'text-wrap'
+  | 'stretched-image'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'
