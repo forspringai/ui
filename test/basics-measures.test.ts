@@ -104,7 +104,7 @@ test('text-wrap is always an error', async () => {
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
 
-// focus-ring and accent-heading (D-169) are errors without --basics-error: every finding carries error: true
+// focus-ring and accent-heading (D-172) are errors without --basics-error: every finding carries error: true
 test('focus-ring and accent-heading are always errors', async () => {
   const { basicsFindings } = await import('../src/audit/audit.ts')
   const f = (rule: 'focus-ring' | 'accent-heading') => ({

@@ -2132,7 +2132,7 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
-      // focus-ring, accent-heading (D-169): always errors too
+      // focus-ring, accent-heading (D-172): always errors too
       focusRing,
       accentHeading,
     ]) {

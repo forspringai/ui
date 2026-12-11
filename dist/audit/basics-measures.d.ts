@@ -227,7 +227,7 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /**
- * focus-ring (D-169): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * focus-ring (D-172): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
  * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
  * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
  * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
@@ -239,7 +239,7 @@ export declare function textWrap(root?: ParentNode): BasicsFinding[];
  */
 export declare function focusRing(root?: ParentNode): BasicsFinding[];
 /**
- * accent-heading (D-169): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * accent-heading (D-172): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
  * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
  * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
  * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a

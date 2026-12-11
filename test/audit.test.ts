@@ -5520,9 +5520,9 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
-// focus-ring and accent-heading (D-169): "focus is always visible, drawn with --ring" and "the accent is for one thing per view".
+// focus-ring and accent-heading (D-172): "focus is always visible, drawn with --ring" and "the accent is for one thing per view".
 // Both always errors, one finding per selector path.
-describe('focus-ring and accent-heading (D-169)', () => {
+describe('focus-ring and accent-heading (D-172)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
   const desk = { widths: [1280], themes: ['light' as const] }

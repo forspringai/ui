@@ -1746,7 +1746,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             cardFlat,
             // text-wrap (D-162): always an error too
             textWrap,
-            // focus-ring, accent-heading (D-169): always errors too
+            // focus-ring, accent-heading (D-172): always errors too
             focusRing,
             accentHeading,
         ]) {

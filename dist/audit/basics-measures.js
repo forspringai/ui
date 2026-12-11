@@ -2714,7 +2714,7 @@ export function textWrap(root = document) {
     return out;
 }
 /**
- * focus-ring (D-169): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * focus-ring (D-172): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
  * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
  * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
  * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
@@ -2883,7 +2883,7 @@ export function focusRing(root = document) {
             selector,
             message: `<${tag}>${name ? ` "${name}"` : ''} shows no focus ring: draw it with --ring (outline: 2px solid var(--ring)); ${reason}`,
             expected: 'on :focus-visible, outline: 2px solid var(--ring) (or a box-shadow ring of 2px or more)',
-            note: 'a keyboard user cannot see where they are without it (brand/README.md section 7, D-169)',
+            note: 'a keyboard user cannot see where they are without it (brand/README.md section 7, D-172)',
             rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
             error: true,
         });
@@ -2896,7 +2896,7 @@ export function focusRing(root = document) {
     return out;
 }
 /**
- * accent-heading (D-169): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * accent-heading (D-172): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
  * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
  * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
  * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a
@@ -3001,7 +3001,7 @@ export function accentHeading(root = document) {
             selector,
             message: `heading "${text.slice(0, 40)}" is wholly in the accent colour (${token}); use one accent word, never a whole heading`,
             expected: 'the heading in --foreground, with at most one key word in the accent (a span, em or mark)',
-            note: 'the accent is for the action or one key word, never decoration (brand/README.md section 4, D-169)',
+            note: 'the accent is for the action or one key word, never decoration (brand/README.md section 4, D-172)',
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
             error: true,
         });
