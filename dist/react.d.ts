@@ -107,3 +107,5 @@ export declare const HoldToConfirm: (props: HoldToConfirmOptions) => ReactElemen
 export declare const Cutoff: (props: CutoffOptions) => ReactElement;
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export declare const Progress: (props: ProgressOptions) => ReactElement;
+export { Menu, MenuItem, type MenuItemProps, type MenuProps, MenuSeparator, MenuTrigger, type MenuTriggerProps, } from './react-menu.ts';
+export { Tab, TabList, type TabListProps, TabPanel, type TabPanelProps, type TabProps, Tabs, type TabsProps, } from './react-tabs.ts';

@@ -282,3 +282,25 @@ export const Cutoff = (props: CutoffOptions): ReactElement => fromHtml(cutoff(pr
 
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export const Progress = (props: ProgressOptions): ReactElement => fromHtml(progress(props))
+
+// The stateful parts for a single-page app (D-165): a menu button and tabs, real components with handlers, in files of
+// their own that import only React.
+export {
+  Menu,
+  MenuItem,
+  type MenuItemProps,
+  type MenuProps,
+  MenuSeparator,
+  MenuTrigger,
+  type MenuTriggerProps,
+} from './react-menu.ts'
+export {
+  Tab,
+  TabList,
+  type TabListProps,
+  TabPanel,
+  type TabPanelProps,
+  type TabProps,
+  Tabs,
+  type TabsProps,
+} from './react-tabs.ts'
