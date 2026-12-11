@@ -219,6 +219,15 @@ const CATALOG: Entry[] = [
   ),
   phrase('machine-text', 'any', 'Then type $ deploy and wait.', false, false),
   phrase('machine-text', 'any', 'Run ⟨pnpm deploy --prod today.', true, false),
+  // The "ikke som" / "not as" forms of x-ikke-y / x-not-y (11 Dec). At the END: constructed histories above pick entries by index.
+  phrase('x-not-y', 'en', 'It runs in the daily work, not as a project on the side.', false, false),
+  phrase(
+    'x-ikke-y',
+    'da',
+    'Det kører i hverdagen, ikke som et projekt ved siden af.',
+    false,
+    false,
+  ),
 ]
 // Plain words: none is a listed word or part of a listed phrase, and no sentence gets a comma or a dash, so the
 // contrast patterns ("X, not Y", "no X, no Y") cannot form. No word has a digit, an underscore, a brace, a bracket, a
