@@ -6,7 +6,14 @@
 
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { createReadStream, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import {
+  createReadStream,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -763,12 +770,11 @@ describe('UI basics (D-108)', () => {
     expect(by('line-clip')).toEqual(['h3#cut'])
   }, 60_000)
 
-  test('D-110: --basics-error makes the three errors, so CI fails on them', async () => {
+  test('D-157: the basics are errors by default (no flag), so CI fails on them', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/ui-basics.html`], {
         widths: [1280],
         themes: ['light'],
-        basicsError: true,
       }),
       browser,
     )
@@ -791,22 +797,22 @@ describe('kit-leak (D-113)', () => {
     const found = all(r).filter((f) => f.rule === 'kit-leak')
     expect(found.map((f) => [f.severity, f.selector, f.value])).toEqual([
       [
-        'warning',
+        'error',
         'h2#bare-h2',
         `ui's rule "h2" reaches 2 kit elements (classed or not) outside a [data-forspring-ui] island`,
       ],
       [
-        'warning',
+        'error',
         'main > div > section',
         `ui's rule "section" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`,
       ],
       [
-        'warning',
+        'error',
         'tbody > tr > th.r',
         `ui's rule "th" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`,
       ],
       [
-        'warning',
+        'error',
         'h3#nested-h3',
         `ui's rule "h3" reaches 1 kit element (classed or not) outside a [data-forspring-ui] island`,
       ],
@@ -878,7 +884,7 @@ describe('bar-gap (D-121)', () => {
     async (w) => {
       const red = await run('bar-gap-48', w)
       expect(red).toHaveLength(1)
-      expect(red[0]!.severity).toBe('warning')
+      expect(red[0]!.severity).toBe('error')
       expect(red[0]!.value).toContain(
         '48 px of empty page under the app bar before the first content (allowed: --page-top-gap = 24)',
       )
@@ -916,7 +922,7 @@ describe('bar-gap (D-121)', () => {
     },
     60_000,
   )
-  test('with --basics-error the finding is an error', async () => {
+  test('the finding is an error with or without --basics-error (D-157: the flag changes nothing)', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/bar-gap-48.html`], {
         widths: [1280],
@@ -977,37 +983,37 @@ describe('viewport-spacing (D-125)', () => {
     const f = found(r)
     expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
       [
-        'warning',
+        'error',
         'h1#greet',
         `margin-top is 81px at this window, declared in vh: "9vh" (rule ".greet")`,
       ],
       [
-        'warning',
+        'error',
         'div#hello',
         `margin-top is 72px at this window, declared in vh: "8vh" (rule ".hello")`,
       ],
       [
-        'warning',
+        'error',
         'p#lede',
         `padding-bottom is 27px at this window, declared in vh: "clamp(8px, 3vh, 40px)" (rule ".lede")`,
       ],
       [
-        'warning',
+        'error',
         'section#inline',
         `padding-top is 45px at this window, declared in vh: "5vh" (style attribute)`,
       ],
       [
-        'warning',
+        'error',
         'div#intro',
         `margin-top is 54px at this window, declared in vh: "var(--gap-hero)" = "6vh" (rule ".intro")`,
       ],
       [
-        'warning',
+        'error',
         'p#aside',
         `margin-inline-start is 25.6px at this window, declared in vw: "2vw" (rule ".aside-note")`,
       ],
       [
-        'warning',
+        'error',
         'iframe#region > h1#frame-greet',
         `margin-top is 28px at this window, declared in vh: "7vh" (rule ".greet")`,
       ],
@@ -1055,7 +1061,7 @@ describe('row-action-centre, the words of a row (D-119)', () => {
     )
     const f = found(r)
     expect(f.map((x) => `${x.width} ${x.selector}`)).toEqual(['1280 div#hand', '380 div#hand'])
-    expect(f[0]!.severity).toBe('warning')
+    expect(f[0]!.severity).toBe('error')
     expect(f[0]!.value).toMatch(/px apart/)
   }, 60_000)
 
@@ -1693,7 +1699,12 @@ describe('alignment red-lines (D-66)', () => {
 
   test('the red-line report: a page naming each finding and a 2x crop beside it', () => {
     const html = readFileSync(join(dir, 'index.html'), 'utf8')
-    expect(html).toContain('<title>Alignment red-lines</title>')
+    expect(html).toContain('<title>ui-audit report</title>')
+    // D-157: the headline over every finding, and the list of every finding, alignment or not
+    expect(html).toMatch(
+      /<p class="headline">errors \d+, warnings \d+, for review \d+, waived 0<\/p>/,
+    )
+    expect(html).toContain('<h2 id="findings">Every finding</h2>')
     expect(html).toContain('raphaelsalaja/skill aa9f452')
     expect(html).toContain('Fails the run')
     const png = readFileSync(join(dir, '1.png'))
@@ -4447,6 +4458,45 @@ describe('the bin', () => {
     expect(bad.code).toBe(1)
     expect(bad.stdout).toContain('failed: see the errors above')
   }, 180_000)
+
+  test("D-157: an author's basics finding fails the run by default (exit 1); a waiver for each with a real reason makes it pass (exit 0), listed with its reason", async () => {
+    const url = `${base}/test/fixtures/hit-area.html`
+    const first = await run(url)
+    expect(first.code).toBe(1)
+    const before = JSON.parse(first.stdout) as AuditResult
+    const errors = before.pages.flatMap((p) => p.findings).filter((f) => f.severity === 'error')
+    expect(errors.some((f) => f.rule === 'hit-area' && f.selector === 'button#dot')).toBe(true)
+    expect(before.headline).toMatch(/^errors [1-9]\d*, warnings \d+, for review \d+, waived 0$/)
+    const tmp = mkdtempSync(join(tmpdir(), 'ui-audit-waivers-'))
+    try {
+      const keys = [...new Set(errors.map((f) => `${f.rule}\n${f.selector}`))]
+      const allow = join(tmp, 'allow.json')
+      writeFileSync(
+        allow,
+        JSON.stringify(
+          keys.map((k) => {
+            const [rule, selector] = k.split('\n')
+            return {
+              rule,
+              page: '/test/fixtures/hit-area.html',
+              selector,
+              reason: 'the fixture draws this fault on purpose to test the rule',
+              owner: 'kit-tests',
+              tick: 'kw133',
+            }
+          }),
+        ),
+      )
+      const second = await run(url, '--allow', allow, '--format', 'text')
+      expect(second.code).toBe(0)
+      expect(second.stdout).toMatch(/^errors 0, warnings \d+, for review \d+, waived [1-9]\d*$/m)
+      expect(second.stdout).toContain(
+        'waived  hit-area /test/fixtures/hit-area.html button#dot: the fixture draws this fault on purpose to test the rule',
+      )
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  }, 240_000)
 })
 
 // D-130 (Peter, the brand guide's side-nav card and hero panel with different corners: "that should be lint-prevented"): a box
@@ -4465,42 +4515,42 @@ describe('radius-consistency (D-130)', () => {
     const f = found(r)
     expect(f.map((x) => [x.severity, x.selector, x.value])).toEqual([
       [
-        'warning',
+        'error',
         'nav#side',
         `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`,
       ],
       [
-        'warning',
+        'error',
         'nav#side',
         `12px (card), beside section#hero at 10px (panel): siblings in one layout`,
       ],
       [
-        'warning',
+        'error',
         'div#note',
         `border-radius is 6px, declared "6px" (rule ".note-box"); the nearest token is --radius-card (6px)`,
       ],
       [
-        'warning',
+        'error',
         'div#inline',
         `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-tile (8px)`,
       ],
       [
-        'warning',
+        'error',
         'div#kit',
         `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-control (3px)`,
       ],
       [
-        'warning',
+        'error',
         'div#wide',
         `border-radius is 5px, declared "5px" (rule ".wide-card"); the nearest token is --radius-card (6px)`,
       ],
       [
-        'warning',
+        'error',
         'article#upper',
         `6px (card), beside aside#lower at 10px (panel): one above the other in one column, within 48px`,
       ],
       [
-        'warning',
+        'error',
         'iframe#region > nav#frame-side',
         `border-radius is 12px, declared "12px" (rule ".side-card"); the nearest token is --radius-panel (10px)`,
       ],
@@ -4551,31 +4601,31 @@ describe('measure (D-134)', () => {
     expect(f.map((x) => [x.width, x.severity, x.selector, x.value])).toEqual([
       [
         1280,
-        'warning',
+        'error',
         'p#wide',
         `154 characters on the longest line (2 lines, 15px text, 1000px wide): "Every order you take at the counter or o…"`,
       ],
       [
         1280,
-        'warning',
+        'error',
         'li#wide-li',
         `143 characters on the longest line (2 lines, 15px text, 960px wide): "When a customer asks for a cake with a m…"`,
       ],
       [
         1280,
-        'warning',
+        'error',
         'dd#wide-dd',
         `144 characters on the longest line (2 lines, 15px text, 960px wide): "A wedding cake or an order over two thou…"`,
       ],
       [
         1280,
-        'warning',
+        'error',
         'blockquote#wide-quote',
         `138 characters on the longest line (2 lines, 15px text, 920px wide): "We started taking orders on the site in…"`,
       ],
       [
         1280,
-        'warning',
+        'error',
         'iframe#region > p#frame-wide',
         `138 characters on the longest line (2 lines, 15px text, 968px wide): "An app drawn in a region frame sets its…"`,
       ],
@@ -4640,7 +4690,7 @@ describe('row-action-size, orphan-glyph, button-gap (D-135)', () => {
       'button#more-span',
       'button#more-gaps',
     ])
-    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['warning']))
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
     const value = (rule: string, selector: string) =>
       f.find((x) => x.rule === rule && x.selector === selector)!.value
     // the full-size button beside one line: too tall and off the line's centre; the small "…" beside it: off the centre only
@@ -4737,7 +4787,7 @@ describe('row-action-size, orphan-glyph, button-gap (D-135)', () => {
 describe('hit-area (D-138)', () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'hit-area')
 
-  test("a product's own tiny buttons (a 24 px square, a 28 px icon, two 20 px buttons 2 px apart) are warned about at 380, and not at 1280", async () => {
+  test("a product's own tiny buttons (a 24 px square, a 28 px icon, two 20 px buttons 2 px apart) are errors at 380 (D-157), and not found at 1280", async () => {
     const r = await audit(
       options([`${base}/test/fixtures/hit-area.html`], { widths: [380, 1280], themes: ['light'] }),
       browser,
@@ -4748,7 +4798,7 @@ describe('hit-area (D-138)', () => {
       '380 button#t1',
       '380 button#t2',
     ])
-    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['warning']))
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['error']))
     const dot = found(r).find((f) => f.selector === 'button#dot')!
     expect(dot.value).toBe(
       '"Pick colour" drawn 24 x 24px; its hit area is under 44px on the right and top and bottom (the 44 x 44px around its centre is not its own there)',
@@ -4914,7 +4964,7 @@ describe('hit-area (D-138)', () => {
 describe('looks-like-control (D-138)', () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'looks-like-control')
 
-  test("the org's bordered chip with the button's radius that does nothing, and a bordered status word, are warned about; --basics-error makes them errors", async () => {
+  test("the org's bordered chip with the button's radius that does nothing, and a bordered status word, are errors with or without --basics-error (D-157)", async () => {
     const r = await audit(
       options([`${base}/test/fixtures/looks-like-control.html`], {
         widths: [1280, 380],
@@ -4931,7 +4981,7 @@ describe('looks-like-control (D-138)', () => {
     expect(found(r)[0]!.value).toMatch(
       /^a span that is no control is drawn as one: a 1px border and a 3px radius \(the button's\), \d+(\.\d)? x \d+(\.\d)?px$/,
     )
-    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['warning']))
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['error']))
     const e = await audit(
       options([`${base}/test/fixtures/looks-like-control.html`], {
         widths: [1280],
@@ -5198,33 +5248,33 @@ describe('platform-drawn parts are errors (D-144)', () => {
         .map((f) => [f.selector.split(' > ').pop()!, f.severity]),
     )
 
-  test("hit-area: the bar's, the panel's and the kit-classed control are errors without the flag, the author's button is a warning", async () => {
+  test("hit-area: the bar's, the panel's and the kit-classed control are errors marked platform; the author's button is an error too (D-157), not marked", async () => {
     const r = await audit(options([fixture()], { widths: [380], themes: ['light'] }), browser)
     expect(sev(r, 'hit-area')).toEqual({
       'button#bar-tiny': 'error',
       'button#panel-tiny': 'error',
       'button#kit-tiny': 'error',
       summary: 'error',
-      'button#author-dot': 'warning',
+      'button#author-dot': 'error',
     })
     expect(
       all(r)
-        .filter((f) => f.rule === 'hit-area' && f.severity === 'error')
+        .filter((f) => f.rule === 'hit-area' && !f.selector.endsWith('#author-dot'))
         .every((f) => f.platform === true),
     ).toBe(true)
     expect(all(r).find((f) => f.selector.endsWith('#author-dot'))!.platform).toBeUndefined()
   }, 60_000)
 
-  test("looks-like-control: the bar's and the panel's boxes are errors without the flag, the author's is a warning", async () => {
+  test("looks-like-control: the bar's, the panel's and the author's boxes are errors without the flag (D-157)", async () => {
     const r = await audit(options([fixture()], { widths: [380], themes: ['light'] }), browser)
     expect(sev(r, 'looks-like-control')).toEqual({
       'span#bar-mark': 'error',
       'span#panel-mark': 'error',
-      'span#author-mark': 'warning',
+      'span#author-mark': 'error',
     })
   }, 60_000)
 
-  test("--basics-error makes the author's elements errors too", async () => {
+  test("--basics-error changes nothing: the author's elements are errors", async () => {
     const r = await audit(
       options([fixture()], { widths: [380], themes: ['light'], basicsError: true }),
       browser,
@@ -5254,23 +5304,23 @@ describe('one-sided-border (D-144)', () => {
   const red = () => `${base}/test/fixtures/one-sided-border.html`
   const green = () => `${base}/test/fixtures/one-sided-border-green.html`
 
-  test('an amber left bar, a grey 4px quote bar, a 3px primary top bar a coloured 1px line, and a 1px neutral inline-start line on a padded quote (with or without a fill) are warnings on author boxes; the kit notice turned into a bar is an error', async () => {
+  test('an amber left bar, a grey 4px quote bar, a 3px primary top bar a coloured 1px line, and a 1px neutral inline-start line on a padded quote (with or without a fill) are errors on author boxes (D-157); the kit notice turned into a bar is an error marked platform', async () => {
     const r = await audit(options([red()], { widths: [1280], themes: ['light'] }), browser)
     expect(
       Object.fromEntries(found(r).map((f) => [f.selector.split(' > ').pop()!, f.severity])),
     ).toEqual({
-      'div#amber': 'warning',
-      'blockquote#quote': 'warning',
-      'div#top': 'warning',
-      'div#thin': 'warning',
-      'p#qline': 'warning',
-      'div#qbox': 'warning',
+      'div#amber': 'error',
+      'blockquote#quote': 'error',
+      'div#top': 'error',
+      'div#thin': 'error',
+      'p#qline': 'error',
+      'div#qbox': 'error',
       'div#bar-notice': 'error',
     })
     expect(found(r).find((f) => f.selector.endsWith('#bar-notice'))!.platform).toBe(true)
   }, 60_000)
 
-  test("--basics-error makes the author's bars errors", async () => {
+  test("--basics-error changes nothing: the author's bars are errors", async () => {
     const r = await audit(
       options([red()], { widths: [1280], themes: ['light'], basicsError: true }),
       browser,

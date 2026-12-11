@@ -11,6 +11,7 @@ import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
 import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
+import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
 export const DEFAULT_WIDTHS = [1280, 380];
 export const DEFAULT_THEMES = ['light', 'dark'];
@@ -315,7 +316,6 @@ export async function scale(browser, opts, root = packageRoot()) {
             return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite };
         })()),
         ...(opts.paletteError ? { paletteError: true } : {}),
-        ...(opts.basicsError ? { basicsError: true } : {}),
         allowSpacing: opts.allowSpacing,
         rich: opts.richApp
             ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text }
@@ -337,12 +337,14 @@ export const ratio = (a, b) => {
 const near = (a, b, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '');
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
-export function basicsFindings(list, asErrors) {
-    // D-144: a finding on a part the platform drew is an error whatever asErrors says; on an author's element it is a warning
+/**
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ */
+export function basicsFindings(list) {
     return list.map((b) => ({
         rule: b.rule,
-        severity: b.advisory ? 'review' : asErrors || b.error || b.platform ? 'error' : 'warning',
+        severity: b.advisory ? 'review' : 'error',
         selector: b.selector,
         value: b.message,
         expected: b.expected,
@@ -1292,15 +1294,20 @@ export function dedupe(list) {
     const order = { error: 0, warning: 1, review: 2 };
     return [...seen.values()].sort((a, b) => order[a.severity] - order[b.severity]);
 }
-/** --format text: one line per page, one per finding. */
+/**
+ * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
+ * stale ones, the headline (D-157), then ok or failed.
+ */
 export function formatText(result) {
     const lines = [];
     for (const p of result.pages) {
-        const errors = p.findings.filter((f) => f.severity === 'error').length;
+        const errors = p.findings.filter((f) => f.severity === 'error' && !f.waived).length;
         lines.push(`${p.url}  ${p.width}px ${p.theme}  ${errors ? `${errors} error${errors === 1 ? '' : 's'}` : 'ok'}`);
         for (const f of p.findings)
-            lines.push(`  ${f.severity.padEnd(7)} ${f.rule.padEnd(14)} ${f.selector}  ${f.value}  (expected ${f.expected})${f.count ? ` x${f.count}` : ''}${f.note ? `  ${f.note}` : ''}`);
+            lines.push(`  ${(f.waived ? 'waived' : f.severity).padEnd(7)} ${f.rule.padEnd(14)} ${f.selector}  ${f.value}  (expected ${f.expected})${f.count ? ` x${f.count}` : ''}${f.note ? `  ${f.note}` : ''}${f.waived ? `  [was ${f.severity}; waived: ${f.waived.reason} (owner ${f.waived.owner}, tick ${f.waived.tick})]` : ''}`);
     }
+    lines.push(...waiverLines(result));
+    lines.push(result.headline);
     lines.push(result.ok ? 'ok: no errors' : 'failed: see the errors above');
     return lines.join('\n');
 }
@@ -1752,7 +1759,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                 basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
             }
         }
-        found.push(...basicsFindings(basics, sc.basicsError === true));
+        found.push(...basicsFindings(basics));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
         const violations = await page.evaluate(async (tags) => {
@@ -1972,12 +1979,14 @@ export async function audit(opts, browser) {
                     }
         });
     }
+    // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
+    const result = conclude(pages, opts.waivers);
     if (opts.redlines) {
-        const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', pageShots);
+        const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', pageShots, result);
         mkdirSync(opts.redlines, { recursive: true });
         writeFileSync(join(opts.redlines, 'index.html'), html);
         for (const [name, png] of files)
             writeFileSync(join(opts.redlines, name), png);
     }
-    return { ok: pages.every((p) => p.findings.every((f) => f.severity !== 'error')), pages };
+    return result;
 }
