@@ -751,7 +751,8 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     ),
   ]
   // button-shape (D-78): every button that draws a box (a fill or a border), as the button inventory measures one.
-  // Not the switch or Google's button (their own sizes), an org list's rows (list rows), or a link-styled button.
+  // Not the switch or Google's button (their own sizes), an org list's rows (list rows), the select trigger (a button
+  // that is a field: the field's box, D-197), or a link-styled button.
   const tokenPx = (name: string, fallback: number) => {
     if (!getComputedStyle(document.documentElement).getPropertyValue(name).trim()) return fallback
     const probe = document.createElement('div')
@@ -778,7 +779,7 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     'button, .button, input[type="submit"], input[type="button"], input[type="reset"]',
   )) {
     if (
-      el.matches('[role="switch"], .switch, .org-picker-row') ||
+      el.matches('[role="switch"], .switch, .org-picker-row, .select-trigger') ||
       el.closest('.gsi, [data-slot]') ||
       !rendered(el)
     )

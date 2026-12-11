@@ -3371,7 +3371,7 @@ export function cardFlat(root = document) {
     const GROUPED = 'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]';
     const PHRASING = 'span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img';
     // what floats, by meaning, whatever its position
-    const FLOATS = 'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet';
+    const FLOATS = 'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet';
     const floats = (el) => {
         for (let e = el; e; e = e.parentElement) {
             const ps = getComputedStyle(e).position;
