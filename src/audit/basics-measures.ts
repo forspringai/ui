@@ -2572,6 +2572,32 @@ export function controlRadius(root: ParentNode = document): BasicsFinding[] {
     groups.set(key, list)
   }
   const out: BasicsFinding[] = []
+  // A pill control (D-217): a corner of at least half the height, or 999px, is a finding even alone or when every control is a pill.
+  // It is left out of the group comparison below, so one fault gives one finding.
+  for (const [key, all] of groups) {
+    const list = all.filter((c) => {
+      if (!(c.value >= c.rect.height / 2 - 0.5 || c.value >= 999)) return true
+      if (out.length < 20) {
+        const label = (c.el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30)
+        out.push({
+          rule: 'control-radius',
+          selector: path(c.el),
+          message: `border-radius ${c.text} on ${path(c.el)} "${label}" draws a pill`,
+          expected: `var(--radius-control) (${r1(token)}px): a control is square-cornered; a pill is for read-only marks (.tag, .badge, an avatar)`,
+          note: 'one control corner across the suite (D-155, D-217)',
+          rect: {
+            x: r1(c.rect.x),
+            y: r1(c.rect.y),
+            width: r1(c.rect.width),
+            height: r1(c.rect.height),
+          },
+          error: true,
+        })
+      }
+      return false
+    })
+    groups.set(key, list)
+  }
   for (const [key, list] of groups) {
     if (list.length < 2) continue
     const near = (a: number, b: number) => Math.abs(a - b) <= 0.5

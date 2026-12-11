@@ -5524,6 +5524,35 @@ describe('control-radius and control-height (D-155)', () => {
   }, 120_000)
 })
 
+describe('control-radius pill (D-217)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('D-217: a lone pill button, a row of three and a pill a.button give one finding each', async () => {
+    const r = await audit(options([fx('control-radius-pill-red')], desk), browser)
+    const f = of(r, 'control-radius')
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#link-pill',
+      'button#lone-pill',
+      'button#row-a',
+      'button#row-b',
+      'button#row-c',
+    ])
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.every((x) => /draws a pill$/.test(x.value))).toBe(true)
+    expect(f.find((x) => x.value.includes('"Save changes"'))).toBeTruthy()
+  }, 60_000)
+
+  test('D-217: a tag, badge, avatar, the multi-select chips and a switch give no finding', async () => {
+    const r = await audit(
+      options([fx('control-radius-pill-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'control-radius')).toEqual([])
+  }, 60_000)
+})
+
 // text-wrap (D-162): where a line breaks depends on the window, so the kit sets text-wrap and the audit reads the computed value:
 // headings balance, running text pretty (or balance). Always an error, one finding per selector path.
 describe('text-wrap (D-162)', () => {

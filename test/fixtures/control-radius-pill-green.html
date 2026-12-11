@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>control-radius: marks stay pills</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+.round { border-radius: 999px; }
+.av { width: 32px; height: 32px; }
+</style>
+<!-- D-217: read-only marks (tag, badge, avatar), a 3 px button, a switch and the multi-select's chips stay pills: no control-radius finding. Invented names. -->
+</head>
+<body>
+<main class="narrow">
+  <div class="card">
+    <h2>Marks <span class="tag round">Beta</span> <span class="badge round">3</span> <span class="avatar round av" aria-hidden="true">AE</span></h2>
+    <button type="button" id="plain">Save changes</button>
+    <label><input type="checkbox" role="switch" class="round" id="sw"> Notify me</label>
+    <div class="multi-combobox">
+      <label class="mc-label" for="mc-input">Owners</label>
+      <div class="mc-field" data-control-box>
+        <ul class="mc-chips" aria-label="Owners, selected">
+          <li class="mc-chip" data-value="ines"><span class="mc-chip-label">Ines Holm</span><button type="button" class="mc-chip-remove" aria-label="Remove Ines Holm">x</button></li>
+          <li class="mc-chip" data-value="ole"><span class="mc-chip-label">Ole Fjordbo</span><button type="button" class="mc-chip-remove" aria-label="Remove Ole Fjordbo">x</button></li>
+        </ul>
+        <input class="mc-input" id="mc-input" type="text" autocomplete="off" placeholder="Type a name">
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>
