@@ -29,7 +29,14 @@
     "test/**/*.test.ts",
     "vitest.oracle.config.ts"
   ],
-  "project": ["src/**/*.ts", "scripts/**/*.ts", "demo/**/*.ts", "test/**/*.ts", "infra/**/*.ts", "*.ts"],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "demo/**/*.ts",
+    "test/**/*.ts",
+    "infra/**/*.ts",
+    "*.ts"
+  ],
   // test/fixtures are inputs the checkers and the audit read as text or load as pages, not imports.
   "ignore": ["dist/**", "test/fixtures/**"],
   // axe-core is read at run time: createRequire().resolve("axe-core/axe.min.js") in src/audit/audit.ts.

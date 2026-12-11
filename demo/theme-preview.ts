@@ -6,47 +6,53 @@
 // preview is the package's real CSS, not a picture of it. #theme=<base64url JSON> carries a file in the
 // link, so an agent can hand a person a preview to look at. Served by `pnpm demo`, or any static host of dist/.
 
-import { html, raw, shell } from "../src/html.ts";
+import { html, raw, shell } from '../src/html.ts'
 
 /** An invented bakery's theme that passes, with one warning to show what a warning looks like. */
 export const EXAMPLE_THEME = {
-  $schema: "https://raw.githubusercontent.com/forspringai/ui/main/schema/customer-theme.schema.json",
-  $description: "Example Bakery (invented)",
-  level: "brand",
+  $schema:
+    'https://raw.githubusercontent.com/forspringai/ui/main/schema/customer-theme.schema.json',
+  $description: 'Example Bakery (invented)',
+  level: 'brand',
   brand: {
-    accent: { light: "#6c3012", dark: "#e08a5c" },
-    tint: { light: "#f1ebe4", dark: "#1c1916" },
+    accent: { light: '#6c3012', dark: '#e08a5c' },
+    tint: { light: '#f1ebe4', dark: '#1c1916' },
     charts: [
-      { light: "#6c3012", dark: "#e08a5c" },
-      { light: "#2f6690", dark: "#6fa8d6" },
-      { light: "#6b7f2a", dark: "#a3b85c" },
+      { light: '#6c3012', dark: '#e08a5c' },
+      { light: '#2f6690', dark: '#6fa8d6' },
+      { light: '#6b7f2a', dark: '#a3b85c' },
     ],
-    states: { proofing: { light: "#5b4aa8", dark: "#9d8fe0" }, baked: { light: "#00707a", dark: "#4fb3bd" } },
+    states: {
+      proofing: { light: '#5b4aa8', dark: '#9d8fe0' },
+      baked: { light: '#00707a', dark: '#4fb3bd' },
+    },
   },
-} as const;
+} as const
 
 // The screens, relative to dist/demo/. The components page reads ?product= and ?theme= itself.
 const SCREENS = [
-  ["index.html", "All components (Danish)"],
-  ["pages/lead.en.html", "A record with a form and a dialog"],
-  ["pages/org-picker.en.html", "Choose an organization"],
-  ["pages/connect.en.html", "Connect an agent"],
-  ["pages/refused-role_too_low.en.html", "A page that says no"],
-  ["pages/delete-site.en.html", "Confirm a deletion"],
-] as const;
+  ['index.html', 'All components (Danish)'],
+  ['pages/lead.en.html', 'A record with a form and a dialog'],
+  ['pages/org-picker.en.html', 'Choose an organization'],
+  ['pages/connect.en.html', 'Connect an agent'],
+  ['pages/refused-role_too_low.en.html', 'A page that says no'],
+  ['pages/delete-site.en.html', 'Confirm a deletion'],
+] as const
 
 const PRODUCTS = [
-  ["appspring", "AppSpring"],
-  ["forspring", "Forspring"],
-  ["spring", "Spring"],
-  ["sitespring", "SiteSpring"],
-  ["dataspring", "DataSpring"],
-  ["pulsespring", "PulseSpring"],
-  ["flowspring", "FlowSpring"],
-] as const;
+  ['appspring', 'AppSpring'],
+  ['forspring', 'Forspring'],
+  ['spring', 'Spring'],
+  ['sitespring', 'SiteSpring'],
+  ['dataspring', 'DataSpring'],
+  ['pulsespring', 'PulseSpring'],
+  ['flowspring', 'FlowSpring'],
+] as const
 
 const options = (items: readonly (readonly [string, string])[], selected: string) =>
-  items.map(([v, l]) => html`<option value="${v}"${raw(v === selected ? " selected" : "")}>${l}</option>`);
+  items.map(
+    ([v, l]) => html`<option value="${v}"${raw(v === selected ? ' selected' : '')}>${l}</option>`,
+  )
 
 // D-65: the preview takes the page's width (the desktop layout, or a phone's 390 px when asked) and
 // its full height, so the page scrolls and the frame never does. The file and its result stay in view
@@ -85,7 +91,7 @@ const STYLE = raw(`<style>
 #tp-frame { display: block; inline-size: 100%; block-size: 40rem; border: 0; background: var(--background); }
 #tp-stage[data-width="phone"] { background: var(--muted); padding: var(--space-4) 0; }
 #tp-stage[data-width="phone"] #tp-frame { inline-size: min(390px, 100%); border: 1px solid var(--border); border-radius: var(--radius-card); }
-</style>`);
+</style>`)
 
 const SCRIPT = raw(`<script type="module">
 import { validateTheme, customerTheme } from "../theme.js";
@@ -231,7 +237,7 @@ if (m) {
 }
 show();
 run();
-</script>`);
+</script>`)
 
 /** The theme preview page, written to dist/demo/theme-preview.html. */
 export function themePreviewPage(): string {
@@ -246,27 +252,42 @@ export function themePreviewPage(): string {
 </form>
 <section id="tp-view" aria-label="Preview">
 <form id="tp-controls" aria-label="What the preview shows">
-<p><label for="tp-product">Product</label><select id="tp-product" name="product">${options(PRODUCTS, "appspring")}</select></p>
-<p><label for="tp-mode">Light or dark</label><select id="tp-mode" name="mode">${options([["system", "As your system"], ["light", "Light"], ["dark", "Dark"]], "system")}</select></p>
-<p><label for="tp-screen">Screen</label><select id="tp-screen" name="screen">${options(SCREENS, "index.html")}</select></p>
-<p><label for="tp-width">Width</label><select id="tp-width" name="width">${options([["full", "Desktop"], ["phone", "Phone"]], "full")}</select></p>
+<p><label for="tp-product">Product</label><select id="tp-product" name="product">${options(PRODUCTS, 'appspring')}</select></p>
+<p><label for="tp-mode">Light or dark</label><select id="tp-mode" name="mode">${options(
+    [
+      ['system', 'As your system'],
+      ['light', 'Light'],
+      ['dark', 'Dark'],
+    ],
+    'system',
+  )}</select></p>
+<p><label for="tp-screen">Screen</label><select id="tp-screen" name="screen">${options(SCREENS, 'index.html')}</select></p>
+<p><label for="tp-width">Width</label><select id="tp-width" name="width">${options(
+    [
+      ['full', 'Desktop'],
+      ['phone', 'Phone'],
+    ],
+    'full',
+  )}</select></p>
 </form>
 <div id="tp-stage" class="card" data-width="full"><iframe id="tp-frame" title="The screen in your theme"></iframe></div>
 </section>
 </div>
-<style id="tp-swatch-theme"></style>`;
+<style id="tp-swatch-theme"></style>`
   return (
     String(
       shell({
-        lang: "en",
-        title: "Theme preview",
-        productLabel: "ui",
-        homeLabel: "Forspring ui, all components",
-        brandBase: "../brand/",
-        head: raw(`<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css">${STYLE}`),
-        footer: [{ label: "All components", href: "index.html" }],
+        lang: 'en',
+        title: 'Theme preview',
+        productLabel: 'ui',
+        homeLabel: 'Forspring ui, all components',
+        brandBase: '../brand/',
+        head: raw(
+          `<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css">${STYLE}`,
+        ),
+        footer: [{ label: 'All components', href: 'index.html' }],
         body: html`${body}${SCRIPT}`,
       }),
-    ) + "\n"
-  );
+    ) + '\n'
+  )
 }

@@ -1,4 +1,4 @@
-type McpRule = "metadata" | "resource-documentation" | "llms-fetch" | "section" | "url" | "add-line" | "sign-in";
+type McpRule = 'metadata' | 'resource-documentation' | 'llms-fetch' | 'section' | 'url' | 'add-line' | 'sign-in';
 export type McpFinding = {
     rule: McpRule;
     reason: string;

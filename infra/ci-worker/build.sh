@@ -53,6 +53,8 @@ stage "install" pnpm install --frozen-lockfile
 stage "typecheck" pnpm typecheck
 # No live customer or org name in this public repo (D-57): UI_NAME_GUARD is a secret var on this trigger.
 stage "name-guard" node scripts/name-guard.ts
+# Biome lint and format (same rule set as sitespring); errors fail, the listed debt rules warn.
+stage "biome" pnpm lint
 # D-146: no hand-drawn colour or size in the kit's own source; legitimate hits are in lint-allow.json.
 stage "lint:source" pnpm lint:source
 # Dead code: an unused file, export or dependency fails; the package.json exports map is the entry set (knip.jsonc).

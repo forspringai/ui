@@ -2,6 +2,6 @@
 // Worker: no routes, workers.dev off. Deploying it is only how a Workers Build reports success.
 export default {
   fetch(): Response {
-    return new Response("ui-ci: build stub", { status: 200 });
+    return new Response('ui-ci: build stub', { status: 200 })
   },
-};
+}

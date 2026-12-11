@@ -1,4 +1,4 @@
-export type TokenRule = "unknown-var" | "raw-colour";
+export type TokenRule = 'unknown-var' | 'raw-colour';
 export declare const TOKEN_RULES: readonly TokenRule[];
 type TokenFinding = {
     file: string;

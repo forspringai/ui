@@ -2,9 +2,15 @@
 // icons (D-40). Import only the names you draw; a bundler leaves the rest out. icon() in ./html.ts
 // draws through the same iconSvg(), so both write the same bytes. For a name known only at run time
 // use icon(name), which needs the whole table; draw that where the HTML is made.
-export * from "./icons/paths.js";
+export * from './icons/paths.js';
 // The same escaping as esc() in ./html.ts, kept here so this entry pulls in nothing else.
-const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const ENTITIES = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+};
 const escAttr = (s) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 /**
  * An icon's paths (an iconX export) as inline SVG on the 24 grid in currentColor (D-26). Without a

@@ -1,5 +1,5 @@
-import type { Page } from "playwright";
-import type { SlopBlock } from "./slop.js";
+import type { Page } from 'playwright';
+import type { SlopBlock } from './slop.js';
 export type Rgba = [number, number, number, number];
 export type TextObservation = {
     selector: string;
@@ -82,7 +82,7 @@ export type ButtonTokens = {
 /** A text field as drawn (field-shape): an input, select or textarea, its box, corner, border, type and inline padding. */
 export type FieldObservation = {
     selector: string;
-    kind: "input" | "select" | "textarea";
+    kind: 'input' | 'select' | 'textarea';
     list: boolean;
     height: number;
     radius: number;
@@ -94,7 +94,7 @@ export type FieldObservation = {
 export type OrgListObservation = {
     selector: string;
     orgs: number;
-    kind: "links" | "choices" | "select";
+    kind: 'links' | 'choices' | 'select';
 };
 /** A link to the page in another language that shows that language as a command ("EN" on a Danish page, D-88). */
 export type LangLinkObservation = {
@@ -121,7 +121,7 @@ export type WordObservation = {
     selector: string;
     word: string;
     context: string;
-    kind?: "integration" | "people";
+    kind?: 'integration' | 'people';
 };
 /** A control with visible words (label-in-name, D-106): the element, its rendered text, and the index it carries in data-ui-audit-lin until its computed name is read. */
 export type LabelControlObservation = {
@@ -191,7 +191,7 @@ export type ControlText = {
  */
 export type ClipObservation = {
     selector: string;
-    kind: "cut" | "spill" | "viewport" | "scroll";
+    kind: 'cut' | 'spill' | 'viewport' | 'scroll';
     /** px past the edge, at most. */
     by: number;
     /** The sides it crosses. */
@@ -208,7 +208,7 @@ export type StackChild = {
 };
 export type StackObservation = {
     selector: string;
-    axis: "block" | "inline";
+    axis: 'block' | 'inline';
     children: StackChild[];
     /**
      * The gaps are not the author's spacing as such: a grid's tracks set them, or a flex container

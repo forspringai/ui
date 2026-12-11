@@ -1,5 +1,5 @@
-import { type Refusal } from "./refusals.ts";
-import { type OrgLink, type PickerOrg, type Html, type Lang, type Org } from "./html.ts";
+import { type Html, type Lang, type Org, type OrgLink, type PickerOrg } from './html.ts';
+import { type Refusal } from './refusals.ts';
 /** What a page helper returns: spread it into shell(), and answer with `status`. */
 export type StandardPage = {
     status: number;
@@ -29,7 +29,7 @@ export type ChooseOrgOptions = {
 };
 /** Signed in, several orgs with this product and none in the URL: each org with your access level and when you last used it. */
 export declare function chooseOrgPage(o: ChooseOrgOptions): StandardPage;
-export type { OrgLink, PickerOrg } from "./html.ts";
+export type { OrgLink, PickerOrg } from './html.ts';
 export type OrgPickerOptions = {
     /** The one language of the page, decided by the caller (the account's or the product's own locale logic). Required:
      *  the picker never reads the browser (no navigator, Accept-Language or cookie) and never draws two languages. */
@@ -104,7 +104,7 @@ export type RefusedOptions = {
     /** org_suspended: the account's billing page for the org. */
     billingHref?: string;
     /** role_too_low: the access level it needs (the reason code keeps its old name). */
-    roleNeeded?: Org["role"];
+    roleNeeded?: Org['role'];
     /** org_mismatch: the organisation the key or token is for. */
     credentialOrg?: string;
     /** account_unavailable: where "Try again" goes; the same page by default. */

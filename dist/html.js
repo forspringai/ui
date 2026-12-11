@@ -6,17 +6,17 @@
 // the html`` tag unescaped; a plain string is always text. raw() is the one way to vouch for a
 // string as markup, for a stylesheet or markup the caller built and escaped itself. String(h) or
 // `${h}` gives the HTML.
-import { iconSvg } from "./icons.js";
-import { safeLogo } from "./logo.js";
-import { BODY_CLASS } from "./body-classes.js";
-import { ICON_NAMES, ICON_PATHS } from "./icons/lucide.js";
-export { ICON_NAMES };
+import { BODY_CLASS } from './body-classes.js';
+import { ICON_NAMES, ICON_PATHS } from './icons/lucide.js';
+import { iconSvg } from './icons.js';
+import { safeLogo } from './logo.js';
+export { BODY_CLASS, BODY_CLASSES } from './body-classes.js';
 // A consent page's headers (D-77): never framed, never stored.
-export { consentHeaders, consentHeaderGaps, NO_FRAMES } from "./headers.js";
-export { BODY_CLASS, BODY_CLASSES } from "./body-classes.js";
+export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.js';
+export { ICON_NAMES };
 // A registered symbol rather than instanceof, so Html from a second copy of this module (src/ and
 // dist/, or two installed versions) still passes through instead of being escaped twice.
-const BRAND = Symbol.for("@forspring/ui/html");
+const BRAND = Symbol.for('@forspring/ui/html');
 export class Html {
     value;
     [BRAND] = true;
@@ -27,18 +27,24 @@ export class Html {
         return this.value;
     }
 }
-const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const ENTITIES = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+};
 /** Escapes text for an element's content or a quoted attribute. */
 export const esc = (s) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 /** Vouches for a string as HTML. Never pass it anything a person or another system wrote. */
 export const raw = (s) => new Html(s);
 function render(c) {
     if (c === null || c === undefined || c === false)
-        return "";
-    if (typeof c === "object" && !Array.isArray(c) && c[BRAND] === true)
+        return '';
+    if (typeof c === 'object' && !Array.isArray(c) && c[BRAND] === true)
         return c.value;
     if (Array.isArray(c))
-        return c.map(render).join("");
+        return c.map(render).join('');
     return esc(String(c));
 }
 /** A template whose interpolations are escaped unless they are Html. */
@@ -48,7 +54,7 @@ export function html(strings, ...values) {
     return new Html(out);
 }
 function attrs(a) {
-    let out = "";
+    let out = '';
     for (const [k, v] of Object.entries(a)) {
         if (v === false || v === null || v === undefined)
             continue;
@@ -60,51 +66,62 @@ function attrs(a) {
 // so anything but a relative URL, http(s) or mailto becomes "#".
 export function safeHref(href) {
     // Browsers drop tabs, newlines and leading controls before reading the scheme ("java\nscript:").
-    const bare = href.replace(/[\u0000-\u0020\u007f]/g, "");
-    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : "#";
+    const bare = href.replace(/[\u0000-\u0020\u007f]/g, '');
+    return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : '#';
 }
-const cls = (...names) => names.filter(Boolean).join(" ") || undefined;
+const cls = (...names) => names.filter(Boolean).join(' ') || undefined;
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export const PRODUCT_NAMES = {
-    forspring: "Forspring",
-    spring: "Spring",
-    sitespring: "SiteSpring",
-    dataspring: "DataSpring",
-    appspring: "AppSpring",
-    pulsespring: "PulseSpring",
-    flowspring: "FlowSpring",
+    forspring: 'Forspring',
+    spring: 'Spring',
+    sitespring: 'SiteSpring',
+    dataspring: 'DataSpring',
+    appspring: 'AppSpring',
+    pulsespring: 'PulseSpring',
+    flowspring: 'FlowSpring',
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = "0.108.0";
+export const VERSION = '0.108.0';
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
-const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+FEFF, U+FFFD";
+const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+FEFF, U+FFFD';
 // Archivo's own metrics (ascent 87.8%, descent 21%) put its cap band in the middle of the line, but
 // the browser rounds ascent and descent to whole pixels apart and floors half a pixel of leading, so
 // a label sat up to 1.5 px high in its control (D-42). These overrides keep their sum (108.8%: a
 // line-height: normal is unchanged) and move the split, so cap-top to baseline sits within 0.5 px of
 // the line's middle at every size from 11 to 24 px on every line from 1 to 1.7 (test/audit.test.ts).
-const ARCHIVO_METRICS = "ascent-override: 90.5%;\n  descent-override: 18.3%;\n  line-gap-override: 0%;";
+const ARCHIVO_METRICS = 'ascent-override: 90.5%;\n  descent-override: 18.3%;\n  line-gap-override: 0%;';
 const FACES = [
-    { family: "Archivo", file: "archivo.woff2", weight: "100 900", range: LATIN, metrics: ARCHIVO_METRICS },
-    { family: "Archivo Condensed", file: "archivo-condensed.woff2", weight: "700 900", range: LATIN },
-    { family: "Space Mono", file: "space-mono.woff2", weight: "400", range: LATIN },
+    {
+        family: 'Archivo',
+        file: 'archivo.woff2',
+        weight: '100 900',
+        range: LATIN,
+        metrics: ARCHIVO_METRICS,
+    },
+    { family: 'Archivo Condensed', file: 'archivo-condensed.woff2', weight: '700 900', range: LATIN },
+    { family: 'Space Mono', file: 'space-mono.woff2', weight: '400', range: LATIN },
 ];
-const GOOGLE_FACE = { family: "Roboto GSI", file: "roboto-medium.woff2", weight: "500", range: "U+0000-00FF" };
+const GOOGLE_FACE = {
+    family: 'Roboto GSI',
+    file: 'roboto-medium.woff2',
+    weight: '500',
+    range: 'U+0000-00FF',
+};
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
  * package's fonts/ there, "../fonts/" for dist/fonts.css). `google: true` adds Roboto Medium for the
  * Google button.
  */
-const face = (f, base) => `@font-face {\n  font-family: "${f.family}";\n  src: url("${base}${f.file}") format("woff2");\n  font-weight: ${f.weight};\n  font-style: normal;\n  font-display: swap;\n${f.metrics ? `  ${f.metrics}\n` : ""}  unicode-range: ${f.range};\n}\n`;
+const face = (f, base) => `@font-face {\n  font-family: "${f.family}";\n  src: url("${base}${f.file}") format("woff2");\n  font-weight: ${f.weight};\n  font-style: normal;\n  font-display: swap;\n${f.metrics ? `  ${f.metrics}\n` : ''}  unicode-range: ${f.range};\n}\n`;
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
  * package's fonts/ there, "../fonts/" for dist/fonts.css). `google: true` adds Roboto Medium for the
  * Google button.
  */
 export function fontFaces(base, opts = {}) {
-    return [...FACES, ...(opts.google ? [GOOGLE_FACE] : [])].map((f) => face(f, base)).join("\n");
+    return [...FACES, ...(opts.google ? [GOOGLE_FACE] : [])].map((f) => face(f, base)).join('\n');
 }
 /** Roboto Medium alone, for the Google button (google-button.css carries it). */
 export const googleFontFace = (base) => face(GOOGLE_FACE, base);
@@ -112,7 +129,7 @@ export const googleFontFace = (base) => face(GOOGLE_FACE, base);
 // The doll (hub D-101): one mark for every product, only its colour changes. Inline it takes the
 // page's --mark: the product's accent, ink on Forspring's own pages. The brand files (src/brand.ts)
 // draw the same paths with the token colours written in.
-export const MARK_VIEWBOX = "-184 -160 368 368";
+export const MARK_VIEWBOX = '-184 -160 368 368';
 const MARK_SVG = `<svg class="mark" viewBox="${MARK_VIEWBOX}" width="28" height="28" aria-hidden="true" focusable="false"><g class="fill" fill-rule="evenodd"><path d="M -146.98 63.23 A 160 160 0 1 1 146.98 63.23 A 346 346 0 0 1 -146.98 63.23 Z M -89 -44 a 28 28 0 1 0 56 0 a 28 28 0 1 0 -56 0 M 33 -44 a 28 28 0 1 0 56 0 a 28 28 0 1 0 -56 0"/><path d="M -146.98 63.23 A 346 346 0 0 0 146.98 63.23 A 160 160 0 0 1 -146.98 63.23 Z" transform="translate(0 48)"/></g><path class="coil" d="M 0.0 89.0 C 5.3 89.0 21.3 89.5 32.0 89.1 C 42.7 88.6 58.7 86.4 64.0 86.1 C 69.3 85.9 69.3 86.4 64.0 87.7 C 58.7 88.9 42.7 92.2 32.0 93.7 C 21.3 95.2 10.7 96.2 0.0 96.8 C -10.7 97.3 -21.3 97.3 -32.0 96.8 C -42.7 96.3 -58.7 94.1 -64.0 93.9 C -69.3 93.6 -69.3 94.2 -64.0 95.4 C -58.7 96.7 -42.7 100.0 -32.0 101.5 C -21.3 103.0 -10.7 104.0 -0.0 104.5 C 10.7 105.0 21.3 105.0 32.0 104.6 C 42.7 104.1 58.7 101.9 64.0 101.6 C 69.3 101.4 69.3 101.9 64.0 103.2 C 58.7 104.4 42.7 107.7 32.0 109.2 C 21.3 110.7 10.7 111.7 0.0 112.2 C -10.7 112.8 -21.3 112.8 -32.0 112.3 C -42.7 111.8 -58.7 109.6 -64.0 109.4 C -69.3 109.1 -69.3 109.7 -64.0 110.9 C -58.7 112.2 -42.7 115.5 -32.0 117.0 C -21.3 118.5 -10.7 119.5 -0.0 120.0 C 10.7 120.5 21.3 120.5 32.0 120.1 C 42.7 119.6 58.7 117.4 64.0 117.1 C 69.3 116.9 69.3 117.4 64.0 118.7 C 58.7 119.9 42.7 123.2 32.0 124.7 C 21.3 126.2 10.7 127.2 0.0 127.8 C -10.7 128.3 -21.3 128.3 -32.0 127.8 C -42.7 127.3 -58.7 125.1 -64.0 124.9 C -69.3 124.6 -69.3 125.2 -64.0 126.4 C -58.7 127.7 -42.7 131.0 -32.0 132.5 C -21.3 134.0 -10.7 135.0 -0.0 135.5 C 10.7 136.0 21.3 136.0 32.0 135.6 C 42.7 135.1 58.7 132.9 64.0 132.6 C 69.3 132.4 69.3 132.9 64.0 134.2 C 58.7 135.4 42.7 138.7 32.0 140.2 C 21.3 141.7 10.7 142.7 -0.0 143.2 C -10.7 143.8 -21.3 143.8 -32.0 143.3 C -42.7 142.8 -58.7 140.6 -64.0 140.4 C -69.3 140.1 -69.3 140.7 -64.0 141.9 C -58.7 143.2 -42.7 146.5 -32.0 148.0 C -21.3 149.5 -5.3 150.5 -0.0 151.0" fill="none" stroke-width="5" stroke-linecap="round"/></svg>`;
 export const mark = () => raw(MARK_SVG);
 /**
@@ -124,12 +141,12 @@ export const mark = () => raw(MARK_SVG);
 export function productMark(product, o = {}) {
     if (!Object.hasOwn(PRODUCT_NAMES, product))
         throw new Error(`productMark: no product named ${JSON.stringify(product)}`);
-    const cls = ["product-mark", o.small ? "small" : "", o.off ? "off" : ""].filter(Boolean).join(" ");
+    const cls = ['product-mark', o.small ? 'small' : '', o.off ? 'off' : ''].filter(Boolean).join(' ');
     const a11y = o.label ? html ` role="img" aria-label="${o.label}"` : raw(` aria-hidden="true"`);
     return html `<span class="${cls}" data-product="${product}"${a11y}>${mark()}</span>`;
 }
 /** The doll's paths alone, classes fill and coil, for the brand files. */
-export const MARK_PATHS = MARK_SVG.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+export const MARK_PATHS = MARK_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 // --- Icons (D-26) -----------------------------------------------------------------------------------
 /**
  * One of the package's icons (ICON_NAMES, a subset of Lucide, ISC) as inline SVG: a 24 by 24 grid,
@@ -150,79 +167,89 @@ export const DEFAULT_BRAND_BASE = `/assets/ui/${VERSION}/brand/`;
 /** A product's favicon files under `base`, the URL where dist/brand/ is served (ending in /). */
 export function faviconFor(product, base = DEFAULT_BRAND_BASE) {
     const dir = `${base}${product}/`;
-    return { svg: `${dir}favicon.svg`, png32: `${dir}favicon-32.png`, png16: `${dir}favicon-16.png`, appleTouch: `${dir}apple-touch-icon-180.png`, manifest: `${dir}site.webmanifest` };
+    return {
+        svg: `${dir}favicon.svg`,
+        png32: `${dir}favicon-32.png`,
+        png16: `${dir}favicon-16.png`,
+        appleTouch: `${dir}apple-touch-icon-180.png`,
+        manifest: `${dir}site.webmanifest`,
+    };
 }
 /**
  * The <link> tags for a favicon and the web manifest. The PNGs carry sizes and come first, so a
  * browser that reads SVG icons takes the SVG (it has the dark-mode doll) and the rest take a PNG.
  */
 export function faviconLinks(f) {
-    return html `${f.png32 ? html `<link rel="icon" type="image/png" sizes="32x32" href="${safeHref(f.png32)}">` : ""}${f.png16 ? html `<link rel="icon" type="image/png" sizes="16x16" href="${safeHref(f.png16)}">` : ""}<link rel="icon" type="image/svg+xml" href="${safeHref(f.svg)}">${f.appleTouch ? html `<link rel="apple-touch-icon" sizes="180x180" href="${safeHref(f.appleTouch)}">` : ""}${f.manifest ? html `<link rel="manifest" href="${safeHref(f.manifest)}">` : ""}`;
+    return html `${f.png32 ? html `<link rel="icon" type="image/png" sizes="32x32" href="${safeHref(f.png32)}">` : ''}${f.png16 ? html `<link rel="icon" type="image/png" sizes="16x16" href="${safeHref(f.png16)}">` : ''}<link rel="icon" type="image/svg+xml" href="${safeHref(f.svg)}">${f.appleTouch ? html `<link rel="apple-touch-icon" sizes="180x180" href="${safeHref(f.appleTouch)}">` : ''}${f.manifest ? html `<link rel="manifest" href="${safeHref(f.manifest)}">` : ''}`;
 }
-export const ACCESS_LEVELS = ["owner", "admin", "member", "viewer"];
+export const ACCESS_LEVELS = ['owner', 'admin', 'member', 'viewer'];
 /** The levels as words inside a sentence or beside a name, as the account writes them: lowercase in
  *  running text, capitalised as a label (Ejer, Administrator, Medlem, Læser). The word for the ladder
  *  itself is "adgangsniveau" / "access level", never "rolle" / "role". */
 export const ACCESS_LEVEL_NAMES = {
-    da: { owner: "ejer", admin: "administrator", member: "medlem", viewer: "læser" },
-    en: { owner: "owner", admin: "admin", member: "member", viewer: "viewer" },
+    da: { owner: 'ejer', admin: 'administrator', member: 'medlem', viewer: 'læser' },
+    en: { owner: 'owner', admin: 'admin', member: 'member', viewer: 'viewer' },
 };
 // The bar's words are the suite's, not a product's: every product's bar says the same (D-17).
 const BAR = {
     da: {
-        orgs: "Dine organisationer",
-        tasks: "Mine opgaver",
-        switchOrg: "skift organisation",
+        orgs: 'Dine organisationer',
+        tasks: 'Mine opgaver',
+        switchOrg: 'skift organisation',
         people: (o) => `Administrer brugere i ${o}`,
-        products: "Produkter",
+        products: 'Produkter',
         has: (o) => `${o} har`,
-        here: "her",
+        here: 'her',
         allOf: (o) => `Alt for ${o} hos Forspring`,
-        menu: "din konto",
-        account: "Din Forspring-konto",
-        agents: (o) => (o ? `Agenter og nøgler i ${o}` : "Agenter og nøgler"),
+        menu: 'din konto',
+        account: 'Din Forspring-konto',
+        agents: (o) => (o ? `Agenter og nøgler i ${o}` : 'Agenter og nøgler'),
         roleIn: (r, o) => `${r} i ${o}`,
-        language: "Sprog",
-        signOut: "Log ud af Forspring",
+        language: 'Sprog',
+        signOut: 'Log ud af Forspring',
     },
     en: {
-        orgs: "Your organisations",
-        tasks: "My tasks",
-        switchOrg: "switch organisation",
+        orgs: 'Your organisations',
+        tasks: 'My tasks',
+        switchOrg: 'switch organisation',
         people: (o) => `Manage people in ${o}`,
-        products: "Products",
+        products: 'Products',
         has: (o) => `${o} has`,
-        here: "here",
+        here: 'here',
         allOf: (o) => `All of ${o} at Forspring`,
-        menu: "your account",
-        account: "Your Forspring account",
-        agents: (o) => (o ? `Agents and keys in ${o}` : "Agents and keys"),
+        menu: 'your account',
+        account: 'Your Forspring account',
+        agents: (o) => (o ? `Agents and keys in ${o}` : 'Agents and keys'),
         roleIn: (r, o) => `${r} in ${o}`,
-        language: "Language",
-        signOut: "Sign out of Forspring",
+        language: 'Language',
+        signOut: 'Sign out of Forspring',
     },
 };
-const LANG_NAMES = { da: "Dansk", en: "English" };
+const LANG_NAMES = { da: 'Dansk', en: 'English' };
 /**
  * The same page in another organisation: /o/acme/runs?x=1 becomes /o/globex/runs?x=1, and a path
  * outside /o/ becomes the org's home. A page that does not exist there is the product's to send home.
  */
 export function orgPath(path, slug) {
     const m = /^\/o\/[^/?#]+(.*)$/.exec(path);
-    const rest = m ? m[1] : "";
-    return `/o/${encodeURIComponent(slug)}${rest === "" || /^[?#]/.test(rest) ? `/${rest}` : rest}`;
+    const rest = m ? m[1] : '';
+    return `/o/${encodeURIComponent(slug)}${rest === '' || /^[?#]/.test(rest) ? `/${rest}` : rest}`;
 }
 /** Up to two letters for the avatar: the first and last names' initials, else the address's first. */
-export function initials(name, email = "") {
+export function initials(name, email = '') {
     const words = name.trim().split(/\s+/).filter(Boolean);
-    const first = (w) => (w ? Array.from(w)[0] : "");
-    const letters = words.length > 1 ? first(words[0]) + first(words[words.length - 1]) : first(words[0]) || first(email);
-    return letters.toLocaleUpperCase() || "?";
+    const first = (w) => (w ? Array.from(w)[0] : '');
+    const letters = words.length > 1
+        ? first(words[0]) + first(words[words.length - 1])
+        : first(words[0]) || first(email);
+    return letters.toLocaleUpperCase() || '?';
 }
-const current = (on, value = "true") => raw(on ? ` aria-current="${value}"` : "");
+const current = (on, value = 'true') => raw(on ? ` aria-current="${value}"` : '');
 /** A square mark: the image when there is one (decoration: the name beside it says who), else the first letter. */
 export function orgMark(name, src) {
-    const inner = src ? html `<img src="${safeHref(src)}" alt="">` : (Array.from(name.trim())[0] ?? "?").toLocaleUpperCase();
+    const inner = src
+        ? html `<img src="${safeHref(src)}" alt="">`
+        : (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase();
     return html `<span class="org-picker-mark" aria-hidden="true">${inner}</span>`;
 }
 /**
@@ -236,21 +263,21 @@ export function orgBadge(name, src) {
 }
 /** The rows of the suite's one org list; nothing when there are none (the caller says why). */
 export function orgList(o) {
-    const chevron = o.menu ? "" : icon("chevron-right");
-    const inner = (g) => html `${orgMark(g.name, g.logo)}<span class="org-picker-text"><span class="name">${g.name}${g.tag ? html ` ${tag(g.tag, "primary")}` : ""}</span><span class="meta">${ACCESS_LEVEL_NAMES[o.lang][g.role]}${g.meta ? ` · ${g.meta}` : ""}</span></span>${chevron}`;
+    const chevron = o.menu ? '' : icon('chevron-right');
+    const inner = (g) => html `${orgMark(g.name, g.logo)}<span class="org-picker-text"><span class="name">${g.name}${g.tag ? html ` ${tag(g.tag, 'primary')}` : ''}</span><span class="meta">${ACCESS_LEVEL_NAMES[o.lang][g.role]}${g.meta ? ` · ${g.meta}` : ''}</span></span>${chevron}`;
     let rows;
-    if ("links" in o) {
+    if ('links' in o) {
         rows = o.links.map((g) => html `<li><a class="org-picker-row" href="${safeHref(g.href)}"${current(g.current)}>${inner(g)}</a></li>`);
     }
     else {
-        const field = o.name ?? "org";
+        const field = o.name ?? 'org';
         const hidden = Object.entries(o.fields ?? {}).map(([k, v]) => html `<input type="hidden" name="${k}" value="${v}">`);
         rows = o.orgs.map((g) => html `<li><form method="post" action="${safeHref(o.action)}">${hidden}<button class="org-picker-row" type="submit" name="${field}" value="${g.value}">${inner(g)}</button></form></li>`);
     }
     if (rows.length === 0)
         return html ``;
     // A choice list takes no click for its first second (D-75): components.css's .org-picker-choices.
-    const kind = `${o.menu ? " org-picker-menu" : ""}${"links" in o ? "" : " org-picker-choices"}`;
+    const kind = `${o.menu ? ' org-picker-menu' : ''}${'links' in o ? '' : ' org-picker-choices'}`;
     return html `<ul class="org-picker-list${kind}" data-forspring-org-list>${rows}</ul>`;
 }
 function orgSwitcher(o, t, lang) {
@@ -260,23 +287,34 @@ function orgSwitcher(o, t, lang) {
     const items = orgList({
         lang,
         menu: true,
-        links: orgs.map((g) => ({ name: g.name, role: g.role, href: g.href ?? orgPath(o.path ?? "/", g.slug), current: g.slug === o.current.slug })),
+        links: orgs.map((g) => ({
+            name: g.name,
+            role: g.role,
+            href: g.href ?? orgPath(o.path ?? '/', g.slug),
+            current: g.slug === o.current.slug,
+        })),
     });
-    const foot = o.peopleHref ? html `<p class="bar-panel-foot"><a href="${safeHref(o.peopleHref)}">${t.people(o.current.name)}</a></p>` : "";
+    const foot = o.peopleHref
+        ? html `<p class="bar-panel-foot"><a href="${safeHref(o.peopleHref)}">${t.people(o.current.name)}</a></p>`
+        : '';
     return html `<details class="switcher bar-menu org-switcher"><summary><span class="bar-menu-name">${o.current.name}</span><span class="visually-hidden">, ${t.switchOrg}</span></summary><div class="bar-panel"><p class="bar-panel-label">${t.orgs}</p>${items}${foot}</div></details>`;
 }
 function productSwitcher(p, t, org) {
-    const items = p.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current)}><span class="bar-item-name">${i.name}</span>${i.current ? html `<span class="bar-item-meta">${t.here}</span>` : ""}</a></li>`);
-    return html `<details class="switcher bar-menu product-switcher"><summary><span class="bar-menu-icon">${icon("layout-dashboard")}</span><span class="bar-menu-word">${t.products}</span></summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
+    const items = p.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current)}><span class="bar-item-name">${i.name}</span>${i.current ? html `<span class="bar-item-meta">${t.here}</span>` : ''}</a></li>`);
+    return html `<details class="switcher bar-menu product-switcher"><summary><span class="bar-menu-icon">${icon('layout-dashboard')}</span><span class="bar-menu-word">${t.products}</span></summary><div class="bar-panel"><p class="bar-panel-label">${org ? t.has(org.name) : t.products}</p><ul>${items}</ul><p class="bar-panel-foot"><a href="${safeHref(p.accountHref)}">${org ? t.allOf(org.name) : t.account}</a></p></div></details>`;
 }
 function userMenu(u, t, lang, org) {
-    const role = org ? html `<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>` : "";
-    const agents = u.agentsHref ? html `<li><a href="${safeHref(u.agentsHref)}">${t.agents(org?.name)}</a></li>` : "";
+    const role = org
+        ? html `<span class="user-role">${t.roleIn(ACCESS_LEVEL_NAMES[lang][org.role], org.name)}</span>`
+        : '';
+    const agents = u.agentsHref
+        ? html `<li><a href="${safeHref(u.agentsHref)}">${t.agents(org?.name)}</a></li>`
+        : '';
     const langs = u.languages
-        ? html `<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${["da", "en"].map((l) => html `<a href="${safeHref(u.languages[l])}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`)}</p>`
-        : "";
+        ? html `<p class="user-lang"><span class="visually-hidden">${t.language}: </span>${['da', 'en'].map((l) => html `<a href="${safeHref(u.languages[l])}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`)}</p>`
+        : '';
     const fields = Object.entries(u.signOut.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
-    return html `<details class="switcher bar-menu user-menu"><summary><span class="avatar">${initials(u.name, u.email)}</span><span class="visually-hidden">: ${u.name}, ${t.menu}</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">${u.name}</span><span class="user-email">${u.email}</span>${role}</p><ul><li><a href="${safeHref(u.accountHref)}">${t.account}</a></li>${agents}</ul>${langs}<form class="user-signout" method="post" action="${safeHref(u.signOut.action)}">${fields}${button({ label: t.signOut, variant: "ghost", small: true, wide: true })}</form></div></details>`;
+    return html `<details class="switcher bar-menu user-menu"><summary><span class="avatar">${initials(u.name, u.email)}</span><span class="visually-hidden">: ${u.name}, ${t.menu}</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">${u.name}</span><span class="user-email">${u.email}</span>${role}</p><ul><li><a href="${safeHref(u.accountHref)}">${t.account}</a></li>${agents}</ul>${langs}<form class="user-signout" method="post" action="${safeHref(u.signOut.action)}">${fields}${button({ label: t.signOut, variant: 'ghost', small: true, wide: true })}</form></div></details>`;
 }
 /** The bar: wordmark, org switcher, product switcher, controls, user menu. The menus are details
  *  elements, so they open with no script. */
@@ -285,39 +323,48 @@ export function bar(o) {
     // Every bar carries a doll and a wordmark (hub D-101). Forspring's own pages (the account,
     // forspring.ai): the ink doll, "Forspring" and the label; a product's: its own doll in its accent
     // (the CSS's --mark) and its name, no Forspring mark or word (D-98).
-    const own = o.product === undefined || o.product === "forspring";
+    const own = o.product === undefined || o.product === 'forspring';
     const org = o.org?.current;
     const legacy = o.switcher
-        ? html `<details class="switcher"><summary>${o.switcher.label}</summary><ul>${o.switcher.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current, "page")}>${i.label}</a></li>`)}</ul></details>`
-        : "";
-    const user = o.user ? html `<span class="who">${o.user.email}</span>${o.user.signOut}` : "";
-    const home = o.home ?? (org ? `/o/${encodeURIComponent(org.slug)}/` : "/");
+        ? html `<details class="switcher"><summary>${o.switcher.label}</summary><ul>${o.switcher.items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current, 'page')}>${i.label}</a></li>`)}</ul></details>`
+        : '';
+    const user = o.user ? html `<span class="who">${o.user.email}</span>${o.user.signOut}` : '';
+    const home = o.home ?? (org ? `/o/${encodeURIComponent(org.slug)}/` : '/');
     // The link's name holds, and starts with, the words it shows (WCAG 2.5.3, D-106): a homeLabel that does not start with them
     // ("Til forsiden") follows them ("SiteSpring, Til forsiden"); one that does ("Forspring konto, forside") is used as it is.
     const shown = o.app ? o.app.name : own ? `Forspring ${o.productLabel}` : o.productLabel;
-    const brandName = !o.homeLabel ? shown : o.homeLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase()) ? o.homeLabel : `${shown}, ${o.homeLabel}`;
+    const brandName = !o.homeLabel
+        ? shown
+        : o.homeLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase())
+            ? o.homeLabel
+            : `${shown}, ${o.homeLabel}`;
     const brand = o.app
         ? html `<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${appMark(o.app)}<span class="word">${o.app.name}</span></a>`
         : html `<a class="brand" href="${safeHref(home)}" aria-label="${brandName}">${mark()}${own ? html `<span class="word">Forspring</span> <span class="sub">${o.productLabel}</span>` : html `<span class="word">${o.productLabel}</span>`}</a>`;
-    const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ""}${o.products ? productSwitcher(o.products, t, org) : ""}${legacy}`;
+    const switchers = html `${o.org ? orgSwitcher(o.org, t, o.lang) : ''}${o.products ? productSwitcher(o.products, t, org) : ''}${legacy}`;
     const nav = barNav(o.nav);
     // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
     // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
-    const header = cls("bar", (o.oneRow ?? o.controls === undefined) && "bar-one-row");
+    const header = cls('bar', (o.oneRow ?? o.controls === undefined) && 'bar-one-row');
     // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
-    const helpButton = html `${o.tasks ? tasksItem(o.tasks, t.tasks) : ""}${o.help ? help(o.help) : ""}`;
+    const helpButton = html `${o.tasks ? tasksItem(o.tasks, t.tasks) : ''}${o.help ? help(o.help) : ''}`;
     return nav
-        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`
-        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ""}</div></header>`;
+        ? html `<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ''}</div></header>`
+        : html `<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ''}</div></header>`;
 }
 /** The tasks item (D-143): a bar item link with the checklist icon and, from 1, a count on its corner. The count is read in the name
  *  ("Mine opgaver, 6"), so the badge is hidden from a screen reader; above 99 it says 99+. A count that is not a whole number from 0 is 0. */
 function tasksItem(k, word) {
     const n = Number.isFinite(k.count) ? Math.max(0, Math.floor(k.count)) : 0;
-    const shown = n > 99 ? "99+" : String(n);
+    const shown = n > 99 ? '99+' : String(n);
     const label = k.label ?? word;
-    const a = { class: "button ghost small icon-only bare bar-item bar-tasks", href: safeHref(k.href), "aria-label": n > 0 ? `${label}, ${shown}` : label, "aria-current": k.current ? "page" : undefined };
-    return html `<a${raw(attrs(a))}>${icon("clipboard-list")}${n > 0 ? html `<span class="badge" aria-hidden="true">${shown}</span>` : ""}</a>`;
+    const a = {
+        class: 'button ghost small icon-only bare bar-item bar-tasks',
+        href: safeHref(k.href),
+        'aria-label': n > 0 ? `${label}, ${shown}` : label,
+        'aria-current': k.current ? 'page' : undefined,
+    };
+    return html `<a${raw(attrs(a))}>${icon('clipboard-list')}${n > 0 ? html `<span class="badge" aria-hidden="true">${shown}</span>` : ''}</a>`;
 }
 /** The app's logo when it is safe, else its catalog icon when ui has one by that name, else nothing (D-47, D-49). */
 function appMark(a) {
@@ -325,7 +372,7 @@ function appMark(a) {
         return html `<img class="app-logo" src="${a.logo}" alt="" referrerpolicy="no-referrer">`;
     if (a.icon !== undefined && Object.hasOwn(ICON_PATHS, a.icon))
         return html `<span class="app-icon">${icon(a.icon)}</span>`;
-    return "";
+    return '';
 }
 /** The pages to draw in the bar: two or more (one page needs no nav). */
 const navItems = (n) => (n && n.items.length >= 2 ? n.items : undefined);
@@ -333,27 +380,29 @@ function barNav(n) {
     const items = navItems(n);
     if (!n || !items)
         return undefined;
-    return html `<nav class="bar-nav" aria-label="${n.label}"><ul>${items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current, "page")}>${i.label}${i.badge ? menuBadge(i.badge) : ""}</a></li>`)}</ul></nav>`;
+    return html `<nav class="bar-nav" aria-label="${n.label}"><ul>${items.map((i) => html `<li><a href="${safeHref(i.href)}"${current(i.current, 'page')}>${i.label}${i.badge ? menuBadge(i.badge) : ''}</a></li>`)}</ul></nav>`;
 }
 /** All or none per group (D-39 point 6): icons only when every item has one and no two match. */
-const groupIcons = (items) => items.length > 0 && items.every((i) => i.icon !== undefined) && new Set(items.map((i) => i.icon)).size === items.length;
+const groupIcons = (items) => items.length > 0 &&
+    items.every((i) => i.icon !== undefined) &&
+    new Set(items.map((i) => i.icon)).size === items.length;
 const signalMark = (s) => html `<span class="${`signal-mark ${s}`}" aria-hidden="true"></span>`;
 /** A menu or bar-nav item's count: a signal mark when given, the text, and words for a screen reader. */
-const menuBadge = (b) => html `<span class="menu-badge">${b.signal ? signalMark(b.signal) : ""}${b.text}${b.label ? html `<span class="visually-hidden"> ${b.label}</span>` : ""}</span>`;
+const menuBadge = (b) => html `<span class="menu-badge">${b.signal ? signalMark(b.signal) : ''}${b.text}${b.label ? html `<span class="visually-hidden"> ${b.label}</span>` : ''}</span>`;
 /** The menu's contents: the context (and its switcher) and the groups, for a product that draws its own frame. */
 export function menuBody(m) {
     const ctx = m.context;
     const others = ctx?.items ?? [];
     const context = !ctx
-        ? ""
+        ? ''
         : others.length > 1
-            ? html `<details class="menu-context"><summary><span class="menu-label">${ctx.label}</span><span class="menu-context-name">${ctx.name}</span></summary><ul data-forspring-org-list>${others.map((i) => html `<li><a href="${safeHref(i.href)}"${raw(i.current ? ' aria-current="true"' : "")}>${i.label}</a></li>`)}</ul></details>`
+            ? html `<details class="menu-context"><summary><span class="menu-label">${ctx.label}</span><span class="menu-context-name">${ctx.name}</span></summary><ul data-forspring-org-list>${others.map((i) => html `<li><a href="${safeHref(i.href)}"${raw(i.current ? ' aria-current="true"' : '')}>${i.label}</a></li>`)}</ul></details>`
             : html `<div class="menu-context"><span class="menu-label">${ctx.label}</span><span class="menu-context-name">${ctx.name}</span></div>`;
     const groups = m.groups.map((g) => {
         const icons = groupIcons(g.items);
-        return html `<div class="menu-group">${g.label ? html `<p class="menu-label">${g.label}</p>` : ""}<ul>${g.items.map((i) => {
-            const badge = i.badge ? menuBadge(i.badge) : "";
-            return html `<li><a href="${safeHref(i.href)}"${raw(i.current === "parent" ? ' aria-current="true"' : i.current ? ' aria-current="page"' : "")}>${icons ? icon(i.icon) : ""}<span class="menu-text">${i.label}</span>${badge}</a></li>`;
+        return html `<div class="menu-group">${g.label ? html `<p class="menu-label">${g.label}</p>` : ''}<ul>${g.items.map((i) => {
+            const badge = i.badge ? menuBadge(i.badge) : '';
+            return html `<li><a href="${safeHref(i.href)}"${raw(i.current === 'parent' ? ' aria-current="true"' : i.current ? ' aria-current="page"' : '')}>${icons ? icon(i.icon) : ''}<span class="menu-text">${i.label}</span>${badge}</a></li>`;
         })}</ul></div>`;
     });
     return html `${context}${groups}`;
@@ -361,7 +410,7 @@ export function menuBody(m) {
 /** The current item's label, for the phone's fold. */
 const currentLabel = (m) => {
     const items = m.groups.flatMap((g) => g.items);
-    return (items.find((i) => i.current === true) ?? items.find((i) => i.current === "parent"))?.label;
+    return (items.find((i) => i.current === true) ?? items.find((i) => i.current === 'parent'))?.label;
 };
 /**
  * The menu beside main: the sidebar on a wide screen, the fold under "Menu" on a narrow one, and main.
@@ -370,67 +419,86 @@ const currentLabel = (m) => {
  */
 export function menuFrame(m, body, narrow) {
     const current = currentLabel(m);
-    return html `<div class="wrap app"><nav class="menu-fold-nav" aria-label="${m.label}"><details class="menu-fold"><summary><span>${m.toggle}</span>${current ? html `<span class="menu-fold-current">${current}</span>` : ""}</summary><div class="menu">${menuBody(m)}</div></details></nav><nav class="menu menu-side" aria-label="${m.label}">${menuBody(m)}</nav><main id="main"${raw(attrs({ class: cls(narrow && "narrow") }))}>${body}</main></div>`;
+    return html `<div class="wrap app"><nav class="menu-fold-nav" aria-label="${m.label}"><details class="menu-fold"><summary><span>${m.toggle}</span>${current ? html `<span class="menu-fold-current">${current}</span>` : ''}</summary><div class="menu">${menuBody(m)}</div></details></nav><nav class="menu menu-side" aria-label="${m.label}">${menuBody(m)}</nav><main id="main"${raw(attrs({ class: cls(narrow && 'narrow') }))}>${body}</main></div>`;
 }
 /** A whole page: doctype, head, skip link, bar, the menu when there is one, main and footer. */
 export function shell(o) {
-    const da = o.lang === "da";
-    const own = o.product === undefined || o.product === "forspring";
+    const da = o.lang === 'da';
+    const own = o.product === undefined || o.product === 'forspring';
     const footer = o.footer?.length
-        ? html `<footer><div class="wrap foot">${o.footer.map((l) => html `<a href="${safeHref(l.href)}"${raw(l.lang ? attrs({ lang: l.lang, hreflang: l.lang }) : "")}>${l.label}</a>`)}</div></footer>`
-        : "";
-    const htmlAttrs = raw(attrs({ lang: o.lang, "data-product": o.product, "data-theme": o.theme }));
-    const icons = o.favicon === false ? "" : faviconLinks(o.favicon ?? faviconFor(o.product ?? "forspring", o.brandBase));
+        ? html `<footer><div class="wrap foot">${o.footer.map((l) => html `<a href="${safeHref(l.href)}"${raw(l.lang ? attrs({ lang: l.lang, hreflang: l.lang }) : '')}>${l.label}</a>`)}</div></footer>`
+        : '';
+    const htmlAttrs = raw(attrs({ lang: o.lang, 'data-product': o.product, 'data-theme': o.theme }));
+    const icons = o.favicon === false
+        ? ''
+        : faviconLinks(o.favicon ?? faviconFor(o.product ?? 'forspring', o.brandBase));
     // Pages in the bar (no menu): the same pages fold under the toggle on a narrow screen, and no sidebar.
     const navPages = o.menu ? undefined : navItems(o.nav);
     const barOpts = o.menu ? { ...o, nav: undefined } : o;
-    const menu = o.menu ?? (navPages && o.nav ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] } : undefined);
+    const menu = o.menu ??
+        (navPages && o.nav
+            ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] }
+            : undefined);
     return html `<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${o.title} · ${own ? "Forspring" : o.productLabel}</title>${icons}${o.head}</head>
-<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? "Spring til indhold" : "Skip to content"}</a>
+<title>${o.title} · ${own ? 'Forspring' : o.productLabel}</title>${icons}${o.head}</head>
+<body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${da ? 'Spring til indhold' : 'Skip to content'}</a>
 ${bar(barOpts)}
-${menu ? menuFrame(menu, o.body, o.narrow) : html `<main id="main" class="${cls("wrap", o.narrow && "narrow")}">${o.body}</main>`}
+${menu ? menuFrame(menu, o.body, o.narrow) : html `<main id="main" class="${cls('wrap', o.narrow && 'narrow')}">${o.body}</main>`}
 ${footer}</body></html>`;
 }
 const BUTTON = {
-    da: { working: "Arbejder…", done: "Færdig" },
-    en: { working: "Working…", done: "Done" },
+    da: { working: 'Arbejder…', done: 'Færdig' },
+    en: { working: 'Working…', done: 'Done' },
 };
 function buttonProgress(o, variant) {
     const p = o.progress;
     const w = p.working ?? BUTTON[p.lang].working;
     const d = p.done ?? BUTTON[p.lang].done;
-    const content = p.state === "working" ? html `<span class="spinner" aria-hidden="true"></span>${w}` : p.state === "done" ? html `${icon("check")}${d}` : o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
+    const content = p.state === 'working'
+        ? html `<span class="spinner" aria-hidden="true"></span>${w}`
+        : p.state === 'done'
+            ? html `${icon('check')}${d}`
+            : o.icon
+                ? html `${icon(o.icon)}${o.label}`
+                : o.label;
     const a = {
-        class: cls(variant, o.small && "small", o.wide && "wide"),
-        type: o.type ?? "submit",
+        class: cls(variant, o.small && 'small', o.wide && 'wide'),
+        type: o.type ?? 'submit',
         name: o.name,
         value: o.value,
-        "aria-label": o.ariaLabel,
-        "data-working": w,
-        "data-done": d,
-        "data-state": p.state,
-        "aria-busy": p.state === "working" ? "true" : undefined,
+        'aria-label': o.ariaLabel,
+        'data-working': w,
+        'data-done': d,
+        'data-state': p.state,
+        'aria-busy': p.state === 'working' ? 'true' : undefined,
     };
     // The status region starts empty: on a fresh page the button's own words are read in order, and the
     // script writes the one announcement when the state changes, so the change is heard once.
-    return html `<span class="button-progress"><button${raw(attrs(a))}>${content}</button><template data-done-icon>${icon("check")}</template><span class="visually-hidden" role="status"></span></span>`;
+    return html `<span class="button-progress"><button${raw(attrs(a))}>${content}</button><template data-done-icon>${icon('check')}</template><span class="visually-hidden" role="status"></span></span>`;
 }
 export function button(o) {
     if (o.pageMenu)
-        o = { ...o, variant: "ghost", small: true, rowMenu: true };
+        o = { ...o, variant: 'ghost', small: true, rowMenu: true };
     if (o.bare || o.bar)
-        o = { ...o, variant: "ghost", small: true, bare: true };
+        o = { ...o, variant: 'ghost', small: true, bare: true };
     const label = o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
-    const variant = o.variant && o.variant !== "primary" ? o.variant : null;
+    const variant = o.variant && o.variant !== 'primary' ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
-    const only = o.icon && !String(o.label).trim() ? "icon-only" : null;
+    const only = o.icon && !String(o.label).trim() ? 'icon-only' : null;
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), href: safeHref(o.href), "aria-label": o.ariaLabel, "aria-describedby": o.describedBy }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`;
     }
-    const a = { class: cls(variant, o.small && "small", o.wide && "wide", only, o.rowMenu && "row-menu", o.bare && "bare", o.bar && "bar-item", o.pageMenu && "page-menu"), type: o.type ?? "submit", name: o.name, value: o.value, "aria-label": o.ariaLabel, "aria-describedby": o.describedBy, disabled: o.disabled };
+    const a = {
+        class: cls(variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'),
+        type: o.type ?? 'submit',
+        name: o.name,
+        value: o.value,
+        'aria-label': o.ariaLabel,
+        'aria-describedby': o.describedBy,
+        disabled: o.disabled,
+    };
     return html `<button${raw(attrs(a))}>${label}</button>`;
 }
 /**
@@ -440,15 +508,15 @@ export function button(o) {
  * destructive confirm puts the safe action first instead: that is dialog()'s own row, D-23.)
  */
 export function actions(o) {
-    const end = o.destructive ? html `<div class="actions-end">${o.destructive}</div>` : "";
-    return html `<div class="actions">${o.primary ?? ""}${o.secondary ?? ""}${end}</div>`;
+    const end = o.destructive ? html `<div class="actions-end">${o.destructive}</div>` : '';
+    return html `<div class="actions">${o.primary ?? ''}${o.secondary ?? ''}${end}</div>`;
 }
 /** A label, its control, a hint and an error, wired with aria-describedby and aria-invalid. */
 export function field(o) {
     const id = o.id ?? o.name;
     const hintId = o.hint ? `${id}-hint` : undefined;
     const errorId = o.error ? `${id}-error` : undefined;
-    const described = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+    const described = [hintId, errorId].filter(Boolean).join(' ') || undefined;
     const common = {
         id,
         name: o.name,
@@ -457,22 +525,40 @@ export function field(o) {
         autocapitalize: o.autocapitalize,
         autocorrect: o.autocorrect,
         spellcheck: o.spellcheck === undefined ? undefined : String(o.spellcheck),
-        "aria-invalid": o.error ? "true" : undefined,
-        "aria-describedby": described,
+        'aria-invalid': o.error ? 'true' : undefined,
+        'aria-describedby': described,
     };
-    const control = o.control === "textarea"
-        ? html `<textarea${raw(attrs({ ...common, placeholder: o.placeholder }))}>${o.value ?? ""}</textarea>`
-        : o.control === "select"
+    const control = o.control === 'textarea'
+        ? html `<textarea${raw(attrs({ ...common, placeholder: o.placeholder }))}>${o.value ?? ''}</textarea>`
+        : o.control === 'select'
             ? html `<select${raw(attrs(common))}>${(o.options ?? []).map((op) => html `<option${raw(attrs({ value: op.value, selected: op.selected }))}>${op.label}</option>`)}</select>`
-            : html `<input${raw(attrs({ ...common, type: o.type ?? "text", value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`;
-    const word = o.required ? (o.requiredWord === false ? undefined : FORM[o.lang ?? "da"].required) : o.optional ? FORM[o.lang ?? "da"].optional : undefined;
-    const label = html `<label for="${id}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ""}</label>`;
-    return html `<div class="field">${o.help ? html `<div class="field-head">${label}${o.help}</div>` : label}${control}${o.hint ? html `<p class="hint" id="${hintId}">${o.hint}</p>` : ""}${o.error ? html `<p class="field-error" id="${errorId}">${o.error}</p>` : ""}</div>`;
+            : html `<input${raw(attrs({ ...common, type: o.type ?? 'text', value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`;
+    const word = o.required
+        ? o.requiredWord === false
+            ? undefined
+            : FORM[o.lang ?? 'da'].required
+        : o.optional
+            ? FORM[o.lang ?? 'da'].optional
+            : undefined;
+    const label = html `<label for="${id}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label>`;
+    return html `<div class="field">${o.help ? html `<div class="field-head">${label}${o.help}</div>` : label}${control}${o.hint ? html `<p class="hint" id="${hintId}">${o.hint}</p>` : ''}${o.error ? html `<p class="field-error" id="${errorId}">${o.error}</p>` : ''}</div>`;
 }
 /** The words the form and error helpers add (D-30), Danish and English, the package's like the bar's. */
 const FORM = {
-    da: { required: "påkrævet", optional: "valgfri", summary: "Ret disse felter", ref: "Fejlkode", refHint: "Nævn den, hvis du skriver til os." },
-    en: { required: "required", optional: "optional", summary: "Fix these fields", ref: "Reference", refHint: "Quote it if you contact us." },
+    da: {
+        required: 'påkrævet',
+        optional: 'valgfri',
+        summary: 'Ret disse felter',
+        ref: 'Fejlkode',
+        refHint: 'Nævn den, hvis du skriver til os.',
+    },
+    en: {
+        required: 'required',
+        optional: 'optional',
+        summary: 'Fix these fields',
+        ref: 'Reference',
+        refHint: 'Quote it if you contact us.',
+    },
 };
 /**
  * A platform error's short `ref` (hub D-88: the first characters of the request's traceparent), in
@@ -489,20 +575,30 @@ export function errorRef(o) {
 export function strip(o) {
     const a = o.action;
     const action = !a
-        ? ""
-        : "href" in a
+        ? ''
+        : 'href' in a
             ? html `<a class="strip-action" href="${safeHref(a.href)}">${a.label}</a>`
             : html `<form method="post" action="${safeHref(a.post)}">${Object.entries(a.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`)}<button class="strip-action" type="submit">${a.label}</button></form>`;
-    return html `<div class="strip warning" role="status"><p>${o.title ? html `<strong>${o.title}</strong> ` : ""}${o.text ?? ""}</p>${action}</div>`;
+    return html `<div class="strip warning" role="status"><p>${o.title ? html `<strong>${o.title}</strong> ` : ''}${o.text ?? ''}</p>${action}</div>`;
 }
 // The kind of message in words, so the tone is never told by colour or icon alone (hub D-120).
 const NOTICE_LABEL = {
-    da: { info: "Bemærk", success: "Udført", warning: "Advarsel", error: "Fejl" },
-    en: { info: "Note", success: "Done", warning: "Warning", error: "Error" },
+    da: { info: 'Bemærk', success: 'Udført', warning: 'Advarsel', error: 'Fejl' },
+    en: { info: 'Note', success: 'Done', warning: 'Warning', error: 'Error' },
 };
 // One default icon per tone: an i, a tick, a triangle and an octagon.
-const NOTICE_ICON = { info: "info", success: "check", warning: "alert-triangle", error: "alert-octagon" };
-const NOTICE_BUTTON = { info: "ghost", success: "success", warning: "warning", error: "critical" };
+const NOTICE_ICON = {
+    info: 'info',
+    success: 'check',
+    warning: 'alert-triangle',
+    error: 'alert-octagon',
+};
+const NOTICE_BUTTON = {
+    info: 'ghost',
+    success: 'success',
+    warning: 'warning',
+    error: 'critical',
+};
 /**
  * What is true about this page, in words: errors and warnings are alerts, the rest polite status
  * messages (D-44). One style: a tinted fill in the tone (the warning is filled with the amber itself, D-143), the tone's icon, the label in small caps,
@@ -510,19 +606,21 @@ const NOTICE_BUTTON = { info: "ghost", success: "success", warning: "warning", e
  * monitored state (D-13): the neutral fill with the signal's mark as its icon.
  */
 export function notice(o) {
-    const lang = o.lang ?? "da";
-    const ref = o.ref ? errorRef({ lang, ref: o.ref }) : "";
-    const title = o.title ? html `<strong class="notice-title">${o.title}</strong>` : "";
-    const act = (btn) => (o.action ? html `<a class="${`button small ${btn}`}" href="${safeHref(o.action.href)}">${o.action.label}</a>` : "");
+    const lang = o.lang ?? 'da';
+    const ref = o.ref ? errorRef({ lang, ref: o.ref }) : '';
+    const title = o.title ? html `<strong class="notice-title">${o.title}</strong>` : '';
+    const act = (btn) => o.action
+        ? html `<a class="${`button small ${btn}`}" href="${safeHref(o.action.href)}">${o.action.label}</a>`
+        : '';
     if (o.signal) {
-        const role = o.signal === "down" || o.signal === "warn" ? "alert" : "status";
-        const label = o.label ? html `<span class="notice-label">${o.label}</span>` : "";
-        return html `<div class="${`notice signal-${o.signal}`}" role="${role}">${o.icon ? icon(o.icon) : signalMark(o.signal)}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act("ghost")}</div>`;
+        const role = o.signal === 'down' || o.signal === 'warn' ? 'alert' : 'status';
+        const label = o.label ? html `<span class="notice-label">${o.label}</span>` : '';
+        return html `<div class="${`notice signal-${o.signal}`}" role="${role}">${o.icon ? icon(o.icon) : signalMark(o.signal)}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act('ghost')}</div>`;
     }
-    const tone = o.tone ?? "info";
-    const role = tone === "error" || tone === "warning" ? "alert" : "status";
+    const tone = o.tone ?? 'info';
+    const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status';
     const label = html `<span class="notice-label">${o.label ?? NOTICE_LABEL[lang][tone]}</span>`;
-    return html `<div class="${cls("notice", tone !== "info" && tone)}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(NOTICE_BUTTON[tone])}</div>`;
+    return html `<div class="${cls('notice', tone !== 'info' && tone)}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(NOTICE_BUTTON[tone])}</div>`;
 }
 /**
  * A failed submit's summary, at the top of the form (D-30, docs/usage.md section 4): the error
@@ -533,8 +631,8 @@ export function notice(o) {
 export function errorSummary(o) {
     if (!o.errors.length)
         return html ``;
-    const id = o.id ?? "error-summary";
-    return html `<div${raw(attrs({ class: "notice error error-summary", id, role: "alert", tabindex: "-1", autofocus: "", "aria-labelledby": `${id}-title` }))}>${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span><h2 class="notice-title" id="${`${id}-title`}">${o.title ?? FORM[o.lang].summary}</h2><ul class="error-summary-list">${o.errors.map((e) => html `<li><a href="${`#${e.field}`}">${e.message}</a></li>`)}</ul></div></div>`;
+    const id = o.id ?? 'error-summary';
+    return html `<div${raw(attrs({ class: 'notice error error-summary', id, role: 'alert', tabindex: '-1', autofocus: '', 'aria-labelledby': `${id}-title` }))}>${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span><h2 class="notice-title" id="${`${id}-title`}">${o.title ?? FORM[o.lang].summary}</h2><ul class="error-summary-list">${o.errors.map((e) => html `<li><a href="${`#${e.field}`}">${e.message}</a></li>`)}</ul></div></div>`;
 }
 /** A monitored thing's state: the signal's mark (a shape as well as a colour) and the word (D-13). */
 export function signal(text, s) {
@@ -545,7 +643,7 @@ export function crumbs(label, items) {
     return html `<nav class="crumbs" aria-label="${label}"><ol>${items.map((i) => html `<li><a href="${safeHref(i.href)}">${i.label}</a></li>`)}</ol></nav>`;
 }
 export function tag(text, tone) {
-    return html `<span class="${cls("tag", tone)}">${text}</span>`;
+    return html `<span class="${cls('tag', tone)}">${text}</span>`;
 }
 /**
  * A tag with a remove button inside it (D-52): "Chef" with an x that takes the role away. The button
@@ -554,21 +652,28 @@ export function tag(text, tone) {
  * shows something stays tag().
  */
 export function removableTag(o) {
-    if (o.remove.label.trim() === "")
+    if (o.remove.label.trim() === '')
         throw new Error("removableTag: remove.label is the button's only name; say what it removes and from whom");
-    const a = { class: "tag-remove", type: "submit", name: o.remove.name, value: o.remove.value, form: o.remove.form, formaction: o.remove.formAction === undefined ? undefined : safeHref(o.remove.formAction) };
-    return html `<span class="${cls("tag", o.tone, "removable")}">${o.text}<button${raw(attrs(a))}>${icon("x")}<span class="visually-hidden">${o.remove.label}</span></button></span>`;
+    const a = {
+        class: 'tag-remove',
+        type: 'submit',
+        name: o.remove.name,
+        value: o.remove.value,
+        form: o.remove.form,
+        formaction: o.remove.formAction === undefined ? undefined : safeHref(o.remove.formAction),
+    };
+    return html `<span class="${cls('tag', o.tone, 'removable')}">${o.text}<button${raw(attrs(a))}>${icon('x')}<span class="visually-hidden">${o.remove.label}</span></button></span>`;
 }
 export function card(body) {
     return html `<div class="card">${body}</div>`;
 }
 /** The account's list: a name, an optional meta line under it, and an action at the end. */
 export function list(items, o = {}) {
-    return html `<ul class="${cls("list", o.stack && "list-stack")}">${items.map((i) => html `<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html `<br><span class="meta">${i.meta}</span>` : ""}</span>${i.action}</li>`)}</ul>`;
+    return html `<ul class="${cls('list', o.stack && 'list-stack')}">${items.map((i) => html `<li><span class="grow"><span class="name">${i.name}</span>${i.meta ? html `<br><span class="meta">${i.meta}</span>` : ''}</span>${i.action}</li>`)}</ul>`;
 }
 const TASK = {
-    da: { details: "Se detaljer", high: "Høj" },
-    en: { details: "See details", high: "High" },
+    da: { details: 'Se detaljer', high: 'Høj' },
+    en: { details: 'See details', high: 'High' },
 };
 /**
  * One task as a row of list() (D-143): the title, then a line of tags (kind, source, high) and the due text, and under it who asked
@@ -578,21 +683,25 @@ const TASK = {
 export function taskRow(o) {
     const t = TASK[o.lang];
     const due = o.due
-        ? html `<span class="${cls("task-due", o.due.state)}">${o.due.state === "today" ? icon("clock") : o.due.state === "overdue" ? icon("alert-triangle") : ""}${o.due.text}</span>`
-        : "";
-    const by = o.by || o.detailHref ? html `<span class="task-by">${o.by}${o.by && o.detailHref ? " · " : ""}${o.detailHref ? html `<a href="${safeHref(o.detailHref)}">${t.details}</a>` : ""}</span>` : "";
-    const meta = html `<span class="task-meta">${o.kind ? tag(o.kind) : ""}${tag(o.source)}${due}${o.high ? tag(t.high, "danger") : ""}${o.flags}</span>${by}`;
+        ? html `<span class="${cls('task-due', o.due.state)}">${o.due.state === 'today' ? icon('clock') : o.due.state === 'overdue' ? icon('alert-triangle') : ''}${o.due.text}</span>`
+        : '';
+    const by = o.by || o.detailHref
+        ? html `<span class="task-by">${o.by}${o.by && o.detailHref ? ' · ' : ''}${o.detailHref ? html `<a href="${safeHref(o.detailHref)}">${t.details}</a>` : ''}</span>`
+        : '';
+    const meta = html `<span class="task-meta">${o.kind ? tag(o.kind) : ''}${tag(o.source)}${due}${o.high ? tag(t.high, 'danger') : ''}${o.flags}</span>${by}`;
     const described = raw(` aria-describedby="${esc(o.id)}"`);
     const words = AGENT[o.lang];
     const action = o.approve
-        ? html `<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit" class="small"${described}>${o.approve.label ?? words.approve}</button></form>${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="small ghost"${described}>${o.reject.label ?? words.reject}</button></form>` : ""}</div>`
+        ? html `<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit" class="small"${described}>${o.approve.label ?? words.approve}</button></form>${o.reject
+            ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="small ghost"${described}>${o.reject.label ?? words.reject}</button></form>`
+            : ''}</div>`
         : o.menu;
     return { name: html `<span id="${o.id}">${o.title}</span>`, meta, action };
 }
 // A history's words (D-148): generic, for an app's proposals, a site's published pages and a data model's deploys alike.
 const REVISIONS = {
-    da: { label: "Versioner", current: "I drift nu", restore: "Gå tilbage hertil" },
-    en: { label: "Versions", current: "In production", restore: "Restore this" },
+    da: { label: 'Versioner', current: 'I drift nu', restore: 'Gå tilbage hertil' },
+    en: { label: 'Versions', current: 'In production', restore: 'Restore this' },
 };
 /**
  * A history of versions (D-148): a list() of rows, newest first, each a title and a meta line; the one in force tagged "I drift
@@ -605,18 +714,18 @@ export function revisions(o) {
     const row = (r, i) => {
         const id = `${o.id}-${i}`;
         const action = r.current
-            ? tag(o.currentLabel ?? t.current, "success")
+            ? tag(o.currentLabel ?? t.current, 'success')
             : r.restore
-                ? html `<form method="post" action="${safeHref(r.restore.action)}">${hidden(r.restore.fields)}${button({ label: r.restore.label ?? t.restore, variant: "ghost", small: true, describedBy: id })}</form>`
-                : "";
-        return html `<li><span class="grow"><span class="name" id="${id}">${r.title}</span>${r.meta ? html `<br><span class="meta">${r.meta}</span>` : ""}</span>${action}</li>`;
+                ? html `<form method="post" action="${safeHref(r.restore.action)}">${hidden(r.restore.fields)}${button({ label: r.restore.label ?? t.restore, variant: 'ghost', small: true, describedBy: id })}</form>`
+                : '';
+        return html `<li><span class="grow"><span class="name" id="${id}">${r.title}</span>${r.meta ? html `<br><span class="meta">${r.meta}</span>` : ''}</span>${action}</li>`;
     };
     return html `<ul class="list list-stack revisions" aria-label="${o.label ?? t.label}">${o.items.map(row)}</ul>`;
 }
 /** A labelled row of filter chips with their counts (D-143), for a page's filters: one nav per group, the one in force marked. On a
  *  phone put the same groups in sheet() and show the chip row of what is on (docs/usage.md, the phone filter). */
 export function chipFilter(o) {
-    return html `<nav class="chip-filter" aria-label="${o.label}"><span class="chip-filter-label" aria-hidden="true">${o.label}</span><ul>${o.items.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? "" : html ` <span class="chip-count">${count(f.count, o.lang)}</span>`}</a></li>`)}</ul></nav>`;
+    return html `<nav class="chip-filter" aria-label="${o.label}"><span class="chip-filter-label" aria-hidden="true">${o.label}</span><ul>${o.items.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? '' : html ` <span class="chip-count">${count(f.count, o.lang)}</span>`}</a></li>`)}</ul></nav>`;
 }
 /**
  * One choice among a few, drawn as a segmented control (D-148): "Hvem godkender", a filter's "Alle / Mine / Venter". Real radios
@@ -629,32 +738,32 @@ export function segmented(o) {
     if (!String(render(o.legend)).trim())
         throw new Error("segmented: legend is the group's only name; say what is chosen");
     if (!o.options.length)
-        throw new Error("segmented: options is empty; give the choices");
+        throw new Error('segmented: options is empty; give the choices');
     const prefix = o.id ?? o.name;
     const option = (op) => {
         const id = `${prefix}-${op.value}`;
-        return html `<input${raw(attrs({ class: "segmented-input", type: "radio", id, name: o.name, value: op.value, form: o.form, checked: o.value !== undefined && op.value === o.value }))}><label for="${id}">${op.label}</label>`;
+        return html `<input${raw(attrs({ class: 'segmented-input', type: 'radio', id, name: o.name, value: op.value, form: o.form, checked: o.value !== undefined && op.value === o.value }))}><label for="${id}">${op.label}</label>`;
     };
-    return html `<fieldset class="segmented"><legend class="${cls("segmented-legend", o.hideLegend && "visually-hidden")}">${o.legend}</legend><div class="segmented-options">${o.options.map(option)}</div></fieldset>`;
+    return html `<fieldset class="segmented"><legend class="${cls('segmented-legend', o.hideLegend && 'visually-hidden')}">${o.legend}</legend><div class="segmented-options">${o.options.map(option)}</div></fieldset>`;
 }
 const TABLE = {
     da: {
-        search: "Søg",
-        of: "af",
-        prev: "Forrige",
-        next: "Næste",
-        pages: (t) => (t ? `Sider i ${t}` : "Sider"),
+        search: 'Søg',
+        of: 'af',
+        prev: 'Forrige',
+        next: 'Næste',
+        pages: (t) => (t ? `Sider i ${t}` : 'Sider'),
         filters: (t) => `Filtre for ${t}`,
-        sortedBy: (c, d) => html `sorteret efter ${c}, ${d === "asc" ? "stigende" : "faldende"}`,
+        sortedBy: (c, d) => html `sorteret efter ${c}, ${d === 'asc' ? 'stigende' : 'faldende'}`,
     },
     en: {
-        search: "Search",
-        of: "of",
-        prev: "Previous",
-        next: "Next",
-        pages: (t) => (t ? `Pages of ${t}` : "Pages"),
+        search: 'Search',
+        of: 'of',
+        prev: 'Previous',
+        next: 'Next',
+        pages: (t) => (t ? `Pages of ${t}` : 'Pages'),
         filters: (t) => `Filters for ${t}`,
-        sortedBy: (c, d) => html `sorted by ${c}, ${d === "asc" ? "ascending" : "descending"}`,
+        sortedBy: (c, d) => html `sorted by ${c}, ${d === 'asc' ? 'ascending' : 'descending'}`,
     },
 };
 /** A count in the page's language: Danish writes 1.248, English 1,248. */
@@ -669,7 +778,13 @@ export function pageOf(total, page, size) {
     const per = Math.max(1, Math.floor(Number.isFinite(size) ? size : 1));
     const pages = Math.max(1, Math.ceil(n / per));
     const p = Math.min(pages, Math.max(1, Math.floor(Number.isFinite(page) ? page : 1)));
-    const out = { page: p, from: n ? (p - 1) * per + 1 : 0, to: Math.min(n, p * per), total: n, pages };
+    const out = {
+        page: p,
+        from: n ? (p - 1) * per + 1 : 0,
+        to: Math.min(n, p * per),
+        total: n,
+        pages,
+    };
     if (p > 1)
         out.prev = p - 1;
     if (p < pages)
@@ -683,17 +798,26 @@ export function pageOf(total, page, size) {
  */
 export function pagination(o) {
     const t = TABLE[o.lang];
-    const range = o.total > 0 && o.to >= o.from ? `${count(o.from, o.lang)}–${count(o.to, o.lang)} ${t.of} ${count(o.total, o.lang)}` : `0 ${t.of} 0`;
-    const step = (href, label, rel) => href === undefined ? html `<span class="button ghost small" aria-disabled="true">${label}</span>` : html `<a class="button ghost small" href="${safeHref(href)}" rel="${rel}">${label}</a>`;
-    const order = o.order ? html `<span class="pagination-order">, ${o.order}</span>` : "";
-    return html `<nav class="pagination" aria-label="${o.label ?? t.pages()}"><p class="pagination-range">${range}${order}</p><span class="pagination-steps">${step(o.prevHref, t.prev, "prev")}${step(o.nextHref, t.next, "next")}</span></nav>`;
+    const range = o.total > 0 && o.to >= o.from
+        ? `${count(o.from, o.lang)}–${count(o.to, o.lang)} ${t.of} ${count(o.total, o.lang)}`
+        : `0 ${t.of} 0`;
+    const step = (href, label, rel) => href === undefined
+        ? html `<span class="button ghost small" aria-disabled="true">${label}</span>`
+        : html `<a class="button ghost small" href="${safeHref(href)}" rel="${rel}">${label}</a>`;
+    const order = o.order ? html `<span class="pagination-order">, ${o.order}</span>` : '';
+    return html `<nav class="pagination" aria-label="${o.label ?? t.pages()}"><p class="pagination-range">${range}${order}</p><span class="pagination-steps">${step(o.prevHref, t.prev, 'prev')}${step(o.nextHref, t.next, 'next')}</span></nav>`;
 }
 const SELECT = {
-    da: { column: "Vælg", row: (l) => `Vælg ${l}`, count: (n) => `${n} valgt`, region: "Markering" },
-    en: { column: "Select", row: (l) => `Select ${l}`, count: (n) => `${n} selected`, region: "Selection" },
+    da: { column: 'Vælg', row: (l) => `Vælg ${l}`, count: (n) => `${n} valgt`, region: 'Markering' },
+    en: {
+        column: 'Select',
+        row: (l) => `Select ${l}`,
+        count: (n) => `${n} selected`,
+        region: 'Selection',
+    },
 };
-const isHtml = (c) => typeof c === "object" && c !== null && c[BRAND] === true;
-const ARIA_SORT = { asc: "ascending", desc: "descending" };
+const isHtml = (c) => typeof c === 'object' && c !== null && c[BRAND] === true;
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' };
 /**
  * A table in a scrolling frame. The frame is a labelled region a keyboard can reach (tabindex 0),
  * so a table wider than a phone is scrolled, never clipped.
@@ -703,49 +827,62 @@ const ARIA_SORT = { asc: "ascending", desc: "descending" };
  * the state; the server searches, filters, sorts and slices, and draws the page it was asked for.
  */
 export function table(o) {
-    const c = (col) => cls(col?.num && "num", col?.phoneHide && "phone-hide");
+    const c = (col) => cls(col?.num && 'num', col?.phoneHide && 'phone-hide');
     const head = (col) => {
         if (!col.sort)
             return html `<th scope="col"${raw(attrs({ class: c(col) }))}>${col.label}</th>`;
         const dir = col.sort.dir;
         // The arrow says the order to the eye; aria-sort says it to a screen reader, so it is hidden.
-        const arrow = dir ? html `<span class="sort-dir" aria-hidden="true">${dir === "asc" ? "↑" : "↓"}</span>` : "";
-        return html `<th scope="col"${raw(attrs({ class: c(col), "aria-sort": dir ? ARIA_SORT[dir] : undefined }))}><a class="sort" href="${safeHref(col.sort.href)}">${col.label}${arrow}</a></th>`;
+        const arrow = dir
+            ? html `<span class="sort-dir" aria-hidden="true">${dir === 'asc' ? '↑' : '↓'}</span>`
+            : '';
+        return html `<th scope="col"${raw(attrs({ class: c(col), 'aria-sort': dir ? ARIA_SORT[dir] : undefined }))}><a class="sort" href="${safeHref(col.sort.href)}">${col.label}${arrow}</a></th>`;
     };
     const sel = o.selectable;
     if (sel && (sel.ids.length !== o.rows.length || sel.labels.length !== o.rows.length))
-        throw new Error("table: a selectable table needs one id and one label for each row");
+        throw new Error('table: a selectable table needs one id and one label for each row');
     const st = sel ? SELECT[sel.lang] : undefined;
     const ticked = new Set(sel?.selected ?? []);
-    const selectHead = sel ? html `<th scope="col" class="select"><span class="visually-hidden">${st.column}</span></th>` : "";
-    const selectCell = (i) => (sel ? html `<td class="select"><input type="checkbox" name="${sel.name}" value="${sel.ids[i]}" aria-label="${st.row(sel.labels[i])}"${raw(ticked.has(sel.ids[i]) ? " checked" : "")}></td>` : "");
-    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table>${o.caption ? html `<caption>${o.caption}</caption>` : ""}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${r.map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
+    const selectHead = sel
+        ? html `<th scope="col" class="select"><span class="visually-hidden">${st.column}</span></th>`
+        : '';
+    const selectCell = (i) => sel
+        ? html `<td class="select"><input type="checkbox" name="${sel.name}" value="${sel.ids[i]}" aria-label="${st.row(sel.labels[i])}"${raw(ticked.has(sel.ids[i]) ? ' checked' : '')}></td>`
+        : '';
+    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table>${o.caption ? html `<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${r.map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
     // One form around the table and its actions. The count is drawn twice: a visible one the script
     // updates as a pointer drags, and a status region it writes once when the selection settles.
     const frame = sel
-        ? html `<form class="table-select" data-select-text="${st.count(0).replace("0", "{n}")}" action="${safeHref(sel.form.action)}" method="${sel.form.method ?? "post"}">${hidden(sel.form.fields)}${frame0}<div class="table-select-bar" role="group" aria-label="${st.region}"><p class="table-select-count" aria-hidden="true">${st.count(ticked.size)}</p><span class="visually-hidden" role="status" data-select-live></span><span class="table-select-actions">${sel.actions}</span></div></form>`
+        ? html `<form class="table-select" data-select-text="${st.count(0).replace('0', '{n}')}" action="${safeHref(sel.form.action)}" method="${sel.form.method ?? 'post'}">${hidden(sel.form.fields)}${frame0}<div class="table-select-bar" role="group" aria-label="${st.region}"><p class="table-select-count" aria-hidden="true">${st.count(ticked.size)}</p><span class="visually-hidden" role="status" data-select-live></span><span class="table-select-actions">${sel.actions}</span></div></form>`
         : frame0;
     const k = o.controls;
     if (!k)
         return frame;
     const t = TABLE[k.lang];
-    let search = "";
+    let search = '';
     if (k.search) {
         const s = k.search;
-        const id = `${o.id ?? "table"}-search`;
+        const id = `${o.id ?? 'table'}-search`;
         const label = s.label ?? s.placeholder ?? t.search;
         const hide = s.placeholder !== undefined && label === s.placeholder;
-        search = html `<form class="table-search" method="get"${raw(attrs({ action: s.action === undefined ? undefined : safeHref(s.action) }))} role="search" aria-label="${label}">${hidden(k.keep)}<label${raw(attrs({ class: hide ? "visually-hidden" : undefined }))} for="${id}">${label}</label><input${raw(attrs({ class: "small", type: "search", id, name: s.name ?? "q", value: s.value, placeholder: s.placeholder }))}>${button({ label: t.search, variant: "ghost", small: true })}</form>`;
+        search = html `<form class="table-search" method="get"${raw(attrs({ action: s.action === undefined ? undefined : safeHref(s.action) }))} role="search" aria-label="${label}">${hidden(k.keep)}<label${raw(attrs({ class: hide ? 'visually-hidden' : undefined }))} for="${id}">${label}</label><input${raw(attrs({
+            class: 'small',
+            type: 'search',
+            id,
+            name: s.name ?? 'q',
+            value: s.value,
+            placeholder: s.placeholder,
+        }))}>${button({ label: t.search, variant: 'ghost', small: true })}</form>`;
     }
     const filters = k.filters?.length
-        ? html `<nav class="table-filters" aria-label="${t.filters(o.label)}"><ul>${k.filters.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? "" : html ` <span class="chip-count">${count(f.count, k.lang)}</span>`}</a></li>`)}</ul></nav>`
-        : "";
-    const top = search || filters ? html `<div class="table-controls">${search}${filters}</div>` : "";
+        ? html `<nav class="table-filters" aria-label="${t.filters(o.label)}"><ul>${k.filters.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? '' : html ` <span class="chip-count">${count(f.count, k.lang)}</span>`}</a></li>`)}</ul></nav>`
+        : '';
+    const top = search || filters ? html `<div class="table-controls">${search}${filters}</div>` : '';
     const sorted = o.columns.find((col) => col.sort?.dir);
     const order = k.sort?.label ?? (sorted ? t.sortedBy(sorted.label, sorted.sort.dir) : undefined);
-    let foot = "";
+    let foot = '';
     if (k.paging && isHtml(k.paging))
-        foot = html `<div class="table-foot">${order ? html `<p class="table-order">${order}</p>` : ""}${k.paging}</div>`;
+        foot = html `<div class="table-foot">${order ? html `<p class="table-order">${order}</p>` : ''}${k.paging}</div>`;
     else if (k.paging)
         foot = html `<div class="table-foot">${pagination({ ...k.paging, label: k.paging.label ?? t.pages(o.label), lang: k.lang, order })}</div>`;
     else if (order)
@@ -755,25 +892,25 @@ export function table(o) {
 }
 /** A submit button[role=switch]; the server flips it and redraws the page (no script). */
 export function switchButton(o) {
-    const word = o.checked ? (o.on ?? "Til") : (o.off ?? "Fra");
-    return html `<button${raw(attrs({ type: "submit", class: "switch", role: "switch", "aria-checked": String(o.checked), "aria-label": o.label, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
+    const word = o.checked ? (o.on ?? 'Til') : (o.off ?? 'Fra');
+    return html `<button${raw(attrs({ type: 'submit', class: 'switch', role: 'switch', 'aria-checked': String(o.checked), 'aria-label': o.label, name: o.name, value: o.value }))}><span class="track" aria-hidden="true"></span><span class="state" aria-hidden="true">${word}</span></button>`;
 }
 /**
  * Empty (nothing there, or nothing matching a filter: say which), loading (the shape of what is
  * coming, announced politely) or failed (the read failed; never claims there is nothing).
  */
 export function state(o) {
-    if (o.kind === "loading") {
+    if (o.kind === 'loading') {
         return html `<div class="data-state loading" role="status" aria-live="polite"><span class="visually-hidden">${o.title}</span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>`;
     }
-    const role = o.kind === "failed" ? raw(' role="alert"') : "";
-    return html `<div class="data-state ${o.kind}"${role}><p class="data-state-title">${o.title}</p>${o.text ? html `<p class="data-state-text">${o.text}</p>` : ""}${o.ref && o.kind === "failed" ? errorRef({ lang: o.lang ?? "da", ref: o.ref }) : ""}${o.action ? html `<div class="data-state-actions">${o.action}</div>` : ""}</div>`;
+    const role = o.kind === 'failed' ? raw(' role="alert"') : '';
+    return html `<div class="data-state ${o.kind}"${role}><p class="data-state-title">${o.title}</p>${o.text ? html `<p class="data-state-text">${o.text}</p>` : ''}${o.ref && o.kind === 'failed' ? errorRef({ lang: o.lang ?? 'da', ref: o.ref }) : ''}${o.action ? html `<div class="data-state-actions">${o.action}</div>` : ''}</div>`;
 }
 // --- Dialog and the destructive-action confirm (D-23) ----------------------------------------------
 /** Escapes a string for a RegExp, so it matches only itself. Browsers compile an input's pattern with
  *  the v flag, where escaping anything but these characters is a syntax error (and the browser then
  *  ignores the pattern), so this escapes exactly the syntax characters and "/". */
-export const regexEscape = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+export const regexEscape = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 /**
  * A native <dialog>, opened as a modal by dialogScript() from a dialogTrigger() (or by the product's
  * own showModal()). What the browser does and this package relies on: showModal() makes the rest of
@@ -791,10 +928,17 @@ export function dialog(o) {
         : html `<button type="submit" class="ghost" form="${closeId}" value="close" autofocus>${o.close}</button>`;
     const inner = html `<div class="dialog-body" id="${`${o.id}-body`}">${o.body}</div><div class="dialog-actions">${close}${o.actions}</div>`;
     const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
-    const content = o.form ? html `<form class="dialog-form" method="post" action="${safeHref(o.form.action)}">${fields}${inner}</form>` : inner;
+    const content = o.form
+        ? html `<form class="dialog-form" method="post" action="${safeHref(o.form.action)}">${fields}${inner}</form>`
+        : inner;
     // On the fallback page it is the page's content, not a dialog over it, so it takes no dialog role.
     const alert = o.alert && !o.page;
-    const a = raw(attrs({ id: o.id, role: alert ? "alertdialog" : undefined, "aria-labelledby": titleId, "aria-describedby": alert ? `${o.id}-body` : undefined }));
+    const a = raw(attrs({
+        id: o.id,
+        role: alert ? 'alertdialog' : undefined,
+        'aria-labelledby': titleId,
+        'aria-describedby': alert ? `${o.id}-body` : undefined,
+    }));
     if (o.page)
         return html `<section class="dialog dialog-page"${a}><h1 class="dialog-title" id="${titleId}">${o.title}</h1>${content}</section>`;
     // The close form sits outside the POST form (forms do not nest); the close button reaches it with
@@ -810,17 +954,19 @@ export function dialog(o) {
 export function sheet(o) {
     const titleId = `${o.id}-title`;
     const closeId = `${o.id}-close`;
-    const close = html `<button${raw(attrs({ class: "ghost small icon-only bare", type: "submit", form: closeId, value: "close", "aria-label": o.close, autofocus: "" }))}>${icon("x")}</button>`;
-    const inner = html `<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html `<div class="sheet-footer">${o.footer}</div>` : ""}`;
+    const close = html `<button${raw(attrs({ class: 'ghost small icon-only bare', type: 'submit', form: closeId, value: 'close', 'aria-label': o.close, autofocus: '' }))}>${icon('x')}</button>`;
+    const inner = html `<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html `<div class="sheet-footer">${o.footer}</div>` : ''}`;
     const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
-    const content = o.form ? html `<form class="sheet-form" method="${o.form.method ?? "post"}" action="${safeHref(o.form.action)}">${fields}${inner}</form>` : inner;
-    return html `<dialog${raw(attrs({ class: "sheet", id: o.id, "aria-labelledby": titleId }))}>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
+    const content = o.form
+        ? html `<form class="sheet-form" method="${o.form.method ?? 'post'}" action="${safeHref(o.form.action)}">${fields}${inner}</form>`
+        : inner;
+    return html `<dialog${raw(attrs({ class: 'sheet', id: o.id, 'aria-labelledby': titleId }))}>${content}<form method="dialog" id="${closeId}"></form></dialog>`;
 }
 /** The button that opens a dialog: a link to the no-script confirm page (`href`), which
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */
 export function dialogTrigger(o) {
-    const variant = o.variant && o.variant !== "primary" ? o.variant : null;
-    return html `<a${raw(attrs({ class: cls("button", variant, o.small && "small"), href: safeHref(o.href), "data-dialog-open": o.dialog }))}>${o.label}</a>`;
+    const variant = o.variant && o.variant !== 'primary' ? o.variant : null;
+    return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small'), href: safeHref(o.href), 'data-dialog-open': o.dialog }))}>${o.label}</a>`;
 }
 /**
  * The triggers' script, as text: put it on the page once (dialogScript(nonce) writes the tag), or
@@ -848,23 +994,23 @@ export const DIALOG_SCRIPT = `(() => {
 })();`;
 /** DIALOG_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export function dialogScript(nonce) {
-    return html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, "")}"` : "")}>${raw(DIALOG_SCRIPT)}</script>`;
+    return html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, '')}"` : '')}>${raw(DIALOG_SCRIPT)}</script>`;
 }
 const CONFIRM = {
     da: {
-        keep: "Behold",
+        keep: 'Behold',
         removes: (list) => html `Det fjerner ${list}.`,
-        removesList: "Det fjerner:",
-        and: "og",
-        irreversible: "Det kan ikke fortrydes.",
+        removesList: 'Det fjerner:',
+        and: 'og',
+        irreversible: 'Det kan ikke fortrydes.',
         typeName: (name) => html `Skriv <b>${name}</b> for at bekræfte`,
         exactly: (name) => `Skriv ${name} præcis, som det står.`,
     },
     en: {
-        keep: "Keep",
+        keep: 'Keep',
         removes: (list) => html `This removes ${list}.`,
-        removesList: "This removes:",
-        and: "and",
+        removesList: 'This removes:',
+        and: 'and',
         irreversible: "It can't be undone.",
         typeName: (name) => html `Type <b>${name}</b> to confirm`,
         exactly: (name) => `Type ${name} exactly as it is written.`,
@@ -882,40 +1028,43 @@ const CONFIRM = {
 export function confirmDestructive(o) {
     const t = CONFIRM[o.lang];
     const losses = o.losses ?? [];
-    const join = (items) => html `${items.slice(0, -1).map((l, i) => html `${i ? ", " : ""}${l}`)}${items.length > 1 ? ` ${t.and} ` : ""}${items[items.length - 1]}`;
-    const after = [o.text, o.irreversible ? html `<strong>${t.irreversible}</strong>` : ""].filter(Boolean);
-    const afterText = after.map((a, i) => html `${i ? " " : ""}${a}`);
+    const join = (items) => html `${items.slice(0, -1).map((l, i) => html `${i ? ', ' : ''}${l}`)}${items.length > 1 ? ` ${t.and} ` : ''}${items[items.length - 1]}`;
+    const after = [o.text, o.irreversible ? html `<strong>${t.irreversible}</strong>` : ''].filter(Boolean);
+    const afterText = after.map((a, i) => html `${i ? ' ' : ''}${a}`);
     let words;
     if (losses.length > 4) {
-        words = html `<p>${t.removesList}</p><ul class="dialog-losses">${losses.map((l) => html `<li>${l}</li>`)}</ul>${after.length ? html `<p>${afterText}</p>` : ""}`;
+        words = html `<p>${t.removesList}</p><ul class="dialog-losses">${losses.map((l) => html `<li>${l}</li>`)}</ul>${after.length ? html `<p>${afterText}</p>` : ''}`;
     }
     else {
-        const sentence = losses.length ? t.removes(join(losses)) : "";
-        words = sentence || after.length ? html `<p>${sentence}${sentence && after.length ? " " : ""}${afterText}</p>` : html ``;
+        const sentence = losses.length ? t.removes(join(losses)) : '';
+        words =
+            sentence || after.length
+                ? html `<p>${sentence}${sentence && after.length ? ' ' : ''}${afterText}</p>`
+                : html ``;
     }
     const name = o.confirmName;
     const input = name
         ? field({
             label: o.nameLabel ?? t.typeName(name),
-            name: o.confirmField ?? "confirm",
+            name: o.confirmField ?? 'confirm',
             id: `${o.id}-name`,
             // The label already says what to type; a "required" beside it would only repeat it.
             required: true,
             requiredWord: false,
             pattern: regexEscape(name),
             title: t.exactly(name),
-            autocomplete: "off",
-            autocapitalize: "off",
-            autocorrect: "off",
+            autocomplete: 'off',
+            autocapitalize: 'off',
+            autocorrect: 'off',
             spellcheck: false,
         })
-        : "";
+        : '';
     return dialog({
         id: o.id,
         title: o.title,
         body: html `${words}${input}`,
         close: o.keepLabel ?? t.keep,
-        actions: button({ label: o.confirmLabel, variant: "danger" }),
+        actions: button({ label: o.confirmLabel, variant: 'danger' }),
         form: { action: o.action, fields: o.fields },
         alert: true,
         page: o.page ? { closeHref: o.page.keepHref } : undefined,
@@ -925,131 +1074,162 @@ export function confirmDestructive(o) {
 // "{n}" for the script to fill.
 const HELP = {
     da: {
-        trigger: "Hjælp",
-        title: "Hvad skete der?",
-        field: "Fortæl os, hvad der skete",
-        missing: "Skriv, hvad der skete.",
-        context: "Det sender vi med",
-        product: "Produkt",
-        url: "Side",
-        org: "Organisation",
-        time: "Tidspunkt",
-        browser: "Browser",
-        version: "Version",
-        shot: "Vedhæft et skærmbillede af siden",
-        shotNote: "Skærmbilledet kan vise data, der står på siden, fx navne og beløb.",
-        send: "Send",
-        sending: "Sender…",
-        retry: "Prøv igen",
-        errorLabel: "Fejl",
-        failed: "Vi kunne ikke sende din besked",
-        kept: "Din tekst er her stadig.",
-        signIn: "Log ind igen, og send den så.",
-        signInButton: "Log ind",
-        waitMinutes: "Prøv igen om {n} min.",
-        close: "Luk",
-        sent: "Tak, vi vender tilbage",
-        sentText: "Vi har fået din besked. Du kan følge sagen under Mine sager.",
-        cases: "Mine sager",
-        newCase: "Ny sag",
-        loading: "Henter dine sager…",
-        empty: "Du har ingen sager endnu",
-        emptyText: "Når du skriver til os, kan du følge sagen her.",
-        casesFailed: "Vi kunne ikke hente dine sager",
-        casesFailedText: "Dine sager er ikke væk. Prøv igen om lidt.",
-        answer: "Vores svar",
-        question: "Vores spørgsmål",
-        askedLead: "Vi har stillet dig et spørgsmål:",
-        askedOpen: "åbn sagen",
-        status: { received: "Modtaget", in_progress: "Vi arbejder på den", answered: "Besvaret", waiting_for_you: "Venter på dig", resolved: "Løst", closed: "Lukket" },
+        trigger: 'Hjælp',
+        title: 'Hvad skete der?',
+        field: 'Fortæl os, hvad der skete',
+        missing: 'Skriv, hvad der skete.',
+        context: 'Det sender vi med',
+        product: 'Produkt',
+        url: 'Side',
+        org: 'Organisation',
+        time: 'Tidspunkt',
+        browser: 'Browser',
+        version: 'Version',
+        shot: 'Vedhæft et skærmbillede af siden',
+        shotNote: 'Skærmbilledet kan vise data, der står på siden, fx navne og beløb.',
+        send: 'Send',
+        sending: 'Sender…',
+        retry: 'Prøv igen',
+        errorLabel: 'Fejl',
+        failed: 'Vi kunne ikke sende din besked',
+        kept: 'Din tekst er her stadig.',
+        signIn: 'Log ind igen, og send den så.',
+        signInButton: 'Log ind',
+        waitMinutes: 'Prøv igen om {n} min.',
+        close: 'Luk',
+        sent: 'Tak, vi vender tilbage',
+        sentText: 'Vi har fået din besked. Du kan følge sagen under Mine sager.',
+        cases: 'Mine sager',
+        newCase: 'Ny sag',
+        loading: 'Henter dine sager…',
+        empty: 'Du har ingen sager endnu',
+        emptyText: 'Når du skriver til os, kan du følge sagen her.',
+        casesFailed: 'Vi kunne ikke hente dine sager',
+        casesFailedText: 'Dine sager er ikke væk. Prøv igen om lidt.',
+        answer: 'Vores svar',
+        question: 'Vores spørgsmål',
+        askedLead: 'Vi har stillet dig et spørgsmål:',
+        askedOpen: 'åbn sagen',
+        status: {
+            received: 'Modtaget',
+            in_progress: 'Vi arbejder på den',
+            answered: 'Besvaret',
+            waiting_for_you: 'Venter på dig',
+            resolved: 'Løst',
+            closed: 'Lukket',
+        },
     },
     en: {
-        trigger: "Help",
-        title: "What happened?",
-        field: "Tell us what happened",
-        missing: "Write what happened.",
-        context: "Sent with your message",
-        product: "Product",
-        url: "Page",
-        org: "Organisation",
-        time: "Time",
-        browser: "Browser",
-        version: "App version",
-        shot: "Attach a screenshot of the page",
-        shotNote: "The screenshot can show data on the page, such as names and amounts.",
-        send: "Send",
-        sending: "Sending…",
-        retry: "Try again",
-        errorLabel: "Error",
-        failed: "We could not send your message",
-        kept: "Your text is still here.",
-        signIn: "Sign in again, then send it.",
-        signInButton: "Sign in",
-        waitMinutes: "Try again in {n} min.",
-        close: "Close",
-        sent: "Thank you, we will get back to you",
-        sentText: "We have your message. You can follow the case under My cases.",
-        cases: "My cases",
-        newCase: "New case",
-        loading: "Loading your cases…",
-        empty: "You have no cases yet",
-        emptyText: "When you write to us, you can follow the case here.",
-        casesFailed: "We could not load your cases",
-        casesFailedText: "Your cases are not lost. Try again in a moment.",
-        answer: "Our answer",
-        question: "Our question",
-        askedLead: "We have asked you something:",
-        askedOpen: "open the case",
-        status: { received: "Received", in_progress: "We are working on it", answered: "Answered", waiting_for_you: "Waiting for you", resolved: "Resolved", closed: "Closed" },
+        trigger: 'Help',
+        title: 'What happened?',
+        field: 'Tell us what happened',
+        missing: 'Write what happened.',
+        context: 'Sent with your message',
+        product: 'Product',
+        url: 'Page',
+        org: 'Organisation',
+        time: 'Time',
+        browser: 'Browser',
+        version: 'App version',
+        shot: 'Attach a screenshot of the page',
+        shotNote: 'The screenshot can show data on the page, such as names and amounts.',
+        send: 'Send',
+        sending: 'Sending…',
+        retry: 'Try again',
+        errorLabel: 'Error',
+        failed: 'We could not send your message',
+        kept: 'Your text is still here.',
+        signIn: 'Sign in again, then send it.',
+        signInButton: 'Sign in',
+        waitMinutes: 'Try again in {n} min.',
+        close: 'Close',
+        sent: 'Thank you, we will get back to you',
+        sentText: 'We have your message. You can follow the case under My cases.',
+        cases: 'My cases',
+        newCase: 'New case',
+        loading: 'Loading your cases…',
+        empty: 'You have no cases yet',
+        emptyText: 'When you write to us, you can follow the case here.',
+        casesFailed: 'We could not load your cases',
+        casesFailedText: 'Your cases are not lost. Try again in a moment.',
+        answer: 'Our answer',
+        question: 'Our question',
+        askedLead: 'We have asked you something:',
+        askedOpen: 'open the case',
+        status: {
+            received: 'Received',
+            in_progress: 'We are working on it',
+            answered: 'Answered',
+            waiting_for_you: 'Waiting for you',
+            resolved: 'Resolved',
+            closed: 'Closed',
+        },
     },
     // Mexican Spanish (the brand's es voice is es-MX): tú, "pasó", "montos", "pudimos", "computadora", never vosotros.
     es: {
-        trigger: "Ayuda",
-        title: "¿Qué pasó?",
-        field: "Cuéntanos qué pasó",
-        missing: "Escribe qué pasó.",
-        context: "Se envía con tu mensaje",
-        product: "Producto",
-        url: "Página",
-        org: "Organización",
-        time: "Hora",
-        browser: "Navegador",
-        version: "Versión",
-        shot: "Adjuntar una captura de pantalla de la página",
-        shotNote: "La captura puede mostrar datos de la página, como nombres y montos.",
-        send: "Enviar",
-        sending: "Enviando…",
-        retry: "Intentar de nuevo",
-        errorLabel: "Error",
-        failed: "No pudimos enviar tu mensaje",
-        kept: "Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.",
-        signIn: "Vuelve a iniciar sesión y envíalo.",
-        signInButton: "Iniciar sesión",
-        waitMinutes: "Intenta de nuevo en {n} min.",
-        close: "Cerrar",
-        sent: "Gracias, te vamos a responder",
-        sentText: "Recibimos tu mensaje. Puedes ver cómo va en Mis casos.",
-        cases: "Mis casos",
-        newCase: "Nuevo caso",
-        loading: "Cargando tus casos…",
-        empty: "Todavía no tienes casos",
-        emptyText: "Cuando nos escribas, podrás seguir el caso aquí.",
-        casesFailed: "No pudimos cargar tus casos",
-        casesFailedText: "Tus casos siguen ahí. Intenta de nuevo en un momento.",
-        answer: "Nuestra respuesta",
-        question: "Nuestra pregunta",
-        askedLead: "Te hicimos una pregunta:",
-        askedOpen: "abre el caso",
-        status: { received: "Recibido", in_progress: "En proceso", answered: "Respondido", waiting_for_you: "Esperando tu respuesta", resolved: "Resuelto", closed: "Cerrado" },
+        trigger: 'Ayuda',
+        title: '¿Qué pasó?',
+        field: 'Cuéntanos qué pasó',
+        missing: 'Escribe qué pasó.',
+        context: 'Se envía con tu mensaje',
+        product: 'Producto',
+        url: 'Página',
+        org: 'Organización',
+        time: 'Hora',
+        browser: 'Navegador',
+        version: 'Versión',
+        shot: 'Adjuntar una captura de pantalla de la página',
+        shotNote: 'La captura puede mostrar datos de la página, como nombres y montos.',
+        send: 'Enviar',
+        sending: 'Enviando…',
+        retry: 'Intentar de nuevo',
+        errorLabel: 'Error',
+        failed: 'No pudimos enviar tu mensaje',
+        kept: 'Tu texto sigue aquí. Envíalo de nuevo con el botón de abajo.',
+        signIn: 'Vuelve a iniciar sesión y envíalo.',
+        signInButton: 'Iniciar sesión',
+        waitMinutes: 'Intenta de nuevo en {n} min.',
+        close: 'Cerrar',
+        sent: 'Gracias, te vamos a responder',
+        sentText: 'Recibimos tu mensaje. Puedes ver cómo va en Mis casos.',
+        cases: 'Mis casos',
+        newCase: 'Nuevo caso',
+        loading: 'Cargando tus casos…',
+        empty: 'Todavía no tienes casos',
+        emptyText: 'Cuando nos escribas, podrás seguir el caso aquí.',
+        casesFailed: 'No pudimos cargar tus casos',
+        casesFailedText: 'Tus casos siguen ahí. Intenta de nuevo en un momento.',
+        answer: 'Nuestra respuesta',
+        question: 'Nuestra pregunta',
+        askedLead: 'Te hicimos una pregunta:',
+        askedOpen: 'abre el caso',
+        status: {
+            received: 'Recibido',
+            in_progress: 'En proceso',
+            answered: 'Respondido',
+            waiting_for_you: 'Esperando tu respuesta',
+            resolved: 'Resuelto',
+            closed: 'Cerrado',
+        },
     },
 };
 /** The six case statuses, in the order a case moves through them. */
-export const HELP_CASE_STATUSES = ["received", "in_progress", "answered", "waiting_for_you", "resolved", "closed"];
+export const HELP_CASE_STATUSES = [
+    'received',
+    'in_progress',
+    'answered',
+    'waiting_for_you',
+    'resolved',
+    'closed',
+];
 // One tag for every status, ui's outline tag (no tone draws a dot): a status that needs the person is the warning outline, a
 // resolved case the success outline, the rest plain. The word is always there (status colours mean status, never alone).
-const HELP_STATUS_TONE = { waiting_for_you: "warning", resolved: "success" };
+const HELP_STATUS_TONE = {
+    waiting_for_you: 'warning',
+    resolved: 'success',
+};
 // The locale the panel writes its time in: the person's language, Mexican Spanish for es.
-const HELP_LOCALE = { da: "da-DK", en: "en-GB", es: "es-MX" };
+const HELP_LOCALE = { da: 'da-DK', en: 'en-GB', es: 'es-MX' };
 /**
  * The suite's help (D-136): a "Hjælp" button for the bar (bar({ help }) puts it right before the person) and the panel it
  * opens, a native modal dialog. The panel has three views: "Hvad skete der?" (one required text field, the context as
@@ -1060,34 +1240,59 @@ const HELP_LOCALE = { da: "da-DK", en: "en-GB", es: "es-MX" };
  */
 export function help(o) {
     const t = HELP[o.lang];
-    const id = o.id ?? "forspring-help";
-    const ids = { report: `${id}-report-title`, sent: `${id}-sent-title`, cases: `${id}-cases-title`, text: `${id}-text`, context: `${id}-context`, shot: `${id}-shot` };
-    const word = html `${icon("help-circle")}<span class="help-trigger-word">${t.trigger}</span>`;
+    const id = o.id ?? 'forspring-help';
+    const ids = {
+        report: `${id}-report-title`,
+        sent: `${id}-sent-title`,
+        cases: `${id}-cases-title`,
+        text: `${id}-text`,
+        context: `${id}-context`,
+        shot: `${id}-shot`,
+    };
+    const word = html `${icon('help-circle')}<span class="help-trigger-word">${t.trigger}</span>`;
     const trigger = o.href !== undefined
         ? html `<a class="button ghost small help-trigger" href="${safeHref(o.href)}" data-help-open="${id}" aria-haspopup="dialog">${word}</a>`
         : html `<button type="button" class="ghost small help-trigger" data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
-    const row = (label, value, fill) => html `<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : "")}>${value}</dd></div>`;
-    const context = html `<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, "", "url")}${o.org ? row(t.org, o.org) : ""}${row(t.time, "", "time")}${row(t.browser, "", "browser")}${o.appVersion ? row(t.version, o.appVersion) : ""}</dl></div>`;
+    const row = (label, value, fill) => html `<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : '')}>${value}</dd></div>`;
+    const context = html `<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, '', 'url')}${o.org ? row(t.org, o.org) : ''}${row(t.time, '', 'time')}${row(t.browser, '', 'browser')}${o.appVersion ? row(t.version, o.appVersion) : ''}</dl></div>`;
     const field = html `<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required maxlength="4000" autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
     const shot = html `<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`;
     // notice() knows the bar's two languages; its label is given here, so Spanish needs nothing more from it. The script writes
     // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
-    const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: "error", label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang === "da" ? "da" : "en" })}</div>`;
+    const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: 'error', label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang === 'da' ? 'da' : 'en' })}</div>`;
     const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
     const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
     const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
     // Only an https URL or a path on this site: a sign-in link must not lead off to anything else.
-    const signInHref = o.signInHref !== undefined && (/^https:\/\/[^\s]+$/i.test(o.signInHref) || /^\/(?![/\\])\S*$/.test(o.signInHref)) ? o.signInHref : undefined;
-    const signIn = signInHref ? html `<a class="button" href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>` : "";
-    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ""}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}${signIn}</div></div></form></section>`;
+    const signInHref = o.signInHref !== undefined &&
+        (/^https:\/\/[^\s]+$/i.test(o.signInHref) || /^\/(?![/\\])\S*$/.test(o.signInHref))
+        ? o.signInHref
+        : undefined;
+    const signIn = signInHref
+        ? html `<a class="button" href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>`
+        : '';
+    const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ''}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}${signIn}</div></div></form></section>`;
     const sent = html `<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
     const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}<button type="button" data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
     // The list that failed looks like the send that failed: the same error notice, words only; its retry is the foot's primary,
     // where a failed send's is.
-    const casesFailed = notice({ tone: "error", label: t.errorLabel, title: t.casesFailed, text: t.casesFailedText, lang: o.lang === "da" ? "da" : "en" });
+    const casesFailed = notice({
+        tone: 'error',
+        label: t.errorLabel,
+        title: t.casesFailed,
+        text: t.casesFailedText,
+        lang: o.lang === 'da' ? 'da' : 'en',
+    });
     const statuses = HELP_CASE_STATUSES.map((s) => tag(html `<span data-status="${s}">${t.status[s]}</span>`, HELP_STATUS_TONE[s]));
-    const templates = html `<template data-help-tpl="loading">${state({ kind: "loading", title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: "empty", title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="${t.askedLead}" data-asked-open="${t.askedOpen}" hidden><span class="help-case-answer-label" data-question="${t.question}">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
-    const data = raw(attrs({ "data-help": true, "data-help-lang": o.lang, "data-help-locale": HELP_LOCALE[o.lang], "data-help-product": o.product, "data-help-org": o.org ?? "", "data-help-version": o.appVersion ?? "" }));
+    const templates = html `<template data-help-tpl="loading">${state({ kind: 'loading', title: t.loading })}</template><template data-help-tpl="empty">${state({ kind: 'empty', title: t.empty, text: t.emptyText })}</template><template data-help-tpl="failed">${casesFailed}</template><template data-help-tpl="list"><ul class="list help-cases-list" aria-labelledby="${ids.cases}"></ul></template><template data-help-tpl="row"><li><span class="grow"><span class="name"></span><span class="help-case-status"></span><span class="help-case-answer" data-asked-lead="${t.askedLead}" data-asked-open="${t.askedOpen}" hidden><span class="help-case-answer-label" data-question="${t.question}">${t.answer}</span><span data-help-answer></span></span></span></li></template><template data-help-tpl="statuses">${statuses}</template>`;
+    const data = raw(attrs({
+        'data-help': true,
+        'data-help-lang': o.lang,
+        'data-help-locale': HELP_LOCALE[o.lang],
+        'data-help-product': o.product,
+        'data-help-org': o.org ?? '',
+        'data-help-version': o.appVersion ?? '',
+    }));
     return html `<div class="help">${trigger}<dialog class="dialog help-panel" id="${id}" aria-labelledby="${ids.report}"${data}>${report}${sent}${cases}${templates}</dialog></div>`;
 }
 /**
@@ -1399,12 +1604,27 @@ export const helpScript = (nonce) => scriptTag(HELP_SCRIPT, nonce);
 // The package's words, as the bar's and the confirm's are (D-17, D-23). The tone's word is read
 // before the text, so a screen reader hears what kind of message it is, as an eye sees from the icon.
 const TOAST = {
-    da: { dismiss: "Luk", region: "Beskeder", undo: "Fortryd", tone: { success: "Udført", warning: "Advarsel", danger: "Fejl", info: "Bemærk" } },
-    en: { dismiss: "Dismiss", region: "Messages", undo: "Undo", tone: { success: "Done", warning: "Warning", danger: "Error", info: "Note" } },
+    da: {
+        dismiss: 'Luk',
+        region: 'Beskeder',
+        undo: 'Fortryd',
+        tone: { success: 'Udført', warning: 'Advarsel', danger: 'Fejl', info: 'Bemærk' },
+    },
+    en: {
+        dismiss: 'Dismiss',
+        region: 'Messages',
+        undo: 'Undo',
+        tone: { success: 'Done', warning: 'Warning', danger: 'Error', info: 'Note' },
+    },
 };
 // A shape per tone as well as a colour, so the tone is never told by colour alone: a tick, a
 // triangle, an octagon and an i.
-const TOAST_ICON = { success: "check", warning: "alert-triangle", danger: "alert-octagon", info: "info" };
+const TOAST_ICON = {
+    success: 'check',
+    warning: 'alert-triangle',
+    danger: 'alert-octagon',
+    info: 'info',
+};
 /**
  * The message after a POST and its 303 (D-26): "Ændringerne er gemt." It floats at the bottom of the
  * window, with the tone's icon and, for a screen reader, its word, and a Dismiss link to this page
@@ -1416,20 +1636,29 @@ const TOAST_ICON = { success: "check", warning: "alert-triangle", danger: "alert
  */
 export function toast(o) {
     const t = TOAST[o.lang];
-    const tone = o.tone ?? "info";
-    const id = o.id ?? "toast";
+    const tone = o.tone ?? 'info';
+    const id = o.id ?? 'toast';
     const textId = `${id}-text`;
     if (o.undo && o.action)
-        throw new Error("toast: give an undo or an action, not both");
+        throw new Error('toast: give an undo or an action, not both');
     // Only a success or a fact with nothing to do may hide itself, and only through toastScript().
-    const autohide = (tone === "success" || tone === "info") && !o.action && !o.undo;
+    const autohide = (tone === 'success' || tone === 'info') && !o.action && !o.undo;
     const seconds = o.undo ? Math.max(1, Math.round(o.undo.seconds ?? 10)) : undefined;
-    const a = raw(attrs({ class: `toast toast-${tone}`, id, role: tone === "danger" ? "alert" : "status", "aria-live": tone === "danger" ? undefined : "polite", "data-toast-autohide": autohide ? "true" : undefined, "data-toast-undo": seconds }));
+    const a = raw(attrs({
+        class: `toast toast-${tone}`,
+        id,
+        role: tone === 'danger' ? 'alert' : 'status',
+        'aria-live': tone === 'danger' ? undefined : 'polite',
+        'data-toast-autohide': autohide ? 'true' : undefined,
+        'data-toast-undo': seconds,
+    }));
     const undo = o.undo
         ? html `<form class="toast-undo-form" method="post" action="${safeHref(o.undo.action)}">${hidden(o.undo.fields)}<button type="submit" class="ghost small" aria-describedby="${textId}">${o.undo.label ?? t.undo}</button></form>`
-        : "";
-    const action = o.action ? html `<a class="button ghost small" href="${safeHref(o.action.href)}" aria-describedby="${textId}">${o.action.label}</a>` : undo;
-    return html `<div${a}>${icon(TOAST_ICON[tone])}<p class="toast-text" id="${textId}"><span class="visually-hidden">${t.tone[tone]}: </span>${o.text}</p><span class="toast-actions">${action}<a class="button ghost small icon-only toast-dismiss" href="${safeHref(o.dismissHref)}" data-toast-dismiss="${id}" aria-describedby="${textId}">${icon("x")}<span class="visually-hidden">${t.dismiss}</span></a></span></div>`;
+        : '';
+    const action = o.action
+        ? html `<a class="button ghost small" href="${safeHref(o.action.href)}" aria-describedby="${textId}">${o.action.label}</a>`
+        : undo;
+    return html `<div${a}>${icon(TOAST_ICON[tone])}<p class="toast-text" id="${textId}"><span class="visually-hidden">${t.tone[tone]}: </span>${o.text}</p><span class="toast-actions">${action}<a class="button ghost small icon-only toast-dismiss" href="${safeHref(o.dismissHref)}" data-toast-dismiss="${id}" aria-describedby="${textId}">${icon('x')}<span class="visually-hidden">${t.dismiss}</span></a></span></div>`;
 }
 /** Several toasts stacked at the bottom of the window, newest last, in a region named "Beskeder" /
  *  "Messages" that a screen reader can jump to. */
@@ -1532,7 +1761,7 @@ export const TOAST_SCRIPT = `(() => {
 })();`;
 /** TOAST_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export function toastScript(nonce) {
-    return html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, "")}"` : "")}>${raw(TOAST_SCRIPT)}</script>`;
+    return html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, '')}"` : '')}>${raw(TOAST_SCRIPT)}</script>`;
 }
 /**
  * A short explanation beside something (D-26): a button and a native popover. Pressing the button,
@@ -1546,80 +1775,100 @@ export function toastScript(nonce) {
  * hint, and what a button does is its label. A tooltip is for the curious, so it is fine to miss it.
  */
 export function tooltip(o) {
-    const trigger = raw(attrs({ type: "button", class: "tooltip-trigger", popovertarget: o.id, popovertargetaction: "show", interestfor: o.id, "aria-describedby": o.id, "aria-label": o.label }));
+    const trigger = raw(attrs({
+        type: 'button',
+        class: 'tooltip-trigger',
+        popovertarget: o.id,
+        popovertargetaction: 'show',
+        interestfor: o.id,
+        'aria-describedby': o.id,
+        'aria-label': o.label,
+    }));
     return html `<span class="tooltip-wrap"><button${trigger}>${o.trigger}</button><span class="tooltip" id="${o.id}" popover="auto" role="tooltip">${o.text}</span></span>`;
 }
 const AGENT = {
     da: {
-        waiting: "Venter på godkendelse",
-        askedBy: "Anmodet af",
+        waiting: 'Venter på godkendelse',
+        askedBy: 'Anmodet af',
         via: (who, agent) => html `${who} via ${agent}`,
-        expires: "Udløber",
-        why: "Hvorfor",
-        follows: "Følger",
-        changes: "Hvad ændres",
-        nothing: "Intet ændres.",
+        expires: 'Udløber',
+        why: 'Hvorfor',
+        follows: 'Følger',
+        changes: 'Hvad ændres',
+        nothing: 'Intet ændres.',
         more: (k) => `+${k} flere`,
-        effects: "Hvad det gør",
-        approve: "Godkend",
-        edit: "Ret først",
-        reject: "Afvis",
-        draft: "Se udkastet",
-        outcome: { approved: "Godkendt", rejected: "Afvist", expired: "Udløbet" },
-        by: "af",
-        field: "Felt",
-        before: "Før",
-        after: "Efter",
-        none: "Ingen",
-        added: "Tilføjet:",
-        removed: "Fjernet:",
+        effects: 'Hvad det gør',
+        approve: 'Godkend',
+        edit: 'Ret først',
+        reject: 'Afvis',
+        draft: 'Se udkastet',
+        outcome: { approved: 'Godkendt', rejected: 'Afvist', expired: 'Udløbet' },
+        by: 'af',
+        field: 'Felt',
+        before: 'Før',
+        after: 'Efter',
+        none: 'Ingen',
+        added: 'Tilføjet:',
+        removed: 'Fjernet:',
         explain: (agent) => `Hvorfor ${agent} gjorde det`,
-        basedOn: "Ud fra",
-        details: "Tekniske detaljer",
-        undo: "Fortryd",
+        basedOn: 'Ud fra',
+        details: 'Tekniske detaljer',
+        undo: 'Fortryd',
     },
     en: {
-        waiting: "Waiting for approval",
-        askedBy: "Asked by",
+        waiting: 'Waiting for approval',
+        askedBy: 'Asked by',
         via: (who, agent) => html `${who} via ${agent}`,
-        expires: "Expires",
-        why: "Why",
-        follows: "Follows",
-        changes: "What changes",
-        nothing: "Nothing changes.",
+        expires: 'Expires',
+        why: 'Why',
+        follows: 'Follows',
+        changes: 'What changes',
+        nothing: 'Nothing changes.',
         more: (k) => `+${k} more`,
-        effects: "What it does",
-        approve: "Approve",
-        edit: "Edit first",
-        reject: "Reject",
-        draft: "See the draft",
-        outcome: { approved: "Approved", rejected: "Rejected", expired: "Expired" },
-        by: "by",
-        field: "Field",
-        before: "Before",
-        after: "After",
-        none: "None",
-        added: "Added:",
-        removed: "Removed:",
+        effects: 'What it does',
+        approve: 'Approve',
+        edit: 'Edit first',
+        reject: 'Reject',
+        draft: 'See the draft',
+        outcome: { approved: 'Approved', rejected: 'Rejected', expired: 'Expired' },
+        by: 'by',
+        field: 'Field',
+        before: 'Before',
+        after: 'After',
+        none: 'None',
+        added: 'Added:',
+        removed: 'Removed:',
         explain: (agent) => `Why ${agent} did this`,
-        basedOn: "Based on",
-        details: "Technical details",
-        undo: "Undo",
+        basedOn: 'Based on',
+        details: 'Technical details',
+        undo: 'Undo',
     },
 };
-const LOCALE = { da: "da-DK", en: "en-GB" };
-function when(w, lang, time = "full") {
-    if (typeof w === "string")
+const LOCALE = { da: 'da-DK', en: 'en-GB' };
+function when(w, lang, time = 'full') {
+    if (typeof w === 'string')
         return html `${w}`;
     const at = w instanceof Date ? w : w.at;
-    const label = w instanceof Date ? new Intl.DateTimeFormat(LOCALE[lang], { ...(time === "full" ? { dateStyle: "medium" } : {}), timeStyle: "short", timeZone: "Europe/Copenhagen" }).format(at) : w.label;
+    const label = w instanceof Date
+        ? new Intl.DateTimeFormat(LOCALE[lang], {
+            ...(time === 'full' ? { dateStyle: 'medium' } : {}),
+            timeStyle: 'short',
+            timeZone: 'Europe/Copenhagen',
+        }).format(at)
+        : w.label;
     return html `<time datetime="${at.toISOString()}">${label}</time>`;
 }
 const hidden = (fields = {}) => Object.entries(fields).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
 /** "A, B og C", with the page's word for and. */
-const joinAnd = (items, and) => html `${items.map((l, i) => html `${i === 0 ? "" : i === items.length - 1 ? ` ${and} ` : ", "}${l}`)}`;
-const followsLinks = (links, t, lang) => links.length ? html `<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html `<a href="${safeHref(l.href)}">${l.label}</a>`), lang === "da" ? "og" : "and")}</span>` : "";
-const OUTCOME_SIGNAL = { approved: "ok", rejected: "off", expired: "warn" };
+const joinAnd = (items, and) => html `${items.map((l, i) => html `${i === 0 ? '' : i === items.length - 1 ? ` ${and} ` : ', '}${l}`)}`;
+const followsLinks = (links, t, lang) => links.length
+    ? html `<span class="agent-follows">${t.follows} ${joinAnd(links.map((l) => html `<a href="${safeHref(l.href)}">${l.label}</a>`), lang === 'da' ? 'og' : 'and')}</span>`
+    : '';
+const OUTCOME_SIGNAL = {
+    approved: 'ok',
+    rejected: 'off',
+    expired: 'warn',
+};
 /**
  * An agent's request for approval, as a section a person can decide on: who asks and for whom, what
  * it wants to do, why (and the rule it follows), what changes, what approving does, when it lapses,
@@ -1635,9 +1884,11 @@ export function approval(o) {
     const titleId = `${o.id}-title`;
     const h = o.headingLevel ?? 2;
     const fact = (label, value) => html `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-    const moreItem = (k, href) => (k ? html `<li class="approval-more">${href ? html `<a href="${safeHref(href)}">${t.more(k)}</a>` : t.more(k)}</li>` : "");
+    const moreItem = (k, href) => k
+        ? html `<li class="approval-more">${href ? html `<a href="${safeHref(href)}">${t.more(k)}</a>` : t.more(k)}</li>`
+        : '';
     let changes;
-    if ("groups" in o.changes) {
+    if ('groups' in o.changes) {
         const groups = o.changes.groups.filter((g) => g.items.length || (g.total ?? 0) > 0);
         const group = (g, i) => {
             const id = `${o.id}-changes-${i}`;
@@ -1645,43 +1896,54 @@ export function approval(o) {
             const rows = g.items.map((c) => html `<li>${c.line}</li>`);
             return html `<div class="approval-group"><p class="approval-group-label" id="${id}">${g.label} <span class="approval-group-count">${count(total, o.lang)}</span></p><ul class="approval-changes" aria-labelledby="${id}">${rows}${moreItem(total - g.items.length, g.moreHref)}</ul></div>`;
         };
-        changes = groups.length ? html `<div class="approval-groups">${groups.map(group)}</div>` : html `<p>${t.nothing}</p>`;
+        changes = groups.length
+            ? html `<div class="approval-groups">${groups.map(group)}</div>`
+            : html `<p>${t.nothing}</p>`;
     }
     else {
         const show = Math.max(0, o.changes.show ?? 3);
         const drawn = o.changes.items.slice(0, show);
         const more = Math.max(0, (o.changes.total ?? o.changes.items.length) - drawn.length);
-        const item = (c) => (Array.isArray(c) ? html `<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html ` · ${p}`)}` : c);
-        changes = drawn.length || more ? html `<ul class="approval-changes">${drawn.map((c) => html `<li>${item(c)}</li>`)}${moreItem(more, o.changes.moreHref)}</ul>` : html `<p>${t.nothing}</p>`;
+        const item = (c) => Array.isArray(c)
+            ? html `<span class="approval-item-name">${c[0]}</span>${c.slice(1).map((p) => html ` · ${p}`)}`
+            : c;
+        changes =
+            drawn.length || more
+                ? html `<ul class="approval-changes">${drawn.map((c) => html `<li>${item(c)}</li>`)}${moreItem(more, o.changes.moreHref)}</ul>`
+                : html `<p>${t.nothing}</p>`;
     }
     const effects = o.effects?.length
         ? html `<ul class="approval-effects">${o.effects.map((e) => html `<li${raw(attrs({ class: e.tone }))}>${e.tone ? html `<strong>${e.text}</strong>` : e.text}</li>`)}</ul>`
-        : "";
-    const facts = html `<dl class="approval-facts">${fact(t.askedBy, o.onBehalfOf ? t.via(html `${o.onBehalfOf}`, o.agent) : o.agent)}${o.expires && !o.outcome ? fact(t.expires, when(o.expires, o.lang)) : ""}${o.why ? fact(t.why, html `${o.why.text}${o.why.links?.length ? " " : ""}${followsLinks(o.why.links ?? [], t, o.lang)}`) : ""}${fact(t.changes, changes)}${effects ? fact(t.effects, effects) : ""}</dl>`;
+        : '';
+    const facts = html `<dl class="approval-facts">${fact(t.askedBy, o.onBehalfOf ? t.via(html `${o.onBehalfOf}`, o.agent) : o.agent)}${o.expires && !o.outcome ? fact(t.expires, when(o.expires, o.lang)) : ''}${o.why
+        ? fact(t.why, html `${o.why.text}${o.why.links?.length ? ' ' : ''}${followsLinks(o.why.links ?? [], t, o.lang)}`)
+        : ''}${fact(t.changes, changes)}${effects ? fact(t.effects, effects) : ''}</dl>`;
     // The buttons name the request for a screen reader through the title, so three "Godkend" on one
     // page are told apart.
     const described = raw(` aria-describedby="${esc(titleId)}"`);
     const actions = o.outcome
         ? outcomeLine(o.outcome, t, o.lang, titleId)
-        : html `<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${described}>${o.approve.label ?? t.approve}</button></form>${o.edit ? html `<a class="button ghost" href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>` : ""}${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="ghost"${described}>${o.reject.label ?? t.reject}</button></form>` : ""}${o.draftHref ? html `<a class="go" href="${safeHref(o.draftHref)}">${t.draft}</a>` : ""}</div>`;
-    const kicker = html `<p class="approval-kicker"><span class="approval-agent">${o.agent}</span>${o.outcome ? "" : html ` · ${t.waiting}`}</p>`;
+        : html `<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${described}>${o.approve.label ?? t.approve}</button></form>${o.edit
+            ? html `<a class="button ghost" href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>`
+            : ''}${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="ghost"${described}>${o.reject.label ?? t.reject}</button></form>` : ''}${o.draftHref ? html `<a class="go" href="${safeHref(o.draftHref)}">${t.draft}</a>` : ''}</div>`;
+    const kicker = html `<p class="approval-kicker"><span class="approval-agent">${o.agent}</span>${o.outcome ? '' : html ` · ${t.waiting}`}</p>`;
     const title = raw(`<h${h} class="approval-title" id="${esc(titleId)}">${render(o.title)}</h${h}>`);
     const details = o.details?.items.length
         ? html `<details class="approval-details"><summary>${o.details.label ?? t.details}</summary><dl class="approval-details-list">${o.details.items.map((d) => html `<div><dt>${d.label}</dt><dd><code>${d.value}</code></dd></div>`)}</dl></details>`
-        : "";
-    return html `<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html `<p class="approval-summary">${o.summary}</p>` : ""}${facts}${o.explain}${details}${actions}</section>`;
+        : '';
+    return html `<section class="approval" id="${o.id}" aria-labelledby="${titleId}">${kicker}${title}${o.summary ? html `<p class="approval-summary">${o.summary}</p>` : ''}${facts}${o.explain}${details}${actions}</section>`;
 }
 function outcomeLine(out, t, lang, titleId) {
-    const by = out.by && out.status !== "expired" ? html ` ${t.by} ${out.by}` : "";
-    const at = out.at ? html `${by ? " ·" : ""} ${when(out.at, lang)}` : "";
+    const by = out.by && out.status !== 'expired' ? html ` ${t.by} ${out.by}` : '';
+    const at = out.at ? html `${by ? ' ·' : ''} ${when(out.at, lang)}` : '';
     // One span for the words: the signal is a flex row, and loose text and <time> would each be an
     // item with the row's gap between them.
     const line = html `<p>${signal(html `<span>${out.label ?? t.outcome[out.status]}${by}${at}</span>`, OUTCOME_SIGNAL[out.status])}</p>`;
-    const undo = out.undo && out.status === "approved"
-        ? html `<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: "ghost", small: true, describedBy: titleId })}</form>`
-        : "";
-    const until = undo && out.undo?.until ? html `<p class="approval-undo-until">${out.undo.until}</p>` : "";
-    return html `<div class="approval-outcome">${undo ? html `<div class="approval-outcome-line">${line}${undo}</div>` : line}${until}${out.note ? html `<p>${out.note}</p>` : ""}</div>`;
+    const undo = out.undo && out.status === 'approved'
+        ? html `<form method="post" action="${safeHref(out.undo.action)}">${hidden(out.undo.fields)}${button({ label: out.undo.label ?? t.undo, variant: 'ghost', small: true, describedBy: titleId })}</form>`
+        : '';
+    const until = undo && out.undo?.until ? html `<p class="approval-undo-until">${out.undo.until}</p>` : '';
+    return html `<div class="approval-outcome">${undo ? html `<div class="approval-outcome-line">${line}${undo}</div>` : line}${until}${out.note ? html `<p>${out.note}</p>` : ''}</div>`;
 }
 /**
  * A change to fields or text, as the caller computed it: no diffing here, so the server decides what
@@ -1693,19 +1955,29 @@ function outcomeLine(out, t, lang, titleId) {
 export function diff(o) {
     const t = AGENT[o.lang];
     const label = o.label ?? t.changes;
-    const value = (v) => (v === undefined || v === null || v === false || v === "" ? html `<span class="diff-none">${t.none}</span>` : v);
+    const value = (v) => v === undefined || v === null || v === false || v === ''
+        ? html `<span class="diff-none">${t.none}</span>`
+        : v;
     const fields = o.fields?.length
-        ? table({ label, columns: [{ label: t.field }, { label: t.before }, { label: t.after }], rows: o.fields.map((f) => [html `<span class="diff-field">${f.label}</span>`, value(f.before), value(f.after)]) })
-        : "";
+        ? table({
+            label,
+            columns: [{ label: t.field }, { label: t.before }, { label: t.after }],
+            rows: o.fields.map((f) => [
+                html `<span class="diff-field">${f.label}</span>`,
+                value(f.before),
+                value(f.after),
+            ]),
+        })
+        : '';
     const line = (l) => {
-        if (l.kind === "same")
+        if (l.kind === 'same')
             return html `<li class="diff-line"><span class="diff-sign" aria-hidden="true"></span><span class="diff-text">${l.text}</span></li>`;
-        const added = l.kind === "added";
-        const tagName = added ? "ins" : "del";
-        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" aria-hidden="true">${added ? "+" : "−"}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
+        const added = l.kind === 'added';
+        const tagName = added ? 'ins' : 'del';
+        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
     };
-    const lines = o.lines?.length ? html `<ul class="diff-lines">${o.lines.map(line)}</ul>` : "";
-    return html `<figure class="diff">${o.label ? html `<figcaption class="diff-label">${o.label}</figcaption>` : ""}${fields}${lines}</figure>`;
+    const lines = o.lines?.length ? html `<ul class="diff-lines">${o.lines.map(line)}</ul>` : '';
+    return html `<figure class="diff">${o.label ? html `<figcaption class="diff-label">${o.label}</figcaption>` : ''}${fields}${lines}</figure>`;
 }
 /**
  * "Hvorfor Spring gjorde det": the trail of steps behind something an agent did or asks to do, as an
@@ -1715,12 +1987,18 @@ export function diff(o) {
 export function explain(o) {
     const t = AGENT[o.lang];
     const step = (s) => {
-        const used = s.used ? html `${t.basedOn} ${s.used.href ? html `<a href="${safeHref(s.used.href)}">${s.used.label}</a>` : s.used.label}` : "";
-        const at = s.at ? when(s.at, o.lang, "time") : "";
-        const meta = used || at ? html `<span class="explain-meta">${used}${used && at ? " · " : ""}${at}</span>` : "";
+        const used = s.used
+            ? html `${t.basedOn} ${s.used.href ? html `<a href="${safeHref(s.used.href)}">${s.used.label}</a>` : s.used.label}`
+            : '';
+        const at = s.at ? when(s.at, o.lang, 'time') : '';
+        const meta = used || at
+            ? html `<span class="explain-meta">${used}${used && at ? ' · ' : ''}${at}</span>`
+            : '';
         return html `<li><span class="explain-text">${s.text}</span>${meta}</li>`;
     };
-    const follows = o.follows?.length ? html `<p class="explain-follows">${followsLinks(o.follows, t, o.lang)}</p>` : "";
+    const follows = o.follows?.length
+        ? html `<p class="explain-follows">${followsLinks(o.follows, t, o.lang)}</p>`
+        : '';
     return html `<details class="explain"><summary>${t.explain(o.agent)}</summary><div class="explain-body"><ol class="explain-steps">${o.steps.map(step)}</ol>${follows}</div></details>`;
 }
 /** The divider between two ways in: "eller". */
@@ -1735,7 +2013,7 @@ export function googleButton(label) {
 // markup that works with no script (a server-drawn state, a form, a link) plus, where it needs one,
 // a script in the package's usual shape: a *_SCRIPT text and *Script(nonce) writing the tag. Every
 // script listens on the document, so markup React draws later works too.
-const scriptTag = (text, nonce) => html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, "")}"` : "")}>${raw(text)}</script>`;
+const scriptTag = (text, nonce) => html `<script${raw(nonce ? ` nonce="${nonce.replace(/[^A-Za-z0-9+/=_-]/g, '')}"` : '')}>${raw(text)}</script>`;
 /**
  * 1. Working, then a tick (button({ progress })). A submit button says it is working (a spinner and
  * the product's word, aria-busy, still focusable, a second press ignored) and then that it is done
@@ -1804,7 +2082,7 @@ export const BUTTON_SCRIPT = `(() => {
 /** BUTTON_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const buttonScript = (nonce) => scriptTag(BUTTON_SCRIPT, nonce);
 export function changedValue(content, o = {}) {
-    return html `<span${raw(attrs({ class: "changed-value", "data-changed": o.changed ? "true" : undefined }))}>${content}</span>`;
+    return html `<span${raw(attrs({ class: 'changed-value', 'data-changed': o.changed ? 'true' : undefined }))}>${content}</span>`;
 }
 export const CHANGED_SCRIPT = `(() => {
   const MS = 1600;
@@ -1957,10 +2235,15 @@ export const TABLE_SELECT_SCRIPT = `(() => {
 })();`;
 /** TABLE_SELECT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const tableSelectScript = (nonce) => scriptTag(TABLE_SELECT_SCRIPT, nonce);
-const HOLD = { da: "Hold nede", en: "Hold to confirm" };
+const HOLD = { da: 'Hold nede', en: 'Hold to confirm' };
 export function holdToConfirm(o) {
     const hint = o.holdLabel ?? HOLD[o.lang];
-    const a = raw(attrs({ class: "button danger hold-button", href: safeHref(o.href), "data-dialog-open": o.dialog, "data-hold-form": o.id }));
+    const a = raw(attrs({
+        class: 'button danger hold-button',
+        href: safeHref(o.href),
+        'data-dialog-open': o.dialog,
+        'data-hold-form': o.id,
+    }));
     return html `<span class="hold"><a${a}><span class="hold-fill" aria-hidden="true"><span>${hint}</span></span><span class="hold-label">${o.label}</span><span class="hold-hint" aria-hidden="true">${hint}</span></a><form class="hold-form" id="${o.id}" method="post" action="${safeHref(o.action)}" hidden>${hidden(o.fields)}</form></span>`;
 }
 export const HOLD_SCRIPT = `(() => {
@@ -2030,8 +2313,22 @@ export const HOLD_SCRIPT = `(() => {
 /** HOLD_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const holdScript = (nonce) => scriptTag(HOLD_SCRIPT, nonce);
 const CUTOFF = {
-    da: { before: "Frist om", passed: "Frist overskredet", under: "under 1 min", d: "d", h: "t", min: "min" },
-    en: { before: "Cut-off in", passed: "Cut-off passed", under: "under 1 min", d: "d", h: "h", min: "min" },
+    da: {
+        before: 'Frist om',
+        passed: 'Frist overskredet',
+        under: 'under 1 min',
+        d: 'd',
+        h: 't',
+        min: 'min',
+    },
+    en: {
+        before: 'Cut-off in',
+        passed: 'Cut-off passed',
+        under: 'under 1 min',
+        d: 'd',
+        h: 'h',
+        min: 'min',
+    },
 };
 /** "1 h 20 min", "2 d 3 h", "20 min": the minutes left rounded up (a countdown says 20 min until it is 19), the
  *  units of the page's language. Nothing left is "under 1 min". */
@@ -2043,30 +2340,32 @@ export function timeLeft(ms, lang) {
     const d = Math.floor(minutes / 1440);
     const h = Math.floor((minutes % 1440) / 60);
     const m = minutes % 60;
-    const part = (n, u) => (n ? `${n} ${u}` : "");
-    return (d ? [part(d, t.d), part(h, t.h)] : h ? [part(h, t.h), part(m, t.min)] : [part(m, t.min)]).filter(Boolean).join(" ");
+    const part = (n, u) => (n ? `${n} ${u}` : '');
+    return (d ? [part(d, t.d), part(h, t.h)] : h ? [part(h, t.h), part(m, t.min)] : [part(m, t.min)])
+        .filter(Boolean)
+        .join(' ');
 }
 export function cutoff(o) {
     const at = o.at instanceof Date ? o.at : new Date(o.at);
     if (Number.isNaN(at.getTime()))
-        throw new Error("cutoff: `at` is not a date");
+        throw new Error('cutoff: `at` is not a date');
     const t = CUTOFF[o.lang];
     const words = o.words ?? { before: t.before, passed: t.passed };
     const warn = Math.max(0, o.warnWithin ?? 60);
     const left = at.getTime() - o.now.getTime();
-    const state = left <= 0 ? "passed" : left <= warn * 60000 ? "warning" : "soon";
-    const text = state === "passed" ? words.passed : `${words.before} ${timeLeft(left, o.lang)}`;
+    const state = left <= 0 ? 'passed' : left <= warn * 60000 ? 'warning' : 'soon';
+    const text = state === 'passed' ? words.passed : `${words.before} ${timeLeft(left, o.lang)}`;
     const a = {
-        class: cls("tag cutoff", state === "warning" && "warning", state === "passed" && "danger"),
+        class: cls('tag cutoff', state === 'warning' && 'warning', state === 'passed' && 'danger'),
         datetime: at.toISOString(),
-        "data-cutoff": at.toISOString(),
-        "data-warn": warn,
-        "data-before": words.before,
-        "data-passed": words.passed,
-        "data-units": `${t.d},${t.h},${t.min},${t.under}`,
-        "data-state": state,
+        'data-cutoff': at.toISOString(),
+        'data-warn': warn,
+        'data-before': words.before,
+        'data-passed': words.passed,
+        'data-units': `${t.d},${t.h},${t.min},${t.under}`,
+        'data-state': state,
     };
-    return html `<time${raw(attrs(a))}><span class="cutoff-icon cutoff-icon-soon" aria-hidden="true">${icon("clock")}</span><span class="cutoff-icon cutoff-icon-warning" aria-hidden="true">${icon("alert-triangle")}</span><span class="cutoff-icon cutoff-icon-passed" aria-hidden="true">${icon("alert-octagon")}</span><span class="cutoff-text">${text}</span></time>`;
+    return html `<time${raw(attrs(a))}><span class="cutoff-icon cutoff-icon-soon" aria-hidden="true">${icon('clock')}</span><span class="cutoff-icon cutoff-icon-warning" aria-hidden="true">${icon('alert-triangle')}</span><span class="cutoff-icon cutoff-icon-passed" aria-hidden="true">${icon('alert-octagon')}</span><span class="cutoff-text">${text}</span></time>`;
 }
 /** The rows nearest their cut-off first: those still to come, soonest first, then the ones that have
  *  passed, most recent first, then the ones with no cut-off, in the order given. Stable, and the
@@ -2080,7 +2379,9 @@ export function sortByCutoff(rows, at, now) {
     const rank = (n) => (Number.isNaN(n) ? 2 : n > now.getTime() ? 0 : 1);
     return rows
         .map((r, i) => ({ r, i, n: time(r) }))
-        .sort((a, b) => rank(a.n) - rank(b.n) || (rank(a.n) === 0 ? a.n - b.n : rank(a.n) === 1 ? b.n - a.n : 0) || a.i - b.i)
+        .sort((a, b) => rank(a.n) - rank(b.n) ||
+        (rank(a.n) === 0 ? a.n - b.n : rank(a.n) === 1 ? b.n - a.n : 0) ||
+        a.i - b.i)
         .map((x) => x.r);
 }
 export const COUNTDOWN_SCRIPT = `(() => {
@@ -2113,9 +2414,18 @@ export const COUNTDOWN_SCRIPT = `(() => {
 export const countdownScript = (nonce) => scriptTag(COUNTDOWN_SCRIPT, nonce);
 export function progress(o) {
     if (!(o.max > 0) || !Number.isFinite(o.max))
-        throw new Error("progress: max must be above 0");
+        throw new Error('progress: max must be above 0');
     const value = Number.isFinite(o.value) ? Math.min(o.max, Math.max(0, o.value)) : 0;
-    const id = o.id ?? "progress";
-    const a = { class: "progress", role: "progressbar", value, max: o.max, "aria-valuemin": 0, "aria-valuemax": o.max, "aria-valuenow": value, "aria-labelledby": `${id}-label` };
+    const id = o.id ?? 'progress';
+    const a = {
+        class: 'progress',
+        role: 'progressbar',
+        value,
+        max: o.max,
+        'aria-valuemin': 0,
+        'aria-valuemax': o.max,
+        'aria-valuenow': value,
+        'aria-labelledby': `${id}-label`,
+    };
     return html `<div class="progress-block"><progress${raw(attrs(a))}></progress><p class="progress-label" id="${id}-label">${o.label}</p></div>`;
 }

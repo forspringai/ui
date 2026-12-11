@@ -1,4 +1,4 @@
-import type { Product } from "./html.ts";
+import type { Product } from './html.ts';
 export type ShareImageOptions = {
     /** The page's h1. Wrapped onto at most three lines (four in the square), sized down to fit. */
     headline: string;
@@ -15,7 +15,7 @@ export type ShareImageOptions = {
     /** A customer's name in the headline face, when they have no logo. */
     name?: string;
     /** 1200 x 630 (og:image, the default) or the 1080 x 1080 square post. */
-    size?: "1200x630" | "1080x1080";
+    size?: '1200x630' | '1080x1080';
     /** Where the package's fonts/ are served, ending in "/", to load the faces with @font-face. */
     fontBase?: string;
 };

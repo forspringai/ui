@@ -12,7 +12,11 @@ export function rgb(hex) {
 /** CSS color-mix(in srgb, a share, b), as #rrggbb: gamma-encoded channels, rounded. */
 export function mix(a, b, share) {
     const [x, y] = [rgb(a), rgb(b)];
-    return `#${x.map((c, i) => Math.round((c * share + y[i] * (1 - share)) * 255).toString(16).padStart(2, "0")).join("")}`;
+    return `#${x
+        .map((c, i) => Math.round((c * share + y[i] * (1 - share)) * 255)
+        .toString(16)
+        .padStart(2, '0'))
+        .join('')}`;
 }
 const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export function luminance(hex) {
@@ -24,9 +28,21 @@ export function contrast(a, b) {
     return (hi + 0.05) / (lo + 0.05);
 }
 const MACHADO = {
-    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
-    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
-    tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+    protan: [
+        [0.152286, 1.052583, -0.204868],
+        [0.114503, 0.786281, 0.099216],
+        [-0.003882, -0.048116, 1.051998],
+    ],
+    deutan: [
+        [0.367322, 0.860646, -0.227968],
+        [0.280085, 0.672501, 0.047413],
+        [-0.01182, 0.04294, 0.968881],
+    ],
+    tritan: [
+        [1.255528, -0.076749, -0.178779],
+        [-0.078411, 0.930809, 0.147602],
+        [0.004733, 0.691367, 0.3039],
+    ],
 };
 function linearRgb(hex, vision) {
     const c = rgb(hex).map(linear);
@@ -66,7 +82,11 @@ export function oklch(hex) {
 export function fromOklch(l, c, h) {
     const a = c * Math.cos((h * Math.PI) / 180);
     const b = c * Math.sin((h * Math.PI) / 180);
-    const lms = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((x) => x ** 3);
+    const lms = [
+        l + 0.3963377774 * a + 0.2158037573 * b,
+        l - 0.1055613458 * a - 0.0638541728 * b,
+        l - 0.0894841775 * a - 1.291485548 * b,
+    ].map((x) => x ** 3);
     const lin = [
         4.0767416621 * lms[0] - 3.3077115913 * lms[1] + 0.2309699292 * lms[2],
         -1.2684380046 * lms[0] + 2.6097574011 * lms[1] - 0.3413193965 * lms[2],
@@ -78,5 +98,9 @@ export function fromOklch(l, c, h) {
         const v = Math.max(0, Math.min(1, x));
         return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
     };
-    return `#${lin.map((x) => Math.round(encode(x) * 255).toString(16).padStart(2, "0")).join("")}`;
+    return `#${lin
+        .map((x) => Math.round(encode(x) * 255)
+        .toString(16)
+        .padStart(2, '0'))
+        .join('')}`;
 }
