@@ -430,7 +430,25 @@ const unent = (s: string) =>
     (_, e) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' })[e as string]!,
   )
 
-type Doc = { activeElement: FakeEl | null }
+type Sent = {
+  type: string
+  bubbles: boolean
+  detail: { name: string; values: string[] }
+  on: FakeEl
+}
+type Doc = { activeElement: FakeEl | null; sent: Sent[] }
+
+/** The stand-in's CustomEvent: the page script builds one and the root's dispatchEvent records it. */
+class FakeCustomEvent {
+  type: string
+  bubbles: boolean
+  detail: Sent['detail']
+  constructor(type: string, init: { bubbles?: boolean; detail: Sent['detail'] }) {
+    this.type = type
+    this.bubbles = init.bubbles ?? false
+    this.detail = init.detail
+  }
+}
 
 class FakeEl {
   tag: string
@@ -446,6 +464,10 @@ class FakeEl {
     this.tag = tag
     this.doc = doc
     if (tag === 'template') this.content = new FakeEl('#fragment', doc)
+  }
+  dispatchEvent(e: FakeCustomEvent) {
+    this.doc.sent.push({ type: e.type, bubbles: e.bubbles, detail: e.detail, on: this })
+    return true
   }
   getAttribute(a: string) {
     return this.attrs.get(a) ?? null
@@ -601,7 +623,7 @@ function parse(markup: string, doc: Doc): FakeEl {
 }
 
 function page(markup: string) {
-  const doc: Doc = { activeElement: null }
+  const doc: Doc = { activeElement: null, sent: [] }
   const listeners: Record<string, ((e: unknown) => void)[]> = {}
   let next = 1
   let now = 0
@@ -614,9 +636,17 @@ function page(markup: string) {
     addEventListener: (type: string, f: (e: unknown) => void) => (listeners[type] ??= []).push(f),
     documentElement: { clientHeight: 800 },
   }
-  new Function('document', 'Element', 'setTimeout', 'clearTimeout', MULTI_COMBOBOX_SCRIPT)(
+  new Function(
+    'document',
+    'Element',
+    'CustomEvent',
+    'setTimeout',
+    'clearTimeout',
+    MULTI_COMBOBOX_SCRIPT,
+  )(
     document,
     FakeEl,
+    FakeCustomEvent,
     (f: () => void, ms = 0) => {
       timers.set(next, { at: now + ms, f })
       return next++
@@ -826,5 +856,43 @@ describe('the wiring on a stand-in page', () => {
     expect(chip.classList.contains('mc-chip-unnamed')).toBe(true)
     expect(chip.querySelector('.mc-chip-label')!.textContent).toBe('x-1')
     expect(p.status()).toBe('x-1 selected, 1 selected')
+  })
+})
+
+describe('ui:multi-combobox-change', () => {
+  test('every change of the chosen set sends one bubbling event with the whole set, equal to the hidden inputs', () => {
+    const p = page(drawn({ selected: ['ines'] }))
+    const root = p.$('[data-multi-combobox]')
+    const check = (n: number) => {
+      expect(p.doc.sent).toHaveLength(n)
+      const e = p.doc.sent[n - 1]!
+      expect(e.type).toBe('ui:multi-combobox-change')
+      expect(e.bubbles).toBe(true)
+      expect(e.on).toBe(root)
+      expect(e.detail).toEqual({ name: 'people', values: p.values() })
+    }
+    p.type('mett')
+    p.key('ArrowDown')
+    p.key('Enter')
+    check(1)
+    expect(p.doc.sent[0]!.detail.values).toEqual(['ines', 'mette'])
+    p.fire('click', p.$$('.mc-chip-remove')[0]!)
+    check(2)
+    expect(p.doc.sent[1]!.detail.values).toEqual(['mette'])
+    p.key('Backspace')
+    check(3)
+    expect(p.doc.sent[2]!.detail.values).toEqual([])
+  })
+  test('a step that leaves the set alone sends nothing: typing, a refusal by max, a disabled option', () => {
+    const p = page(drawn({ selected: ['ines', 'ole'], max: 2 }))
+    p.type('mett')
+    p.key('ArrowDown')
+    p.key('Enter')
+    expect(p.values()).toEqual(['ines', 'ole'])
+    p.fire('click', p.$('#people-opt-mette'))
+    p.type('gone')
+    p.fire('click', p.$('#people-opt-gone'))
+    p.key('Escape')
+    expect(p.doc.sent).toEqual([])
   })
 })

@@ -539,9 +539,15 @@ function wire() {
         const next = reduce(l.model, l.state, a);
         if (next === l.state)
             return next;
+        const before = l.state.chosen;
         l.state = next;
         paint(root, l);
         say(root, l, next.said, a.type === 'type');
+        if (next.chosen.length !== before.length || next.chosen.some((v, i) => v !== before[i]))
+            root.dispatchEvent(new CustomEvent('ui:multi-combobox-change', {
+                bubbles: true,
+                detail: { name: root.getAttribute('data-name') ?? '', values: [...next.chosen] },
+            }));
         return next;
     };
     const disabled = (root) => root.hasAttribute('data-disabled');

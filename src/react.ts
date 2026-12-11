@@ -9,10 +9,12 @@
 
 import {
   type ComponentPropsWithRef,
+  cloneElement,
   createElement,
   type ReactElement,
   type ReactNode,
   useEffect,
+  useRef,
 } from 'react'
 import { type ConnectPanelOptions, connectPanel } from './connect.ts'
 import {
@@ -225,9 +227,27 @@ export const Segmented = (props: SegmentedOptions): ReactElement => fromHtml(seg
 
 /** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
  *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
- *  chosen values from the form (its hidden inputs), not from React state. */
-export const MultiCombobox = (props: MultiComboboxOptions): ReactElement =>
-  fromHtml(multiCombobox(props))
+ *  chosen values from the form (its hidden inputs), not from React state. `onValuesChange(values)` is called with the whole chosen
+ *  set, in order, after each change (the `ui:multi-combobox-change` event, D-176); the component stays uncontrolled. */
+export const MultiCombobox = (
+  props: MultiComboboxOptions & { onValuesChange?: (values: string[]) => void },
+): ReactElement => {
+  const { onValuesChange, ...options } = props
+  const root = useRef<Element | null>(null)
+  const latest = useRef(onValuesChange)
+  latest.current = onValuesChange
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const on = (e: Event) => {
+      const values = (e as CustomEvent<{ values?: string[] }>).detail?.values
+      if (values) latest.current?.([...values])
+    }
+    el.addEventListener('ui:multi-combobox-change', on)
+    return () => el.removeEventListener('ui:multi-combobox-change', on)
+  }, [])
+  return cloneElement(fromHtml(multiCombobox(options)), { ref: root } as Record<string, unknown>)
+}
 
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export const Revisions = (props: RevisionsOptions): ReactElement => fromHtml(revisions(props))

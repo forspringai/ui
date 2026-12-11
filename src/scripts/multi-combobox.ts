@@ -7,7 +7,7 @@
 //
 // It is a module, so tests can import the model, but pages get it as a script: pnpm build
 // (scripts/page-scripts.ts) drops the `export` words and wraps the output in one IIFE. So nothing
-// here may import anything, and the only globals the wiring touches are document, Element,
+// here may import anything, and the only globals the wiring touches are document, Element, CustomEvent,
 // setTimeout and clearTimeout, which test/multi-combobox.test.ts hands in as stand-ins.
 
 // ---------------------------------------------------------------------------------------------
@@ -421,9 +421,18 @@ function wire(): void {
     const l = live(root)
     const next = reduce(l.model, l.state, a)
     if (next === l.state) return next
+    const before = l.state.chosen
     l.state = next
     paint(root, l)
     say(root, l, next.said, a.type === 'type')
+    // The chosen set changed (not the query, the list or the focus): tell the page, after the paint, with the whole set.
+    if (next.chosen.length !== before.length || next.chosen.some((v, i) => v !== before[i]))
+      root.dispatchEvent(
+        new CustomEvent('ui:multi-combobox-change', {
+          bubbles: true,
+          detail: { name: root.getAttribute('data-name') ?? '', values: [...next.chosen] },
+        }),
+      )
     return next
   }
 
