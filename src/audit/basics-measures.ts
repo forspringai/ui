@@ -4166,6 +4166,9 @@ export function skipLink(root: ParentNode = document): BasicsFinding[] {
     return parts.join(' > ')
   }
   const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true })
+  // An open modal dialog makes the rest of the page inert: Tab cycles inside it and the skip link behind it cannot take focus, so
+  // its off-window position is not a finding. The same page without the dialog is read by its own run.
+  if (root.querySelector('dialog:modal')) return []
   const landmark = [
     ...root.querySelectorAll('header, nav, [role="banner"], [role="navigation"], .bar'),
   ].some((el) => !el.closest('main') && visible(el))
@@ -4247,7 +4250,8 @@ export function skipLink(root: ParentNode = document): BasicsFinding[] {
   const before = document.activeElement
   ;(first as HTMLElement).focus({ focusVisible: true, preventScroll: true } as FocusOptions)
   const r = first.getBoundingClientRect()
-  if (before && before !== document.body && before !== first) (before as HTMLElement).focus({ preventScroll: true })
+  if (before && before !== document.body && before !== first)
+    (before as HTMLElement).focus({ preventScroll: true })
   else (first as HTMLElement).blur()
   const off =
     r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight

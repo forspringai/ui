@@ -4639,7 +4639,7 @@ describe('skip-link (D-200)', () => {
     expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
       [
         'error',
-        'header.bar > div.wrap > a.brand',
+        'header.bar.bar-one-row > div.wrap.bar-inner > a.brand',
         'the first tab stop is <a> "Forspring", not a skip link: put <a class="skip" href="#main">Spring til indhold</a> first in body',
         'a skip link as the first tab stop (page() draws one)',
       ],
@@ -4649,10 +4649,7 @@ describe('skip-link (D-200)', () => {
   test('a skip link whose fragment names no element', async () => {
     const f = found(await run('skip-link-target'))
     expect(f.map((x) => [x.severity, x.value])).toEqual([
-      [
-        'error',
-        'skip link "Spring til indhold" points at #indhold, which is not on the page',
-      ],
+      ['error', 'skip link "Spring til indhold" points at #indhold, which is not on the page'],
     ])
   }, 60_000)
 
@@ -4664,6 +4661,10 @@ describe('skip-link (D-200)', () => {
         'skip link "Spring til indhold" stays off the window when focused (x -9999): show it on :focus',
       ],
     ])
+  }, 60_000)
+
+  test('a modal dialog open over a page whose skip link is hidden: nothing, the page behind is inert', async () => {
+    expect(found(await run('skip-link-modal-green'))).toEqual([])
   }, 60_000)
 
   test("the kit's skip link, and a page with no header or nav, give nothing, at 1280 and 380", async () => {
