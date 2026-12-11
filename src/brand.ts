@@ -37,7 +37,7 @@ const GENERATED =
 type Colours = Record<Mode, string>
 
 /** The doll's colour and the wordmark's (ink, paper on dark) for a product, from the tokens. */
-export function brandColours(m: Model, p: Product): { mark: Colours; word: Colours } {
+function brandColours(m: Model, p: Product): { mark: Colours; word: Colours } {
   const mark = m.product[p]?.mark
   if (!mark) throw new Error(`no accent for ${p} in tokens/accent.json`)
   return { mark, word: m.colors.foreground! }
@@ -48,7 +48,7 @@ const style = (rules: Record<Mode, string>) =>
 const dollRules = (c: Colours, mode: Mode) => `.fill{fill:${c[mode]}}.coil{stroke:${c[mode]}}`
 
 /** The doll alone: mark.svg (the mark's own box, with room around it) or favicon.svg (cropped to the doll). */
-export function markSvg(m: Model, p: Product, crop = false): string {
+function markSvg(m: Model, p: Product, crop = false): string {
   const { mark } = brandColours(m, p)
   const box = crop ? FAVICON_VIEWBOX : MARK_VIEWBOX
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${crop ? 32 : 368}" height="${crop ? 32 : 368}"><!-- ${GENERATED} --><title>${PRODUCT_NAMES[p]}</title>${style({ light: dollRules(mark, 'light'), dark: dollRules(mark, 'dark') })}${MARK_PATHS}</svg>\n`
@@ -77,7 +77,7 @@ export function lockup(w: Wordmarks, p: Product) {
 }
 
 /** Doll plus wordmark, the wordmark outlined, with the clear space as the margin. */
-export function logoSvg(m: Model, w: Wordmarks, p: Product): string {
+function logoSvg(m: Model, w: Wordmarks, p: Product): string {
   const { mark, word } = brandColours(m, p)
   const l = lockup(w, p)
   const b = l.box
@@ -104,7 +104,7 @@ export const PNGS = [
  * their chrome with it, the family's chrome is paper and never the accent alone, and a manifest
  * cannot give dark mode its own value, so the browser's default is closer than any one colour.
  */
-export function webManifest(m: Model, p: Product): string {
+function webManifest(m: Model, p: Product): string {
   const manifest = {
     name: PRODUCT_NAMES[p],
     short_name: PRODUCT_NAMES[p],

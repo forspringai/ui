@@ -299,7 +299,7 @@ const componentsHex = (c: number[]) =>
     )
     .join('')}`
 
-export function colorHex(v: ColorValue): string {
+function colorHex(v: ColorValue): string {
   return componentsHex(v.components as number[])
 }
 

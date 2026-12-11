@@ -57,6 +57,8 @@ stage "name-guard" node scripts/name-guard.ts
 stage "biome" pnpm lint
 # D-146: no hand-drawn colour or size in the kit's own source; legitimate hits are in lint-allow.json.
 stage "lint:source" pnpm lint:source
+# Dead code: an unused file, export or dependency fails; the package.json exports map is the entry set (knip.jsonc).
+stage "knip" pnpm knip
 # test/build.test.ts compares dist/ with a fresh build of the sources, so a commit that forgot
 # `pnpm build` fails here. Workers are limited: the builder is shared by the suite.
 stage "test" pnpm test:ci --maxWorkers="${CI_TEST_WORKERS:-2}"

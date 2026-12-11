@@ -4197,6 +4197,12 @@ Context: the slop oracle (test/slop.oracle.test.ts) proves every listed form is 
 - **Floors:** all 85% / 72%, each language 80% / 70%. A miss added to the corpus is a reason for a rule; lowering a floor is a decision. Labels come from reading, never from running the rules.
 - **Not done:** no rule was changed in this decision; the misses and false alarms above are the next rules' work list.
 
+## D-150: the dead-code check, `pnpm knip`: an unused file, export or dependency fails ui-ci (no version bump)
+
+Context: tick 0of, approved by Peter (area 2). Nothing failed on dead code, and a package with a public API cannot tell by eye which export is dead. Decision: knip (`knip.jsonc`, exact-pinned dev dependency) runs as a ui-ci stage after `lint:source` and fails on any unused file, export, exported type or dependency. The entry points are the src files the package.json `exports` map and `bin` compile to (so every public export counts as used), the scripts, the demo, the Worker stub and the tests. `dist/` (committed build output) and `test/fixtures/` (text and pages the checkers read, not imports) are ignored; `axe-core` is ignored as a dependency because src/audit/audit.ts resolves it at run time. A new public entry goes in the exports map and in knip's `entry`.
+
+The first run found 21 exports and types used only inside their own file (src/brand.ts, check/*, dtcg.ts, emit.ts, audit/types.ts); they are no longer exported. None is reachable through the exports map, so the public API is unchanged and there is no version bump; dist/ is rebuilt for the check and audit modules. Proof, red first: knip on the tree before the change exits 1 with those findings, after it exits 0.
+
 ## D-151: the browser scripts are typed TypeScript compiled to their string, BUTTON_SCRIPT first (no version bump)
 
 Context: the `*_SCRIPT` constants in src/html.ts were untyped JavaScript in template strings, so nothing typechecked or linted the code every page runs. Decision (pilot, `BUTTON_SCRIPT`):

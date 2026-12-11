@@ -48,7 +48,7 @@ export type OverrideAllow = {
   tick: string
   selector?: string
 }
-export type OverrideCounts = {
+type OverrideCounts = {
   rules: Record<OverrideRule, number>
   files: Record<string, Record<OverrideRule, number>>
   /** How many of each file's findings the allowlist covers (the raw counts above stay). */
@@ -324,7 +324,7 @@ export function scanCss(file: string, css: string, ui: ReadonlySet<string>): Ove
   )
 }
 
-export type ValuedDecl = { prop: string; value: string; important: boolean; line: number }
+type ValuedDecl = { prop: string; value: string; important: boolean; line: number }
 export type ValuedRule = { selectors: string[]; decls: ValuedDecl[]; line: number }
 
 /** Every style rule with declarations in `src` (comments stripped): selectors, declarations with values, the prelude's line. */
