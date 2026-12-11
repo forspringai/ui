@@ -5333,6 +5333,25 @@ describe('platform-drawn parts are errors (D-144)', () => {
     expect(all(r).find((f) => f.selector.endsWith('#author-dot'))!.platform).toBeUndefined()
   }, 60_000)
 
+  test('hit-area (D-198): a 24px .menu-item in .menu-panel, a bare .menu-item, .menu-item-danger and .tab, and a tab in .tab-list are errors marked platform', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/platform-menu-errors.html`], {
+        widths: [380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    const hits = all(r).filter((f) => f.rule === 'hit-area')
+    expect(hits.map((f) => f.selector.split(' > ').pop()!).sort()).toEqual([
+      'button#bare-danger',
+      'button#bare-row',
+      'button#bare-tab',
+      'button#list-tab',
+      'button#panel-row',
+    ])
+    expect(hits.every((f) => f.severity === 'error' && f.platform === true)).toBe(true)
+  }, 60_000)
+
   test("looks-like-control: the bar's, the panel's and the author's boxes are errors without the flag (D-157)", async () => {
     const r = await audit(options([fixture()], { widths: [380], themes: ['light'] }), browser)
     expect(sev(r, 'looks-like-control')).toEqual({

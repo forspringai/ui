@@ -1,7 +1,35 @@
 // @forspring/ui/basics-measures (D-110): the UI basics checks as plain DOM functions a product bundles into its own frame
 // (AppSpring's region check). Their behaviour is tested in the browser (test/audit.test.ts, "UI basics"); here, the export.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+
+// D-198: D-144's platform-drawn lists are self-contained copies in each measure (the function source is sent into the page, so it cannot
+// import). Every KIT_PARTS string and KIT_CLASSES set in src/audit must be the same, so a hand edit cannot miss one.
+test('every KIT_CLASSES and KIT_PARTS copy in src/audit is equal', () => {
+  const dir = new URL('../src/audit/', import.meta.url)
+  const parts: { file: string; value: string }[] = []
+  const classes: { file: string; value: string }[] = []
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+    const src = readFileSync(new URL(file, dir), 'utf8')
+    for (const m of src.matchAll(/\bKIT_PARTS\s*=\s*(['"`])([^'"`]*)\1/g))
+      parts.push({ file, value: m[2]! })
+    for (const m of src.matchAll(/\bKIT_CLASSES\s*=\s*new Set\(\[([^\]]*)\]/g))
+      classes.push({
+        file,
+        value: [...m[1]!.matchAll(/(['"`])([^'"`]+)\1/g)]
+          .map((c) => c[2]!)
+          .sort()
+          .join(' '),
+      })
+  }
+  expect(parts.length).toBeGreaterThanOrEqual(3)
+  expect(classes.length).toBeGreaterThanOrEqual(3)
+  expect(new Set(parts.map((p) => p.value)).size, JSON.stringify(parts, null, 1)).toBe(1)
+  expect(new Set(classes.map((c) => c.value)).size, JSON.stringify(classes, null, 1)).toBe(1)
+  for (const c of ['menu-item', 'menu-item-danger', 'tab'])
+    expect(classes[0]!.value.split(' ')).toContain(c)
+  for (const p of ['.menu-panel', '.tab-list']) expect(parts[0]!.value).toContain(p)
+})
 
 test('the export points at the built file, which imports nothing (it runs in a frame or a Worker-free page)', async () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
