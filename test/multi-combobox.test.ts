@@ -450,6 +450,9 @@ class FakeCustomEvent {
   }
 }
 
+// A selector's parse, kept: the 5000-option test asks for the same few selectors thousands of times.
+const PARSED = new Map<string, RegExpMatchArray>()
+
 class FakeEl {
   tag: string
   attrs = new Map<string, string>()
@@ -519,8 +522,12 @@ class FakeEl {
   }
   // One compound selector: tag, #id, .class, [attr] and [attr="v"], in any mix.
   matches(sel: string): boolean {
-    const m = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
-    if (!m) throw new Error(`stand-in: selector not supported: ${sel}`)
+    let m = PARSED.get(sel)
+    if (!m) {
+      m = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
+      if (!m) throw new Error(`stand-in: selector not supported: ${sel}`)
+      PARSED.set(sel, m)
+    }
     if (m[1] && m[1] !== this.tag) return false
     if (m[2] && this.getAttribute('id') !== m[2]) return false
     for (const c of (m[3] ?? '').split('.').filter(Boolean))
@@ -539,8 +546,10 @@ class FakeEl {
   querySelectorAll(sel: string) {
     return [...this.descendants()].filter((e) => e.matches(sel))
   }
+  // The first match only: stops walking at it (the real one does too).
   querySelector(sel: string) {
-    return this.querySelectorAll(sel)[0] ?? null
+    for (const e of this.descendants()) if (e.matches(sel)) return e
+    return null
   }
   closest(sel: string) {
     for (let e: FakeEl | null = this; e; e = e.parent)
@@ -856,6 +865,34 @@ describe('the wiring on a stand-in page', () => {
     expect(chip.classList.contains('mc-chip-unnamed')).toBe(true)
     expect(chip.querySelector('.mc-chip-label')!.textContent).toBe('x-1')
     expect(p.status()).toBe('x-1 selected, 1 selected')
+  })
+  test('5000 options: 30 type actions and 10 picks stay fast, with no Array.find over the options', () => {
+    const N = 5000
+    const options = Array.from({ length: N }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }))
+    const p = page(drawn({ options }))
+    const realFind = Array.prototype.find
+    let bigFinds = 0
+    Array.prototype.find = function (this: unknown[], ...args: Parameters<typeof realFind>) {
+      if (this.length >= N) bigFinds++
+      return realFind.apply(this, args)
+    } as typeof realFind
+    const t0 = performance.now()
+    try {
+      for (let i = 0; i < 30; i++) p.type(i % 2 === 0 ? `Item ${i * 7}` : 'Ite')
+      for (let i = 0; i < 10; i++) {
+        p.type(`Item ${i * 11 + 1}`)
+        p.key('ArrowDown')
+        p.key('Enter')
+      }
+    } finally {
+      Array.prototype.find = realFind
+    }
+    const ms = performance.now() - t0
+    expect(bigFinds).toBe(0)
+    expect(p.chips()).toHaveLength(10)
+    expect(p.values()).toHaveLength(10)
+    // About 0.3 s alone, 1.7 s under a loaded full run; the O(n^2) code took 8 s.
+    expect(ms).toBeLessThan(4000)
   })
 })
 

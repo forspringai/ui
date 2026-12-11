@@ -54,6 +54,10 @@ export interface McModel {
   readonly options: readonly McOption[]
   readonly max: number | undefined
   readonly words: McWords
+  /** Value to option, built once in createModel (a speed aid; options stays the order and the truth). */
+  readonly byValue: ReadonlyMap<string, McOption>
+  /** Per option, in the order of options: its folded text and the folded words of it (built once). */
+  readonly folded: readonly { text: string; words: readonly string[] }[]
 }
 
 export interface McState {
@@ -112,9 +116,17 @@ export function uniqueOptions(options: readonly McOption[]): McOption[] {
 export function matches(text: string, query: string): boolean {
   const q = fold(query).trim()
   if (q === '') return true
-  const t = fold(text)
-  return t.startsWith(q) || t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))
+  return matchesFolded(foldedOf(text), q)
 }
+
+const foldedOf = (text: string) => {
+  const t = fold(text)
+  return { text: t, words: t.split(/[^\p{L}\p{N}]+/u) }
+}
+
+/** q is already folded and trimmed, and not empty. */
+const matchesFolded = (f: { text: string; words: readonly string[] }, q: string): boolean =>
+  f.text.startsWith(q) || f.words.some((w) => w.startsWith(q))
 
 export function createModel(
   options: readonly McOption[],
@@ -122,16 +134,26 @@ export function createModel(
   words: McWords = DEFAULT_WORDS,
 ): McModel {
   const m = max !== undefined && Number.isFinite(max) && max >= 0 ? Math.floor(max) : undefined
-  return { options: uniqueOptions(options), max: m, words }
+  const unique = uniqueOptions(options)
+  return {
+    options: unique,
+    max: m,
+    words,
+    byValue: new Map(unique.map((o) => [o.value, o])),
+    folded: unique.map((o) => foldedOf(textOf(o))),
+  }
 }
 
 /** Known values only, each once, at most max, in the order given. */
 export function cleanSelection(model: McModel, selected: readonly string[]): string[] {
-  const known = new Set(model.options.map((o) => o.value))
   const out: string[] = []
+  const got = new Set<string>()
   for (const v of selected) {
     if (model.max !== undefined && out.length >= model.max) break
-    if (known.has(v) && !out.includes(v)) out.push(v)
+    if (model.byValue.has(v) && !got.has(v)) {
+      got.add(v)
+      out.push(v)
+    }
   }
   return out
 }
@@ -142,7 +164,14 @@ export function initState(model: McModel, selected: readonly string[] = []): McS
 
 /** The options the list shows for the query (chosen ones stay, marked), and how many more match. */
 export function view(model: McModel, query: string): { shown: McOption[]; more: number } {
-  const all = model.options.filter((o) => matches(textOf(o), query))
+  const q = fold(query).trim()
+  const all =
+    q === ''
+      ? model.options
+      : model.options.filter((_, i) => {
+          const f = model.folded[i]
+          return f !== undefined && matchesFolded(f, q)
+        })
   return { shown: all.slice(0, SHOWN_MAX), more: Math.max(0, all.length - SHOWN_MAX) }
 }
 
@@ -154,9 +183,10 @@ export function blocked(model: McModel, chosen: readonly string[], o: McOption):
 
 const countText = (model: McModel, n: number) => fill(model.words.count, { n })
 
-function resultsText(model: McModel, query: string): string {
-  const { shown, more } = view(model, query)
-  const n = shown.length + more
+type McView = ReturnType<typeof view>
+
+function resultsText(model: McModel, v: McView): string {
+  const n = v.shown.length + v.more
   return n === 0
     ? model.words.noMatches
     : n === 1
@@ -165,14 +195,14 @@ function resultsText(model: McModel, query: string): string {
 }
 
 // The active index stays inside what is shown, or is -1.
-function settle(model: McModel, s: McState): McState {
-  const n = view(model, s.query).shown.length
+// n is the number shown for s.query.
+function settle(s: McState, n: number): McState {
   const active = s.open && n > 0 ? Math.min(Math.max(s.active, -1), n - 1) : -1
   return active === s.active ? s : { ...s, active }
 }
 
 function toggleValue(model: McModel, s: McState, value: string): McState {
-  const o = model.options.find((x) => x.value === value)
+  const o = model.byValue.get(value)
   if (!o) return s
   const name = textOf(o)
   if (s.chosen.includes(value)) {
@@ -205,31 +235,40 @@ function pick(model: McModel, s: McState, value: string): McState {
 
 export function reduce(model: McModel, s0: McState, a: McAction): McState {
   const s: McState = s0.said === '' ? s0 : { ...s0, said: '' }
-  const n = view(model, s.query).shown.length
+  // The view for the current query, computed at most once per action and only when an action needs it.
+  let seen: McView | undefined
+  const here = (): McView => (seen ??= view(model, s.query))
+  const count = (): number => here().shown.length
   switch (a.type) {
     case 'type':
-      return { ...s, query: a.text, open: true, active: -1, said: resultsText(model, a.text) }
+      return {
+        ...s,
+        query: a.text,
+        open: true,
+        active: -1,
+        said: resultsText(model, view(model, a.text)),
+      }
     case 'open':
       return s.open ? s : { ...s, open: true, active: -1 }
     case 'close':
       return s.open ? { ...s, open: false, active: -1 } : s
     case 'next':
-      if (!s.open) return settle(model, { ...s, open: true, active: 0 })
-      return { ...s, active: n === 0 ? -1 : (s.active + 1) % n }
+      if (!s.open) return settle({ ...s, open: true, active: 0 }, count())
+      return { ...s, active: count() === 0 ? -1 : (s.active + 1) % count() }
     case 'prev':
-      if (!s.open) return settle(model, { ...s, open: true, active: n - 1 })
-      return { ...s, active: n === 0 ? -1 : s.active <= 0 ? n - 1 : s.active - 1 }
+      if (!s.open) return settle({ ...s, open: true, active: count() - 1 }, count())
+      return { ...s, active: count() === 0 ? -1 : s.active <= 0 ? count() - 1 : s.active - 1 }
     case 'first':
-      return s.open ? { ...s, active: n === 0 ? -1 : 0 } : s
+      return s.open ? { ...s, active: count() === 0 ? -1 : 0 } : s
     case 'last':
-      return s.open ? { ...s, active: n - 1 } : s
+      return s.open ? { ...s, active: count() - 1 } : s
     case 'enter': {
-      const o = s.open ? view(model, s.query).shown[s.active] : undefined
+      const o = s.open ? here().shown[s.active] : undefined
       return o ? pick(model, s, o.value) : s
     }
     case 'backspace': {
       const last = s.chosen[s.chosen.length - 1]
-      return s.query === '' && last !== undefined ? settle(model, toggleValue(model, s, last)) : s
+      return s.query === '' && last !== undefined ? settle(toggleValue(model, s, last), count()) : s
     }
     case 'escape':
       if (s.open) return { ...s, open: false, active: -1 }
@@ -237,7 +276,7 @@ export function reduce(model: McModel, s0: McState, a: McAction): McState {
     case 'toggle':
       return pick(model, s, a.value)
     case 'remove':
-      return s.chosen.includes(a.value) ? settle(model, toggleValue(model, s, a.value)) : s
+      return s.chosen.includes(a.value) ? settle(toggleValue(model, s, a.value), count()) : s
   }
 }
 
@@ -315,14 +354,18 @@ function wire(): void {
     if (!input || !list) return
     const { shown, more } = view(model, state.query)
     const inView = new Set(shown.map((o) => o.value))
+    const chosenSet = new Set(state.chosen)
+    const full = model.max !== undefined && state.chosen.length >= model.max
     const activeValue = shown[state.active]?.value
     let activeId: string | null = null
     for (const li of all(root, '.mc-option')) {
       const v = li.getAttribute('data-value') ?? ''
-      const o = model.options.find((x) => x.value === v)
+      const o = model.byValue.get(v)
+      const isChosen = chosenSet.has(v)
       li.toggleAttribute('hidden', !inView.has(v))
-      li.setAttribute('aria-selected', String(state.chosen.includes(v)))
-      if (o && blocked(model, state.chosen, o)) li.setAttribute('aria-disabled', 'true')
+      li.setAttribute('aria-selected', String(isChosen))
+      // The same rule as blocked(), with the chosen values in a Set.
+      if (o && (o.disabled || (full && !isChosen))) li.setAttribute('aria-disabled', 'true')
       else li.removeAttribute('aria-disabled')
       const on = v === activeValue
       li.classList.toggle('mc-option-active', on)
@@ -352,16 +395,15 @@ function wire(): void {
     const chips = root.querySelector('.mc-chips')
     if (chips) {
       const had = all(chips, '.mc-chip')
+      const hadBy = new Map<string, Element>()
+      for (const h of had) {
+        const hv = h.getAttribute('data-value')
+        if (hv !== null && !hadBy.has(hv)) hadBy.set(hv, h)
+      }
       const next: Element[] = []
       for (const v of state.chosen) {
-        const o = model.options.find((x) => x.value === v)
-        const c =
-          o &&
-          chipFor(
-            root,
-            o,
-            had.find((h) => h.getAttribute('data-value') === v),
-          )
+        const o = model.byValue.get(v)
+        const c = o && chipFor(root, o, hadBy.get(v))
         if (c) next.push(c)
       }
       if (next.length !== had.length || next.some((c, i) => c !== had[i]))

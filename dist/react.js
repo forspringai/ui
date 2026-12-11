@@ -131,7 +131,7 @@ export const Segmented = (props) => fromHtml(segmented(props));
 /** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
  *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
  *  chosen values from the form (its hidden inputs), not from React state. `onValuesChange(values)` is called with the whole chosen
- *  set, in order, after each change (the `ui:multi-combobox-change` event, D-176); the component stays uncontrolled. */
+ *  set, in order, after each change (the `ui:multi-combobox-change` event, D-185); the component stays uncontrolled. */
 export const MultiCombobox = (props) => {
     const { onValuesChange, ...options } = props;
     const root = useRef(null);
