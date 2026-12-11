@@ -49,7 +49,7 @@ export declare function loadTokens(root?: string): Promise<Tokens>;
 /** A slot's family values (D-33): token names, resolved against tokens.js when the audit runs. */
 export type SlotSpec = {
     /** A radius token, or a pill (999px and over). */
-    radius?: 'button' | 'card' | 'input' | 'panel' | 'pill';
+    radius?: 'control' | 'button' | 'card' | 'panel' | 'pill';
     /**
      * min-height: "control" is --control-height, --control-height-small at a small data-size, and
      * --control-touch on a phone (D-14); "space.<n>" is that space step at any width.
@@ -111,7 +111,7 @@ export declare function marketingLadder(marketing: Record<string, number>): {
 export declare function scale(browser: Browser, opts: AuditOptions, root?: string): Promise<Scale>;
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
 /**
- * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-156; before, a warning
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
  * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
  */
 export declare function basicsFindings(list: readonly BasicsFinding[]): Finding[];
@@ -229,7 +229,7 @@ export declare function probePopovers(page: Page, t: LayoutScale): Promise<Findi
 export declare function dedupe(list: Finding[]): Finding[];
 /**
  * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
- * stale ones, the headline (D-156), then ok or failed.
+ * stale ones, the headline (D-157), then ok or failed.
  */
 export declare function formatText(result: AuditResult): string;
 /** A page is settled when no request is open and neither the network nor the DOM has changed for this long (D-16). */

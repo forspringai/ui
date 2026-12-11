@@ -1,11 +1,11 @@
-// The audit's policy (D-156): the UI basics findings are errors by default, and no flag turns them back into warnings or drops
+// The audit's policy (D-157): the UI basics findings are errors by default, and no flag turns them back into warnings or drops
 // a basics rule. A finding that is a false alarm gets a waiver: an entry in the repo's own .forspring-ui-allow.json (the file
 // the forspring-ui-check rules read) that names the one finding (rule, page, selector), why it stands (20 characters or more,
 // not a stock phrase), who owns it and the tick that removes it. Every run lists the waivers it applied with their reasons,
 // a waiver that matched nothing as stale, and one headline: "errors E, warnings W, for review R, waived V".
 import { existsSync, readFileSync } from 'node:fs';
 import { squash } from '../check/overrides.js';
-/** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-156). */
+/** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-157). */
 export const BASICS_RULES = [
     'check-shape',
     'row-action-centre',

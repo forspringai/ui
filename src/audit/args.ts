@@ -7,7 +7,7 @@ import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from './audit.js'
 import { ALLOW_FILE, BASICS_RULES, readWaivers } from './policy.js'
 import type { AuditOptions, Refusal } from './types.js'
 
-/** Options other tools use to drop rules from a run. ui-audit has none (D-156): one naming a basics rule is refused as such. */
+/** Options other tools use to drop rules from a run. ui-audit has none (D-157): one naming a basics rule is refused as such. */
 const DROP_OPTIONS = [
   'skip',
   'skip-rule',
@@ -26,11 +26,11 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
   --allow <file>          the waivers file (default .forspring-ui-allow.json where the run starts): an entry
-                          { rule, page, selector, reason, owner, tick } waives that one finding (D-156). The run
+                          { rule, page, selector, reason, owner, tick } waives that one finding (D-157). The run
                           refuses a reason under 20 characters or saying "kit noise", "false alarm" or "by design",
                           and an entry with no owner or no tick; a waiver that matches nothing is listed as stale
   --basics-error          accepted and changes nothing: the UI basics findings (check-shape, row-action-centre, ...,
-                          one-sided-border) are errors by default (D-156); kit-class stays for review. No option drops
+                          one-sided-border) are errors by default (D-157); kit-class stays for review. No option drops
                           a basics rule or makes it a warning: waive the one finding instead
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
@@ -38,7 +38,7 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           lede 20, h3 24, h2 30 to 36, h1 48 to 72); never for a console
   --rich-app              a React app on shadcn: check each known data-slot's radius, min-height
                           and font-size against @forspring/ui/shadcn.css (button 3px, 44px,
-                          15px; input 8px; card 6px; dialog 10px; ...)
+                          15px; input 3px; card 6px; dialog 10px; ...)
   --allow-spacing <list>  off-grid spacings in px to accept while migrating (e.g. 2,6,10,14,18)
   --allow-status <list>   HTTP statuses a page may answer with and still be audited (e.g. 403,503
                           for refusal pages); any other status of 400 or over is an error
@@ -139,7 +139,7 @@ export function parseArgs(
         if (named.length)
           return invalid(
             'basics_rule_kept',
-            `--${name} would drop ${named.join(', ')}: no option drops a UI basics rule or makes it a warning (D-156). Waive the one finding that is wrong in ${ALLOW_FILE} with { rule, page, selector, reason, owner, tick }`,
+            `--${name} would drop ${named.join(', ')}: no option drops a UI basics rule or makes it a warning (D-157). Waive the one finding that is wrong in ${ALLOW_FILE} with { rule, page, selector, reason, owner, tick }`,
           )
         return usage(
           `unknown option --${name}: ui-audit drops no rule; waive a finding in ${ALLOW_FILE}`,
@@ -334,7 +334,7 @@ export function parseArgs(
   const allow = flags.get('allow')
   if (allow !== undefined && !allow.trim())
     return invalid('invalid_allow', `--allow takes the waivers file, such as ${ALLOW_FILE}`)
-  // D-156: a waiver the policy refuses stops the run before a page is opened.
+  // D-157: a waiver the policy refuses stops the run before a page is opened.
   const { waivers, problems } = readWaivers(resolve(cwd, allow ?? ALLOW_FILE))
   if (problems.length)
     return invalid('invalid_waiver', `the run refuses these waivers: ${problems.join(' | ')}`)

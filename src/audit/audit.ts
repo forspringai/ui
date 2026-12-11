@@ -38,7 +38,9 @@ import {
   barProbe,
   buttonGap,
   checkShape,
+  controlHeight,
   controlPadding,
+  controlRadius,
   controlWrap,
   hitArea,
   kitLeak,
@@ -195,7 +197,7 @@ export async function loadTokens(root = packageRoot()): Promise<Tokens> {
 /** A slot's family values (D-33): token names, resolved against tokens.js when the audit runs. */
 export type SlotSpec = {
   /** A radius token, or a pill (999px and over). */
-  radius?: 'button' | 'card' | 'input' | 'panel' | 'pill'
+  radius?: 'control' | 'button' | 'card' | 'panel' | 'pill'
   /**
    * min-height: "control" is --control-height, --control-height-small at a small data-size, and
    * --control-touch on a phone (D-14); "space.<n>" is that space step at any width.
@@ -216,15 +218,15 @@ export const SMALL_SIZES = ['sm', 'xs', 'icon-sm', 'icon-xs']
  * (layout parts, headers, footers) is the app's own.
  */
 export const RICH_SLOTS: Record<string, SlotSpec> = {
-  button: { radius: 'button', height: 'control', text: 'content.body', small: 'content.small' },
-  input: { radius: 'input', height: 'control', text: 'content.body' },
+  button: { radius: 'control', height: 'control', text: 'content.body', small: 'content.small' },
+  input: { radius: 'control', height: 'control', text: 'content.body' },
   'select-trigger': {
-    radius: 'input',
+    radius: 'control',
     height: 'control',
     text: 'content.body',
     small: 'content.small',
   },
-  textarea: { radius: 'input', text: 'content.body' },
+  textarea: { radius: 'control', text: 'content.body' },
   label: { text: 'chrome.body' },
   card: { radius: 'card' },
   'card-title': { text: 'chrome.title' },
@@ -493,7 +495,7 @@ const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '')
 
 /**
- * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-156; before, a warning
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
  * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
  */
 export function basicsFindings(list: readonly BasicsFinding[]): Finding[] {
@@ -1448,7 +1450,8 @@ export function fieldScale(t: Pick<Tokens, 'radius' | 'control' | 'space' | 'tex
     control: need(t.control['height'], 'control.height'),
     small: need(t.control['height-small'], 'control.height-small'),
     touch: need(t.control['touch'], 'control.touch'),
-    radius: need(t.radius['input'], 'radius.input'),
+    // one control radius for fields and buttons (D-155; radius.input is its deprecated alias)
+    radius: need(t.radius['control'], 'radius.control'),
     // The 1px hairline is a literal in components.css (not a token), like button-shape's.
     border: 1,
     padX: need(t.space['3'], 'space.3'),
@@ -1492,7 +1495,7 @@ export function fieldShapes(
           `${[...new Set(heights)].join(' or ')}px (--control-height${phone ? '/--control-touch' : ', --control-height-small'})`,
         )
     }
-    if (off(f.radius, t.radius)) add('radius', `${f.radius}px`, `${t.radius}px (--radius-input)`)
+    if (off(f.radius, t.radius)) add('radius', `${f.radius}px`, `${t.radius}px (--radius-control)`)
     if (off(f.border, t.border)) add('border', `${f.border}px`, `${t.border}px`)
     if (off(f.font, t.body) && off(f.font, t.smallText))
       add(
@@ -1637,7 +1640,7 @@ export function dedupe(list: Finding[]): Finding[] {
 
 /**
  * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
- * stale ones, the headline (D-156), then ok or failed.
+ * stale ones, the headline (D-157), then ok or failed.
  */
 export function formatText(result: AuditResult): string {
   const lines: string[] = []
@@ -2119,6 +2122,9 @@ async function auditPage(
       barOverlap,
       barOneLook,
       oneSidedBorder,
+      // control-radius, control-height (D-155): always errors, like bar-overlap
+      controlRadius,
+      controlHeight,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
@@ -2411,7 +2417,7 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           }
     })
   }
-  // D-156: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
+  // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
   const result = conclude(pages, opts.waivers)
   if (opts.redlines) {
     const { html, files } = redlineReport(

@@ -1,4 +1,4 @@
-// D-156, the audit's policy, with no browser: a basics finding is an error by default and fails the run; a waiver in the repo's
+// D-157, the audit's policy, with no browser: a basics finding is an error by default and fails the run; a waiver in the repo's
 // .forspring-ui-allow.json with a real reason turns that one finding into a waived one and the run passes; the run refuses a
 // short or stock reason, a waiver with no owner or no tick, and an option that drops a basics rule; a waiver that matches
 // nothing is stale; one headline counts errors, warnings, for review and waived, and says "0 findings" only when all are 0.

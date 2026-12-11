@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlPadding, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -113,15 +113,15 @@ export const SMALL_SIZES = ['sm', 'xs', 'icon-sm', 'icon-xs'];
  * (layout parts, headers, footers) is the app's own.
  */
 export const RICH_SLOTS = {
-    button: { radius: 'button', height: 'control', text: 'content.body', small: 'content.small' },
-    input: { radius: 'input', height: 'control', text: 'content.body' },
+    button: { radius: 'control', height: 'control', text: 'content.body', small: 'content.small' },
+    input: { radius: 'control', height: 'control', text: 'content.body' },
     'select-trigger': {
-        radius: 'input',
+        radius: 'control',
         height: 'control',
         text: 'content.body',
         small: 'content.small',
     },
-    textarea: { radius: 'input', text: 'content.body' },
+    textarea: { radius: 'control', text: 'content.body' },
     label: { text: 'chrome.body' },
     card: { radius: 'card' },
     'card-title': { text: 'chrome.title' },
@@ -338,7 +338,7 @@ const near = (a, b, tol = 0.05) => Math.abs(a - b) < tol;
 const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '');
 /**
- * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-156; before, a warning
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
  * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
  */
 export function basicsFindings(list) {
@@ -1125,7 +1125,8 @@ export function fieldScale(t) {
         control: need(t.control['height'], 'control.height'),
         small: need(t.control['height-small'], 'control.height-small'),
         touch: need(t.control['touch'], 'control.touch'),
-        radius: need(t.radius['input'], 'radius.input'),
+        // one control radius for fields and buttons (D-155; radius.input is its deprecated alias)
+        radius: need(t.radius['control'], 'radius.control'),
         // The 1px hairline is a literal in components.css (not a token), like button-shape's.
         border: 1,
         padX: need(t.space['3'], 'space.3'),
@@ -1162,7 +1163,7 @@ export function fieldShapes(list, t, phone) {
                 add('height', `${f.height}px`, `${[...new Set(heights)].join(' or ')}px (--control-height${phone ? '/--control-touch' : ', --control-height-small'})`);
         }
         if (off(f.radius, t.radius))
-            add('radius', `${f.radius}px`, `${t.radius}px (--radius-input)`);
+            add('radius', `${f.radius}px`, `${t.radius}px (--radius-control)`);
         if (off(f.border, t.border))
             add('border', `${f.border}px`, `${t.border}px`);
         if (off(f.font, t.body) && off(f.font, t.smallText))
@@ -1295,7 +1296,7 @@ export function dedupe(list) {
 }
 /**
  * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
- * stale ones, the headline (D-156), then ok or failed.
+ * stale ones, the headline (D-157), then ok or failed.
  */
 export function formatText(result) {
     const lines = [];
@@ -1739,6 +1740,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             barOverlap,
             barOneLook,
             oneSidedBorder,
+            // control-radius, control-height (D-155): always errors, like bar-overlap
+            controlRadius,
+            controlHeight,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
@@ -1975,7 +1979,7 @@ export async function audit(opts, browser) {
                     }
         });
     }
-    // D-156: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
+    // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
     const result = conclude(pages, opts.waivers);
     if (opts.redlines) {
         const { html, files } = redlineReport(redlines, new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', pageShots, result);

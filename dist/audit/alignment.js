@@ -247,10 +247,10 @@ export function inkBoxes(boxes) {
     });
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-/** One finding as a row of the report's list: a waived one greyed, with its waiver's reason (D-156). */
+/** One finding as a row of the report's list: a waived one greyed, with its waiver's reason (D-157). */
 const findingRow = (f) => `<tr class="${f.waived ? 'waived' : f.severity}"><td>${f.waived ? `waived (was ${f.severity})` : f.severity === 'review' ? 'for review' : f.severity}</td><td>${esc(f.rule)}</td><td><code>${esc(f.selector)}</code></td><td>${esc(f.value)} (expected ${esc(f.expected)})${f.count ? ` x${f.count}` : ''}${f.waived ? `<br>waived: ${esc(f.waived.reason)} (owner ${esc(f.waived.owner)}, tick ${esc(f.waived.tick)})` : ''}</td></tr>`;
 /**
- * The run's report (D-66, D-79, D-156): the headline over EVERY finding of the run (alignment, the basics and the kit's other
+ * The run's report (D-66, D-79, D-157): the headline over EVERY finding of the run (alignment, the basics and the kit's other
  * rules), the waivers applied and the stale ones, every finding by page, then the alignment crops and the pages as audited.
  */
 export function redlineReport(shots, when, pages, result) {
@@ -294,7 +294,7 @@ figcaption { margin-bottom: 8px; } img { display: block; height: auto; max-width
 code { overflow-wrap: anywhere; }
 </style></head><body><h1>ui-audit report</h1>
 <p class="headline">${esc(result.headline)}</p>
-<p>Measured ${esc(when)} by ui-audit. Every finding of the run is listed below, by page, width and theme: an error fails the run; a warning and a finding for review are for a person; a waived finding (grey) stands with the reason its waiver in .forspring-ui-allow.json gives (ui D-156).</p>
+<p>Measured ${esc(when)} by ui-audit. Every finding of the run is listed below, by page, width and theme: an error fails the run; a warning and a finding for review are for a person; a waived finding (grey) stands with the reason its waiver in .forspring-ui-allow.json gives (ui D-157).</p>
 <h2 id="waivers">Waivers</h2>
 ${waiverItems.length ? `<ul>${waiverItems.join('')}</ul>` : '<p>No waiver applied.</p>'}
 <h2 id="findings">Every finding</h2>

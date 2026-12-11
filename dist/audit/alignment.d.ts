@@ -99,7 +99,7 @@ export type PageShot = {
     jpeg: Buffer;
 };
 /**
- * The run's report (D-66, D-79, D-156): the headline over EVERY finding of the run (alignment, the basics and the kit's other
+ * The run's report (D-66, D-79, D-157): the headline over EVERY finding of the run (alignment, the basics and the kit's other
  * rules), the waivers applied and the stale ones, every finding by page, then the alignment crops and the pages as audited.
  */
 export declare function redlineReport(shots: readonly Redline[], when: string, pages: readonly PageShot[], result: Pick<AuditResult, 'headline' | 'waivers' | 'pages'>): {

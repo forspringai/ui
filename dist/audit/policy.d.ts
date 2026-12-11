@@ -1,6 +1,6 @@
 import type { BasicsRule } from './basics-measures.js';
 import type { AuditResult, PageResult, Tally, Waiver } from './types.js';
-/** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-156). */
+/** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-157). */
 export declare const BASICS_RULES: readonly BasicsRule[];
 export declare const ALLOW_FILE = ".forspring-ui-allow.json";
 /**

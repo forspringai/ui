@@ -25,6 +25,8 @@ export type BasicsRule =
   | 'bar-overlap'
   | 'bar-one-look'
   | 'one-sided-border'
+  | 'control-radius'
+  | 'control-height'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -36,13 +38,13 @@ export type BasicsFinding = {
   /** Why it matters, for a reader of the report. */
   note: string
   rect: { x: number; y: number; width: number; height: number }
-  /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-156). */
+  /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** An error in any caller's reading (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
-   * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-156) and marks these `platform: true`.
+   * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-157) and marks these `platform: true`.
    */
   platform?: boolean
 }
@@ -949,7 +951,8 @@ export function radiusConsistency(root: ParentNode = document): BasicsFinding[] 
   }
   // the package's radius tokens (tokens/geometry.json radius.*, px; test/basics-measures.test.ts holds them equal): a page or a
   // region frame need not load tokens.css for the nearest token to be named
-  const TOKENS = { button: 3, card: 6, input: 8, panel: 10 }
+  // control first and the deprecated aliases (D-155: button and input, both the control's 3 px) last, so a tie names control
+  const TOKENS = { control: 3, tile: 8, card: 6, panel: 10, button: 3, input: 3 }
   const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
   // a corner's logical longhand, for a horizontal, left-to-right box
   const LOGICAL: Record<string, string> = {
@@ -2098,8 +2101,8 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
  * looks-like-control (D-138): a box that is NOT a control but is drawn like one. A control is a button, a.button, a link with an href,
  * input, select, textarea, summary, label, or an element with a button-like role (button, switch, tab, menuitem, link, checkbox,
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
- * four sides, in a colour that shows, and a corner radius of the button's (--radius-button, read from the page's tokens, 3 px if it has
- * none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
+ * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -2159,7 +2162,7 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
   }
   const probe = document.createElement('span')
   probe.style.cssText =
-    'position:absolute;visibility:hidden;border-radius:var(--radius-button, 3px)'
+    'position:absolute;visibility:hidden;border-radius:var(--radius-control, var(--radius-button, 3px))'
   document.body.append(probe)
   const buttonRadius = parseFloat(getComputedStyle(probe).borderTopLeftRadius) || 3
   probe.remove()
@@ -2471,6 +2474,249 @@ export function barOneLook(root: ParentNode = document): BasicsFinding[] {
   return out
 }
 
+/**
+ * control-radius (D-155): one corner for every control. The controls are button, a.button, a pressable chip (a.chip), input (not
+ * hidden, checkbox, radio, range, color or image), select, textarea and [role=button]; one inside another is its part, one inside a
+ * read-only mark (.tag, .badge, .avatar, a shadcn badge or avatar) is the mark's (a pill there is a mark, not a control). A control
+ * taller than one and a half control heights that is not a textarea is a block drawn as one control (a card or a row with
+ * role=button) and is left to radius-consistency. The controls of one container agree: the container is the nearest .card, .panel,
+ * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
+ * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
+ * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
+ * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
+ * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function controlRadius(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // The named exemption slot: a control whose corner a vendor's brand rules fix. Empty on purpose: Google's sign-in button (.gsi)
+  // takes --radius-control, as Google's guidelines set no radius (D-155). A selector goes here only with a decision that names it.
+  const EXEMPT: string[] = []
+  const CONTROL = 'button, a.button, a.chip, input, select, textarea, [role="button"]'
+  const NOT_A_FIELD = ['hidden', 'checkbox', 'radio', 'range', 'color', 'image']
+  const MARK = '.tag, .badge, .avatar, [data-slot="badge"], [data-slot="avatar"]'
+  const probe = document.createElement('span')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;height:var(--control-height, 44px);border-radius:var(--radius-control, var(--radius-button, 3px))'
+  document.body.append(probe)
+  const pcs = getComputedStyle(probe)
+  const token = parseFloat(pcs.borderTopLeftRadius) || 3
+  const controlHeight = parseFloat(pcs.height) || 44
+  probe.remove()
+  type Control = { el: Element; rect: DOMRect; value: number; text: string }
+  const groups = new Map<Element | null, Control[]>()
+  for (const el of root.querySelectorAll(CONTROL)) {
+    if (
+      el.matches('input') &&
+      NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase())
+    )
+      continue
+    if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
+    if (EXEMPT.some((s) => el.matches(s))) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (!(rect.width >= 2 && rect.height >= 2)) continue
+    if (!el.matches('textarea') && rect.height > controlHeight * 1.5) continue
+    const cs = getComputedStyle(el)
+    // a visually hidden input is its label's: the label is what is drawn
+    if (cs.clip && cs.clip !== 'auto') continue
+    const text = String(cs.borderTopLeftRadius ?? '').trim()
+    const n = parseFloat(text)
+    const value = Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * rect.width : n) : 0
+    const key = el.closest('.card, .panel, dialog, main') ?? el.closest('form')
+    const list = groups.get(key) ?? []
+    list.push({ el, rect, value, text: text || '0px' })
+    groups.set(key, list)
+  }
+  const out: BasicsFinding[] = []
+  for (const [key, list] of groups) {
+    if (list.length < 2) continue
+    const near = (a: number, b: number) => Math.abs(a - b) <= 0.5
+    let ref = list[0]!
+    let best = -1
+    for (const c of list) {
+      const count = list.filter((o) => near(o.value, c.value)).length
+      if (
+        count > best ||
+        (count === best && Math.abs(c.value - token) < Math.abs(ref.value - token) - 0.5)
+      ) {
+        best = count
+        ref = c
+      }
+    }
+    for (const c of list) {
+      if (out.length >= 20) break
+      if (near(c.value, ref.value)) continue
+      out.push({
+        rule: 'control-radius',
+        selector: path(c.el),
+        message: `border-radius ${c.text} beside ${path(ref.el)} at ${ref.text}: two control corners in ${key ? path(key) : 'the page'}`,
+        expected: `one radius for every control in one form or container: var(--radius-control) (${r1(token)}px)`,
+        note: 'a field above a button with another corner reads as two kits on one page; radius-consistency leaves controls out by design, so this is their guard (D-155)',
+        rect: {
+          x: r1(c.rect.x),
+          y: r1(c.rect.y),
+          width: r1(c.rect.width),
+          height: r1(c.rect.height),
+        },
+        error: true,
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * control-height (D-155): one height for the kit's controls side by side. The controls are control-radius's (button, a.button, a.chip,
+ * input that is a field, select, [role=button]; not a textarea, nor a select that shows a list), drawn by the kit: no class, or only
+ * the kit's own control classes (an author's own classed control sets its own box, D-109, D-111). The documented small variant is
+ * left out: class small, or as tall as --control-height-small (32 px), so a small button beside a 44 px field is fine. A control
+ * taller than one and a half control heights is a block drawn as one (a row) and is left out. The same container as control-radius
+ * (the nearest .card, .panel, dialog or main, else form, else the page); the height most of them share (a tie goes to the one
+ * nearest --control-height) is the reference, and every control more than 0.5 px from it is a finding naming both heights and
+ * both elements: the sign-in page's 40 px Google button beside a 44 px field and a 44 px submit. Always an error. Runs in one
+ * document.
+ */
+export function controlHeight(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // the kit's own control classes (components.css's button and field box lists, test/button-geometry.test.ts and
+  // test/field-geometry.test.ts keep those): a control with any other class is the author's
+  const KIT = new Set([
+    'button',
+    'ghost',
+    'danger',
+    'success',
+    'warning',
+    'critical',
+    'small',
+    'wide',
+    'icon-only',
+    'row-menu',
+    'bare',
+    'bar-item',
+    'page-menu',
+    'help-trigger',
+    'chip',
+    'switch',
+    'gsi',
+    'connect-copy',
+    'org-picker-row',
+    'tooltip-trigger',
+    'strip-action',
+  ])
+  const CONTROL = 'button, a.button, a.chip, input, select, textarea, [role="button"]'
+  const NOT_A_FIELD = ['hidden', 'checkbox', 'radio', 'range', 'color', 'image']
+  const MARK = '.tag, .badge, .avatar, [data-slot="badge"], [data-slot="avatar"]'
+  const probe = document.createElement('span')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;height:var(--control-height, 44px);width:var(--control-height-small, 32px)'
+  document.body.append(probe)
+  const pcs = getComputedStyle(probe)
+  const control = parseFloat(pcs.height) || 44
+  const small = parseFloat(pcs.width) || 32
+  probe.remove()
+  type Control = { el: Element; rect: DOMRect; value: number }
+  const groups = new Map<Element | null, Control[]>()
+  for (const el of root.querySelectorAll(CONTROL)) {
+    if (
+      el.matches('input') &&
+      NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase())
+    )
+      continue
+    if (el.matches('textarea')) continue
+    if (
+      el.matches('select') &&
+      (el.getAttribute('multiple') !== null || Number(el.getAttribute('size') ?? 0) > 1)
+    )
+      continue
+    if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
+    if (![...el.classList].every((c) => KIT.has(c))) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (!(rect.width >= 2 && rect.height >= 2)) continue
+    if (rect.height > control * 1.5) continue
+    const cs = getComputedStyle(el)
+    if (cs.clip && cs.clip !== 'auto') continue
+    // the documented small variant: its class, or the small control's height
+    if ([...el.classList].includes('small') || Math.abs(rect.height - small) <= 0.5) continue
+    const key = el.closest('.card, .panel, dialog, main') ?? el.closest('form')
+    const list = groups.get(key) ?? []
+    list.push({ el, rect, value: rect.height })
+    groups.set(key, list)
+  }
+  const out: BasicsFinding[] = []
+  for (const [key, list] of groups) {
+    if (list.length < 2) continue
+    const near = (a: number, b: number) => Math.abs(a - b) <= 0.5
+    let ref = list[0]!
+    let best = -1
+    for (const c of list) {
+      const count = list.filter((o) => near(o.value, c.value)).length
+      if (
+        count > best ||
+        (count === best && Math.abs(c.value - control) < Math.abs(ref.value - control) - 0.5)
+      ) {
+        best = count
+        ref = c
+      }
+    }
+    for (const c of list) {
+      if (out.length >= 20) break
+      if (near(c.value, ref.value)) continue
+      out.push({
+        rule: 'control-height',
+        selector: path(c.el),
+        message: `${r1(c.value)}px tall beside ${path(ref.el)} at ${r1(ref.value)}px: two control heights in ${key ? path(key) : 'the page'}`,
+        expected: `one height for the controls in one form or container: var(--control-height) (${r1(control)}px), or the small variant (class small, var(--control-height-small), ${r1(small)}px)`,
+        note: 'a 40 px button beside 44 px fields breaks the row and reads as another kit; controls share one box per size (D-14, D-155)',
+        rect: {
+          x: r1(c.rect.x),
+          y: r1(c.rect.y),
+          width: r1(c.rect.width),
+          height: r1(c.rect.height),
+        },
+        error: true,
+      })
+    }
+  }
+  return out
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [
@@ -2490,6 +2736,8 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...looksLikeControl(root),
     ...barOverlap(root),
     ...barOneLook(root),
+    ...controlRadius(root),
+    ...controlHeight(root),
   ]
 }
 

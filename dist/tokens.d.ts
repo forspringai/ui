@@ -17,7 +17,7 @@ export declare const roles: Deep<{"light":{"background":"#f3f1ec","foreground":"
 /** Categorical series colours in their fixed order, per theme. Identity only; never cycled. */
 export declare const chart: Deep<{"light":["#6a84ef","#e76214","#1b9e68","#aa811c","#d364a8","#5f742d","#9857cf","#3096b3"],"dark":["#316be5","#aa5e37","#32a56d","#b58807","#9c5d8d","#607b2a","#8b55d6","#0b7fa5"]}>;
 /** Radii in px. */
-export declare const radius: Deep<{"button":3,"card":6,"input":8,"panel":10}>;
+export declare const radius: Deep<{"control":3,"tile":8,"button":3,"card":6,"input":3,"panel":10}>;
 /** Spacing in px; the key is the multiple of 4px. */
 export declare const space: Deep<{"1":4,"2":8,"3":12,"4":16,"5":20,"6":24,"7":28,"8":32,"10":40,"11":44,"12":48,"16":64}>;
 /** Control heights in px (D-14): height (default), height-small, touch (the phone floor). */

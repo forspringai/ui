@@ -37,7 +37,38 @@ test.each(sheets)('%s: type sizes come from the two ladders', (_file, code) => {
 
 test.each(sheets)('%s: radii come from the tokens, or are a pill', (_file, code) => {
   for (const m of code.matchAll(/border-radius:\s*([^;]+);/g))
-    expect(m[1]).toMatch(/^(var\(--radius-(button|card|input|panel)\)|999px)$/)
+    expect(m[1]).toMatch(/^(var\(--radius-(control|button|card|input|panel|tile)\)|999px)$/)
+})
+
+// D-155: one control radius. The control rules take --radius-control, never the deprecated aliases (--radius-button and
+// --radius-input are 3 px too, kept one release for products); a read-only tag and a badge stay pills, a pressable chip does not.
+test('every control rule takes --radius-control (D-155)', () => {
+  const radiusOf = (selector: RegExp) => {
+    const m = new RegExp(`${selector.source}\\s*\\{[^}]*?border-radius:\\s*([^;]+);`).exec(code)
+    expect(m, selector.source).not.toBeNull()
+    return m![1]
+  }
+  for (const s of [
+    /\n {2}button:where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\)/,
+    /textarea:where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\)/,
+    /\n {2}\.button/,
+    /::file-selector-button/,
+    /\n {2}\.chip/,
+    /\n {2}\.segmented-options/,
+    /\n {2}\.switcher > summary/,
+    /\n {2}\.strip-action/,
+  ])
+    expect(radiusOf(s), s.source).toBe('var(--radius-control)')
+  expect(code).toContain('--lang-switch-radius: var(--radius-control);')
+  expect(radiusOf(/\n {2}\.tag/)).toBe('999px')
+  expect(radiusOf(/\n {2}\.badge/)).toBe('999px')
+  // the alias names only on surfaces that are no control, never on a field's or a button's rule
+  expect(code).not.toMatch(/var\(--radius-input\)/)
+  const gsi = readFileSync(join(root, 'css/google-button.css'), 'utf8')
+  expect(gsi).toMatch(/\.gsi \{[^}]*border-radius: var\(--radius-control\);/)
+  expect(gsi).toMatch(
+    /\.gsi \{[^}]*\bheight: var\(--control-height\);[^}]*min-height: var\(--control-height\);/,
+  )
 })
 
 test('both layers are declared in order, and every rule sits in one', () => {

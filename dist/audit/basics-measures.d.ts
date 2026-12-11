@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -15,13 +15,13 @@ export type BasicsFinding = {
         width: number;
         height: number;
     };
-    /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-156). */
+    /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** An error in any caller's reading (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
-     * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-156) and marks these `platform: true`.
+     * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-157) and marks these `platform: true`.
      */
     platform?: boolean;
 };
@@ -165,8 +165,8 @@ export declare function hitArea(root?: ParentNode): BasicsFinding[];
  * looks-like-control (D-138): a box that is NOT a control but is drawn like one. A control is a button, a.button, a link with an href,
  * input, select, textarea, summary, label, or an element with a button-like role (button, switch, tab, menuitem, link, checkbox,
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
- * four sides, in a colour that shows, and a corner radius of the button's (--radius-button, read from the page's tokens, 3 px if it has
- * none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
+ * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -190,6 +190,31 @@ export declare function barOverlap(root?: ParentNode): BasicsFinding[];
  * width: use `button({ bare: true })` or `.bar-item`. Found from computed styles alone. The minority is reported. Always an error.
  */
 export declare function barOneLook(root?: ParentNode): BasicsFinding[];
+/**
+ * control-radius (D-155): one corner for every control. The controls are button, a.button, a pressable chip (a.chip), input (not
+ * hidden, checkbox, radio, range, color or image), select, textarea and [role=button]; one inside another is its part, one inside a
+ * read-only mark (.tag, .badge, .avatar, a shadcn badge or avatar) is the mark's (a pill there is a mark, not a control). A control
+ * taller than one and a half control heights that is not a textarea is a block drawn as one control (a card or a row with
+ * role=button) and is left to radius-consistency. The controls of one container agree: the container is the nearest .card, .panel,
+ * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
+ * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
+ * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
+ * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
+ * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function controlRadius(root?: ParentNode): BasicsFinding[];
+/**
+ * control-height (D-155): one height for the kit's controls side by side. The controls are control-radius's (button, a.button, a.chip,
+ * input that is a field, select, [role=button]; not a textarea, nor a select that shows a list), drawn by the kit: no class, or only
+ * the kit's own control classes (an author's own classed control sets its own box, D-109, D-111). The documented small variant is
+ * left out: class small, or as tall as --control-height-small (32 px), so a small button beside a 44 px field is fine. A control
+ * taller than one and a half control heights is a block drawn as one (a row) and is left out. The same container as control-radius
+ * (the nearest .card, .panel, dialog or main, else form, else the page); the height most of them share (a tie goes to the one
+ * nearest --control-height) is the reference, and every control more than 0.5 px from it is a finding naming both heights and
+ * both elements: the sign-in page's 40 px Google button beside a 44 px field and a 44 px submit. Always an error. Runs in one
+ * document.
+ */
+export declare function controlHeight(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
