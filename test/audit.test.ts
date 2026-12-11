@@ -5501,3 +5501,71 @@ describe('text-wrap (D-162)', () => {
     ).toEqual([])
   }, 120_000)
 })
+
+// content-width (D-168): at 1280 a direct child block of main has at most about 1200 px of content plus its own padding; a full-bleed
+// band whose content is held to 1200 is fine. Always an error. Nothing counts at 380.
+describe('content-width (D-168)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+
+  test('a full-width block and a bare band are errors naming the block and its width; the padded block, the held band and the fixed bar are not', async () => {
+    const r = await audit(
+      options([fx('content-width')], { widths: [1280, 380], themes: ['light'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r, 'content-width')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.every((x) => x.width === 1280)).toBe(true)
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'section#bare-band',
+      'section#wide-block',
+    ])
+    const w = f.find((x) => x.selector.endsWith('section#wide-block'))!
+    expect(w.value).toMatch(/^block "Vinterpriser" is 1280px wide; content stops at about 1200px/)
+  }, 60_000)
+
+  test('the same page with every block held to 1200 px has no finding, in both themes', async () => {
+    const r = await audit(
+      options([fx('content-width-green')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(of(r, 'content-width')).toEqual([])
+  }, 60_000)
+})
+
+// one-h1 (D-168): exactly one visible h1 per page document; a hidden one, one in role=presentation and a frame's own do not count.
+describe('one-h1 (D-168)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a page with no h1 is an error that says so (a hidden h1 and a presentation wrapper do not count)', async () => {
+    const r = await audit(options([fx('one-h1-none')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toBe('the page has no h1; a page has exactly one')
+  }, 60_000)
+
+  test('two visible h1 are one error naming the count and the first two; the hidden third is not counted', async () => {
+    const r = await audit(options([fx('one-h1-two')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(
+      /^the page has 2 h1 elements, the first two "Holm Snedkeri" \(h1#first\) and "Vinterpriser" \(h1#second\)/,
+    )
+  }, 60_000)
+
+  test('one visible h1, with a hidden one, a presentation specimen and a region frame with none, has no finding', async () => {
+    const r = await audit(
+      options([fx('one-h1-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'one-h1')).toEqual([])
+  }, 60_000)
+})

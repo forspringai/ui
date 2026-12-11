@@ -59,6 +59,8 @@ type Rule =
   | 'control-height'
   | 'card-flat'
   | 'text-wrap'
+  | 'content-width'
+  | 'one-h1'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

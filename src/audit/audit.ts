@@ -39,6 +39,7 @@ import {
   buttonGap,
   cardFlat,
   checkShape,
+  contentWidth,
   controlHeight,
   controlPadding,
   controlRadius,
@@ -47,6 +48,7 @@ import {
   kitLeak,
   lineClip,
   looksLikeControl,
+  oneH1,
   oneSidedBorder,
   orphanGlyph,
   radiusConsistency,
@@ -2130,6 +2132,8 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // content-width (D-168): main's blocks, in the page and in each frame; always an error
+      contentWidth,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
@@ -2144,6 +2148,8 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
+    basics.push(...(await inPage(oneH1)))
     found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
