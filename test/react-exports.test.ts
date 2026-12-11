@@ -20,6 +20,7 @@ const REACT_EXPORTS = [
   'ChooseOrg',
   'ConfirmDestructive',
   'ConnectAgent',
+  'ControlledMultiCombobox',
   'Cutoff',
   'Dialog',
   'Diff',
