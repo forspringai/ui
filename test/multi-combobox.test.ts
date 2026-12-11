@@ -524,8 +524,9 @@ class FakeEl {
   matches(sel: string): boolean {
     let m = PARSED.get(sel)
     if (!m) {
-      m = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
-      if (!m) throw new Error(`stand-in: selector not supported: ${sel}`)
+      const parsed = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
+      if (!parsed) throw new Error(`stand-in: selector not supported: ${sel}`)
+      m = parsed
       PARSED.set(sel, m)
     }
     if (m[1] && m[1] !== this.tag) return false
