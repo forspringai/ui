@@ -582,6 +582,10 @@ function afterEachReset() {
 // no probe point that passed can start to miss. Another control's hit area growing over this one can only cover its centre
 // (then it is not what the reader taps and is left out) or put a control under its probes (a control beside it passes).
 // The boxes sit close together, so one control's hit area can reach another's probe points.
+// The controls hit-area measures and the ones it counts as "a control beside it" differ from CONTROLS: a bare [tabindex] (no role) is
+// not in the rule's selector, so a probe point that lands on one is a gap, not a pass. Growing such a box can therefore put a finding on
+// the button beside it, which is the rule working (seed 1367575834, 11 Dec); it is not a control for this property.
+const HIT_CONTROLS = new Set<Kind>([...CONTROLS].filter((k) => k !== 'tabindex'))
 const crowdArb = fc.array(
   boxArb.map((b) => ({
     ...b,
@@ -599,7 +603,7 @@ const crowdArb = fc.array(
 test("R2: hit-area: growing one control's hit area never creates a finding", () => {
   fc.assert(
     fc.property(crowdArb, fc.nat(), num(0, 60), (boxes, pick, grow) => {
-      const controls = boxes.map((b, i) => (CONTROLS.has(b.kind) ? i : -1)).filter((i) => i >= 0)
+      const controls = boxes.map((b, i) => (HIT_CONTROLS.has(b.kind) ? i : -1)).filter((i) => i >= 0)
       fc.pre(controls.length > 0)
       const k = controls[pick % controls.length]!
       const bigger = boxes.map((b, i) => (i === k ? { ...b, hit: b.hit + grow } : b))
@@ -611,8 +615,42 @@ test("R2: hit-area: growing one control's hit area never creates a finding", () 
       for (const f of after)
         expect(before, `a finding appeared when box ${k}'s hit area grew by ${grow}`).toContain(f)
     }),
-    { numRuns: 500 },
+    { numRuns: 500, seed: 1367575834 },
   )
+})
+
+// Regression of the R2 seed 1367575834: a bare [tabindex] box that grows over a button's probe point is not "another control", so the
+// button gains a finding. The rule is right (D-138: a point on a non-control is a gap); this keeps that decision fixed.
+test('R2 regression: a bare tabindex box over a probe point makes a gap, a role=button box does not', () => {
+  const base = {
+    wrap: 'none',
+    classes: [],
+    platformMark: false,
+    visible: true,
+    disabled: false,
+    text: '',
+    style: {
+      borderWidth: 0,
+      borderStyle: 'solid',
+      borderColor: 'rgb(10, 20, 30)',
+      radius: 0,
+      fontSize: 11,
+      clip: 'auto',
+      display: 'block',
+    },
+    coverHit: 0,
+  }
+  const mk = (kind: string, x: number, hit: number, w: number) =>
+    ({ ...base, kind, rect: { x, y: 300, width: w, height: 10 }, hit }) as unknown as Box
+  const run = (bs: Box[]) => RULES.hitArea!(install(trees(bs, identity(bs.length)), PHONE))
+  const gaps = (kind: string, hit: number) => {
+    const out = keys(run([mk('button', 2, 13, 54), mk(kind, 0, hit, 10)]))
+    afterEachReset()
+    return out.length
+  }
+  expect(gaps('tabindex', 0)).toBe(0)
+  expect(gaps('tabindex', 1)).toBeGreaterThan(0)
+  expect(gaps('role', 1)).toBe(0)
 })
 
 // R3. A bigger box is never newly drawn like a control: the rule's size limit is a ceiling (48 px tall, 12 em wide).
