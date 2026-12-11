@@ -1906,7 +1906,7 @@ export function hitArea(root = document) {
     // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
     // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
     // ui-audit sends this function's source into the page.
-    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups';
+    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list';
     const KIT_CLASSES = new Set([
         'button',
         'ghost',
@@ -1927,6 +1927,9 @@ export function hitArea(root = document) {
         'badge',
         'switch',
         'org-mark',
+        'menu-item',
+        'menu-item-danger',
+        'tab',
     ]);
     const platformDrawn = (el) => {
         if (el.closest(KIT_PARTS))
@@ -2060,7 +2063,7 @@ export function looksLikeControl(root = document) {
     // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
     // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
     // ui-audit sends this function's source into the page.
-    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups';
+    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list';
     const KIT_CLASSES = new Set([
         'button',
         'ghost',
@@ -2081,6 +2084,9 @@ export function looksLikeControl(root = document) {
         'badge',
         'switch',
         'org-mark',
+        'menu-item',
+        'menu-item-danger',
+        'tab',
     ]);
     const platformDrawn = (el) => {
         if (el.closest(KIT_PARTS))
@@ -3003,7 +3009,7 @@ export function oneSidedBorder(root = document) {
         }
         return parts.join(' > ');
     };
-    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups';
+    const KIT_PARTS = 'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list';
     const KIT_CLASSES = new Set([
         'button',
         'ghost',
@@ -3024,6 +3030,9 @@ export function oneSidedBorder(root = document) {
         'badge',
         'switch',
         'org-mark',
+        'menu-item',
+        'menu-item-danger',
+        'tab',
     ]);
     const platformDrawn = (el) => {
         if (el.closest(KIT_PARTS))
