@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.108.1
+pnpm add github:forspringai/ui#v0.108.2
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -953,6 +953,7 @@ finds one away from its trigger or past the window) and `surface-distinct` (a pa
 apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) is an error: a row or control
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
+**New in 0.108.2 (D-151):** no change in what a page looks like or does. The button script (`BUTTON_SCRIPT`) is now written as typed TypeScript in `src/scripts/button.ts` and compiled to the same code (same syntax tree; the text differs only in layout and a leading `"use strict"`). Nothing to change in a product that upgrades.
 **New in 0.108.1:** no change in what a page looks like or does; the code is now formatted and linted (biome) and checked for dead code (knip) in ui-ci (D-150), and unused exports and types that no one imported are no longer exported. Nothing to change in a product that upgrades.
 from `@forspring/ui/audit` after it opens a state.
 **New in 0.108.0 (D-148):** the approval page's kit parts (partner review, eight points). `approval()` takes `details` (the technical ids in a closed "Tekniske detaljer" fold), `changes: { groups: [{ label, items: [{ line, name? }] }] }` ("Nyt 3", "Ændret 3", one sentence per change drawn alone, `name` only a sort key; the flat `items` stays the simple case) and `outcome.label` plus `outcome.undo` ("Live nu" with "Fortryd" as a POST form, `until` the window in the page's words). `segmented()` is a radio group drawn as a segmented control, no script, 44 px segments. `revisions()` is a generic history: the version in production tagged "I drift nu", the others with "Gå tilbage hertil" as a POST form. `button({ describedBy })` sets `aria-describedby`. React: `<Segmented />`, `<Revisions />`. The demo page: `pages/approval.{da,en}.html`. docs/usage.md, Agent patterns.
