@@ -1,101 +1,659 @@
 {
   "about": "ai-slop eval corpus (test/evals/slop.eval.test.ts). Each block is a piece of product or website copy, labelled by a reviewer reading it against brand/voice.md: slop is copy a reviewer would send back for a rewrite because it reads as generated filler; clean is copy a reviewer would let through. Labels come from reading, never from running the rules, so slop the list misses and clean copy it flags both belong here. Invented names only (Acme, Globex): this repo is public.",
   "blocks": [
-    { "id": "en-s01", "lang": "en", "label": "slop", "text": "In today's fast-paced digital landscape, Acme helps small firms keep up with their paperwork.", "why": "stock opener before the point" },
-    { "id": "en-s02", "lang": "en", "label": "slop", "text": "It's not just an invoicing tool, it's a growth engine for your business.", "why": "contrast formula, the thing it is not" },
-    { "id": "en-s03", "lang": "en", "label": "slop", "text": "Acme Cloud — the platform your team will actually love.", "why": "em dash tagline, hype" },
-    { "id": "en-s04", "lang": "en", "label": "slop", "text": "Let's dive into how Globex makes onboarding seamless for every new hire.", "why": "dive-in opener and 'seamless'" },
-    { "id": "en-s05", "lang": "en", "label": "slop", "text": "Whether you're a solo founder or a growing team, Acme scales with you.", "why": "whether-you're audience sweep, says nothing" },
-    { "id": "en-s06", "lang": "en", "label": "slop", "text": "Unlock the full potential of your customer data with one dashboard.", "why": "unlock potential" },
-    { "id": "en-s07", "lang": "en", "label": "slop", "text": "We empower teams to do their best work, every single day.", "why": "empower, no concrete claim" },
-    { "id": "en-s08", "lang": "en", "label": "slop", "text": "No spreadsheets, no guesswork, no late nights. Just results.", "why": "no-x-no-y triplet cadence" },
-    { "id": "en-s09", "lang": "en", "label": "slop", "text": "Here's the thing: most websites are built for the owner, not the customer.", "why": "here's-the-thing preface and contrast" },
-    { "id": "en-s10", "lang": "en", "label": "slop", "text": "Every invoice goes out on time. That's the power of automation done right.", "why": "that's-the-power flourish" },
-    { "id": "en-s11", "lang": "en", "label": "slop", "text": "It's worth noting that Globex has served the region since 2004.", "why": "preface that adds nothing" },
-    { "id": "en-s12", "lang": "en", "label": "slop", "text": "Leverage our cutting-edge platform to supercharge your sales pipeline.", "why": "hype vocabulary" },
-    { "id": "en-s13", "lang": "en", "label": "slop", "text": "We sell outcomes, not hours.", "why": "x-not-y slogan cadence" },
-    { "id": "en-s14", "lang": "en", "label": "slop", "text": "In a world where every click counts, your website has to work harder.", "why": "in-a-world opener" },
-    { "id": "en-s15", "lang": "en", "label": "slop", "text": "Hope this helps! Feel free to reach out if you have any questions about your Acme account.", "why": "chat closer in page copy" },
-    { "id": "en-s16", "lang": "en", "label": "slop", "text": "At Acme, we are passionate about delivering exceptional experiences that exceed expectations.", "why": "stock mission sentence, no fact" },
-    { "id": "en-s17", "lang": "en", "label": "slop", "text": "Our dedicated team of experts is committed to providing best-in-class solutions tailored to your unique needs.", "why": "stock service sentence, no fact" },
-    { "id": "en-s18", "lang": "en", "label": "slop", "text": "Look no further. Globex is your one-stop shop for all things accounting.", "why": "stock opener and cliche" },
-    { "id": "en-s19", "lang": "en", "label": "slop", "text": "Take your marketing to new heights with Acme's intuitive, user-friendly platform.", "why": "new-heights hype, empty adjectives" },
-    { "id": "en-s20", "lang": "en", "label": "slop", "text": "Not only does Acme save you time, but it also saves you money.", "why": "not-only-but cadence" },
-    { "id": "en-s21", "lang": "en", "label": "slop", "text": "Globex is a testament to what a small team can achieve.", "why": "testament-to flourish" },
-    { "id": "en-s22", "lang": "en", "label": "slop", "text": "Streamline your workflow and boost productivity with our innovative all-in-one solution.", "why": "stock benefit sentence, no fact" },
-    { "id": "en-s23", "lang": "en", "label": "slop", "text": "This isn't just a website. It's your best salesperson, working around the clock.", "why": "isn't-just contrast across a full stop" },
-    { "id": "en-s24", "lang": "en", "label": "slop", "text": "We utilize a holistic approach to every project, from first call to launch.", "why": "utilize, holistic" },
+    {
+      "id": "en-s01",
+      "lang": "en",
+      "label": "slop",
+      "text": "In today's fast-paced digital landscape, Acme helps small firms keep up with their paperwork.",
+      "why": "stock opener before the point"
+    },
+    {
+      "id": "en-s02",
+      "lang": "en",
+      "label": "slop",
+      "text": "It's not just an invoicing tool, it's a growth engine for your business.",
+      "why": "contrast formula, the thing it is not"
+    },
+    {
+      "id": "en-s03",
+      "lang": "en",
+      "label": "slop",
+      "text": "Acme Cloud — the platform your team will actually love.",
+      "why": "em dash tagline, hype"
+    },
+    {
+      "id": "en-s04",
+      "lang": "en",
+      "label": "slop",
+      "text": "Let's dive into how Globex makes onboarding seamless for every new hire.",
+      "why": "dive-in opener and 'seamless'"
+    },
+    {
+      "id": "en-s05",
+      "lang": "en",
+      "label": "slop",
+      "text": "Whether you're a solo founder or a growing team, Acme scales with you.",
+      "why": "whether-you're audience sweep, says nothing"
+    },
+    {
+      "id": "en-s06",
+      "lang": "en",
+      "label": "slop",
+      "text": "Unlock the full potential of your customer data with one dashboard.",
+      "why": "unlock potential"
+    },
+    {
+      "id": "en-s07",
+      "lang": "en",
+      "label": "slop",
+      "text": "We empower teams to do their best work, every single day.",
+      "why": "empower, no concrete claim"
+    },
+    {
+      "id": "en-s08",
+      "lang": "en",
+      "label": "slop",
+      "text": "No spreadsheets, no guesswork, no late nights. Just results.",
+      "why": "no-x-no-y triplet cadence"
+    },
+    {
+      "id": "en-s09",
+      "lang": "en",
+      "label": "slop",
+      "text": "Here's the thing: most websites are built for the owner, not the customer.",
+      "why": "here's-the-thing preface and contrast"
+    },
+    {
+      "id": "en-s10",
+      "lang": "en",
+      "label": "slop",
+      "text": "Every invoice goes out on time. That's the power of automation done right.",
+      "why": "that's-the-power flourish"
+    },
+    {
+      "id": "en-s11",
+      "lang": "en",
+      "label": "slop",
+      "text": "It's worth noting that Globex has served the region since 2004.",
+      "why": "preface that adds nothing"
+    },
+    {
+      "id": "en-s12",
+      "lang": "en",
+      "label": "slop",
+      "text": "Leverage our cutting-edge platform to supercharge your sales pipeline.",
+      "why": "hype vocabulary"
+    },
+    {
+      "id": "en-s13",
+      "lang": "en",
+      "label": "slop",
+      "text": "We sell outcomes, not hours.",
+      "why": "x-not-y slogan cadence"
+    },
+    {
+      "id": "en-s14",
+      "lang": "en",
+      "label": "slop",
+      "text": "In a world where every click counts, your website has to work harder.",
+      "why": "in-a-world opener"
+    },
+    {
+      "id": "en-s15",
+      "lang": "en",
+      "label": "slop",
+      "text": "Hope this helps! Feel free to reach out if you have any questions about your Acme account.",
+      "why": "chat closer in page copy"
+    },
+    {
+      "id": "en-s16",
+      "lang": "en",
+      "label": "slop",
+      "text": "At Acme, we are passionate about delivering exceptional experiences that exceed expectations.",
+      "why": "stock mission sentence, no fact"
+    },
+    {
+      "id": "en-s17",
+      "lang": "en",
+      "label": "slop",
+      "text": "Our dedicated team of experts is committed to providing best-in-class solutions tailored to your unique needs.",
+      "why": "stock service sentence, no fact"
+    },
+    {
+      "id": "en-s18",
+      "lang": "en",
+      "label": "slop",
+      "text": "Look no further. Globex is your one-stop shop for all things accounting.",
+      "why": "stock opener and cliche"
+    },
+    {
+      "id": "en-s19",
+      "lang": "en",
+      "label": "slop",
+      "text": "Take your marketing to new heights with Acme's intuitive, user-friendly platform.",
+      "why": "new-heights hype, empty adjectives"
+    },
+    {
+      "id": "en-s20",
+      "lang": "en",
+      "label": "slop",
+      "text": "Not only does Acme save you time, but it also saves you money.",
+      "why": "not-only-but cadence"
+    },
+    {
+      "id": "en-s21",
+      "lang": "en",
+      "label": "slop",
+      "text": "Globex is a testament to what a small team can achieve.",
+      "why": "testament-to flourish"
+    },
+    {
+      "id": "en-s22",
+      "lang": "en",
+      "label": "slop",
+      "text": "Streamline your workflow and boost productivity with our innovative all-in-one solution.",
+      "why": "stock benefit sentence, no fact"
+    },
+    {
+      "id": "en-s23",
+      "lang": "en",
+      "label": "slop",
+      "text": "This isn't just a website. It's your best salesperson, working around the clock.",
+      "why": "isn't-just contrast across a full stop"
+    },
+    {
+      "id": "en-s24",
+      "lang": "en",
+      "label": "slop",
+      "text": "We utilize a holistic approach to every project, from first call to launch.",
+      "why": "utilize, holistic"
+    },
 
-    { "id": "en-c01", "lang": "en", "label": "clean", "text": "Acme sends your invoices on the first of each month and reminds the customer after 14 days.", "why": "says what happens and when" },
-    { "id": "en-c02", "lang": "en", "label": "clean", "text": "Opening hours: Monday to Friday, 9–17. Closed on public holidays.", "why": "facts; the en dash is a range" },
-    { "id": "en-c03", "lang": "en", "label": "clean", "text": "Globex has 12 staff in Aarhus. We answer the phone ourselves.", "why": "concrete and short" },
-    { "id": "en-c04", "lang": "en", "label": "clean", "text": "The order is not ready yet. We will email you when it ships.", "why": "plain status" },
-    { "id": "en-c05", "lang": "en", "label": "clean", "text": "Not every page needs a contact form. Ours has one, on the front page.", "why": "plain words, says where" },
-    { "id": "en-c06", "lang": "en", "label": "clean", "text": "Your export finished at 14:02. It holds 3,214 rows and is ready to download.", "why": "result in plain words" },
-    { "id": "en-c07", "lang": "en", "label": "clean", "text": "Prices start at 1,000 kr. a month, with no setup fee.", "why": "price fact" },
-    { "id": "en-c08", "lang": "en", "label": "clean", "text": "We fix leaking roofs in the Aarhus area. Call before 10 and we come the same day.", "why": "concrete offer" },
-    { "id": "en-c09", "lang": "en", "label": "clean", "text": "Delete this project? Its 4 pages and 12 drafts go too, and you cannot undo it.", "why": "plain confirm" },
-    { "id": "en-c10", "lang": "en", "label": "clean", "text": "Acme uses the data you upload to build your report and keeps it for 30 days.", "why": "plain data note" },
-    { "id": "en-c11", "lang": "en", "label": "clean", "text": "Delivery is free on Danish orders, not on orders abroad.", "why": "a real limit, said once; not a slogan" },
-    { "id": "en-c12", "lang": "en", "label": "clean", "text": "We moved the shop to Vestergade in March. The old address still forwards post.", "why": "plain news" },
-    { "id": "en-c13", "lang": "en", "label": "clean", "text": "If the payment fails, we try again after three days and then pause the account.", "why": "plain rule" },
-    { "id": "en-c14", "lang": "en", "label": "clean", "text": "Use the search field to find an order by number, customer or date.", "why": "plain instruction" },
-    { "id": "en-c15", "lang": "en", "label": "clean", "text": "No card needed for the trial. It ends after 14 days unless you choose a plan.", "why": "plain terms" },
-    { "id": "en-c16", "lang": "en", "label": "clean", "text": "The update changes three things: faster search, a dark theme and a new export to CSV.", "why": "lists what changed" },
-    { "id": "en-c17", "lang": "en", "label": "clean", "text": "Whether the delivery arrives on Monday depends on the ferry from the islands.", "why": "plain 'whether'" },
-    { "id": "en-c18", "lang": "en", "label": "clean", "text": "This is not a sale. The price is the same all year.", "why": "a plain correction" },
-    { "id": "en-c19", "lang": "en", "label": "clean", "text": "The fund's leverage fell to 1.2 in March, the lowest in five years.", "why": "finance term with a figure, not hype" },
-    { "id": "en-c20", "lang": "en", "label": "clean", "text": "Run the import again if the file had errors; the log lists each row it skipped.", "why": "plain instruction" },
-    { "id": "en-c21", "lang": "en", "label": "clean", "text": "Globex Inc. keeps the books for 40 firms in Jutland and files their VAT every quarter.", "why": "concrete" },
-    { "id": "en-c22", "lang": "en", "label": "clean", "text": "Only the account owner can add people. Ask them, or write to us and we will.", "why": "plain words, says where" },
+    {
+      "id": "en-c01",
+      "lang": "en",
+      "label": "clean",
+      "text": "Acme sends your invoices on the first of each month and reminds the customer after 14 days.",
+      "why": "says what happens and when"
+    },
+    {
+      "id": "en-c02",
+      "lang": "en",
+      "label": "clean",
+      "text": "Opening hours: Monday to Friday, 9–17. Closed on public holidays.",
+      "why": "facts; the en dash is a range"
+    },
+    {
+      "id": "en-c03",
+      "lang": "en",
+      "label": "clean",
+      "text": "Globex has 12 staff in Aarhus. We answer the phone ourselves.",
+      "why": "concrete and short"
+    },
+    {
+      "id": "en-c04",
+      "lang": "en",
+      "label": "clean",
+      "text": "The order is not ready yet. We will email you when it ships.",
+      "why": "plain status"
+    },
+    {
+      "id": "en-c05",
+      "lang": "en",
+      "label": "clean",
+      "text": "Not every page needs a contact form. Ours has one, on the front page.",
+      "why": "plain words, says where"
+    },
+    {
+      "id": "en-c06",
+      "lang": "en",
+      "label": "clean",
+      "text": "Your export finished at 14:02. It holds 3,214 rows and is ready to download.",
+      "why": "result in plain words"
+    },
+    {
+      "id": "en-c07",
+      "lang": "en",
+      "label": "clean",
+      "text": "Prices start at 1,000 kr. a month, with no setup fee.",
+      "why": "price fact"
+    },
+    {
+      "id": "en-c08",
+      "lang": "en",
+      "label": "clean",
+      "text": "We fix leaking roofs in the Aarhus area. Call before 10 and we come the same day.",
+      "why": "concrete offer"
+    },
+    {
+      "id": "en-c09",
+      "lang": "en",
+      "label": "clean",
+      "text": "Delete this project? Its 4 pages and 12 drafts go too, and you cannot undo it.",
+      "why": "plain confirm"
+    },
+    {
+      "id": "en-c10",
+      "lang": "en",
+      "label": "clean",
+      "text": "Acme uses the data you upload to build your report and keeps it for 30 days.",
+      "why": "plain data note"
+    },
+    {
+      "id": "en-c11",
+      "lang": "en",
+      "label": "clean",
+      "text": "Delivery is free on Danish orders, not on orders abroad.",
+      "why": "a real limit, said once; not a slogan"
+    },
+    {
+      "id": "en-c12",
+      "lang": "en",
+      "label": "clean",
+      "text": "We moved the shop to Vestergade in March. The old address still forwards post.",
+      "why": "plain news"
+    },
+    {
+      "id": "en-c13",
+      "lang": "en",
+      "label": "clean",
+      "text": "If the payment fails, we try again after three days and then pause the account.",
+      "why": "plain rule"
+    },
+    {
+      "id": "en-c14",
+      "lang": "en",
+      "label": "clean",
+      "text": "Use the search field to find an order by number, customer or date.",
+      "why": "plain instruction"
+    },
+    {
+      "id": "en-c15",
+      "lang": "en",
+      "label": "clean",
+      "text": "No card needed for the trial. It ends after 14 days unless you choose a plan.",
+      "why": "plain terms"
+    },
+    {
+      "id": "en-c16",
+      "lang": "en",
+      "label": "clean",
+      "text": "The update changes three things: faster search, a dark theme and a new export to CSV.",
+      "why": "lists what changed"
+    },
+    {
+      "id": "en-c17",
+      "lang": "en",
+      "label": "clean",
+      "text": "Whether the delivery arrives on Monday depends on the ferry from the islands.",
+      "why": "plain 'whether'"
+    },
+    {
+      "id": "en-c18",
+      "lang": "en",
+      "label": "clean",
+      "text": "This is not a sale. The price is the same all year.",
+      "why": "a plain correction"
+    },
+    {
+      "id": "en-c19",
+      "lang": "en",
+      "label": "clean",
+      "text": "The fund's leverage fell to 1.2 in March, the lowest in five years.",
+      "why": "finance term with a figure, not hype"
+    },
+    {
+      "id": "en-c20",
+      "lang": "en",
+      "label": "clean",
+      "text": "Run the import again if the file had errors; the log lists each row it skipped.",
+      "why": "plain instruction"
+    },
+    {
+      "id": "en-c21",
+      "lang": "en",
+      "label": "clean",
+      "text": "Globex Inc. keeps the books for 40 firms in Jutland and files their VAT every quarter.",
+      "why": "concrete"
+    },
+    {
+      "id": "en-c22",
+      "lang": "en",
+      "label": "clean",
+      "text": "Only the account owner can add people. Ask them, or write to us and we will.",
+      "why": "plain words, says where"
+    },
 
-    { "id": "da-s01", "lang": "da", "label": "slop", "text": "I dagens digitale verden er en god hjemmeside vigtigere end nogensinde.", "why": "fast indledning før pointen" },
-    { "id": "da-s02", "lang": "da", "label": "slop", "text": "Det er ikke bare en hjemmeside, men en vækstmotor for din forretning.", "why": "ikke-x-men-y kontrast" },
-    { "id": "da-s03", "lang": "da", "label": "slop", "text": "Hos Acme leverer vi skræddersyede løsninger, der løfter din forretning til næste niveau.", "why": "skræddersyet, løfte til næste niveau" },
-    { "id": "da-s04", "lang": "da", "label": "slop", "text": "Uanset om du er en lille virksomhed eller en stor koncern, har vi løsningen.", "why": "uanset-om-du, siger intet" },
-    { "id": "da-s05", "lang": "da", "label": "slop", "text": "Kort sagt: Globex gør regnskabet nemt og enkelt.", "why": "kort sagt, nemt og enkelt" },
-    { "id": "da-s06", "lang": "da", "label": "slop", "text": "Det handler om at skabe værdi for dine kunder.", "why": "det-handler-om indledning" },
-    { "id": "da-s07", "lang": "da", "label": "slop", "text": "Ingen binding, ingen skjulte gebyrer, ingen overraskelser.", "why": "ingen-x-ingen-y kadence" },
-    { "id": "da-s08", "lang": "da", "label": "slop", "text": "Hjemmesiden mangler en tydelig pris. Dette kunne styrke virksomhedens position på markedet yderligere.", "why": "dette kunne, styrke position" },
-    { "id": "da-s09", "lang": "da", "label": "slop", "text": "Acme er din pålidelige partner inden for IT.", "why": "pålidelig partner uden bevis" },
-    { "id": "da-s10", "lang": "da", "label": "slop", "text": "Med en intelligent chatbot kan I øge jeres effektivitet markant.", "why": "chatbot-anbefaling, effektivitet som fyld" },
-    { "id": "da-s11", "lang": "da", "label": "slop", "text": "Vi tilbyder sømløse og banebrydende digitale oplevelser.", "why": "hype-ord" },
-    { "id": "da-s12", "lang": "da", "label": "slop", "text": "Det er værd at bemærke, at Globex har eksisteret siden 1998.", "why": "indledning der intet tilføjer" },
-    { "id": "da-s13", "lang": "da", "label": "slop", "text": "Lad os dykke ned i, hvordan Acme kan hjælpe dig.", "why": "dykke ned i" },
-    { "id": "da-s14", "lang": "da", "label": "slop", "text": "Vi sælger resultater, ikke timer.", "why": "x-ikke-y slogan" },
-    { "id": "da-s15", "lang": "da", "label": "slop", "text": "Selve kernen i vores arbejde er kunden.", "why": "selve som forstærker, tom sætning" },
-    { "id": "da-s16", "lang": "da", "label": "slop", "text": "Vi brænder for at skabe exceptionelle oplevelser, der overgår dine forventninger.", "why": "fast missionssætning uden fakta" },
-    { "id": "da-s17", "lang": "da", "label": "slop", "text": "Vores dedikerede team af eksperter står klar til at hjælpe dig med alle dine behov.", "why": "fast servicesætning uden fakta" },
-    { "id": "da-s18", "lang": "da", "label": "slop", "text": "Med Globex får du en helhedsorienteret løsning, der tager højde for netop din virksomheds unikke behov.", "why": "helhedsorienteret, unikke behov" },
-    { "id": "da-s19", "lang": "da", "label": "slop", "text": "Tag din markedsføring til nye højder med vores innovative og brugervenlige platform.", "why": "nye højder, tomme tillægsord" },
-    { "id": "da-s20", "lang": "da", "label": "slop", "text": "Acme sætter kunden i centrum og skaber værdi i hele værdikæden.", "why": "kunden i centrum, skaber værdi" },
-    { "id": "da-s21", "lang": "da", "label": "slop", "text": "Vores løsning er både fleksibel og effektiv.", "why": "effektiv som fyld i et ordpar" },
-    { "id": "da-s22", "lang": "da", "label": "slop", "text": "Hos Globex er vi ikke kun revisorer, men også sparringspartnere.", "why": "ikke-kun-men-også kontrast" },
-    { "id": "da-s23", "lang": "da", "label": "slop", "text": "Acme Shop — nemt, hurtigt og trygt.", "why": "tankestreg-tagline med tre tomme ord" },
-    { "id": "da-s24", "lang": "da", "label": "slop", "text": "I en verden fuld af valgmuligheder skal din virksomhed skille sig ud.", "why": "i-en-verden indledning" },
+    {
+      "id": "da-s01",
+      "lang": "da",
+      "label": "slop",
+      "text": "I dagens digitale verden er en god hjemmeside vigtigere end nogensinde.",
+      "why": "fast indledning før pointen"
+    },
+    {
+      "id": "da-s02",
+      "lang": "da",
+      "label": "slop",
+      "text": "Det er ikke bare en hjemmeside, men en vækstmotor for din forretning.",
+      "why": "ikke-x-men-y kontrast"
+    },
+    {
+      "id": "da-s03",
+      "lang": "da",
+      "label": "slop",
+      "text": "Hos Acme leverer vi skræddersyede løsninger, der løfter din forretning til næste niveau.",
+      "why": "skræddersyet, løfte til næste niveau"
+    },
+    {
+      "id": "da-s04",
+      "lang": "da",
+      "label": "slop",
+      "text": "Uanset om du er en lille virksomhed eller en stor koncern, har vi løsningen.",
+      "why": "uanset-om-du, siger intet"
+    },
+    {
+      "id": "da-s05",
+      "lang": "da",
+      "label": "slop",
+      "text": "Kort sagt: Globex gør regnskabet nemt og enkelt.",
+      "why": "kort sagt, nemt og enkelt"
+    },
+    {
+      "id": "da-s06",
+      "lang": "da",
+      "label": "slop",
+      "text": "Det handler om at skabe værdi for dine kunder.",
+      "why": "det-handler-om indledning"
+    },
+    {
+      "id": "da-s07",
+      "lang": "da",
+      "label": "slop",
+      "text": "Ingen binding, ingen skjulte gebyrer, ingen overraskelser.",
+      "why": "ingen-x-ingen-y kadence"
+    },
+    {
+      "id": "da-s08",
+      "lang": "da",
+      "label": "slop",
+      "text": "Hjemmesiden mangler en tydelig pris. Dette kunne styrke virksomhedens position på markedet yderligere.",
+      "why": "dette kunne, styrke position"
+    },
+    {
+      "id": "da-s09",
+      "lang": "da",
+      "label": "slop",
+      "text": "Acme er din pålidelige partner inden for IT.",
+      "why": "pålidelig partner uden bevis"
+    },
+    {
+      "id": "da-s10",
+      "lang": "da",
+      "label": "slop",
+      "text": "Med en intelligent chatbot kan I øge jeres effektivitet markant.",
+      "why": "chatbot-anbefaling, effektivitet som fyld"
+    },
+    {
+      "id": "da-s11",
+      "lang": "da",
+      "label": "slop",
+      "text": "Vi tilbyder sømløse og banebrydende digitale oplevelser.",
+      "why": "hype-ord"
+    },
+    {
+      "id": "da-s12",
+      "lang": "da",
+      "label": "slop",
+      "text": "Det er værd at bemærke, at Globex har eksisteret siden 1998.",
+      "why": "indledning der intet tilføjer"
+    },
+    {
+      "id": "da-s13",
+      "lang": "da",
+      "label": "slop",
+      "text": "Lad os dykke ned i, hvordan Acme kan hjælpe dig.",
+      "why": "dykke ned i"
+    },
+    {
+      "id": "da-s14",
+      "lang": "da",
+      "label": "slop",
+      "text": "Vi sælger resultater, ikke timer.",
+      "why": "x-ikke-y slogan"
+    },
+    {
+      "id": "da-s15",
+      "lang": "da",
+      "label": "slop",
+      "text": "Selve kernen i vores arbejde er kunden.",
+      "why": "selve som forstærker, tom sætning"
+    },
+    {
+      "id": "da-s16",
+      "lang": "da",
+      "label": "slop",
+      "text": "Vi brænder for at skabe exceptionelle oplevelser, der overgår dine forventninger.",
+      "why": "fast missionssætning uden fakta"
+    },
+    {
+      "id": "da-s17",
+      "lang": "da",
+      "label": "slop",
+      "text": "Vores dedikerede team af eksperter står klar til at hjælpe dig med alle dine behov.",
+      "why": "fast servicesætning uden fakta"
+    },
+    {
+      "id": "da-s18",
+      "lang": "da",
+      "label": "slop",
+      "text": "Med Globex får du en helhedsorienteret løsning, der tager højde for netop din virksomheds unikke behov.",
+      "why": "helhedsorienteret, unikke behov"
+    },
+    {
+      "id": "da-s19",
+      "lang": "da",
+      "label": "slop",
+      "text": "Tag din markedsføring til nye højder med vores innovative og brugervenlige platform.",
+      "why": "nye højder, tomme tillægsord"
+    },
+    {
+      "id": "da-s20",
+      "lang": "da",
+      "label": "slop",
+      "text": "Acme sætter kunden i centrum og skaber værdi i hele værdikæden.",
+      "why": "kunden i centrum, skaber værdi"
+    },
+    {
+      "id": "da-s21",
+      "lang": "da",
+      "label": "slop",
+      "text": "Vores løsning er både fleksibel og effektiv.",
+      "why": "effektiv som fyld i et ordpar"
+    },
+    {
+      "id": "da-s22",
+      "lang": "da",
+      "label": "slop",
+      "text": "Hos Globex er vi ikke kun revisorer, men også sparringspartnere.",
+      "why": "ikke-kun-men-også kontrast"
+    },
+    {
+      "id": "da-s23",
+      "lang": "da",
+      "label": "slop",
+      "text": "Acme Shop — nemt, hurtigt og trygt.",
+      "why": "tankestreg-tagline med tre tomme ord"
+    },
+    {
+      "id": "da-s24",
+      "lang": "da",
+      "label": "slop",
+      "text": "I en verden fuld af valgmuligheder skal din virksomhed skille sig ud.",
+      "why": "i-en-verden indledning"
+    },
 
-    { "id": "da-c01", "lang": "da", "label": "clean", "text": "Acme sender fakturaen den 1. i måneden og rykker efter 14 dage.", "why": "siger hvad der sker og hvornår" },
-    { "id": "da-c02", "lang": "da", "label": "clean", "text": "Åbent mandag til fredag kl. 9–17. Lukket på helligdage.", "why": "fakta; tankestregen er et interval" },
-    { "id": "da-c03", "lang": "da", "label": "clean", "text": "Globex har 12 ansatte i Aarhus. Vi tager selv telefonen.", "why": "konkret og kort" },
-    { "id": "da-c04", "lang": "da", "label": "clean", "text": "Ordren er ikke klar endnu. Vi skriver, når den er sendt.", "why": "almindelig status" },
-    { "id": "da-c05", "lang": "da", "label": "clean", "text": "Prisen er 1.000 kr. om måneden. Der er ingen oprettelse.", "why": "prisfakta" },
-    { "id": "da-c06", "lang": "da", "label": "clean", "text": "Vi lægger tag i Aarhus-området. Ring før kl. 10, så kommer vi samme dag.", "why": "konkret tilbud" },
-    { "id": "da-c07", "lang": "da", "label": "clean", "text": "Slet projektet? Dets 4 sider og 12 kladder slettes også, og det kan ikke fortrydes.", "why": "almindelig bekræftelse" },
-    { "id": "da-c08", "lang": "da", "label": "clean", "text": "Eksporten blev færdig kl. 14.02 med 3.214 rækker.", "why": "resultat i almindelige ord" },
-    { "id": "da-c09", "lang": "da", "label": "clean", "text": "Levering er gratis i Danmark, ikke til udlandet.", "why": "en reel grænse, sagt én gang; ikke et slogan" },
-    { "id": "da-c10", "lang": "da", "label": "clean", "text": "Dette kunne vi ikke levere til tiden, og derfor får du 10 % rabat.", "why": "almindeligt udsagn med tal" },
-    { "id": "da-c11", "lang": "da", "label": "clean", "text": "Har du spørgsmål til din faktura, kan du ringe til os på hverdage.", "why": "almindelig" },
-    { "id": "da-c12", "lang": "da", "label": "clean", "text": "Vi flyttede butikken til Vestergade i marts. Post til den gamle adresse bliver sendt videre.", "why": "almindelig nyhed" },
-    { "id": "da-c13", "lang": "da", "label": "clean", "text": "Hvis betalingen fejler, prøver vi igen efter tre dage og sætter derefter kontoen på pause.", "why": "almindelig regel" },
-    { "id": "da-c14", "lang": "da", "label": "clean", "text": "Butikken har en chatbot, der svarer på spørgsmål om åbningstider.", "why": "en kendsgerning om en chatbot, ikke en anbefaling" },
-    { "id": "da-c15", "lang": "da", "label": "clean", "text": "Søg efter en ordre på nummer, kunde eller dato.", "why": "almindelig instruktion" },
-    { "id": "da-c16", "lang": "da", "label": "clean", "text": "Opdateringen ændrer tre ting: hurtigere søgning, mørkt tema og eksport til CSV.", "why": "siger hvad der ændres" },
-    { "id": "da-c17", "lang": "da", "label": "clean", "text": "Det tager cirka to uger at bygge siden, og du ser den undervejs.", "why": "konkret" },
-    { "id": "da-c18", "lang": "da", "label": "clean", "text": "Uanset vejret kører vi varerne ud om mandagen.", "why": "almindeligt 'uanset'" },
-    { "id": "da-c19", "lang": "da", "label": "clean", "text": "Kontoen er lukket. Dine data bliver slettet efter 30 dage, medmindre du åbner den igen.", "why": "almindelig" },
-    { "id": "da-c20", "lang": "da", "label": "clean", "text": "Der skal ikke bruges kort for at prøve. Prøveperioden er 14 dage.", "why": "almindelige vilkår" },
-    { "id": "da-c21", "lang": "da", "label": "clean", "text": "Vi løftede taget på laden med en kran i går.", "why": "løfte i fysisk betydning" },
-    { "id": "da-c22", "lang": "da", "label": "clean", "text": "Selve huset er fra 1920, tilbygningen fra 1985.", "why": "selve skiller huset fra tilbygningen; det bærer mening" },
-    { "id": "da-c23", "lang": "da", "label": "clean", "text": "Globex A/S fører regnskab for 40 firmaer i Jylland og indberetter moms hvert kvartal.", "why": "konkret" }
+    {
+      "id": "da-c01",
+      "lang": "da",
+      "label": "clean",
+      "text": "Acme sender fakturaen den 1. i måneden og rykker efter 14 dage.",
+      "why": "siger hvad der sker og hvornår"
+    },
+    {
+      "id": "da-c02",
+      "lang": "da",
+      "label": "clean",
+      "text": "Åbent mandag til fredag kl. 9–17. Lukket på helligdage.",
+      "why": "fakta; tankestregen er et interval"
+    },
+    {
+      "id": "da-c03",
+      "lang": "da",
+      "label": "clean",
+      "text": "Globex har 12 ansatte i Aarhus. Vi tager selv telefonen.",
+      "why": "konkret og kort"
+    },
+    {
+      "id": "da-c04",
+      "lang": "da",
+      "label": "clean",
+      "text": "Ordren er ikke klar endnu. Vi skriver, når den er sendt.",
+      "why": "almindelig status"
+    },
+    {
+      "id": "da-c05",
+      "lang": "da",
+      "label": "clean",
+      "text": "Prisen er 1.000 kr. om måneden. Der er ingen oprettelse.",
+      "why": "prisfakta"
+    },
+    {
+      "id": "da-c06",
+      "lang": "da",
+      "label": "clean",
+      "text": "Vi lægger tag i Aarhus-området. Ring før kl. 10, så kommer vi samme dag.",
+      "why": "konkret tilbud"
+    },
+    {
+      "id": "da-c07",
+      "lang": "da",
+      "label": "clean",
+      "text": "Slet projektet? Dets 4 sider og 12 kladder slettes også, og det kan ikke fortrydes.",
+      "why": "almindelig bekræftelse"
+    },
+    {
+      "id": "da-c08",
+      "lang": "da",
+      "label": "clean",
+      "text": "Eksporten blev færdig kl. 14.02 med 3.214 rækker.",
+      "why": "resultat i almindelige ord"
+    },
+    {
+      "id": "da-c09",
+      "lang": "da",
+      "label": "clean",
+      "text": "Levering er gratis i Danmark, ikke til udlandet.",
+      "why": "en reel grænse, sagt én gang; ikke et slogan"
+    },
+    {
+      "id": "da-c10",
+      "lang": "da",
+      "label": "clean",
+      "text": "Dette kunne vi ikke levere til tiden, og derfor får du 10 % rabat.",
+      "why": "almindeligt udsagn med tal"
+    },
+    {
+      "id": "da-c11",
+      "lang": "da",
+      "label": "clean",
+      "text": "Har du spørgsmål til din faktura, kan du ringe til os på hverdage.",
+      "why": "almindelig"
+    },
+    {
+      "id": "da-c12",
+      "lang": "da",
+      "label": "clean",
+      "text": "Vi flyttede butikken til Vestergade i marts. Post til den gamle adresse bliver sendt videre.",
+      "why": "almindelig nyhed"
+    },
+    {
+      "id": "da-c13",
+      "lang": "da",
+      "label": "clean",
+      "text": "Hvis betalingen fejler, prøver vi igen efter tre dage og sætter derefter kontoen på pause.",
+      "why": "almindelig regel"
+    },
+    {
+      "id": "da-c14",
+      "lang": "da",
+      "label": "clean",
+      "text": "Butikken har en chatbot, der svarer på spørgsmål om åbningstider.",
+      "why": "en kendsgerning om en chatbot, ikke en anbefaling"
+    },
+    {
+      "id": "da-c15",
+      "lang": "da",
+      "label": "clean",
+      "text": "Søg efter en ordre på nummer, kunde eller dato.",
+      "why": "almindelig instruktion"
+    },
+    {
+      "id": "da-c16",
+      "lang": "da",
+      "label": "clean",
+      "text": "Opdateringen ændrer tre ting: hurtigere søgning, mørkt tema og eksport til CSV.",
+      "why": "siger hvad der ændres"
+    },
+    {
+      "id": "da-c17",
+      "lang": "da",
+      "label": "clean",
+      "text": "Det tager cirka to uger at bygge siden, og du ser den undervejs.",
+      "why": "konkret"
+    },
+    {
+      "id": "da-c18",
+      "lang": "da",
+      "label": "clean",
+      "text": "Uanset vejret kører vi varerne ud om mandagen.",
+      "why": "almindeligt 'uanset'"
+    },
+    {
+      "id": "da-c19",
+      "lang": "da",
+      "label": "clean",
+      "text": "Kontoen er lukket. Dine data bliver slettet efter 30 dage, medmindre du åbner den igen.",
+      "why": "almindelig"
+    },
+    {
+      "id": "da-c20",
+      "lang": "da",
+      "label": "clean",
+      "text": "Der skal ikke bruges kort for at prøve. Prøveperioden er 14 dage.",
+      "why": "almindelige vilkår"
+    },
+    {
+      "id": "da-c21",
+      "lang": "da",
+      "label": "clean",
+      "text": "Vi løftede taget på laden med en kran i går.",
+      "why": "løfte i fysisk betydning"
+    },
+    {
+      "id": "da-c22",
+      "lang": "da",
+      "label": "clean",
+      "text": "Selve huset er fra 1920, tilbygningen fra 1985.",
+      "why": "selve skiller huset fra tilbygningen; det bærer mening"
+    },
+    {
+      "id": "da-c23",
+      "lang": "da",
+      "label": "clean",
+      "text": "Globex A/S fører regnskab for 40 firmaer i Jylland og indberetter moms hvert kvartal.",
+      "why": "konkret"
+    }
   ]
 }
