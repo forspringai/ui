@@ -12,6 +12,7 @@
   "files": [
     "src/audit/cli.ts",
     "src/audit/audit.ts",
+    "src/check/before-done-config.ts",
     "src/check/cli.ts",
     "src/check/org-lists.ts",
     "src/check/overrides.ts",
