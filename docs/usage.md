@@ -311,6 +311,13 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   and replace the stored set with it. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data, never hide it.
   Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
   drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
+  **Refs fields (D-176).** A platform field holding several record ids is drawn with `options` = the refs mapped
+  `{ value: id, label: title ?? "" }` and `selected` = the stored ids. Four rules: (1) the form posts one hidden input per chosen id
+  in order of choice, the whole set: replace the stored set, never patch it; (2) a null or blank title is drawn as the id
+  (`mc-option-unnamed` / `mc-chip-unnamed`) and the status says the id: fix the data; (3) a duplicate id keeps the first, a repeated
+  selected id is dropped, and the set never goes above `max`; (4) a selected id that is **not in `options`** is dropped from what is
+  drawn chosen, so submitting would delete it from the stored set: **always put every currently chosen ref in `options`**, also one
+  the list would otherwise filter out (closed, archived, not the person's). Pinned by test/multi-combobox-refs-contract.test.ts.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
   every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
   not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data
