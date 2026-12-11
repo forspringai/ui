@@ -2756,6 +2756,7 @@ export function basicsMeasures(root = document) {
         ...skippedHeading(root),
         ...cardFlat(root),
         ...textWrap(root),
+        ...altSaysNothing(root),
     ];
 }
 /**
@@ -3831,4 +3832,101 @@ export function kickerAboveHeading(root = document) {
             error: true,
         },
     ];
+}
+/**
+ * alt-says-nothing (D-178): an `img` whose alt is there but says nothing: a filename (ends in an image extension, or is a camera or
+ * export name such as IMG_0042), the same text as the src's file name (with or without its extension), or only a generic word
+ * (screenshot, image, picture, photo, logo, icon, graphic, and the Danish billede, skaermbillede, skærmbillede, foto, with an optional
+ * number after it: "Screenshot 2"). axe proves an alt exists; this reads it. An empty alt (a decorative image) is fine and so is an
+ * image that is hidden, aria-hidden, or has role presentation or none. An img with no alt attribute at all is axe's. The word list is
+ * the one `GENERIC` below, in one place. Always an error (D-157: a waiver by named entry only).
+ */
+export function altSaysNothing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // the one word list (English, then Danish); a word may be followed by a number ("screenshot 2") and nothing else
+    const GENERIC = [
+        'screenshot',
+        'image',
+        'picture',
+        'photo',
+        'logo',
+        'icon',
+        'graphic',
+        'img',
+        'billede',
+        'skaermbillede',
+        'skærmbillede',
+        'foto',
+        'ikon',
+        'grafik',
+    ];
+    const EXT = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic|ico)$/i;
+    const CAMERA = /^(?:img|dsc|dscn|dscf|pxl|screenshot|image|photo|billede)[-_ ]?\d[\w-]*$/i;
+    const base = (src) => {
+        let s = src.split('#')[0].split('?')[0];
+        s = s.slice(s.lastIndexOf('/') + 1);
+        try {
+            s = decodeURIComponent(s);
+        }
+        catch {
+            // keep the raw name
+        }
+        return s;
+    };
+    const norm = (s) => s
+        .toLowerCase()
+        .replace(/[\s._-]+/g, ' ')
+        .trim();
+    const out = [];
+    for (const el of root.querySelectorAll('img')) {
+        if (out.length >= 20)
+            break;
+        const alt = el.getAttribute('alt');
+        if (alt === null || alt.trim() === '')
+            continue;
+        if (el.closest('[aria-hidden="true"], [hidden]'))
+            continue;
+        if (['presentation', 'none'].includes(el.getAttribute('role') ?? ''))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = alt.replace(/\s+/g, ' ').trim();
+        const file = base(el.getAttribute('src') ?? '');
+        const noExt = file.replace(EXT, '');
+        let why = '';
+        if (EXT.test(text) || CAMERA.test(text) || /^[\w-]+\.(?:png|jpe?g|gif|webp|avif|svg)$/i.test(text))
+            why = 'a filename';
+        else if (file !== '' && (norm(text) === norm(file) || (noExt !== '' && norm(text) === norm(noExt))))
+            why = `the same as the src's file name (${file})`;
+        else if (new RegExp(`^(?:${GENERIC.join('|')})(?: \\d+)?$`).test(norm(text)))
+            why = 'only a generic word';
+        if (!why)
+            continue;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'alt-says-nothing',
+            selector: path(el),
+            message: `alt="${text.slice(0, 60)}" is ${why}`,
+            expected: 'say what the image shows or means in this place (alt of a few words), or alt="" when it is only decoration',
+            note: 'a screen reader reads the alt in place of the image; a filename or "image" tells the listener nothing (D-178)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
 }

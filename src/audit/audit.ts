@@ -31,6 +31,7 @@ import {
   symbolFindings,
 } from './alignment.js'
 import {
+  altSaysNothing,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
@@ -2146,6 +2147,8 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
+      // alt-says-nothing (D-178): always an error
+      altSaysNothing,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
     ]) {
       basics.push(...(await inPage(measure)))
