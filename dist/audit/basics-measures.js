@@ -2051,7 +2051,7 @@ export function hitArea(root = document) {
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
  * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
  * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
- * A box whose children are only radio inputs and labels with a for (a segmented control, D-168) is a group of controls and is left out.
+ * A box whose children are only radio inputs and labels with a for (a segmented control, D-171) is a group of controls and is left out.
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -2125,7 +2125,7 @@ export function looksLikeControl(root = document) {
         // a disabled step drawn as a span (ui's pagination) is a button's own stand-in, not a pretender
         if (el.matches('.button, [aria-disabled="true"]'))
             continue;
-        // D-168: a box that holds only radio inputs and the labels of them (a segmented control) is a group of real controls, not a pretender
+        // D-171: a box that holds only radio inputs and the labels of them (a segmented control) is a group of real controls, not a pretender
         if (el.querySelector('input[type="radio"]') &&
             [...el.children].every((c) => c.matches('input[type="radio"]') || (c.tagName === 'LABEL' && c.hasAttribute('for'))))
             continue;
