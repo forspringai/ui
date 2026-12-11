@@ -10,7 +10,7 @@ import { BODY_CLASS } from './body-classes.js';
 import { ICON_NAMES, ICON_PATHS } from './icons/lucide.js';
 import { iconSvg } from './icons.js';
 import { safeLogo } from './logo.js';
-import { BUTTON_SCRIPT } from './page-scripts.js';
+import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.js';
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.js';
 // A consent page's headers (D-77): never framed, never stored.
 export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.js';
@@ -746,6 +746,118 @@ export function segmented(o) {
         return html `<input${raw(attrs({ class: 'segmented-input', type: 'radio', id, name: o.name, value: op.value, form: o.form, checked: o.value !== undefined && op.value === o.value }))}><label for="${id}">${op.label}</label>`;
     };
     return html `<fieldset class="segmented"><legend class="${cls('segmented-legend', o.hideLegend && 'visually-hidden')}">${o.legend}</legend><div class="segmented-options">${o.options.map(option)}</div></fieldset>`;
+}
+/** The multi-select combobox's words (D-154), the package's like the dialog's. {label}, {n} and {max} are filled in. */
+const MULTI_COMBOBOX = {
+    da: {
+        noMatches: 'Ingen match',
+        remove: 'Fjern {label}',
+        count: '{n} valgt',
+        selected: '{label} valgt',
+        removed: '{label} fjernet',
+        results: '{n} resultater',
+        result: '1 resultat',
+        atMost: 'Højst {max}',
+        more: '{n} flere: skriv for at afgrænse',
+        chips: '{label}, valgte',
+    },
+    en: {
+        noMatches: 'No matches',
+        remove: 'Remove {label}',
+        count: '{n} selected',
+        selected: '{label} selected',
+        removed: '{label} removed',
+        results: '{n} results',
+        result: '1 result',
+        atMost: 'At most {max}',
+        more: '{n} more: type to narrow',
+        chips: '{label}, selected',
+    },
+};
+/** At most this many options are shown before the person types (the script's SHOWN_MAX). */
+const MC_SHOWN_MAX = 100;
+const fillWords = (t, vars) => t.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+// An id from any value: letters, digits, "-" stay; every other character is "_" and its code, so two values never share an id.
+const idPart = (v) => v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0).toString(16)}`);
+/**
+ * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
+ * chip inside the field with its own remove button. The chosen values are hidden inputs, so the form works with no script for
+ * what was drawn chosen; multiComboboxScript() (MULTI_COMBOBOX_SCRIPT) makes it live (the APG editable combobox with list
+ * autocomplete, multi-select). An option with a blank label is drawn with its value and marked `mc-option-unnamed`, never blank.
+ * Duplicate values keep the first; labels are text.
+ */
+export function multiCombobox(o) {
+    if (o.label.trim() === '')
+        throw new Error("multiCombobox: label is the control's only name; say what is chosen");
+    const t = MULTI_COMBOBOX[o.lang ?? 'da'];
+    const seen = new Set();
+    const options = o.options.filter((op) => {
+        if (seen.has(op.value))
+            return false;
+        seen.add(op.value);
+        return true;
+    });
+    const textOf = (op) => (op.label.trim() === '' ? op.value : op.label);
+    const max = o.max !== undefined && Number.isFinite(o.max) && o.max >= 0 ? Math.floor(o.max) : undefined;
+    const chosen = [];
+    for (const v of o.selected ?? []) {
+        if (max !== undefined && chosen.length >= max)
+            break;
+        const op = options.find((x) => x.value === v);
+        if (op && !chosen.includes(op))
+            chosen.push(op);
+    }
+    const full = max !== undefined && chosen.length >= max;
+    const fromName = o.name.replace(/[^A-Za-z0-9_-]/g, '-');
+    const id = o.id ?? (/^[A-Za-z]/.test(fromName) ? fromName : `mc-${fromName}`);
+    const helpId = o.help ? `${id}-help` : undefined;
+    const statusId = `${id}-status`;
+    const required = o.required && chosen.length === 0;
+    const word = o.required ? FORM[o.lang ?? 'da'].required : undefined;
+    const words = JSON.stringify({
+        noMatches: t.noMatches,
+        remove: t.remove,
+        count: t.count,
+        selected: t.selected,
+        removed: t.removed,
+        results: t.results,
+        result: t.result,
+        atMost: t.atMost,
+        more: t.more,
+    });
+    const remove = (op) => html `<button${raw(attrs({ type: 'button', class: 'mc-chip-remove', 'aria-label': fillWords(t.remove, { label: textOf(op) }), disabled: o.disabled }))}>${icon('x')}</button>`;
+    const chip = (op) => html `<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span class="mc-chip-label">${textOf(op)}</span>${remove(op)}</li>`;
+    const option = (op, i) => {
+        const isChosen = chosen.includes(op);
+        const off = op.disabled || (full && !isChosen);
+        return html `<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span class="mc-option-label">${textOf(op)}</span>${op.hint ? html `<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`;
+    };
+    const more = Math.max(0, options.length - MC_SHOWN_MAX);
+    const input = html `<input${raw(attrs({
+        class: 'mc-input',
+        id: `${id}-input`,
+        type: 'text',
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': 'false',
+        'aria-controls': `${id}-list`,
+        'aria-haspopup': 'listbox',
+        'aria-describedby': [helpId, statusId].filter(Boolean).join(' '),
+        autocomplete: 'off',
+        placeholder: o.placeholder,
+        disabled: o.disabled,
+        required,
+    }))}>`;
+    const root = attrs({
+        class: 'multi-combobox',
+        'data-multi-combobox': '',
+        'data-name': o.name,
+        'data-max': max,
+        'data-required': o.required,
+        'data-disabled': o.disabled,
+        'data-words': words,
+    });
+    return html `<div${raw(root)}><label class="mc-label" for="${`${id}-input`}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label><div class="mc-field"><ul class="mc-chips" aria-label="${fillWords(t.chips, { label: o.label })}">${chosen.map(chip)}</ul>${input}</div><ul${raw(attrs({ class: 'mc-listbox', id: `${id}-list`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': o.label }))} hidden><li${raw(attrs({ class: 'mc-limit', role: 'presentation', hidden: !full }))}>${max === undefined ? '' : fillWords(t.atMost, { max })}</li>${options.map(option)}<li${raw(attrs({ class: 'mc-more', role: 'presentation', hidden: more === 0 }))}>${fillWords(t.more, { n: more })}</li><li${raw(attrs({ class: 'mc-empty', role: 'presentation', hidden: options.length > 0 }))}>${t.noMatches}</li></ul>${o.help ? html `<p class="mc-help" id="${helpId}">${o.help}</p>` : ''}<p class="mc-status visually-hidden" id="${statusId}" role="status" aria-live="polite"></p><template>${chip({ value: '', label: '' })}</template>${chosen.map((op) => html `<input${raw(attrs({ type: 'hidden', name: o.name, value: op.value, disabled: o.disabled }))}>`)}</div>`;
 }
 const TABLE = {
     da: {
@@ -2028,6 +2140,10 @@ const scriptTag = (text, nonce) => html `<script${raw(nonce ? ` nonce="${nonce.r
 export { BUTTON_SCRIPT };
 /** BUTTON_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export const buttonScript = (nonce) => scriptTag(BUTTON_SCRIPT, nonce);
+// multiCombobox()'s script (D-154): written in src/scripts/multi-combobox.ts, compiled by pnpm build like BUTTON_SCRIPT.
+export { MULTI_COMBOBOX_SCRIPT };
+/** MULTI_COMBOBOX_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a multiCombobox(). */
+export const multiComboboxScript = (nonce) => scriptTag(MULTI_COMBOBOX_SCRIPT, nonce);
 export function changedValue(content, o = {}) {
     return html `<span${raw(attrs({ class: 'changed-value', 'data-changed': o.changed ? 'true' : undefined }))}>${content}</span>`;
 }

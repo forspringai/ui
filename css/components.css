@@ -159,7 +159,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -4415,7 +4415,7 @@
     /* Small, ghost and icon-only buttons and chips keep their drawn box here (D-138); their hit area grows to the touch floor
        instead, see the hit area block below. Default-size buttons, fields and the bar's controls grow to it, as before. A product's
        own classed button keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     button.small.help-trigger,
@@ -4901,6 +4901,260 @@
 
     .bar-one-row .bar-inner > :is(button, .button, .bar-item, .switcher:not(.org-switcher), .help-trigger) {
       flex: none;
+    }
+  }
+
+  /* --- Multi-select combobox (D-154) ------------------------------------------------------------ */
+
+  /* multiCombobox(): one field box, the input's (hairline, radius, fill, the control's 44 px), with the chosen values inside it as
+     chips (the removable tag's pill and its x, D-52, D-65) and the text input after them. The ring is the kit's, drawn on the box while
+     the input has focus. The list opens under the field at its static position (no script needed for that); when the room below is
+     short the script sets data-up and --mc-up (the field's top), and it opens above instead, never over the field. Block flow on
+     purpose: an absolute child of a grid or flex box would start at the box's top, not under the field. */
+  .multi-combobox {
+    position: relative;
+    display: block;
+    font-size: var(--text-chrome-body);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .multi-combobox [hidden] {
+    display: none;
+  }
+
+  .mc-label {
+    display: block;
+  }
+
+  .multi-combobox > * + * {
+    margin-top: var(--rhythm-field);
+  }
+
+  .multi-combobox > * + .mc-help {
+    margin-top: var(--rhythm-help);
+  }
+
+  .mc-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+    border: 1px solid var(--input);
+    border-radius: var(--radius-input);
+    background: var(--card);
+    cursor: text;
+  }
+
+  .mc-field:has(.mc-input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .mc-input:focus-visible {
+    outline: none;
+  }
+
+  .mc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mc-chips:empty {
+    display: none;
+  }
+
+  /* The removable tag's pill, in the ink: a chosen value, not a status. */
+  .mc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    min-height: var(--space-6);
+    padding: 0 0 0 var(--space-2);
+    border: 1px solid var(--input);
+    border-radius: 999px;
+    font: 600 var(--text-chrome-label)/var(--leading-chrome-label) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  /* The chip's x: the removable tag's (D-52) 24 px round button, and on a phone its 44 px overhang (D-65), below. */
+  .mc-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--space-6);
+    min-height: var(--space-6);
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  .mc-chip-remove:hover {
+    background: var(--muted);
+    border-color: transparent;
+    color: var(--foreground);
+  }
+
+  /* The status line is visually hidden; it sits out of the field's rhythm. */
+  .multi-combobox > .mc-status {
+    margin: 0;
+  }
+
+  .mc-chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* An option or chip with no label shows its id in the mono face: visibly data to fix, never blank. */
+  :is(.mc-chip-unnamed .mc-chip-label, .mc-option-unnamed .mc-option-label) {
+    font-family: var(--font-mono);
+  }
+
+  /* The input inside the box: .mc-field is the field's box (D-111), so the input has none of its own; the text starts where a
+     plain field's does (8 + 4 = 12 px). */
+  .mc-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    min-height: calc(var(--control-height) - 2 * var(--space-1) - 2px);
+    padding: 0 var(--space-1);
+    border: 0;
+    background: transparent;
+  }
+
+  .multi-combobox[data-disabled] .mc-field {
+    background: var(--muted);
+    border-color: var(--border);
+    color: var(--muted-foreground);
+    cursor: not-allowed;
+  }
+
+  .multi-combobox[data-disabled] .mc-input {
+    background: transparent;
+  }
+
+  .mc-listbox {
+    position: absolute;
+    z-index: 5;
+    inset-inline: 0;
+    max-block-size: calc(8 * var(--control-height-small) + 2 * var(--space-1) + 2px);
+    overflow-y: auto;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-1);
+    list-style: none;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .multi-combobox[data-up] .mc-listbox {
+    top: auto;
+    bottom: calc(100% - var(--mc-up) + var(--space-1));
+    margin: 0;
+  }
+
+  .mc-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height-small);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-button);
+    font: 400 var(--text-content-body)/var(--leading-content-body) var(--font-sans);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  /* The tick column: chosen options carry it, the rest keep its width so the labels line up. */
+  .mc-option::before {
+    content: "";
+    flex: none;
+    inline-size: var(--space-4);
+    text-align: center;
+  }
+
+  .mc-option[aria-selected="true"]::before {
+    content: "✓";
+  }
+
+  .mc-option[aria-selected="true"] {
+    font-weight: 600;
+  }
+
+  .mc-option:hover {
+    background: var(--muted);
+  }
+
+  /* The active option (aria-activedescendant): the hover wash and the ring inside it, since the focus stays in the input. */
+  .mc-option-active {
+    background: var(--muted);
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .mc-option[aria-disabled="true"] {
+    color: var(--muted-foreground);
+    cursor: not-allowed;
+  }
+
+  .mc-option-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mc-option-hint {
+    margin-inline-start: auto;
+    font: 400 var(--text-content-small)/var(--leading-content-small) var(--font-sans);
+    color: var(--muted-foreground);
+  }
+
+  :is(.mc-limit, .mc-more, .mc-empty) {
+    padding: var(--space-2);
+    font: 400 var(--text-content-small)/var(--leading-content-small) var(--font-sans);
+    color: var(--muted-foreground);
+  }
+
+  .mc-help {
+    margin: 0;
+    font-size: var(--text-content-small);
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+
+  /* The touch floor (44 px) for the options on a phone or a touch screen; the chips' x takes the removable tag's overhang above. */
+  @media (pointer: coarse), (max-width: 560px) {
+    .mc-option {
+      min-height: var(--control-touch);
+    }
+
+    .mc-chip-remove {
+      width: var(--control-touch);
+      min-height: var(--control-touch);
+      margin: calc(-1 * var(--space-2));
+    }
+
+    .mc-chip-remove:hover {
+      background: radial-gradient(circle, var(--muted) calc(var(--space-6) / 2), transparent calc(var(--space-6) / 2 + 0.5px));
+    }
+
+    .mc-listbox {
+      max-block-size: calc(8 * var(--control-touch) + 2 * var(--space-1) + 2px);
     }
   }
 }
