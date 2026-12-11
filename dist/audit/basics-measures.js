@@ -2713,6 +2713,287 @@ export function textWrap(root = document) {
     }
     return out;
 }
+/**
+ * focus-ring (D-169): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
+ * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
+ * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
+ * layer with a spread of 2 px or more; and its colour is within 10 (largest sRGB channel difference) of `--ring`, or reaches 3:1
+ * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
+ * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
+ * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
+ * selector path. Always an error. Runs in one document. Focus handlers on the page do run: the measure blurs afterwards.
+ */
+export function focusRing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // any CSS colour to [r, g, b, a] through a canvas pixel, so lab, oklch and color-mix come out as sRGB too
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const rgba = (value) => {
+        if (!g || !value)
+            return null;
+        g.clearRect(0, 0, 1, 1);
+        g.fillStyle = '#000';
+        g.fillStyle = value;
+        g.fillRect(0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data;
+        return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const lum = (c) => {
+        const [r, gg, b] = c.map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+    };
+    const ratio = (a, b) => {
+        const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+    };
+    // the token, resolved to a colour through a probe, so light-dark() and var() chains come out as the colour in this theme
+    const tokenProbe = document.createElement('span');
+    tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)';
+    document.body.append(tokenProbe);
+    const ring = rgba(getComputedStyle(tokenProbe).color);
+    tokenProbe.remove();
+    // the surface: the nearest opaque background up the tree, else white
+    const surface = (el) => {
+        for (let n = el; n; n = n.parentElement) {
+            const c = rgba(getComputedStyle(n).backgroundColor);
+            if (c && c[3] >= 0.99)
+                return [c[0], c[1], c[2]];
+        }
+        return [255, 255, 255];
+    };
+    // the focus indicator the element draws now: { colour, what } or null
+    const indicator = (el) => {
+        const cs = getComputedStyle(el);
+        if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) {
+            const c = rgba(cs.outlineColor);
+            if (c && c[3] > 0)
+                return { colour: c, what: `outline ${cs.outlineWidth}` };
+        }
+        // a computed box-shadow is a comma list; commas inside a colour function do not split it
+        for (const layer of cs.boxShadow.split(/,(?![^(]*\))/)) {
+            const s = layer.trim();
+            if (s === '' || s === 'none' || /\binset\b/.test(s))
+                continue;
+            const colourText = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i.exec(s)?.[0] ?? '';
+            const [, , , spread = 0] = s
+                .replace(colourText, ' ')
+                .trim()
+                .split(/\s+/)
+                .map((t) => parseFloat(t))
+                .filter((v) => !Number.isNaN(v));
+            const c = rgba(colourText);
+            if (c && c[3] > 0 && spread >= 2)
+                return { colour: c, what: `box-shadow spread ${spread}px` };
+        }
+        return null;
+    };
+    const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex^="-"])';
+    const before = document.activeElement;
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll(FOCUSABLE)) {
+        if (out.length >= 20)
+            break;
+        if (el.matches(':disabled, [inert]') || el.closest('[inert]'))
+            continue;
+        if (!('focus' in el) || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const selector = path(el);
+        if (seen.has(selector))
+            continue;
+        el.focus({ focusVisible: true, preventScroll: true });
+        if (document.activeElement !== el)
+            continue;
+        const rect = el.getBoundingClientRect();
+        // a skip link still parked off the window or 1 px small once focused is not a control anyone sees
+        const hidden = rect.width <= 1 ||
+            rect.height <= 1 ||
+            rect.right <= 0 ||
+            rect.bottom <= 0 ||
+            rect.left >= document.documentElement.clientWidth;
+        if (hidden)
+            continue;
+        seen.add(selector);
+        const own = indicator(el);
+        let ok = false;
+        let reason = '';
+        if (own) {
+            const bg = surface(el);
+            const near = ring ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i]))) : 255;
+            if (near <= 10 || ratio(own.colour, bg) >= 3)
+                ok = true;
+            else
+                reason = `its ${own.what} is not the --ring colour and has under 3:1 against the surface`;
+        }
+        else {
+            reason = 'it has no outline of 2px or more and no box-shadow ring';
+            // a field whose wrapper draws the ring: an ancestor in :focus-within with a ring of its own
+            if (el.matches('input, select, textarea'))
+                for (let n = el.parentElement, i = 0; n && i < 3 && !ok; n = n.parentElement, i++)
+                    if (n.matches(':focus-within') && indicator(n))
+                        ok = true;
+        }
+        if (ok)
+            continue;
+        const name = (el.getAttribute('aria-label') ||
+            el.textContent ||
+            el.getAttribute('placeholder') ||
+            el.getAttribute('name') ||
+            '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 40);
+        const tag = el.tagName.toLowerCase();
+        out.push({
+            rule: 'focus-ring',
+            selector,
+            message: `<${tag}>${name ? ` "${name}"` : ''} shows no focus ring: draw it with --ring (outline: 2px solid var(--ring)); ${reason}`,
+            expected: 'on :focus-visible, outline: 2px solid var(--ring) (or a box-shadow ring of 2px or more)',
+            note: 'a keyboard user cannot see where they are without it (brand/README.md section 7, D-169)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+            error: true,
+        });
+    }
+    const back = before;
+    if (back && back !== document.body && typeof back.focus === 'function')
+        back.focus({ preventScroll: true });
+    else
+        document.activeElement?.blur?.();
+    return out;
+}
+/**
+ * accent-heading (D-169): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
+ * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
+ * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a
+ * part of its text. A heading with one accented child (span, em, a, mark) among other text is the allowed key word and passes.
+ * Left out: a heading inside a notice or a tone-coloured label (`.notice`, `.tag`, `.signal`, `[data-tone]`), and a link heading
+ * (`a > h3`, an `a` around the heading, where the link colour is the accent). One finding per distinct selector path. Always an error.
+ */
+export function accentHeading(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const key = (value) => {
+        if (!g || !value)
+            return null;
+        g.clearRect(0, 0, 1, 1);
+        g.fillStyle = '#000';
+        g.fillStyle = value;
+        g.fillRect(0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data;
+        return d[3] === 0 ? null : `${d[0]},${d[1]},${d[2]}`;
+    };
+    // the accent tokens: --primary and every --accent-<name> a stylesheet defines on the page
+    const names = new Set(['--primary']);
+    for (const sheet of document.styleSheets) {
+        let rules;
+        try {
+            rules = sheet.cssRules;
+        }
+        catch {
+            continue;
+        }
+        const walk = (list) => {
+            for (const rule of list) {
+                const style = rule.style;
+                if (style)
+                    for (const p of style)
+                        if (/^--accent-(?!foreground$)/.test(p))
+                            names.add(p);
+                const inner = rule.cssRules;
+                if (inner)
+                    walk(inner);
+            }
+        };
+        walk(rules);
+    }
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden';
+    document.body.append(probe);
+    const accents = new Map();
+    for (const n of names) {
+        probe.style.color = `var(${n}, transparent)`;
+        const k = key(getComputedStyle(probe).color);
+        if (k && !accents.has(k))
+            accents.set(k, n);
+    }
+    probe.remove();
+    const TONE = '.notice, .tag, .signal, [data-tone]';
+    const colourOf = (el) => key(getComputedStyle(el).color);
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+        if (out.length >= 20)
+            break;
+        if (el.closest(TONE) || el.closest('a'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (text === '')
+            continue;
+        const own = colourOf(el);
+        const token = own ? accents.get(own) : undefined;
+        if (!token)
+            continue;
+        // a child that paints another colour over some of the text makes the accent the exception, not the whole
+        const other = [...el.querySelectorAll('*')].some((c) => (c.textContent ?? '').trim() !== '' && colourOf(c) !== own);
+        if (other)
+            continue;
+        const selector = path(el);
+        if (seen.has(selector))
+            continue;
+        seen.add(selector);
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'accent-heading',
+            selector,
+            message: `heading "${text.slice(0, 40)}" is wholly in the accent colour (${token}); use one accent word, never a whole heading`,
+            expected: 'the heading in --foreground, with at most one key word in the accent (a span, em or mark)',
+            note: 'the accent is for the action or one key word, never decoration (brand/README.md section 4, D-169)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
     return [
@@ -2736,6 +3017,8 @@ export function basicsMeasures(root = document) {
         ...controlHeight(root),
         ...cardFlat(root),
         ...textWrap(root),
+        ...focusRing(root),
+        ...accentHeading(root),
     ];
 }
 /**

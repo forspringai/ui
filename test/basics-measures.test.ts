@@ -31,6 +31,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'controlRadius',
     'controlHeight',
     'textWrap',
+    'focusRing',
+    'accentHeading',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -100,6 +102,27 @@ test('text-wrap is always an error', async () => {
   expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
+})
+
+// focus-ring and accent-heading (D-169) are errors without --basics-error: every finding carries error: true
+test('focus-ring and accent-heading are always errors', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = (rule: 'focus-ring' | 'accent-heading') => ({
+    rule,
+    selector: 'a',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  })
+  expect(basicsFindings([f('focus-ring'), f('accent-heading')]).map((x) => x.severity)).toEqual([
+    'error',
+    'error',
+  ])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  for (const rule of ['focus-ring', 'accent-heading'])
+    expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,1200}?error: true,`))
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

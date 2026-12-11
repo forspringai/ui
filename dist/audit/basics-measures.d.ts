@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'focus-ring' | 'accent-heading';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -226,6 +226,28 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
+/**
+ * focus-ring (D-169): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
+ * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
+ * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
+ * layer with a spread of 2 px or more; and its colour is within 10 (largest sRGB channel difference) of `--ring`, or reaches 3:1
+ * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
+ * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
+ * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
+ * selector path. Always an error. Runs in one document. Focus handlers on the page do run: the measure blurs afterwards.
+ */
+export declare function focusRing(root?: ParentNode): BasicsFinding[];
+/**
+ * accent-heading (D-169): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
+ * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
+ * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a
+ * part of its text. A heading with one accented child (span, em, a, mark) among other text is the allowed key word and passes.
+ * Left out: a heading inside a notice or a tone-coloured label (`.notice`, `.tag`, `.signal`, `[data-tone]`), and a link heading
+ * (`a > h3`, an `a` around the heading, where the link colour is the accent). One finding per distinct selector path. Always an error.
+ */
+export declare function accentHeading(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**

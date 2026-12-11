@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>accent-heading: green</title>
+<!-- D-169, green. Headings in ink, with at most one key word in the accent, a notice heading and a link heading. No finding. Invented names. -->
+<style>
+  :root { --primary: #3a4fd1; }
+  body { font: 16px/1.5 sans-serif; background: #fff; color: #1f1e1c; }
+  .key { color: var(--primary); text-decoration: underline; }
+  .notice { border: 1px solid #c1bdb5; padding: 8px; }
+  .notice h3 { color: var(--primary); }
+  a.card-link { color: var(--primary); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri builds the <em class="key">kitchen</em></h1>
+  <h2>Winter schedule for the <mark class="key">workshop</mark> and the yard</h2>
+  <div class="notice"><h3>Booking confirmed</h3></div>
+  <a class="card-link" href="/pris"><h3>Pris og betingelser</h3></a>
+  <h2>An ordinary heading in ink</h2>
+</main>
+</body>
+</html>

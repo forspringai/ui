@@ -54,6 +54,8 @@ import {
   rowActionSize,
   measure as textMeasure,
   textWrap,
+  focusRing,
+  accentHeading,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -2130,6 +2132,9 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // focus-ring, accent-heading (D-169): always errors too
+      focusRing,
+      accentHeading,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

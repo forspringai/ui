@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>focus-ring: green</title>
+<!-- D-169, green. focus-ring-red.html with the ring drawn: --ring outlines, a box-shadow ring of 2px, a dark outline that is not --ring
+     but has 3:1 on the page, a field whose wrapper draws the ring, and a skip link that shows when focused. Invented names. -->
+<style>
+  :root { --ring: #3a4fd1; --primary: #3a4fd1; }
+  body { font: 16px/1.5 sans-serif; background: #fff; color: #1f1e1c; }
+  a, button, input { font: inherit; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  #shadow-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+  #dark-link:focus-visible { outline: 3px solid #1f1e1c; }
+  .field { display: inline-block; padding: 4px; border: 1px solid #c1bdb5; }
+  .field:focus-within { outline: 2px solid var(--ring); }
+  .field input { border: 0; outline: none; }
+  .skip { position: absolute; left: -9999px; top: 0; }
+  .skip:focus { left: 8px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<main id="main">
+  <h1>Holm Snedkeri</h1>
+  <p><a id="ring-link" href="/pris">Pris</a> <a id="dark-link" href="/om">Om os</a></p>
+  <p><button id="shadow-button" type="button">Gem</button> <button id="ring-button" type="button">Send</button></p>
+  <p><span class="field"><input id="wrapped-field" aria-label="Navn" placeholder="Navn"></span></p>
+</main>
+</body>
+</html>

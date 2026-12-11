@@ -5519,3 +5519,74 @@ describe('text-wrap (D-162)', () => {
     ).toEqual([])
   }, 120_000)
 })
+
+// focus-ring and accent-heading (D-169): "focus is always visible, drawn with --ring" and "the accent is for one thing per view".
+// Both always errors, one finding per selector path.
+describe('focus-ring and accent-heading (D-169)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('focus-ring: a link, a button and a field with outline none, a faint ring and a 1px ring are errors; the parked skip link is not', async () => {
+    const r = await audit(options([fx('focus-ring-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'focus-ring')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#bare-link',
+      'a#faint-link',
+      'a#thin-link',
+      'button#bare-button',
+      'input#bare-field',
+    ])
+    const link = f.find((x) => x.selector.endsWith('a#bare-link'))!
+    expect(link.value).toMatch(/^<a> "Pris" shows no focus ring: draw it with --ring \(outline: 2px solid var\(--ring\)\)/)
+  }, 60_000)
+
+  test('focus-ring: --ring outlines, a box-shadow ring, a 3:1 outline, a wrapper that draws the ring and a skip link that shows have no finding', async () => {
+    const r = await audit(
+      options([fx('focus-ring-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'focus-ring').map((f) => `${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('accent-heading: a heading wholly in the accent is an error; one accent word, a notice heading and a link heading are not', async () => {
+    const r = await audit(options([fx('accent-heading-red')], desk), browser)
+    const f = of(r, 'accent-heading')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'div#role',
+      'h1#whole',
+      'h2#teal',
+      'h2#whole-child',
+    ])
+    const h = f.find((x) => x.selector.endsWith('h1#whole'))!
+    expect(h.value).toBe(
+      'heading "Holm Snedkeri builds the kitchen" is wholly in the accent colour (--primary); use one accent word, never a whole heading',
+    )
+  }, 60_000)
+
+  test('accent-heading: headings in ink with one accent word have no finding', async () => {
+    const r = await audit(
+      options([fx('accent-heading-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'accent-heading')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no focus-ring or accent-heading finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'focus-ring' || f.rule === 'accent-heading')
+        .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 240_000)
+})
