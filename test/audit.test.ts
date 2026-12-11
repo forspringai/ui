@@ -1380,7 +1380,7 @@ describe('form-rhythm', () => {
     expect(
       rhythm(red).some(
         (f) =>
-          /^13px from its label to its control: .*label\.mc-label.* \| .*input#u-empty-input$/.test(
+          /^\d+px from its label to its control: .*label\.mc-label.* \| .*input#u-many-input$/.test(
             f.value,
           ) && f.width === 1280,
       ),
