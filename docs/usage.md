@@ -304,6 +304,13 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   Mine"). Put it in a form with a submit (POST with the CSRF token for a setting, GET for a filter): it posts `name=value` with no
   script. Five or more choices, or long ones, are a `field({ control: "select" })`; a filter that is a link per choice is
   `chipFilter()`.
+- **`multiCombobox()`** is several choices from a list a person searches (D-154): people on a task, customers for a report, tags. They type
+  to filter, pick with Enter or a tap, and see each pick as a chip in the field with its own remove button; Backspace in the empty field
+  takes the last one off. Options are `{ value, label, hint?, disabled? }`; `selected` the chosen values; `max` caps them (the others are
+  drawn disabled with the reason). The form gets one hidden input `name=value` per chosen value, in order of choice: read it as a list
+  and replace the stored set with it. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data, never hide it.
+  Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
+  drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
   every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
   not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data

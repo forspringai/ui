@@ -1359,6 +1359,39 @@ describe('form-rhythm', () => {
     expect(rhythm(r).map((f) => `${f.selector} @${f.width}: ${f.value}`)).toEqual([])
   }, 60_000)
 
+  // D-154: a composite control's drawn box ([data-control-box], the multi-select's .mc-field) is the control: its label is
+  // measured to the box, the field is the element that holds it, and its parts (the chips' x buttons, the input) are one control.
+  test('a composite marked data-control-box is one control: no form-rhythm, control-gap, control-radius or control-height finding; unmarked, it is measured by its parts', async () => {
+    const one = { widths: [380, 1280], themes: ['light' as const] }
+    const green = await audit(
+      options([`${base}/test/fixtures/form-rhythm-composite.html`], one),
+      browser,
+    )
+    const rules = ['form-rhythm', 'control-gap', 'control-radius', 'control-height']
+    expect(
+      all(green)
+        .filter((f) => rules.includes(f.rule))
+        .map((f) => `${f.rule} ${f.selector} @${f.width}: ${f.value}`),
+    ).toEqual([])
+    const red = await audit(
+      options([`${base}/test/fixtures/form-rhythm-composite-red.html`], one),
+      browser,
+    )
+    expect(
+      rhythm(red).some(
+        (f) =>
+          /^\d+px from its label to its control: .*label\.mc-label.* \| .*input#u-many-input$/.test(
+            f.value,
+          ) && f.width === 1280,
+      ),
+    ).toBe(true)
+    expect(
+      all(red).some(
+        (f) => f.rule === 'control-gap' && f.width === 380 && f.selector.includes('mc-chip-remove'),
+      ),
+    ).toBe(true)
+  }, 60_000)
+
   test("ui's own demo pages have no form-rhythm finding, at 380 and 1280, light and dark", async () => {
     const pages = [
       'connect.en',
