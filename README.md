@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.108.2
+pnpm add github:forspringai/ui#v0.108.3
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -953,6 +953,7 @@ finds one away from its trigger or past the window) and `surface-distinct` (a pa
 apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) is an error: a row or control
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
+**New in 0.108.3 (D-153):** the ai-slop lint (`ui-audit`, `findSlop`) also finds a sentence that ends on a contrast after a comma in the forms ", ikke som ..." and ", not as ..." with a longer tail, and a block that ends without a full stop (a slide line). The rules are the same two ids, `x-ikke-y` and `x-not-y`. A page that was clean may now get a warning there; nothing else changes.
 **New in 0.108.2 (D-151):** no change in what a page looks like or does. The button script (`BUTTON_SCRIPT`) is now written as typed TypeScript in `src/scripts/button.ts` and compiled to the same code (same syntax tree; the text differs only in layout and a leading `"use strict"`). Nothing to change in a product that upgrades.
 **New in 0.108.1:** no change in what a page looks like or does; the code is now formatted and linted (biome) and checked for dead code (knip) in ui-ci (D-150), and unused exports and types that no one imported are no longer exported. Nothing to change in a product that upgrades.
 from `@forspring/ui/audit` after it opens a state.
