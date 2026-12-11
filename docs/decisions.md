@@ -4215,3 +4215,11 @@ Context: the `*_SCRIPT` constants in src/html.ts were untyped JavaScript in temp
 ## D-152a: R2 (hit-area is monotone in a control's hit area) counts only the controls the rule measures (no version bump)
 
 Context: ui-ci failed on fast-check seed 1367575834 (`test/audit-rules.property.test.ts`, R2): button (2,300) 54x10 hit 13, a tooltip, and a bare `[tabindex]` div; growing the tabindex box's hit area from 0 to 1 gave the button a hit-area finding. Decision: the rule is right and the property's premise was wrong. `hitArea()` measures and accepts as "another control" only its own CONTROL selector, where a bare `[tabindex]` (no role) is not listed (D-138: "[tabindex] with a click role"); a probe point that lands on one is a non-control, so a gap. R2 now picks the grown box from the controls the rule knows (`HIT_CONTROLS`, without bare tabindex). The seed stays fixed in the test and a plain regression test holds the three boxes. No rule changed, no dist change.
+
+## D-153: the slop contrast rule also finds ", ikke som ..." / ", not as ..." (no version bump)
+
+Context: Peter, on the Freetrailer deck (11 Dec), asked for the lint to catch "Software bygget til den måde, I arbejder på, ikke et standardsystem" and "Det kører i hverdagen, ikke som et projekt ved siden af". `x-ikke-y` and `x-not-y` (D-100, D-127) took a tail of at most three words after an optional article, so "ikke som et projekt ved siden af" (six words after "ikke") was missed.
+- `x-ikke-y` and `x-not-y` take a second form after the comma: `ikke som` / `not as`, an optional article and up to five more words, then the sentence end. The first form is unchanged. No new rule id.
+- Tests: both of Peter's sentences and an English form in `test/slop.test.ts` (hits), plain negations that must stay quiet ("Vi sender ikke noget, før du har sagt ja.", "Vi sender det ikke som pakke.", "We did not send it as a parcel."), and a sentence that goes on after the contrast ("..., ikke som gæst, så vi bad hende vente."), which is not the trailing cadence. The oracle catalog has one more listed form per language, at the end of the list (its histories pick entries by index).
+- A sentence that ends on a full stop is needed, as before; the comma before "ikke"/"not" must follow one word.
+- `dist/audit/slop.js` is rebuilt. No version bump: it goes in the next release.

@@ -12,6 +12,9 @@ describe('English', () => {
     ['not-x-but-y', "This is not about tools. It's about results."],
     ['not-just-but', 'Not just faster, but also cheaper.'],
     ['x-not-y', 'We sell results, not promises.'],
+    ['x-not-y', 'Software built around the way you work, not a standard system.'], // the English of Peter\'s Freetrailer lines, 11 Dec
+    ['x-not-y', 'It runs in the daily work, not as a project on the side.'], // "not as" with a longer tail
+    ['x-not-y', 'We are a partner, not as a supplier.'],
     ['no-x-no-y', 'No setup, no config, no hassle.'],
     ['in-todays', "In today's fast-paced world, data matters."],
     ['in-a-world', 'In a world where every click counts.'],
@@ -32,6 +35,9 @@ describe('English', () => {
     'The order is not ready yet.',
     'Whether it rains is not up to us.',
     'No card needed.',
+    'We send nothing, not as a parcel, but by mail.', // the contrast sentence goes on: not the trailing cadence
+    'We did not send it as a parcel.',
+    'We will not do it as quickly as you want.',
   ]
   test.each(clean)('clean: %s', (text) => expect(ids(text, 'en')).toEqual([]))
 })
@@ -41,6 +47,9 @@ describe('Danish', () => {
     ['em-dash', 'Vi bygger den — I driver den.'],
     ['ikke-x-men-y', 'Det er ikke bare en hjemmeside, men en vækstmotor.'],
     ['x-ikke-y', 'Vi sælger resultater, ikke løfter.'],
+    ['x-ikke-y', 'Software bygget til den måde, I arbejder på, ikke et standardsystem.'], // Peter\'s Freetrailer deck, 11 Dec
+    ['x-ikke-y', 'Det kører i hverdagen, ikke som et projekt ved siden af.'], // the same, "ikke som" with a longer tail
+    ['x-ikke-y', 'Vi er en partner, ikke som en leverandør.'],
     ['handler-ikke-om', 'Det handler ikke om værktøjer. Det handler om resultater.'],
     ['ingen-x-ingen-y', 'Ingen opsætning, ingen besvær.'],
     ['selve', 'Selve løsningen er enkel.'],
@@ -58,6 +67,9 @@ describe('Danish', () => {
     'Åbent 9–17 på hverdage.',
     'Ordren er ikke klar endnu.',
     'Ikke alle sider skal have en formular.',
+    'Vi sender ikke noget, før du har sagt ja.',
+    'Vi sender det ikke som pakke.',
+    'Hun mødte op, ikke som gæst, så vi bad hende vente.', // the sentence goes on after the contrast: not the trailing cadence
     'Det koster ikke noget at prøve.',
     'Selvfølgelig kan du skrive til os.',
   ]
