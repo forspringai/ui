@@ -37,6 +37,7 @@ import {
   barOverlap,
   barProbe,
   buttonGap,
+  cardFlat,
   checkShape,
   controlHeight,
   controlPadding,
@@ -2125,6 +2126,7 @@ async function auditPage(
       // control-radius, control-height (D-155): always errors, like bar-overlap
       controlRadius,
       controlHeight,
+      cardFlat,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

@@ -4587,6 +4587,47 @@ describe('radius-consistency (D-130)', () => {
   }, 60_000)
 })
 
+// D-158: cards are flat (README: 1 px border, no drop shadow, no gradient; shadow only on what floats).
+describe('card-flat (D-158)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'card-flat')
+
+  test('a card with a drop shadow, one with a gradient, an inset 1px edge and an unfocused ring are reported, each naming its numbers and the token', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/card-flat-red.html`], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.selector, x.value])).toEqual([
+      [
+        'section#shadow',
+        'card "Pris" has box-shadow 0 8px 24px; cards are flat (1 px --border): shadow is for what floats (--shadow-overlay)',
+      ],
+      [
+        'section#gradient',
+        'card "Plus" has a linear-gradient background; cards are flat (1 px --border, one plain fill): a gradient is not used on a card',
+      ],
+      [
+        'section#inset',
+        'card "Kant" has box-shadow inset 0 0 0 1px; cards are flat (1 px --border): shadow is for what floats (--shadow-overlay)',
+      ],
+      [
+        'section#ring',
+        'card "Ring" has box-shadow 0 0 0 2px; cards are flat (1 px --border): shadow is for what floats (--shadow-overlay)',
+      ],
+    ])
+  }, 60_000)
+
+  test('the same cards flat, a popover with the overlay shadow and the table wrap with its scroll cue give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/card-flat-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
 // lines (one Range rect per character), so it holds whatever the font, the size or the column.
 describe('measure (D-134)', () => {

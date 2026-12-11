@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -284,3 +284,15 @@ export declare function barGapFindings(main: BarProbe, frames: {
     index: number;
     probe: BarProbe;
 }[]): BasicsFinding[];
+/**
+ * card-flat (D-158): cards are flat, a 1 px border and no drop shadow, no gradient; shadow is for what floats (brand/README.md
+ * section 6). A SURFACE (the definition radius-consistency uses, D-130: an element that draws a box, at least 48 by 32 px and
+ * narrower than its document; not a control, a tag, a chip, an image or a table part, and nothing inside a control) that does not
+ * float and has an outer `box-shadow` or a gradient `background-image` is a finding. Floating is: the element or an ancestor is
+ * absolute or fixed, a dialog, a popover, a menu, a tooltip, a toast or a sheet. Not read: the kit's switch (`.switch`,
+ * `[role=switch]`: its thumb has `--shadow-raised`); a scroll cue (a gradient with `background-attachment: local`, the kit's
+ * `.table-wrap`); a focus ring on an element that is `:focus-visible` now (`0 0 0 Npx`: no offset, no blur). An inset shadow is
+ * NOT exempt: an inset 1 px edge is a border drawn the wrong way. Computed styles and boxes only; runs in one document, so ui-audit
+ * runs it in the page and in each frame.
+ */
+export declare function cardFlat(root?: ParentNode): BasicsFinding[];

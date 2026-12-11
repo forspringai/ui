@@ -27,6 +27,7 @@ export type BasicsRule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'card-flat'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -2751,6 +2752,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...barOneLook(root),
     ...controlRadius(root),
     ...controlHeight(root),
+    ...cardFlat(root),
   ]
 }
 
@@ -3138,4 +3140,133 @@ export function barGapFindings(
       rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
     },
   ]
+}
+
+/**
+ * card-flat (D-158): cards are flat, a 1 px border and no drop shadow, no gradient; shadow is for what floats (brand/README.md
+ * section 6). A SURFACE (the definition radius-consistency uses, D-130: an element that draws a box, at least 48 by 32 px and
+ * narrower than its document; not a control, a tag, a chip, an image or a table part, and nothing inside a control) that does not
+ * float and has an outer `box-shadow` or a gradient `background-image` is a finding. Floating is: the element or an ancestor is
+ * absolute or fixed, a dialog, a popover, a menu, a tooltip, a toast or a sheet. Not read: the kit's switch (`.switch`,
+ * `[role=switch]`: its thumb has `--shadow-raised`); a scroll cue (a gradient with `background-attachment: local`, the kit's
+ * `.table-wrap`); a focus ring on an element that is `:focus-visible` now (`0 0 0 Npx`: no offset, no blur). An inset shadow is
+ * NOT exempt: an inset 1 px edge is a border drawn the wrong way. Computed styles and boxes only; runs in one document, so ui-audit
+ * runs it in the page and in each frame.
+ */
+export function cardFlat(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const CONTROL =
+    'button, input, select, textarea, summary, label, option, .button, nav a, [aria-current], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]'
+  const NOT_SURFACE =
+    'html, body, img, svg, video, canvas, picture, iframe, object, embed, hr, progress, meter, td, th, tr, thead, tbody, tfoot, caption, [role="img"], .tag, .chip, .badge, .pill, .avatar, [data-slot="badge"], [data-slot="avatar"]'
+  const GROUPED =
+    'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]'
+  const PHRASING = 'span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img'
+  // what floats, by meaning, whatever its position
+  const FLOATS =
+    'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet'
+  const floats = (el: Element) => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      const ps: string = getComputedStyle(e).position
+      if (ps === 'absolute' || ps === 'fixed' || e.matches(FLOATS)) return true
+    }
+    return false
+  }
+  const focused = (el: Element) => {
+    try {
+      return el.matches(':focus-visible')
+    } catch {
+      return false
+    }
+  }
+  const px = (n: number) => (n === 0 ? '0' : `${r1(n)}px`)
+  // a computed box-shadow is a comma list of "colour x y blur spread [inset]"; commas inside rgb() do not split it
+  const layers = (value: string) =>
+    value
+      .split(/,(?![^(]*\))/)
+      .map((s) => s.trim())
+      .filter((s) => s !== '' && s !== 'none')
+      .map((s) => {
+        const inset = /\binset\b/.test(s)
+        const n = s
+          .replace(/(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/gi, ' ')
+          .replace(/\binset\b/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .map((t) => parseFloat(t))
+          .filter((v) => !Number.isNaN(v))
+        const [x = 0, y = 0, blur = 0, spread = 0] = n
+        return { inset, x, y, blur, spread }
+      })
+  const label = (el: Element) => {
+    const named = el.getAttribute('aria-label')?.trim()
+    const head = el.querySelector('h1, h2, h3, h4, h5, h6, legend, [role="heading"]')
+    const own = (named || head?.textContent || '').replace(/\s+/g, ' ').trim()
+    return own === '' ? null : own.slice(0, 40)
+  }
+  const docWidth = document.documentElement.clientWidth
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (el.matches(NOT_SURFACE) || el.closest(CONTROL) || el.closest('.switch')) continue
+    if (el.children.length > 0 && [...el.children].every((c) => c.matches(GROUPED))) continue
+    const link = el.closest('a')
+    if (link && [...link.querySelectorAll('*')].every((c) => c.matches(PHRASING))) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 48 || rect.height < 32 || rect.width >= docWidth - 1) continue
+    const cs = getComputedStyle(el)
+    const shadows = layers(cs.boxShadow).filter(
+      // a focus ring: no offset, no blur, outside the box, on an element that has focus now
+      (l) => !(focused(el) && !l.inset && l.x === 0 && l.y === 0 && l.blur === 0 && l.spread > 0),
+    )
+    const gradient = /gradient\(/.test(cs.backgroundImage) && !/local/.test(cs.backgroundAttachment)
+    if (shadows.length === 0 && !gradient) continue
+    if (floats(el)) continue
+    const name = label(el)
+    const what = name ? `card "${name}"` : `card ${path(el)}`
+    const box = { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) }
+    if (shadows.length > 0) {
+      const s = shadows[0]!
+      const geometry = `${s.inset ? 'inset ' : ''}${px(s.x)} ${px(s.y)} ${px(s.blur)}${s.spread !== 0 ? ` ${px(s.spread)}` : ''}`
+      out.push({
+        rule: 'card-flat',
+        selector: path(el),
+        message: `${what} has box-shadow ${geometry}; cards are flat (1 px --border): shadow is for what floats (--shadow-overlay)`,
+        expected: 'a flat card: border: 1px solid var(--border) and box-shadow: none',
+        note: 'a drop shadow on a card in flow reads as a floating layer and as a second look in one page (brand/README.md section 6, D-158)',
+        rect: box,
+      })
+    }
+    if (gradient && out.length < 20) {
+      const kind = /((?:repeating-)?(?:linear|radial|conic)-gradient)\(/.exec(cs.backgroundImage)
+      out.push({
+        rule: 'card-flat',
+        selector: path(el),
+        message: `${what} has a ${kind?.[1] ?? 'gradient'} background; cards are flat (1 px --border, one plain fill): a gradient is not used on a card`,
+        expected: 'a flat card: background: var(--card) and border: 1px solid var(--border)',
+        note: 'a gradient fill on a card is decoration, and the contrast check cannot read text on it (brand/README.md section 6, D-158)',
+        rect: box,
+      })
+    }
+  }
+  return out
 }
