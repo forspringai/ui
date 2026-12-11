@@ -142,7 +142,7 @@ export function voiceSection(voice: string, readme: string): Html {
 
   return html`<ul class="bg-traits">${traits.map(
     (t) => html`<li class="bg-trait">
-<h4>${t.name}</h4>
+<h3>${t.name}</h3>
 <p>${t.means}</p>
 <p class="bg-say"><span class="bg-verdict bg-yes">We say</span> ${t.say}</p>
 <p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "${t.not}"</p>
@@ -172,7 +172,7 @@ the product is brief.</p>
 
 export function downloadsSection(): Html {
   const card = (title: string, what: string, links: Html) =>
-    html`<li class="bg-download"><h4>${title}</h4><p>${what}</p><p class="bg-download-links">${links}</p></li>`
+    html`<li class="bg-download"><h3>${title}</h3><p>${what}</p><p class="bg-download-links">${links}</p></li>`
   return html`<div class="bg-pack"><div><p class="bg-pack-title">The brand pack</p><p>Every product's doll, logo and icons, the fonts with their licences, and the tokens. One zip.</p></div><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></div>
 <ul class="bg-downloads">
 ${card('Logos and dolls', 'SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.', html`<a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a>`)}
@@ -212,7 +212,7 @@ export const SECTIONS_STYLE = `
 .bg-shape figcaption{margin-top:var(--space-2)}
 .bg-traits,.bg-pairs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr));gap:var(--space-4)}
 .bg-trait,.bg-pair{padding:var(--space-5);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
-.bg-trait h4{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
+.bg-trait h3{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
 .bg-trait p,.bg-pair p{margin:0 0 var(--space-3)}
 .bg-say{padding:var(--space-2) var(--space-3);background:var(--muted);border-radius:var(--radius-card)}
 .bg-say:last-child{margin-bottom:0}
@@ -229,7 +229,7 @@ export const SECTIONS_STYLE = `
 .bg-pack .bg-pack-title{font:900 var(--text-content-h2)/1.1 var(--font-display);color:var(--foreground);margin:0 0 var(--space-1)}
 .bg-downloads{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr));gap:var(--space-4)}
 .bg-download{padding:var(--space-5);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
-.bg-download h4{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
+.bg-download h3{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
 .bg-download p{margin:0 0 var(--space-3)}
 .bg-download-links{font-size:.9375rem}
 @media (max-width:720px){.bg-ladder li{grid-template-columns:1fr;gap:var(--space-1)}}

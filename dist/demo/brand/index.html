@@ -127,7 +127,7 @@
 .bg-shape figcaption{margin-top:var(--space-2)}
 .bg-traits,.bg-pairs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr));gap:var(--space-4)}
 .bg-trait,.bg-pair{padding:var(--space-5);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
-.bg-trait h4{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
+.bg-trait h3{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
 .bg-trait p,.bg-pair p{margin:0 0 var(--space-3)}
 .bg-say{padding:var(--space-2) var(--space-3);background:var(--muted);border-radius:var(--radius-card)}
 .bg-say:last-child{margin-bottom:0}
@@ -144,7 +144,7 @@
 .bg-pack .bg-pack-title{font:900 var(--text-content-h2)/1.1 var(--font-display);color:var(--foreground);margin:0 0 var(--space-1)}
 .bg-downloads{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr));gap:var(--space-4)}
 .bg-download{padding:var(--space-5);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
-.bg-download h4{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
+.bg-download h3{font:900 var(--text-content-h3)/1.2 var(--font-display);margin:0 0 var(--space-2);color:var(--foreground)}
 .bg-download p{margin:0 0 var(--space-3)}
 .bg-download-links{font-size:.9375rem}
 @media (max-width:720px){.bg-ladder li{grid-template-columns:1fr;gap:var(--space-1)}}
@@ -363,22 +363,22 @@ looks like this without a line of its own CSS.</p>
 <p>One look per role on a page: one primary action, one secondary look, one destructive look. Every component, with its
 measurements, is in <a href="https://ui.appspring.app/components">the component gallery</a>.</p></section>
 <section class="bg-section" aria-labelledby="bg-voice"><h2 id="bg-voice">Voice and words</h2><ul class="bg-traits"><li class="bg-trait">
-<h4>People who built businesses and like helping others grow theirs</h4>
+<h3>People who built businesses and like helping others grow theirs</h3>
 <p>We write to someone running a company, as people who have run one, and we talk about their business before ours.</p>
 <p class="bg-say"><span class="bg-verdict bg-yes">We say</span> &quot;We loved building our own businesses, and since then we have loved helping others grow theirs.&quot;</p>
 <p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "Our platform helps enterprises transform their operations at scale."</p>
 </li><li class="bg-trait">
-<h4>Direct</h4>
+<h3>Direct</h3>
 <p>The point comes first, in a short sentence, and then we stop. Two words can be a sentence.</p>
 <p class="bg-say"><span class="bg-verdict bg-yes">We say</span> &quot;That time is over.&quot; ... &quot;Not anymore.&quot;</p>
 <p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "In today&#39;s fast-paced digital landscape, it&#39;s important to note that businesses need to stay ahead of the curve."</p>
 </li><li class="bg-trait">
-<h4>Honest about the problem</h4>
+<h3>Honest about the problem</h3>
 <p>We describe the reader&#39;s situation the way they would, concretely, with no scare words and no flattery.</p>
 <p class="bg-say"><span class="bg-verdict bg-yes">We say</span> &quot;Most companies run on a patchwork of software that doesn&#39;t fit together, and on manual processes that are slow, error-prone and expensive in staff time.&quot;</p>
 <p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "Your business is falling behind and losing money every single day."</p>
 </li><li class="bg-trait">
-<h4>Accountable for the result</h4>
+<h3>Accountable for the result</h3>
 <p>We say what we will deliver and own it. We never hand over a tool and leave the customer to make it work.</p>
 <p class="bg-say"><span class="bg-verdict bg-yes">We say</span> &quot;We believe we should deliver results, and get paid for them.&quot;</p>
 <p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "Here is a powerful tool. The rest is up to you."</p>
@@ -518,11 +518,11 @@ the product is brief.</p>
 </details></section>
 <section class="bg-section" aria-labelledby="bg-download"><h2 id="bg-download">Downloads</h2><div class="bg-pack"><div><p class="bg-pack-title">The brand pack</p><p>Every product's doll, logo and icons, the fonts with their licences, and the tokens. One zip.</p></div><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></div>
 <ul class="bg-downloads">
-<li class="bg-download"><h4>Logos and dolls</h4><p>SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.</p><p class="bg-download-links"><a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a></p></li>
-<li class="bg-download"><h4>Colour and type tokens</h4><p>CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).</p><p class="bg-download-links"><a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a></p></li>
-<li class="bg-download"><h4>Fonts</h4><p>Archivo, Archivo Condensed and Space Mono, with their SIL Open Font Licences.</p><p class="bg-download-links"><a href="../../fonts.css">fonts.css</a> · <a href="forspring-brand.zip" download>Files in the pack</a></p></li>
-<li class="bg-download"><h4>One-page summary</h4><p>The mark, the colours, the type and the voice on one A4 page, to print or attach to a brief.</p><p class="bg-download-links"><a href="forspring-brand.pdf" download>PDF</a> · <a href="one-page.html">As a page</a></p></li>
-<li class="bg-download"><h4>Components</h4><p>The interface as HTML and CSS, the same in every product.</p><p class="bg-download-links"><a href="../../components.css">components.css</a> · <a href="https://ui.appspring.app/components">Gallery</a></p></li>
+<li class="bg-download"><h3>Logos and dolls</h3><p>SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.</p><p class="bg-download-links"><a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a></p></li>
+<li class="bg-download"><h3>Colour and type tokens</h3><p>CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).</p><p class="bg-download-links"><a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a></p></li>
+<li class="bg-download"><h3>Fonts</h3><p>Archivo, Archivo Condensed and Space Mono, with their SIL Open Font Licences.</p><p class="bg-download-links"><a href="../../fonts.css">fonts.css</a> · <a href="forspring-brand.zip" download>Files in the pack</a></p></li>
+<li class="bg-download"><h3>One-page summary</h3><p>The mark, the colours, the type and the voice on one A4 page, to print or attach to a brief.</p><p class="bg-download-links"><a href="forspring-brand.pdf" download>PDF</a> · <a href="one-page.html">As a page</a></p></li>
+<li class="bg-download"><h3>Components</h3><p>The interface as HTML and CSS, the same in every product.</p><p class="bg-download-links"><a href="../../components.css">components.css</a> · <a href="https://ui.appspring.app/components">Gallery</a></p></li>
 </ul></section><p class="visually-hidden" aria-live="polite" id="bg-said"></p>
 <script>
 document.addEventListener("click", function (e) {

@@ -2763,7 +2763,7 @@
     align-items: center;
     gap: var(--space-3);
     margin: var(--rhythm-flow) 0;
-    font: 400 var(--text-chrome-meta)/var(--leading-solid) var(--font-sans);
+    font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
   }
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skipped-heading: one level at a time</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: the green twin of skipped-heading.html. A way back up (h4 to h2) is fine. A hidden h5, one under role=presentation and one
+     in a closed details would be jumps if they counted. -->
+</head>
+<body>
+<main>
+  <h1>Brand guide</h1>
+  <h2>Voice and words</h2>
+  <h3>Examples of the words</h3>
+  <h4>A footnote title</h4>
+  <h2>Colour</h2>
+  <div role="presentation"><h5>Not part of the outline</h5></div>
+  <details><summary>More</summary><h5>Hidden while closed</h5></details>
+  <h3 aria-hidden="true" style="display: none">Hidden</h3>
+  <h5 hidden>Never shown</h5>
+  <h3>Paper</h3>
+</main>
+</body>
+</html>

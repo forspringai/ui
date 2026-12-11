@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gradient-text: a footer wordmark painted with a gradient</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: red. A footer wordmark (a linear gradient) and a radial-gradient headline word (in the -webkit- form only), each clipped to
+     its text with a transparent fill. A span inside the wordmark is not reported again. gradient-text-green.html: a solid colour, a
+     gradient behind the text (not clipped to it), and a clip with a solid fill. Invented names. -->
+<style>
+  #wordmark {
+    font-size: 40px;
+    background-image: linear-gradient(90deg, #444, #aaa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  #word {
+    background-image: radial-gradient(circle, #222, #888);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plain tools for <span id="word">small firms</span></h1>
+</main>
+<footer>
+  <p id="wordmark">Acme <span>Energi</span></p>
+</footer>
+</body>
+</html>

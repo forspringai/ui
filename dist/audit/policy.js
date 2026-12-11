@@ -28,6 +28,13 @@ export const BASICS_RULES = [
     'one-sided-border',
     'text-wrap',
     'card-flat',
+    'oversized-h1',
+    'gradient-text',
+    'bounce-easing',
+    'tight-leading',
+    'skipped-heading',
+    'icon-tile-stack',
+    'kicker-above-heading',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

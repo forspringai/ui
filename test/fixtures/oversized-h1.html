@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oversized-h1: a 96 px headline of 95 characters</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: the shape found on a customer's site, red. One h1 at 96 px (above the marketing ladder's 72) that runs to 95 characters and
+     fills more than half the screen. oversized-h1-green.html is the same page with a short h1 on the marketing ladder. Invented
+     names. -->
+<style>
+  #title { font-size: 96px; line-height: 1; max-width: 10em; text-wrap: wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">We build calm software for the kitchens, workshops and offices that keep a small town running</h1>
+  <p>Acme Energi makes the plain tools a small firm needs.</p>
+</main>
+</body>
+</html>

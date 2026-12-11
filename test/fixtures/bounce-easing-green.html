@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bounce-easing: the kit's easing, a spinner and a curve that is not run</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: the green twin of bounce-easing.html. -->
+<style>
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes pop { from { transform: scale(0.8); } to { transform: scale(1); } }
+  #card { transition: transform var(--motion-duration-short, 200ms) var(--motion-ease-out); }
+  #pop { animation: pop 300ms ease-out both; }
+  #spin { width: 16px; height: 16px; animation: turn 800ms cubic-bezier(0.3, 1.6, 0.6, 1) infinite; }
+  #idle { transition: transform 0s cubic-bezier(0.34, 1.6, 0.5, 1); }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="card"><h1>Prices</h1></div>
+  <p id="pop">A pop-in line.</p>
+  <div id="spin"></div>
+  <p id="idle">No duration, nothing runs.</p>
+</main>
+</body>
+</html>
