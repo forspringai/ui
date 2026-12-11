@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, cardFlat, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, textWrap, focusRing, accentHeading, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, cardFlat, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, focusRing, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, textWrap, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';

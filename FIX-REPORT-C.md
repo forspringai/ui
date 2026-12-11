@@ -32,7 +32,7 @@ The 380 px findings are the same two elements.
 - `vitest run test/audit.test.ts -t "brand guide|focus-ring"` after: 6 passed.
 - `pnpm typecheck`: clean.
 - `biome check . --diagnostic-level=error`: no errors (warnings and infos remain, as before).
-- Full `vitest run test/audit.test.ts test/basics-measures.test.ts`: see the line below.
+- Full `vitest run test/audit.test.ts test/basics-measures.test.ts`: 2 files, 278 tests passed (1040 s).
 
 ## Baselines
 
