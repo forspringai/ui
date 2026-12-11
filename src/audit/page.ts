@@ -1101,11 +1101,27 @@ export function collectLayout(): LayoutObservations {
         la.parentElement === lb.parentElement &&
         framed(la.parentElement) &&
         gapOf(ba, bb) < 1
+      // Two rows of one org list (D-166): choice rows divided by the list's 1px border, not separate controls.
+      const orgList = a.closest('.org-picker-list')
+      const orgRows =
+        a.matches('.org-picker-row') &&
+        b.matches('.org-picker-row') &&
+        orgList !== null &&
+        orgList === b.closest('.org-picker-list')
       // Controls drawn in one box that says so ([data-control-box]: the multi-select's field, its chips' x
       // buttons and its input, D-154): one control, however its parts wrap or overhang inside it.
       const boxed =
         la.closest(CONTROL_BOX) !== null && la.closest(CONTROL_BOX) === lb.closest(CONTROL_BOX)
-      if (la.contains(lb) || lb.contains(la) || tabs || radios || within || group || boxed)
+      if (
+        la.contains(lb) ||
+        lb.contains(la) ||
+        tabs ||
+        radios ||
+        within ||
+        group ||
+        orgRows ||
+        boxed
+      )
         composite.push([i, j])
     }
 

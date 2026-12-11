@@ -193,6 +193,7 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 | figure: metric values | 30 | h2 | 21 |
 | | | h1 (phone to wide) | 30 to 40 |
 
+- **Headings balance, running text pretty** (`text-wrap: balance` and `pretty`, set once in the kit, never per page; ui D-162).
 - **Nothing under 11 px.** A new size is a token and a decision first.
 - **Every step has its line-height** (`leading.<ladder>.<step>`, `--leading-content-body`, ui D-27):
   running text at 1.55, chrome at 1.3 to 1.4, headings tightening to 1.05 as they grow, and `leading.solid`

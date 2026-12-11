@@ -2579,6 +2579,9 @@ export function controlHeight(root = document) {
         seen.add(el);
         if (el.closest(MARK) || el.parentElement?.closest(CONTROL))
             continue;
+        // an org list's choice row (D-166) is a two-line list row, not a control box
+        if (el.matches('.org-picker-row'))
+            continue;
         if (!box && ![...el.classList].every((c) => KIT.has(c)))
             continue;
         if (!el.checkVisibility({ visibilityProperty: true }))
@@ -2637,6 +2640,94 @@ export function controlHeight(root = document) {
     }
     return out;
 }
+/**
+ * text-wrap (D-162): where a line breaks depends on the window, so the kit sets it and the audit holds the computed value. A heading
+ * (h1 to h6, [role=heading], and the kit's title classes: .notice-title, .data-state-title, .dialog-title, .sheet-title,
+ * .approval-title) has text-wrap-style balance; running text (p, li, dd, figcaption, blockquote) has pretty, or balance. Read from the
+ * computed style, so it holds at any width and whatever sets it (the kit's base, a product's own CSS, an inherited value). One finding
+ * per distinct selector path and kind on a page, naming the element and its computed value. Left out: an element inside code, pre,
+ * kbd, samp, textarea, [contenteditable] or svg; one that cannot wrap (text-wrap-mode nowrap); one with no text of its own (a li that
+ * holds only a p: the p is read); text of a single word or under 12 characters (nothing to balance); anything in a region's own kit
+ * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
+ */
+export function textWrap(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"], .notice-title, .data-state-title, .dialog-title, .sheet-title, .approval-title';
+    const RUNNING = 'p, li, dd, figcaption, blockquote';
+    const OUTSIDE = 'code, pre, kbd, samp, textarea, [contenteditable], svg';
+    // the text the element sets itself: its own text nodes and its inline children's, not a block child's (a li that holds a p)
+    const ownText = (el) => {
+        let text = '';
+        for (const n of el.childNodes) {
+            if (n.nodeType === 3)
+                text += n.textContent ?? '';
+            else if (n.nodeType === 1) {
+                const c = n;
+                if (c.matches(OUTSIDE))
+                    continue;
+                if (getComputedStyle(c).display.startsWith('inline'))
+                    text += c.textContent ?? '';
+            }
+        }
+        return text.replace(/\s+/g, ' ').trim();
+    };
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll(`${HEADING}, ${RUNNING}`)) {
+        if (out.length >= 20)
+            break;
+        if (el.closest(OUTSIDE))
+            continue;
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = ownText(el);
+        if (text.length < 12 || !/\s/.test(text))
+            continue;
+        const cs = getComputedStyle(el);
+        if (cs.getPropertyValue('text-wrap-mode') === 'nowrap')
+            continue;
+        const heading = el.matches(HEADING);
+        // text-wrap-style where the browser has it, the shorthand's own value where it does not
+        const style = cs.getPropertyValue('text-wrap-style') || cs.getPropertyValue('text-wrap') || 'wrap';
+        if (heading ? style === 'balance' : style === 'pretty' || style === 'balance')
+            continue;
+        const selector = path(el);
+        const key = `${heading ? 'h' : 'p'} ${selector}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'text-wrap',
+            selector,
+            message: `${heading ? 'a heading' : 'running text'} <${el.tagName.toLowerCase()}> has text-wrap "${cs.getPropertyValue('text-wrap').trim() || style}" (text-wrap-style ${style}): its last line breaks where the window does`,
+            expected: heading
+                ? 'set text-wrap: balance (headings)'
+                : 'set text-wrap: pretty (running text), or balance',
+            note: 'a lone last word and lines of uneven length depend on the width, so the kit fixes it once instead of every page (D-162)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
     return [
@@ -2659,6 +2750,7 @@ export function basicsMeasures(root = document) {
         ...controlRadius(root),
         ...controlHeight(root),
         ...cardFlat(root),
+        ...textWrap(root),
     ];
 }
 /**
