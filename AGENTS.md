@@ -200,6 +200,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   the `.diff.png` it names in `test/visual/__diff__/`. A regression is fixed in the CSS; a meant
   change is `pnpm test:visual:update` on the dev host, and every changed PNG is looked at before the
   commit. Never raise the threshold to make a shot pass.
+  A new demo section goes last: `test/demo-order.test.ts` records the order (D-199) and fails on a section placed before the last recorded one; add the new heading at the end of its `DEMO_ORDER`.
 - **After a component change**, run `pnpm demo` and look at it with agent-browser at 1280 and
   380 px, light and dark, and run `agent-browser a11y` on it: zero violations.
 - **No text under 11px; touch targets at least 24px, primary controls 44px under 560px; focus
