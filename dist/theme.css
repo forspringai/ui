@@ -62,9 +62,11 @@
   --color-chart-6-tint: var(--chart-6-tint);
   --color-chart-7-tint: var(--chart-7-tint);
   --color-chart-8-tint: var(--chart-8-tint);
+  --radius-control: 3px;
+  --radius-tile: 8px;
   --radius-button: 3px;
   --radius-card: 6px;
-  --radius-input: 8px;
+  --radius-input: 3px;
   --radius-panel: 10px;
   --spacing: 4px;
   --spacing-control: 44px;

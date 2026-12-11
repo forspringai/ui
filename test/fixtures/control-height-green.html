@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>control-height: a sign-in card with one control height and a small button</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/google-button.css">
+<!-- D-155: the sign-in page's shape, fixed. Google's button, the e-mail field and the submit are all 44 px (--control-height); the
+     small ghost button under them is the documented small variant (32 px) and is no finding. Invented names. -->
+</head>
+<body>
+<main class="narrow">
+  <div class="card">
+    <h1>Sign in to Acme Energi</h1>
+    <button type="button" class="gsi" id="google"><span>Sign in with Google</span></button>
+    <form method="post" action="/signin">
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email">
+      </div>
+      <button type="submit" id="submit">Send me a link</button>
+    </form>
+    <button type="button" class="ghost small" id="help">Need help?</button>
+  </div>
+</main>
+</body>
+</html>
