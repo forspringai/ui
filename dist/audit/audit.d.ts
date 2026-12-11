@@ -2,7 +2,7 @@ import type { Browser, Page } from 'playwright';
 import { type BasicsFinding } from './basics-measures.js';
 import { type ButtonObservation, type ButtonTokens, type FieldObservation, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from './page.js';
 import type { AuditOptions, AuditResult, Finding, Theme } from './types.js';
-export type { AuditOptions, AuditResult, Finding, PageResult } from './types.js';
+export type { AuditOptions, AuditResult, Finding, PageResult, Tally, Waiver } from './types.js';
 export declare const DEFAULT_WIDTHS: number[];
 export declare const DEFAULT_THEMES: Theme[];
 /** Below this width the phone floors apply: primary controls 44 px tall (D-5's 560 px breakpoint, the
@@ -84,8 +84,6 @@ type Scale = {
     suitePalettes?: Record<Theme, [number, number, number][]>;
     /** Palette findings are errors (--palette-error), not warnings. */
     paletteError?: boolean;
-    /** UI basics findings are errors (--basics-error), not warnings (D-110). */
-    basicsError?: boolean;
     allowSpacing: number[];
     /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
     rich?: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>;
@@ -112,8 +110,11 @@ export declare function marketingLadder(marketing: Record<string, number>): {
 };
 export declare function scale(browser: Browser, opts: AuditOptions, root?: string): Promise<Scale>;
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
-export declare function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[];
+/**
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ */
+export declare function basicsFindings(list: readonly BasicsFinding[]): Finding[];
 export declare function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[];
 /**
  * The rich-app check (D-33): each known slot's radius, min-height and font-size against the family's
@@ -226,7 +227,10 @@ export declare function rowInsetFindings(p: PopoverObservation): Finding[];
 export declare function probePopovers(page: Page, t: LayoutScale): Promise<Finding[]>;
 /** One finding per distinct (rule, selector, value), with a count, errors first. */
 export declare function dedupe(list: Finding[]): Finding[];
-/** --format text: one line per page, one per finding. */
+/**
+ * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
+ * stale ones, the headline (D-157), then ok or failed.
+ */
 export declare function formatText(result: AuditResult): string;
 /** A page is settled when no request is open and neither the network nor the DOM has changed for this long (D-16). */
 export declare const SETTLE_QUIET = 300;
