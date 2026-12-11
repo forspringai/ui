@@ -5856,3 +5856,22 @@ describe('--profile (D-164)', () => {
     expect('refusal' in bad && bad.refusal.reason).toBe('invalid_profile')
   })
 })
+
+// D-213: the kit's own rhythm faults the calibration found stay fixed
+describe('kit rhythm (D-213)', () => {
+  test('the account_unavailable refusal pages have no stack-rhythm finding on the card, and buttons.html no form-rhythm finding', async () => {
+    const one = { widths: [1280], themes: ['light' as const] }
+    const refused = await audit(
+      options(
+        ['en', 'da'].map((l) => `${base}/dist/demo/pages/refused-account_unavailable.${l}.html`),
+        { ...one, product: 'dataspring' },
+      ),
+      browser,
+    )
+    expect(
+      all(refused).filter((f) => f.rule === 'stack-rhythm' && f.selector.includes('std-page')),
+    ).toEqual([])
+    const buttons = await audit(options([`${base}/dist/demo/buttons.html`], one), browser)
+    expect(all(buttons).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+  }, 120_000)
+})

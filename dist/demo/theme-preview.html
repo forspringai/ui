@@ -5,7 +5,8 @@
 #tp { display: grid; gap: var(--space-6); grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); align-items: start; }
 @media (max-width: 60rem) { #tp { grid-template-columns: minmax(0, 1fr); } }
 #tp > * { min-inline-size: 0; }
-#tp-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); margin: 0; }
+#tp-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rhythm-stack); padding: var(--space-5); margin: 0; }
+#tp-form > p { display: grid; gap: var(--rhythm-field); }
 @media (min-width: 60.01rem) { #tp-form { position: sticky; top: var(--space-4); max-block-size: calc(100dvh - 2 * var(--space-4)); overflow: auto; } }
 #tp-form > * { margin: 0; }
 #tp-form label { font-weight: 600; }
@@ -26,7 +27,7 @@
 #tp-logo img { max-block-size: 3rem; max-inline-size: 100%; }
 #tp-view { display: grid; gap: var(--space-3); }
 #tp-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
-#tp-controls p { display: grid; gap: var(--space-1); margin: 0; flex: 1 1 9rem; }
+#tp-controls p { display: grid; gap: var(--rhythm-field); margin: 0; flex: 1 1 9rem; }
 #tp-controls label { font-weight: 600; font-size: var(--text-content-small); }
 #tp-controls select { inline-size: 100%; }
 #tp-stage { display: grid; justify-items: center; padding: 0; overflow: hidden; }
@@ -40,8 +41,8 @@
 <p class="lede">Choose or paste your theme file to see your colours on Forspring's screens. The page checks the file and says what to change if a colour is hard to read. It all happens in your browser: nothing is sent anywhere. To share a preview, copy the page's address. It carries the file.</p>
 <div id="tp">
 <form id="tp-form" class="card" aria-label="Your theme file">
-<p><label for="tp-file">Theme file</label><br><input id="tp-file" type="file" accept=".json,application/json"></p>
-<p><label for="tp-text">Or paste it</label><br><textarea id="tp-text" name="text" spellcheck="false" autocomplete="off"></textarea></p>
+<p><label for="tp-file">Theme file</label><input id="tp-file" type="file" accept=".json,application/json"></p>
+<p><label for="tp-text">Or paste it</label><textarea id="tp-text" name="text" spellcheck="false" autocomplete="off"></textarea></p>
 <div id="tp-buttons"><button type="submit">Check and preview</button><button type="button" class="ghost" id="tp-example">Load an example</button></div>
 <div id="tp-result" aria-live="polite"></div>
 </form>
