@@ -540,6 +540,7 @@ const DOM_RULES = [
   'barOneLook',
   'oneSidedBorder',
   'cardFlat',
+  'textWrap',
   'basicsMeasures',
 ]
 

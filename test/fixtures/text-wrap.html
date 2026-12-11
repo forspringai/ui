@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-wrap: a heading and a paragraph the browser breaks wherever the window does</title>
+<!-- D-162, red. No kit CSS on purpose: nothing sets text-wrap, so every heading and paragraph computes to wrap. text-wrap names
+     #plain-heading and #plain-text (nothing set) and #forced-heading (text-wrap: wrap said out loud). Left out, and so no finding:
+     a heading under 12 characters, a one-word paragraph, a heading and a paragraph inside code and pre, and a heading in a [data-kit]
+     region (that kit draws its own text). text-wrap-green.html is the same page with the two values. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 30rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="plain-heading">Acme Energi's quarterly report for the whole winter season</h1>
+  <p id="plain-text">Holm Snedkeri has booked the workshop for the second week of March, and the two joiners come on the Monday.</p>
+  <h2 id="forced-heading" style="text-wrap: wrap">A heading that says wrap out loud and breaks where it must</h2>
+  <h3 id="short-heading">Short one</h3>
+  <p id="one-word">Supercalifragilistic</p>
+  <pre><code>const wrapped = 'a long line of code in a pre that is not set as running text and keeps its breaks'</code></pre>
+  <div data-kit>
+    <h2 id="kit-heading">A heading in a region's own kit that draws its own text</h2>
+  </div>
+</main>
+</body>
+</html>

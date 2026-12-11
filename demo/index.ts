@@ -832,8 +832,6 @@ ${card(
 <ul class="demo-icons" aria-label="Alle ikoner">${ICON_NAMES.map((n) => html`<li>${icon(n)}<code>${n}</code></li>`)}</ul>
 </section>
 
-${PARTS}
-
 <section><h2>Agentgodkendelse</h2>
 <p>En agent spørger, før den gør noget, der rækker ud over den selv: hvem der spørger, hvorfor, hvad der ændres, og hvad det gør. Siden siger det samme som kortet i Slack, og når nogen har besluttet, viser hver kopi beslutningen.</p>
 ${REMINDERS}
@@ -890,6 +888,7 @@ ${list([
   },
 ])}
 </section>
+${PARTS}
 ${connectScript()}
 ${dialogScript()}
 ${raw(SCRIPT)}${raw(LIVE)}${raw(PARTS_SCRIPT)}`
