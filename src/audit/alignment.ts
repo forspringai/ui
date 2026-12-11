@@ -16,7 +16,7 @@
 // ink-centre keeps only a box with a surface of its own holding one line of text.
 
 import { readFileSync } from 'node:fs'
-import type { Finding } from './types.js'
+import type { AuditResult, Finding } from './types.js'
 
 /** One finding as measure.js returns it. */
 export type RawAlignment = {
@@ -325,10 +325,19 @@ const esc = (s: string) =>
 /** A page as audited (D-79): the whole page at one width, light, for the findings that have no crop of their own. */
 export type PageShot = { url: string; width: number; jpeg: Buffer }
 
+/** One finding as a row of the report's list: a waived one greyed, with its waiver's reason (D-156). */
+const findingRow = (f: Finding) =>
+  `<tr class="${f.waived ? 'waived' : f.severity}"><td>${f.waived ? `waived (was ${f.severity})` : f.severity === 'review' ? 'for review' : f.severity}</td><td>${esc(f.rule)}</td><td><code>${esc(f.selector)}</code></td><td>${esc(f.value)} (expected ${esc(f.expected)})${f.count ? ` x${f.count}` : ''}${f.waived ? `<br>waived: ${esc(f.waived.reason)} (owner ${esc(f.waived.owner)}, tick ${esc(f.waived.tick)})` : ''}</td></tr>`
+
+/**
+ * The run's report (D-66, D-79, D-156): the headline over EVERY finding of the run (alignment, the basics and the kit's other
+ * rules), the waivers applied and the stale ones, every finding by page, then the alignment crops and the pages as audited.
+ */
 export function redlineReport(
   shots: readonly Redline[],
   when: string,
-  pages: readonly PageShot[] = [],
+  pages: readonly PageShot[],
+  result: Pick<AuditResult, 'headline' | 'waivers' | 'pages'>,
 ): { html: string; files: Map<string, Buffer> } {
   const files = new Map<string, Buffer>()
   const groups = new Map<string, Redline[]>()
@@ -336,7 +345,26 @@ export function redlineReport(
     const k = `${s.url} at ${s.width} px, ${s.theme}`
     groups.set(k, [...(groups.get(k) ?? []), s])
   }
-  const errors = shots.filter((s) => s.finding.severity === 'error').length
+  const waiverItems = [
+    ...result.waivers.applied.map(
+      (w) =>
+        `<li class="waived">${esc(w.rule)} on <code>${esc(w.page)}</code> <code>${esc(w.selector)}</code>: ${esc(w.reason)} (owner ${esc(w.owner)}, tick ${esc(w.tick)}; ${w.matched} finding${w.matched === 1 ? '' : 's'})</li>`,
+    ),
+    ...result.waivers.stale.map(
+      (w) =>
+        `<li class="stale">Stale (a warning): ${esc(w.rule)} on <code>${esc(w.page)}</code> <code>${esc(w.selector)}</code> matched nothing in this run; remove it (owner ${esc(w.owner)}, tick ${esc(w.tick)})</li>`,
+    ),
+  ]
+  const every = result.pages
+    .map(
+      (p) =>
+        `<section><h3>${esc(`${p.url} at ${p.width} px, ${p.theme}`)}</h3>${
+          p.findings.length
+            ? `<table><thead><tr><th>Severity</th><th>Rule</th><th>Element</th><th>Measured</th></tr></thead><tbody>${p.findings.map(findingRow).join('')}</tbody></table>`
+            : '<p>No finding.</p>'
+        }</section>`,
+    )
+    .join('\n')
   let n = 0
   const sections = [...groups].map(
     ([k, list]) =>
@@ -352,17 +380,29 @@ export function redlineReport(
         })
         .join('')}</section>`,
   )
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alignment red-lines</title><style>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ui-audit report</title><style>
 :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
 body { margin: 0 auto; max-width: 70rem; padding: 24px 16px 64px; }
 h1 { font-size: 28px; margin: 0 0 8px; } h2 { font-size: 17px; margin: 40px 0 12px; overflow-wrap: anywhere; }
+h3 { font-size: 15px; margin: 24px 0 8px; overflow-wrap: anywhere; }
+.headline { font-size: 17px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 4px 8px; border-bottom: 1px solid #8884; }
+tr.error td:first-child { color: #ff0033; font-weight: 600; }
+tr.waived, li.waived { color: GrayText; }
+li.stale { font-weight: 600; }
 figure { margin: 0 0 24px; padding: 12px; border: 1px solid #8884; border-radius: 6px; }
 figure.error { border-color: #ff0033; }
 figcaption { margin-bottom: 8px; } img { display: block; height: auto; max-width: 100%; }
 code { overflow-wrap: anywhere; }
-</style></head><body><h1>Alignment red-lines</h1>
-<p>${shots.length} finding${shots.length === 1 ? '' : 's'}, ${errors} that fail${errors === 1 ? 's' : ''} the run. Measured ${esc(when)} by ui-audit with the alignment skill's measure.js (raphaelsalaja/skill aa9f452, MIT). Red: the box measured, and for a shared edge, the edge the text missed. Crops are at 2x.</p>
-<p>Only a shared edge or a single-line shared baseline 2 px or more off fails the run (ui D-66). The rest are for a person to judge.</p>
+</style></head><body><h1>ui-audit report</h1>
+<p class="headline">${esc(result.headline)}</p>
+<p>Measured ${esc(when)} by ui-audit. Every finding of the run is listed below, by page, width and theme: an error fails the run; a warning and a finding for review are for a person; a waived finding (grey) stands with the reason its waiver in .forspring-ui-allow.json gives (ui D-156).</p>
+<h2 id="waivers">Waivers</h2>
+${waiverItems.length ? `<ul>${waiverItems.join('')}</ul>` : '<p>No waiver applied.</p>'}
+<h2 id="findings">Every finding</h2>
+${every || '<p>No page.</p>'}
+<h2 id="crops">Alignment crops</h2>
+<p>Crops of the alignment findings, by the alignment skill's measure.js (raphaelsalaja/skill aa9f452, MIT). Red: the box measured, and for a shared edge, the edge the text missed. Crops are at 2x. Only a shared edge or a single-line shared baseline 2 px or more off fails the run (ui D-66). The rest are for a person to judge.</p>
 ${sections.join('\n') || '<p>Nothing to show.</p>'}
 ${
   pages.length

@@ -11,6 +11,30 @@ export type Finding = {
     count?: number;
     /** The platform drew the element (the kit's bar or panel, a data-platform-* mark, the kit's own classes): the look rules are errors on it, D-144. */
     platform?: true;
+    /** A waiver in the repo's .forspring-ui-allow.json covers this finding (D-156): listed with its reason, counted as waived, never an error. */
+    waived?: {
+        reason: string;
+        owner: string;
+        tick: string;
+    };
+};
+/** One audit waiver in .forspring-ui-allow.json (D-156): one finding (rule, page, selector) with why it stands, who owns it and the tick that removes it. */
+export type Waiver = {
+    rule: string;
+    /** The audited URL, or its path (with the query, when it has one), as the run names it. */
+    page: string;
+    /** The finding's selector as the run prints it. */
+    selector: string;
+    reason: string;
+    owner: string;
+    tick: string;
+};
+/** The run's counts (D-156): every finding by severity, the waived ones on their own. */
+export type Tally = {
+    errors: number;
+    warnings: number;
+    review: number;
+    waived: number;
 };
 export type Theme = 'light' | 'dark';
 export type PageResult = {
@@ -23,6 +47,16 @@ export type PageResult = {
 };
 export type AuditResult = {
     ok: boolean;
+    /** "errors E, warnings W, for review R, waived V", or "0 findings" when all four are 0 (D-156). */
+    headline: string;
+    counts: Tally;
+    /** The waivers this run applied (with how many findings each covered) and those that matched nothing (stale, a warning). */
+    waivers: {
+        applied: (Waiver & {
+            matched: number;
+        })[];
+        stale: Waiver[];
+    };
     pages: PageResult[];
 };
 export type Refusal = {
@@ -41,8 +75,10 @@ export type AuditOptions = {
      * on a page audited in theme T passes only if it is a token colour of T.
      */
     paletteError?: boolean;
-    /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. bar-overlap and bar-one-look (D-142) are always errors, and so is any basics finding on a platform-drawn part (D-144). */
+    /** No effect since D-156: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
     basicsError?: boolean;
+    /** Audit waivers read from the repo's .forspring-ui-allow.json (D-156): each turns the one finding it names into a waived one. */
+    waivers?: Waiver[];
     /**
      * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps
      * anywhere between their two values (D-29). Off by default: consoles keep the two ladders.

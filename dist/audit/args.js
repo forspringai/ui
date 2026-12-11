@@ -1,17 +1,34 @@
 // ui-audit's arguments. A usage error (an unknown flag, no URL) exits 64; a value that is the wrong
 // shape (a URL that is not http(s), a budget that is not a size, a product that does not exist)
 // exits 2 (suite-standards §6).
+import { resolve } from 'node:path';
 import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from './audit.js';
+import { ALLOW_FILE, BASICS_RULES, readWaivers } from './policy.js';
+/** Options other tools use to drop rules from a run. ui-audit has none (D-156): one naming a basics rule is refused as such. */
+const DROP_OPTIONS = [
+    'skip',
+    'skip-rule',
+    'rules',
+    'only',
+    'exclude',
+    'ignore',
+    'disable',
+    'except',
+];
 export const USAGE = `ui-audit <url...> [options]
 
 Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/ui's tokens.
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
-  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142) are errors, not
-                          warnings, so CI fails on them; turn it on once the pages are clean, never with findings
-                          suppressed
-  --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
+  --allow <file>          the waivers file (default .forspring-ui-allow.json where the run starts): an entry
+                          { rule, page, selector, reason, owner, tick } waives that one finding (D-156). The run
+                          refuses a reason under 20 characters or saying "kit noise", "false alarm" or "by design",
+                          and an entry with no owner or no tick; a waiver that matches nothing is listed as stale
+  --basics-error          accepted and changes nothing: the UI basics findings (check-shape, row-action-centre, ...,
+                          one-sided-border) are errors by default (D-156); kit-class stays for review. No option drops
+                          a basics rule or makes it a warning: waive the one finding instead
+  --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
                           lede 20, h3 24, h2 30 to 36, h1 48 to 72); never for a console
@@ -47,8 +64,11 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
   --format json|text      json is the default (also --json); text for a person reading a build
   --help
 
-Exit codes: 0 no errors, 1 findings with severity error, 2 invalid input, 5 Playwright missing,
-64 usage.`;
+Every run prints one headline, "errors E, warnings W, for review R, waived V" ("0 findings" when all four are 0), and the
+waivers it applied with their reasons.
+
+Exit codes: 0 no errors (a waived one is not an error), 1 findings with severity error, 2 invalid input (a waiver
+refused, a basics rule named to drop), 5 Playwright missing, 64 usage.`;
 export function parseSize(s) {
     const m = /^(\d+(?:\.\d+)?)\s*(b|kb|k|mb|m)?$/i.exec(s.trim());
     if (!m)
@@ -57,7 +77,7 @@ export function parseSize(s) {
     const unit = (m[2] ?? 'b').toLowerCase();
     return Math.round(n * (unit.startsWith('k') ? 1024 : unit.startsWith('m') ? 1024 * 1024 : 1));
 }
-export function parseArgs(argv, products, env = {}) {
+export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
     let format = env.UI_AUDIT_FORMAT === 'text' ? 'text' : 'json';
     const usage = (note) => ({
         refusal: { ok: false, reason: 'usage', note: `${note}. Run ui-audit --help.` },
@@ -99,6 +119,16 @@ export function parseArgs(argv, products, env = {}) {
                 name === 'palette-error' ||
                 name === 'basics-error')
                 return usage(`--${name} takes no value`);
+            if (DROP_OPTIONS.includes(name)) {
+                const value = eq === -1 ? argv[i + 1] : a.slice(eq + 1);
+                const named = (value ?? '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter((s) => BASICS_RULES.includes(s));
+                if (named.length)
+                    return invalid('basics_rule_kept', `--${name} would drop ${named.join(', ')}: no option drops a UI basics rule or makes it a warning (D-156). Waive the one finding that is wrong in ${ALLOW_FILE} with { rule, page, selector, reason, owner, tick }`);
+                return usage(`unknown option --${name}: ui-audit drops no rule; waive a finding in ${ALLOW_FILE}`);
+            }
             if (![
                 'budget-js',
                 'product',
@@ -113,6 +143,7 @@ export function parseArgs(argv, products, env = {}) {
                 'crawl-parallel',
                 'format',
                 'redlines',
+                'allow',
             ].includes(name))
                 return usage(`unknown option --${name}`);
             const value = eq === -1 ? argv[++i] : a.slice(eq + 1);
@@ -244,6 +275,13 @@ export function parseArgs(argv, products, env = {}) {
     const redlines = flags.get('redlines');
     if (redlines !== undefined && !redlines.trim())
         return invalid('invalid_redlines', '--redlines takes a directory, such as alignment-report');
+    const allow = flags.get('allow');
+    if (allow !== undefined && !allow.trim())
+        return invalid('invalid_allow', `--allow takes the waivers file, such as ${ALLOW_FILE}`);
+    // D-156: a waiver the policy refuses stops the run before a page is opened.
+    const { waivers, problems } = readWaivers(resolve(cwd, allow ?? ALLOW_FILE));
+    if (problems.length)
+        return invalid('invalid_waiver', `the run refuses these waivers: ${problems.join(' | ')}`);
     return {
         opts: {
             urls,
@@ -265,6 +303,7 @@ export function parseArgs(argv, products, env = {}) {
             widths: DEFAULT_WIDTHS,
             themes: DEFAULT_THEMES,
             redlines,
+            waivers,
         },
         format,
     };
