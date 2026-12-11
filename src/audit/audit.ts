@@ -54,6 +54,7 @@ import {
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
+  pageHead,
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
@@ -2161,6 +2162,8 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image), no frames
+    if (sc.profile === 'site') basics.push(...(await page.evaluate(pageHead)))
     found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 

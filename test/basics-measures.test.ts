@@ -109,6 +109,79 @@ test('text-wrap is always an error', async () => {
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
 
+// page-head (D-177): a fake head; every fault is one error finding that names the tag
+test('page-head: a head with nothing gives four findings, one per missing tag, each an error', async () => {
+  const { pageHead } = await import('../src/audit/basics-measures.ts')
+  const g = globalThis as Record<string, unknown>
+  g.location = { origin: 'https://example.test', href: 'https://example.test/' }
+  g.document = { head: { querySelector: () => null } }
+  try {
+    const f = await pageHead()
+    expect(f.map((x) => [x.rule, x.selector, x.error])).toEqual([
+      ['page-head', 'head > meta[name=description]', true],
+      ['page-head', 'head > link[rel=canonical]', true],
+      ['page-head', 'head > meta[property="og:url"]', true],
+      ['page-head', 'head > meta[property="og:image"]', true],
+    ])
+    expect(f.map((x) => x.message)).toEqual([
+      'the page has no meta description',
+      'the page has no canonical link',
+      'the page has no og:url',
+      'the page has no og:image',
+    ])
+  } finally {
+    delete g.location
+    delete g.document
+  }
+})
+
+test('page-head: a canonical on another origin, or with index in the path, is named; a clean one and a cross-origin og:image are not', async () => {
+  const { pageHead } = await import('../src/audit/basics-measures.ts')
+  const g = globalThis as Record<string, unknown>
+  g.location = { origin: 'https://example.test', href: 'https://example.test/a' }
+  const head = (tags: Record<string, string>) => ({
+    head: {
+      querySelector: (sel: string) => (sel in tags ? { getAttribute: () => tags[sel] } : null),
+    },
+  })
+  const base = {
+    'meta[name="description"]': 'En kort beskrivelse.',
+    'meta[property="og:image"]': 'https://cdn.example.net/og.png',
+  }
+  try {
+    g.document = head({
+      ...base,
+      'link[rel="canonical"]': 'https://other.test/a',
+      'meta[property="og:url"]': 'https://other.test/a',
+    })
+    expect((await pageHead()).map((x) => x.message)).toEqual([
+      "the canonical https://other.test/a is not on the page's origin (https://example.test)",
+    ])
+    g.document = head({
+      ...base,
+      'link[rel="canonical"]': '/blog/index.html',
+      'meta[property="og:url"]': '/blog/index.html',
+    })
+    expect((await pageHead()).map((x) => x.message)).toEqual([
+      'the canonical path /blog/index.html has .html or index in it',
+    ])
+    g.document = head({
+      ...base,
+      'link[rel="canonical"]': '/blog',
+      'meta[property="og:url"]': 'https://example.test/blog',
+    })
+    expect(await pageHead()).toEqual([])
+  } finally {
+    delete g.location
+    delete g.document
+  }
+})
+
+test('page-head is always an error', () => {
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  expect(src).toMatch(/rule: 'page-head',[\s\S]{0,200}?error: true/)
+})
+
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch
 // floor's heights, the phone breakpoint and the actions gap as values: they must be the package's.
 test("rowActionSize's geometry and buttonGap's actions gap are tokens/geometry.json's", async () => {

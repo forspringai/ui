@@ -36,6 +36,7 @@ export type BasicsRule =
   | 'kicker-above-heading'
   | 'card-flat'
   | 'text-wrap'
+  | 'page-head'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3912,4 +3913,128 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
       error: true,
     },
   ]
+}
+
+/**
+ * page-head (D-177, site profile): the page's head names it for a search result and a shared link. `meta[name=description]` is there
+ * and 1 to 160 characters; `link[rel=canonical]` is there, on the page's origin, with no `.html` and no `index` in its path;
+ * `og:url` is there and equals the canonical; `og:image` is there and, on the page's origin, is 1200 x 630 (read by loading it; an
+ * image on another origin is not measured). One finding per missing or wrong tag, named in the finding. Not read: that a description
+ * is unique across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
+ */
+export async function pageHead(): Promise<BasicsFinding[]> {
+  const out: BasicsFinding[] = []
+  const rect = { x: 0, y: 0, width: 0, height: 0 }
+  const add = (selector: string, message: string, expected: string, note: string) =>
+    out.push({ rule: 'page-head', selector, message, expected, note, rect, error: true })
+  const meta = (attr: string, name: string) =>
+    document.head?.querySelector(`meta[${attr}="${name}"]`) ?? null
+  const origin = location.origin
+  const resolve = (v: string): URL | null => {
+    try {
+      return new URL(v, location.href)
+    } catch {
+      return null
+    }
+  }
+
+  const desc = (meta('name', 'description')?.getAttribute('content') ?? '').trim()
+  if (!desc)
+    add(
+      'head > meta[name=description]',
+      'the page has no meta description',
+      'a meta description of 1 to 160 characters',
+      'a search result shows it under the title (D-177, site profile)',
+    )
+  else if (desc.length > 160)
+    add(
+      'head > meta[name=description]',
+      `the meta description is ${desc.length} characters`,
+      'at most 160 characters',
+      'a search result cuts it off (D-177, site profile)',
+    )
+
+  const canonRaw = (document.head?.querySelector('link[rel="canonical"]') ?? null)
+    ?.getAttribute('href')
+    ?.trim()
+  const canon = canonRaw ? resolve(canonRaw) : null
+  const canonSel = 'head > link[rel=canonical]'
+  if (!canonRaw)
+    add(
+      canonSel,
+      'the page has no canonical link',
+      'a link rel=canonical to the page on its own origin',
+      'one address for the page, for a search engine and a shared link (D-177, site profile)',
+    )
+  else if (!canon || canon.origin !== origin)
+    add(
+      canonSel,
+      `the canonical ${canonRaw} is not on the page's origin (${origin})`,
+      'a canonical on the same origin as the page',
+      'a canonical on another origin hands the page to that site (D-177, site profile)',
+    )
+  else if (/\.html?$/i.test(canon.pathname) || /(^|\/)index(\.|\/|$)/i.test(canon.pathname))
+    add(
+      canonSel,
+      `the canonical path ${canon.pathname} has .html or index in it`,
+      'a path without .html or index: / or /name',
+      'the address people share is the clean one (D-177, site profile)',
+    )
+
+  const ogUrlRaw = (meta('property', 'og:url')?.getAttribute('content') ?? '').trim()
+  if (!ogUrlRaw)
+    add(
+      'head > meta[property="og:url"]',
+      'the page has no og:url',
+      'og:url equal to the canonical',
+      'a shared link names the page by it (D-177, site profile)',
+    )
+  else if (canon && resolve(ogUrlRaw)?.href !== canon.href)
+    add(
+      'head > meta[property="og:url"]',
+      `og:url ${ogUrlRaw} is not the canonical ${canon.href}`,
+      'og:url equal to the canonical',
+      'two addresses for one page split its shares (D-177, site profile)',
+    )
+
+  const imgSel = 'head > meta[property="og:image"]'
+  const imgRaw = (meta('property', 'og:image')?.getAttribute('content') ?? '').trim()
+  const img = imgRaw ? resolve(imgRaw) : null
+  if (!imgRaw)
+    add(
+      imgSel,
+      'the page has no og:image',
+      'og:image of 1200 x 630 px',
+      'a shared link shows it as the card picture (D-177, site profile)',
+    )
+  else if (img && img.origin === origin) {
+    const size = await new Promise<string | null>((done) => {
+      const el = new Image()
+      const timer = setTimeout(() => done(null), 8000)
+      el.onload = () => {
+        clearTimeout(timer)
+        done(`${el.naturalWidth} x ${el.naturalHeight}`)
+      }
+      el.onerror = () => {
+        clearTimeout(timer)
+        done(null)
+      }
+      el.src = img.href
+    })
+    if (size === null)
+      add(
+        imgSel,
+        `og:image ${imgRaw} did not load`,
+        'an image of 1200 x 630 px',
+        'a shared link shows no picture (D-177, site profile)',
+      )
+    else if (size !== '1200 x 630')
+      add(
+        imgSel,
+        `og:image ${imgRaw} is ${size} px`,
+        '1200 x 630 px',
+        'a shared link crops any other size (D-177, site profile)',
+      )
+  }
+  return out
 }
