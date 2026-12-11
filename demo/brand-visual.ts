@@ -36,7 +36,7 @@ const badge = (r: number) => {
 
 /** A colour value that copies itself when pressed (the page's one script does it, and says so to a screen reader). */
 const hex = (value: string, label?: string) =>
-  html`<button type="button" class="bg-hex" data-copy="${value}" aria-label="${`${value}, ${label ? `${label}, ` : ''}copy`}">${value}</button>`
+  html`<button type="button" class="bg-hex" data-mono data-copy="${value}" aria-label="${`${value}, ${label ? `${label}, ` : ''}copy`}">${value}</button>`
 
 // --- The hero ---------------------------------------------------------------------------------------------------------
 
@@ -171,7 +171,7 @@ export function colourSection(m: Model, ramps: Ramps): Html {
         const v = ramps[n]![s]!.$value!.hex
         return html`<li class="bg-step" style="${raw(`background:${v}`)}" title="${`${title} ${s} ${v}`}"><span class="visually-hidden">${s} ${v}</span></li>`
       },
-    )}</ol><p class="bg-steps" aria-hidden="true">${steps.map((s) => html`<span>${s}</span>`)}</p></div>`
+    )}</ol><p class="bg-steps" aria-hidden="true">${steps.map((s) => html`<span data-mono>${s}</span>`)}</p></div>`
   })}</div>`
 
   const roleCards = html`<ul class="bg-roles">${ROLES.filter((r) => m.colors[r.role]).map(
@@ -250,7 +250,7 @@ function chart(m: Model, mode: Mode): Html {
   })
   const legend = series.map((_, k) => {
     const v = m.colors[`chart-${k + 1}`]![mode]
-    return html`<li><span class="bg-key" style="${raw(`background:${v}`)}"></span>${k + 1} ${hex(v, `chart ${k + 1} ${mode}`)}</li>`
+    return html`<li><span class="bg-key" style="${raw(`background:${v}`)}"></span><span data-mono>${k + 1}</span> ${hex(v, `chart ${k + 1} ${mode}`)}</li>`
   })
   return html`<figure class="bg-chart" data-theme="${mode}">
 <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${`A stacked bar chart in the eight chart slots, ${mode} theme`}">${raw(bars.join(''))}</svg>
@@ -277,7 +277,7 @@ document.addEventListener("click", function (e) {
 export const VISUAL_STYLE = `
 .bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-12) var(--space-10);margin-block-end:var(--space-16)}
 .bg-hero h1{font:900 clamp(var(--text-marketing-h1-min),7vw,var(--text-marketing-h1))/1 var(--font-display);letter-spacing:-0.02em;margin:0 0 var(--space-5)}
-.bg-kicker{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--muted-foreground);margin:0 0 var(--space-3);text-transform:uppercase;letter-spacing:.08em}
+.bg-kicker{font:400 var(--text-chrome-meta)/1.3 var(--font-sans);color:var(--muted-foreground);margin:0 0 var(--space-3);text-transform:uppercase;letter-spacing:.08em}
 .bg-idea{font-size:var(--text-marketing-lede);line-height:1.45;color:var(--body-foreground);max-width:36ch;margin:0 0 var(--space-8)}
 .bg-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-5);margin:0}
 .bg-hero-text{min-width:0}
@@ -311,7 +311,7 @@ export const VISUAL_STYLE = `
 .bg-clear-dim{stroke:var(--primary)}
 .bg-clear-label{font:400 11px var(--font-mono);fill:var(--primary)}
 .bg-sizes{display:flex;align-items:flex-end;justify-content:center;gap:var(--space-6);min-height:8rem}
-.bg-size{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--muted-foreground)}
+.bg-size{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);font:400 var(--text-chrome-meta)/1.3 var(--font-sans);color:var(--muted-foreground)}
 .bg-size-doll .mark{width:var(--size);height:var(--size);display:block}
 .bg-dos{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr));gap:var(--space-4)}
 .bg-do{margin:0}
@@ -350,7 +350,7 @@ export const VISUAL_STYLE = `
 .bg-role-half{background:var(--background);padding:var(--space-4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);min-width:0}
 .bg-aa{font:900 var(--text-content-h1)/1 var(--font-display)}
 .bg-chip{display:block;width:100%;height:2.5rem;border-radius:var(--radius-card);border:1px solid var(--border)}
-.bg-badge{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--body-foreground)}
+.bg-badge{font:400 var(--text-chrome-meta)/1.3 var(--font-sans);color:var(--body-foreground)}
 .bg-badge b{font-family:var(--font-sans);font-weight:700}
 .bg-badge[data-tone="pass"] b{color:var(--success)}
 .bg-badge[data-tone="large"] b{color:var(--warning)}

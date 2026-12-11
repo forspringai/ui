@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-control-baseline: one baseline</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-161: the same row with both controls 44 px; a small button beside a normal one (a height matter), a wrapped row, a column of
+     fields, a segmented control and an icon-only button that share a centre give nothing. Invented names. -->
+<style>
+  .acme-row { display: flex; align-items: flex-start; gap: var(--space-4); }
+  .acme-provider { box-sizing: border-box; height: 44px; padding: 0 var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-button); font: inherit; }
+  .acme-wrap { display: flex; flex-wrap: wrap; width: 160px; gap: var(--space-4); align-items: flex-start; }
+  .acme-col { display: flex; flex-direction: column; gap: var(--space-2); width: 240px; }
+  .acme-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-button); }
+  .acme-seg button { border: 0; border-radius: 0; height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Log ind</h1>
+  <div class="acme-row" id="signin">
+    <button type="button" class="acme-provider" id="provider">Fortsæt</button>
+    <button type="button" class="button" id="send">Send</button>
+  </div>
+  <div class="acme-row" id="mixed">
+    <button type="button" class="button small" id="small">Annuller</button>
+    <button type="button" class="button" id="normal">Gem</button>
+  </div>
+  <div class="acme-wrap" id="wrapped">
+    <button type="button" class="acme-provider" id="w1" style="height:40px">Fortsæt med e-mail</button>
+    <button type="button" class="button" id="w2">Send</button>
+  </div>
+  <div class="acme-col" id="column">
+    <input id="c1" type="text" aria-label="Fornavn">
+    <input id="c2" type="text" aria-label="Efternavn">
+  </div>
+  <div class="acme-seg" role="group" aria-label="Visning" id="seg">
+    <button type="button">Liste</button><button type="button">Gitter</button>
+  </div>
+</main>
+</body>
+</html>

@@ -41,8 +41,8 @@ export function typeSection(g: Geometry, voice: string): Html {
 <p class="bg-glyphs bg-display">ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ<br>abcdefghijklmnopqrstuvwxyzæøå 0123456789</p></figure>
 <figure class="bg-specimen"><p class="bg-specimen-aa">Aa</p><figcaption><strong>Archivo</strong> · 100 to 900 · running text and the interface</figcaption>
 <p class="bg-danish" lang="da">${danish}</p></figure>
-<figure class="bg-specimen"><p class="bg-specimen-aa bg-mono">Aa</p><figcaption><strong>Space Mono</strong> · 400 · labels, meta, figures and code</figcaption>
-<p class="bg-mono bg-mono-sample">STATUS · 2026-12-04 · #3A4FD1 · 12.480 rækker</p></figure>
+<figure class="bg-specimen"><p class="bg-specimen-aa bg-mono" data-mono>Aa</p><figcaption><strong>Space Mono</strong> · 400 · labels, meta, figures and code</figcaption>
+<p class="bg-mono bg-mono-sample" data-mono>STATUS · 2026-12-04 · #3A4FD1 · 12.480 rækker</p></figure>
 </div>
 <p class="bg-rule">Three families, all self-hosted. Archivo Condensed for what you read first, Archivo for what you read for a while,
 Space Mono for what you look up.</p>
@@ -173,7 +173,7 @@ the product is brief.</p>
 export function downloadsSection(): Html {
   const card = (title: string, what: string, links: Html) =>
     html`<li class="bg-download"><h3>${title}</h3><p>${what}</p><p class="bg-download-links">${links}</p></li>`
-  return html`<div class="bg-pack"><div><p class="bg-pack-title">The brand pack</p><p>Every product's doll, logo and icons, the fonts with their licences, and the tokens. One zip.</p></div><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></div>
+  return html`<div class="bg-pack"><div><h3 class="bg-pack-title">The brand pack</h3><p>Every product's doll, logo and icons, the fonts with their licences, and the tokens. One zip.</p></div><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></div>
 <ul class="bg-downloads">
 ${card('Logos and dolls', 'SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.', html`<a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a>`)}
 ${card('Colour and type tokens', 'CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).', html`<a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a>`)}
@@ -196,7 +196,7 @@ export const SECTIONS_STYLE = `
 .bg-mono-sample{font-size:var(--text-chrome-body);margin:0;overflow-wrap:anywhere}
 .bg-ladder{list-style:none;padding:0;margin:0;border-top:1px solid var(--border)}
 .bg-ladder li{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:var(--space-4);align-items:baseline;padding:var(--space-4) 0;border-bottom:1px solid var(--border)}
-.bg-ladder-meta{font:400 var(--text-chrome-meta)/1.4 var(--font-mono);color:var(--muted-foreground)}
+.bg-ladder-meta{font:400 var(--text-chrome-meta)/1.4 var(--font-sans);color:var(--muted-foreground)}
 .bg-ladder-meta strong{font-family:var(--font-sans);color:var(--foreground);display:block}
 .bg-ladder-sample{color:var(--foreground);overflow-wrap:anywhere}
 .bg-weights{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-8);font-size:var(--text-marketing-h3)}

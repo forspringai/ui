@@ -303,10 +303,10 @@ describe('diff()', () => {
       '<li class="diff-line"><span class="diff-sign" aria-hidden="true"></span><span class="diff-text">Answer in Danish.</span></li>',
     )
     expect(h).toContain(
-      '<li class="diff-line removed"><span class="diff-sign" aria-hidden="true">−</span><del class="diff-text"><span class="visually-hidden">Removed: </span>Never send anything to customers.</del></li>',
+      '<li class="diff-line removed"><span class="diff-sign" data-mono aria-hidden="true">−</span><del class="diff-text"><span class="visually-hidden">Removed: </span>Never send anything to customers.</del></li>',
     )
     expect(h).toContain(
-      '<li class="diff-line added"><span class="diff-sign" aria-hidden="true">+</span><ins class="diff-text"><span class="visually-hidden">Added: </span>Reminders go out only after approval.</ins></li>',
+      '<li class="diff-line added"><span class="diff-sign" data-mono aria-hidden="true">+</span><ins class="diff-text"><span class="visually-hidden">Added: </span>Reminders go out only after approval.</ins></li>',
     )
   })
 
