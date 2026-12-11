@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'face-by-role';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'block-gap' | 'face-by-role';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -15,14 +15,13 @@ export type BasicsFinding = {
         width: number;
         height: number;
     };
-    /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
+    /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
-     * mark, or has only the kit's own classes. hit-area and looks-like-control are errors on such a part, whatever --basics-error
-     * says; on an author's own element they stay warnings.
+     * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-157) and marks these `platform: true`.
      */
     platform?: boolean;
 };
@@ -166,8 +165,8 @@ export declare function hitArea(root?: ParentNode): BasicsFinding[];
  * looks-like-control (D-138): a box that is NOT a control but is drawn like one. A control is a button, a.button, a link with an href,
  * input, select, textarea, summary, label, or an element with a button-like role (button, switch, tab, menuitem, link, checkbox,
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
- * four sides, in a colour that shows, and a corner radius of the button's (--radius-button, read from the page's tokens, 3 px if it has
- * none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
+ * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -191,6 +190,31 @@ export declare function barOverlap(root?: ParentNode): BasicsFinding[];
  * width: use `button({ bare: true })` or `.bar-item`. Found from computed styles alone. The minority is reported. Always an error.
  */
 export declare function barOneLook(root?: ParentNode): BasicsFinding[];
+/**
+ * control-radius (D-155): one corner for every control. The controls are button, a.button, a pressable chip (a.chip), input (not
+ * hidden, checkbox, radio, range, color or image), select, textarea and [role=button]; one inside another is its part, one inside a
+ * read-only mark (.tag, .badge, .avatar, a shadcn badge or avatar) is the mark's (a pill there is a mark, not a control). A control
+ * taller than one and a half control heights that is not a textarea is a block drawn as one control (a card or a row with
+ * role=button) and is left to radius-consistency. The controls of one container agree: the container is the nearest .card, .panel,
+ * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
+ * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
+ * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
+ * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
+ * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function controlRadius(root?: ParentNode): BasicsFinding[];
+/**
+ * control-height (D-155): one height for the kit's controls side by side. The controls are control-radius's (button, a.button, a.chip,
+ * input that is a field, select, [role=button]; not a textarea, nor a select that shows a list), drawn by the kit: no class, or only
+ * the kit's own control classes (an author's own classed control sets its own box, D-109, D-111). The documented small variant is
+ * left out: class small, or as tall as --control-height-small (32 px), so a small button beside a 44 px field is fine. A control
+ * taller than one and a half control heights is a block drawn as one (a row) and is left out. The same container as control-radius
+ * (the nearest .card, .panel, dialog or main, else form, else the page); the height most of them share (a tie goes to the one
+ * nearest --control-height) is the reference, and every control more than 0.5 px from it is a finding naming both heights and
+ * both elements: the sign-in page's 40 px Google button beside a 44 px field and a 44 px submit. Always an error. Runs in one
+ * document.
+ */
+export declare function controlHeight(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
@@ -207,6 +231,25 @@ export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
  * author's element (an error with --basics-error). Runs in one document.
  */
 export declare function oneSidedBorder(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap (D-159): the drawn vertical gap between two consecutive blocks of a section, article, aside, form, main, card or panel is
+ * one of the rhythm tokens (rhythm.help 4, field 8 and actions 8, stack 16, flow 24, section 48; within 1 px), and the gaps of one
+ * container are one token ("16 here, 24 there" is a finding too). Measured on the boxes, so a margin collapse is read as drawn. Two
+ * blocks are compared with the token set, not with each other.
+ * Blocks: the in-flow, visible, block-level element children of the container. Left out: a pair that is side by side or wrapped
+ * (no horizontal overlap, or the next starts before the previous ends), a gap of 1 px or less (blocks that touch), the gap after a
+ * heading (the kit sets a heading's margin), a rule (`hr`, a separator), a container the kit draws as a table or list, a floating layer
+ * (a menu, popover, tooltip, dialog), a bar or a nav, and a container whose free space is shared out (justify-content space-between,
+ * space-around or space-evenly). Runs in one document: ui-audit runs it in the page and in each frame.
+ * Severity: ui-audit reports it as a warning, whatever --basics-error says, until the count per product is known.
+ */
+export declare function blockGap(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap, marketing (D-159): under --marketing, a section's own padding above and below is 64 px on a wide window and 40 px on a
+ * phone (560 px and under), each side within 1 px (space.16, space.10). A section is a `section` that is a direct child of main or
+ * body; a side with no padding of its own is left to the section's content. ui-audit runs it only with --marketing.
+ */
+export declare function blockGapMarketing(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
     /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
@@ -261,7 +304,7 @@ export declare function barGapFindings(main: BarProbe, frames: {
     probe: BarProbe;
 }[]): BasicsFinding[];
 /**
- * face-by-role (D-159): each face has one job (brand README section 5, marketing.md). Archivo Condensed is for display: headings at
+ * face-by-role (D-160): each face has one job (brand README section 5, marketing.md). Archivo Condensed is for display: headings at
  * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
  * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
  * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted

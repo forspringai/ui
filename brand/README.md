@@ -181,7 +181,7 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
   (tabular figures where numbers line up), and the notice label (600, small caps, 11 px or more,
   letter-spacing). Hierarchy comes from weight and the muted colour, not from the face. Space Mono is
   for code and quoted identifiers only, never labels or paragraphs; the one exception is the marketing
-  eyebrow (upper case, 13 px, marketing.md). `ui-audit`'s `face-by-role` reads both (D-159).
+  eyebrow (upper case, 13 px, marketing.md). `ui-audit`'s `face-by-role` reads both (D-160).
 - **Three ladders** (`tokens/geometry.json` `text`, ui D-4 and D-22): chrome and content below, and
   marketing for landing pages. Hierarchy comes from weight on these steps, not from colour.
 
@@ -208,9 +208,11 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 Fixed across the suite (`tokens/geometry.json`, hub ui-standard §2). Products choose values, never
 geometry.
 
-- **Radii:** button 3 px, card 6 px, input 8 px, panel 10 px.
+- **Radii:** control 3 px (every button, field, select, chip: one corner, D-155), card 6 px, panel 10 px.
 - **Spacing:** a 4 px base on an 8 px grid: 4, 8, 12, 16, 20, 24, 28, 32, 40, 44, 48, 64 px
-  (`space.1` to `space.16`). Every margin, padding and gap is a step of the scale (ui D-14).
+  (`space.1` to `space.16`). Every margin, padding and gap is a step of the scale (ui D-14). The gap
+  between two blocks of a section, card, form or main is a rhythm token (`rhythm.stack` 16, `flow` 24,
+  `section` 48; 4 and 8 inside a field), and one stack keeps one gap (`block-gap`, ui D-159).
 - **Control heights:** 44 px for inputs, selects and buttons (`control.height`), 32 px for small ones and
   every control in the bar (`control.height-small`), and 44 px as the floor for primary controls under
   560 px (`control.touch`). A row of controls shares one height and one baseline.

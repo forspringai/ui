@@ -80,7 +80,7 @@ const STYLE = raw(`<style>
 #tp-result code { overflow-wrap: anywhere; }
 #tp-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--space-2); padding: 0 !important; list-style: none; }
 #tp-swatches li { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-button); font-size: 0.875rem; }
-#tp-swatches span { flex: none; inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-input); }
+#tp-swatches span { flex: none; inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-card); }
 #tp-logo img { max-block-size: 3rem; max-inline-size: 100%; }
 #tp-view { display: grid; gap: var(--space-3); }
 #tp-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }

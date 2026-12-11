@@ -28,6 +28,10 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'rowActionSize',
     'orphanGlyph',
     'buttonGap',
+    'controlRadius',
+    'controlHeight',
+    'blockGap',
+    'blockGapMarketing',
     'faceByRole',
     'basicsMeasures',
   ])
@@ -47,6 +51,40 @@ test("radiusConsistency's radius tokens are tokens/geometry.json's", async () =>
   const m = /const TOKENS = (\{[^}]*\})/.exec(String(mod.radiusConsistency))
   expect(m).not.toBeNull()
   expect(JSON.parse(m![1]!.replace(/(\w+):/g, '"$1":'))).toEqual(radius)
+})
+
+// D-155: the table names --radius-control first, so a tie (the deprecated button and input aliases are 3 px too) names it
+test('radiusConsistency names --radius-control before its deprecated aliases', async () => {
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const m = /const TOKENS = (\{[^}]*\})/.exec(String(mod.radiusConsistency))
+  const keys = Object.keys(JSON.parse(m![1]!.replace(/(\w+):/g, '"$1":')))
+  expect(keys[0]).toBe('control')
+  expect(keys.indexOf('button')).toBeGreaterThan(keys.indexOf('panel'))
+  expect(keys.indexOf('input')).toBeGreaterThan(keys.indexOf('panel'))
+})
+
+// control-radius and control-height (D-155) are errors without --basics-error, as bar-overlap is (D-142): every finding carries
+// error: true, which basicsFindings turns into an error whatever asErrors says.
+test('control-radius and control-height are always errors', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = (rule: 'control-radius' | 'control-height') => ({
+    rule,
+    selector: 'button',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  })
+  expect(basicsFindings([f('control-radius'), f('control-height')]).map((x) => x.severity)).toEqual(
+    ['error', 'error'],
+  )
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  for (const rule of ['control-radius', 'control-height'])
+    expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,800}?error: true,`))
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch
@@ -70,4 +108,28 @@ test("rowActionSize's geometry and buttonGap's actions gap are tokens/geometry.j
   })
   const a = /const ACTIONS = (\d+);/.exec(String(mod.buttonGap))
   expect(Number(a?.[1])).toBe(t.rhythm.actions)
+})
+
+// blockGap and blockGapMarketing (D-159) run inside a page that may not load tokens.css, so they carry the rhythm tokens, the marketing
+// section padding (space.16 wide, space.10 phone) and the phone breakpoint as values: they must be the package's.
+test("blockGap's rhythm and blockGapMarketing's section padding are tokens/geometry.json's", async () => {
+  const t = (await import('../dist/tokens.js')) as unknown as {
+    rhythm: Record<string, number>
+    space: Record<string, number>
+    breakpoint: Record<string, number>
+  }
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const r = /const RHYTHM = (\{[^}]*\})/.exec(String(mod.blockGap))
+  expect(r).not.toBeNull()
+  expect(JSON.parse(r![1]!.replace(/(\w+):/g, '"$1":'))).toEqual(t.rhythm)
+  const s = /const SECTION = (\{[^}]*\})/.exec(String(mod.blockGapMarketing))
+  expect(s).not.toBeNull()
+  expect(JSON.parse(s![1]!.replace(/(\w+):/g, '"$1":'))).toEqual({
+    wide: t.space['16'],
+    phone: t.space['10'],
+    breakpoint: t.breakpoint.phone,
+  })
 })

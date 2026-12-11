@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>control-radius: a sign-in card with three control corners</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/google-button.css">
+<!-- D-155: the sign-in page's shape, red. One card holds Google's button, the e-mail field and the submit. The field is drawn with
+     the old input radius (8 px), the submit with the control's 3 px, and Google's button with 4 px: control-radius names the field
+     and Google's button, each beside the submit. control-radius-green.html is the same page with every control at 3 px. Invented
+     names. -->
+<style>
+  #email { border-radius: 8px; }
+  #google { border-radius: 4px; }
+</style>
+</head>
+<body>
+<main class="narrow">
+  <div class="card">
+    <h1>Sign in to Acme Energi</h1>
+    <button type="button" class="gsi" id="google"><span>Sign in with Google</span></button>
+    <form method="post" action="/signin">
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email">
+      </div>
+      <button type="submit" id="submit">Send me a link</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

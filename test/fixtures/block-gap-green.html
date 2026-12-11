@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>block-gap: green</title>
+<!-- D-159: the same cards on the rhythm: 24 between two cards, 16 throughout a stack. Not read: the gap after a heading (the kit sets
+     its margin), blocks side by side or wrapped onto another line, and an hr row. Invented names. -->
+<style>
+  body { margin: 0; font: 16px/1.5 sans-serif; }
+  main { display: flex; flex-direction: column; gap: 48px; padding: 16px; }
+  .card { border: 1px solid #888; padding: 16px; }
+  .card h2, .card p { margin: 0; }
+  #pair { display: flex; flex-direction: column; gap: 24px; }
+  #stack > .card + .card { margin-top: 16px; }
+  #head h2 { margin: 0; }
+  #head .card { margin-top: 36px; }
+  #wrap { display: flex; flex-wrap: wrap; gap: 36px 16px; }
+  #wrap > .card { width: calc(50% - 8px); box-sizing: border-box; }
+  #rule hr { margin: 36px 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="pair">
+    <div class="card" id="intro"><h2>Introduktion</h2><p>Hvad vi laver.</p></div>
+    <div class="card" id="priser"><h2>Priser</h2><p>Hvad det koster.</p></div>
+  </section>
+  <section id="stack">
+    <div class="card"><h2>Første</h2><p>Et.</p></div>
+    <div class="card"><h2>Anden</h2><p>To.</p></div>
+    <div class="card"><h2>Tredje</h2><p>Tre.</p></div>
+  </section>
+  <section id="head">
+    <h2>Priser</h2>
+    <div class="card"><p>Under en overskrift er afstanden overskriftens egen.</p></div>
+  </section>
+  <section id="wrap">
+    <div class="card"><p>Et</p></div>
+    <div class="card"><p>To</p></div>
+    <div class="card"><p>Tre</p></div>
+  </section>
+  <section id="rule">
+    <div class="card"><p>Over</p></div>
+    <hr>
+    <div class="card"><p>Under</p></div>
+  </section>
+</main>
+</body>
+</html>

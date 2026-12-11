@@ -1,0 +1,177 @@
+// The audit's policy (D-157): the UI basics findings are errors by default, and no flag turns them back into warnings or drops
+// a basics rule. A finding that is a false alarm gets a waiver: an entry in the repo's own .forspring-ui-allow.json (the file
+// the forspring-ui-check rules read) that names the one finding (rule, page, selector), why it stands (20 characters or more,
+// not a stock phrase), who owns it and the tick that removes it. Every run lists the waivers it applied with their reasons,
+// a waiver that matched nothing as stale, and one headline: "errors E, warnings W, for review R, waived V".
+
+import { existsSync, readFileSync } from 'node:fs'
+import { squash } from '../check/overrides.js'
+import type { BasicsRule } from './basics-measures.js'
+import type { AuditResult, Finding, PageResult, Tally, Waiver } from './types.js'
+
+/** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-157). */
+export const BASICS_RULES: readonly BasicsRule[] = [
+  'check-shape',
+  'row-action-centre',
+  'control-padding',
+  'line-clip',
+  'kit-leak',
+  'kit-class',
+  'control-wrap',
+  'bar-gap',
+  'viewport-spacing',
+  'radius-consistency',
+  'measure',
+  'row-action-size',
+  'orphan-glyph',
+  'button-gap',
+  'hit-area',
+  'looks-like-control',
+  'bar-overlap',
+  'bar-one-look',
+  'one-sided-border',
+  'face-by-role',
+]
+
+export const ALLOW_FILE = '.forspring-ui-allow.json'
+/** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
+const REASON_MIN = 20
+/** Phrases that say nothing about the finding; a reason holding one is refused. */
+const REFUSED_PHRASES = ['kit noise', 'false alarm', 'by design'] as const
+
+const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+
+/**
+ * Reads the audit's waivers from the allow file: the entries with a `page` (an entry with a `file` is a forspring-ui-check
+ * rule's). Problems for each waiver the CLI refuses: no rule, page or selector; a reason under REASON_MIN characters or with a
+ * refused phrase; no owner; no tick. A missing file is no waivers.
+ */
+export function readWaivers(path: string): { waivers: Waiver[]; problems: string[] } {
+  if (!existsSync(path)) return { waivers: [], problems: [] }
+  let raw: unknown
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'))
+  } catch (e) {
+    return { waivers: [], problems: [`${path}: not JSON (${(e as Error).message})`] }
+  }
+  if (!Array.isArray(raw))
+    return {
+      waivers: [],
+      problems: [
+        `${path}: must be an array (audit waivers: { rule, page, selector, reason, owner, tick })`,
+      ],
+    }
+  const waivers: Waiver[] = []
+  const problems: string[] = []
+  raw.forEach((e, i) => {
+    if (!e || typeof e !== 'object' || !('page' in e)) return // a forspring-ui-check entry
+    const at = `${path}[${i}]${text(e.rule) ? ` ${e.rule}` : ''}${text(e.page) ? ` on ${e.page}` : ''}`
+    const own: string[] = []
+    if (!text(e.rule)) own.push('no rule')
+    if (!text(e.page)) own.push('no page')
+    if (!text(e.selector)) own.push('no selector (the finding’s selector as the run prints it)')
+    if (typeof e.reason !== 'string' || e.reason.trim().length < REASON_MIN)
+      own.push(
+        `a reason of ${REASON_MIN} characters or more is needed: say why this finding is wrong or must stand`,
+      )
+    else {
+      const said = REFUSED_PHRASES.find((p) => e.reason.toLowerCase().includes(p))
+      if (said)
+        own.push(`"${said}" is not a reason: say what the rule misreads on this element and why`)
+    }
+    if (!text(e.owner)) own.push('no owner (who answers for the waiver)')
+    if (!text(e.tick)) own.push('no tick; every waiver names the tick that removes it')
+    if (own.length) problems.push(`${at}: ${own.join('; ')}`)
+    else
+      waivers.push({
+        rule: e.rule,
+        page: e.page,
+        selector: e.selector,
+        reason: e.reason.trim(),
+        owner: e.owner,
+        tick: e.tick,
+      })
+  })
+  return { waivers, problems }
+}
+
+/** Does a waiver's page name this audited URL: the URL itself, or its path (with the query when the URL has one)? */
+function pageIs(page: string, url: string): boolean {
+  if (page === url) return true
+  try {
+    const u = new URL(url)
+    return page === u.pathname + u.search
+  } catch {
+    return false
+  }
+}
+
+/** The counts: waived findings on their own, every other finding by its severity. */
+function tally(pages: readonly PageResult[]): Tally {
+  const t: Tally = { errors: 0, warnings: 0, review: 0, waived: 0 }
+  for (const p of pages)
+    for (const f of p.findings) {
+      if (f.waived) t.waived++
+      else if (f.severity === 'error') t.errors++
+      else if (f.severity === 'warning') t.warnings++
+      else t.review++
+    }
+  return t
+}
+
+/** "errors E, warnings W, for review R, waived V"; "0 findings" only when all four are 0. */
+export function headline(t: Tally): string {
+  return t.errors + t.warnings + t.review + t.waived === 0
+    ? '0 findings'
+    : `errors ${t.errors}, warnings ${t.warnings}, for review ${t.review}, waived ${t.waived}`
+}
+
+/**
+ * The run's result from its pages: each waiver marks the findings it names (same rule, page and selector) as waived, the
+ * waivers that matched nothing are stale, and the run is ok when no finding that is not waived is an error.
+ */
+export function conclude(
+  pages: readonly PageResult[],
+  waivers: readonly Waiver[] = [],
+): AuditResult {
+  const matched = new Map<Waiver, number>(waivers.map((w) => [w, 0]))
+  const out = pages.map((p) => ({
+    ...p,
+    findings: p.findings.map((f): Finding => {
+      const w = waivers.find(
+        (x) =>
+          x.rule === f.rule && squash(x.selector) === squash(f.selector) && pageIs(x.page, p.url),
+      )
+      if (!w) return f
+      matched.set(w, matched.get(w)! + 1)
+      return { ...f, waived: { reason: w.reason, owner: w.owner, tick: w.tick } }
+    }),
+  }))
+  const counts = tally(out)
+  return {
+    ok: out.every((p) => p.findings.every((f) => f.waived || f.severity !== 'error')),
+    headline: headline(counts),
+    counts,
+    waivers: {
+      applied: waivers
+        .filter((w) => matched.get(w)! > 0)
+        .map((w) => ({ ...w, matched: matched.get(w)! })),
+      stale: waivers.filter((w) => matched.get(w) === 0),
+    },
+    pages: out,
+  }
+}
+
+/** The waiver lines every text run prints: each applied waiver with its reason, each stale one as a warning. */
+export function waiverLines(result: Pick<AuditResult, 'waivers'>): string[] {
+  return [
+    ...result.waivers.applied.map(
+      (w) =>
+        `waived  ${w.rule} ${w.page} ${w.selector}: ${w.reason} (owner ${w.owner}, tick ${w.tick}; ${w.matched} finding${w.matched === 1 ? '' : 's'})`,
+    ),
+    ...result.waivers.stale.map(
+      (w) =>
+        `warning stale waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): it matched nothing in this run; remove it`,
+    ),
+  ]
+}
