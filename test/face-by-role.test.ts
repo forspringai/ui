@@ -175,6 +175,21 @@ test('green: h1 at 900 and a long h2 at 700 in Condensed, code and pre and [data
   expect(sel(out)).toEqual([])
 })
 
+test('[data-specimen] skips face-by-role for either face inside it, and only there', () => {
+  const specimen = () => {
+    const fig = new FakeEl('figure')
+    fig.attrs.set('data-specimen', '')
+    return fig
+  }
+  const inside = specimen().append(
+    el('p', 'Forspring', { family: COND }),
+    el('p', 'Space Mono sample', { family: MONO }),
+  )
+  expect(sel(run(inside))).toEqual([])
+  expect(run(el('p', 'Forspring', { family: COND })).length).toBe(1)
+  expect(run(el('p', 'Space Mono sample', { family: MONO })).length).toBe(1)
+})
+
 test('an eyebrow that is upper case but not 13 px is a finding; text inside an svg is left out', () => {
   const eyebrow = el(
     'p',

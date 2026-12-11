@@ -37,7 +37,7 @@ export function typeSection(g: Geometry, voice: string): Html {
   const lead = (ladder: string, step: string) =>
     (g.leading[ladder] as Record<string, { $value: number }>)[step]!.$value
   return html`<div class="bg-specimens">
-<figure class="bg-specimen bg-specimen-display"><p class="bg-specimen-big">Forspring</p><figcaption><strong>Archivo Condensed</strong> · 700 to 900 · headings and the wordmark</figcaption>
+<figure class="bg-specimen bg-specimen-display" data-specimen><p class="bg-specimen-big">Forspring</p><figcaption><strong>Archivo Condensed</strong> · 700 to 900 · headings and the wordmark</figcaption>
 <p class="bg-glyphs bg-display">ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ<br>abcdefghijklmnopqrstuvwxyzæøå 0123456789</p></figure>
 <figure class="bg-specimen"><p class="bg-specimen-aa">Aa</p><figcaption><strong>Archivo</strong> · 100 to 900 · running text and the interface</figcaption>
 <p class="bg-danish" lang="da">${danish}</p></figure>
@@ -51,7 +51,7 @@ Space Mono for what you look up.</p>
 <ol class="bg-ladder">${CONTENT_STEPS.map(({ step, name, display }) => {
     const px = step === 'h1' ? size('content', 'h1') : size('content', step)
     const lh = lead('content', step)
-    return html`<li><span class="bg-ladder-meta"><strong>${name}</strong> ${px} px / ${lh}</span><span class="${display ? 'bg-display bg-ladder-sample' : 'bg-ladder-sample'}" style="${raw(`font-size:${px}px;line-height:${lh}`)}" lang="da">${step === 'body' || step === 'small' ? danish : 'Et sandt billede af forretningen'}</span></li>`
+    return html`<li><span class="bg-ladder-meta"><strong>${name}</strong> ${px} px / ${lh}</span><span class="${display ? 'bg-display bg-ladder-sample' : 'bg-ladder-sample'}"${display ? raw(' data-specimen') : ''} style="${raw(`font-size:${px}px;line-height:${lh}`)}" lang="da">${step === 'body' || step === 'small' ? danish : 'Et sandt billede af forretningen'}</span></li>`
   })}</ol>
 <p>Page titles grow from ${size('content', 'h1-min')} px on a phone to ${size('content', 'h1')} px on a wide screen. The interface uses a denser
 ladder of its own (${['label', 'meta', 'title', 'body'].map((s) => `${size('chrome', s)}`).join(', ')} px), and landing pages a larger one (up to ${size('marketing', 'h1')} px).</p>

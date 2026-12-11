@@ -4359,6 +4359,8 @@ export function faceByRole(root: ParentNode = document): BasicsFinding[] {
     const cs = getComputedStyle(el)
     const face = first(cs.fontFamily)
     if (face !== 'archivo condensed' && face !== 'space mono') continue
+    // a deliberate type specimen of either face (a brand or type guide): the one skip, for this rule only
+    if (el.closest('[data-specimen]')) continue
     const tag = el.tagName.toLowerCase()
     const own = texts
       .map((n) => n.nodeValue ?? '')
