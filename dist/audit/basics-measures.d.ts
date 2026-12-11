@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-170). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -226,6 +226,33 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
+/**
+ * product-name (D-170): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
+ * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
+ * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
+ * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
+ * "spring" alone are left alone (a valid name, a season), and so is "Springs". Left out: text in code, pre, kbd, samp, script, style,
+ * template, noscript, svg, textarea, option, [data-slop-ok] (the slop lint's skip rules) and [data-user-content] (a customer's own
+ * words); attribute values and URLs (only text nodes are read); a word that is an address, a path, an e-mail, a flag, a repo or
+ * package name (it holds a dot and a letter after it, a slash, an @, a colon, a hyphen or an underscore beside the name, or starts with
+ * $ ~ or --); a command, a text node that is all lower case, starts with the name and has at most five words and no sentence
+ * punctuation (`sitespring deploy`); and the text of a link whose href holds the lower-case form (`<a href="https://sitespring.app">
+ * sitespring.app</a>`). One finding per distinct (spelling found, right spelling) on a page, naming the first element. Always an
+ * error. Runs in one document.
+ */
+export declare function productName(root?: ParentNode): BasicsFinding[];
+/**
+ * chrome-tone (D-170): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
+ * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
+ * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
+ * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
+ * [data-slop-ok] and [data-third-party-words]; the skip list is slop.ts's SLOP_SKIP_SELECTOR, a test holds the two the same). A
+ * paragraph in a page body, a heading, a table cell or a card's text is not chrome by this rule (marketing copy has the slop lint). An
+ * emoji is an emoji presentation character or a pictograph with the emoji variation selector: (c), (R), TM, arrows, check marks and
+ * other symbols that draw as text are not. One finding per distinct (selector path, text). Em dashes are the slop lint's. Always an
+ * error. Runs in one document.
+ */
+export declare function chromeTone(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**

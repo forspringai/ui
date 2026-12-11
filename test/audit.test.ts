@@ -5519,3 +5519,71 @@ describe('text-wrap (D-162)', () => {
     ).toEqual([])
   }, 120_000)
 })
+
+// product-name and chrome-tone (D-170): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
+// Always errors; the measures run in the page and its frames.
+describe('product-name and chrome-tone (D-170)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('product-name: each wrong spelling is an error naming the wrong and the right one, once per spelling', async () => {
+    const r = await audit(options([fx('product-name-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'product-name')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.value)).toEqual([
+      'text says "Sitespring"; write SiteSpring',
+      'text says "SITESPRING"; write SiteSpring',
+      'text says "Data Spring"; write DataSpring',
+      'text says "Pulse spring"; write PulseSpring',
+      'text says "Flow spring"; write FlowSpring',
+      'text says "app-spring"; write AppSpring',
+      'text says "forspring"; write Forspring',
+    ])
+  }, 60_000)
+
+  test('product-name: right spellings, "for spring", an address, a command, a flag, a link to the lower-case form, code, data-slop-ok and user content are left out', async () => {
+    const r = await audit(options([fx('product-name-green')], desk), browser)
+    expect(of(r, 'product-name')).toEqual([])
+    const red = await audit(options([fx('product-name-red')], desk), browser)
+    const sel = of(red, 'product-name').map((x) => x.selector)
+    for (const left of ['right', 'english', 'address', 'link', 'flag', 'cmd', 'code', 'ok', 'user'])
+      expect(sel.filter((s) => s.endsWith(`#${left}`))).toEqual([])
+  }, 90_000)
+
+  test('chrome-tone: a button, a link, a table head, a label, a notice and a toast with a mark are errors naming the element', async () => {
+    const r = await audit(options([fx('chrome-tone-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'chrome-tone')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.value)).toEqual([
+      'button "Gem!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'a "Kom i gang 🚀" has an emoji; product text has none (brand/README.md section 7)',
+      'th "Pris!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'label "Navn!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'notice "Tilbuddet er sendt!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'status "Gemt ✅" has an emoji; product text has none (brand/README.md section 7)',
+    ])
+  }, 60_000)
+
+  test('chrome-tone: the plain twin, user content, data-slop-ok, body copy, code and text-style symbols give nothing', async () => {
+    const r = await audit(options([fx('chrome-tone-green')], desk), browser)
+    expect(of(r, 'chrome-tone')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no product-name or chrome-tone finding", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      [...of(r, 'product-name'), ...of(r, 'chrome-tone')].map(
+        (f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`,
+      ),
+    ).toEqual([])
+  }, 120_000)
+})

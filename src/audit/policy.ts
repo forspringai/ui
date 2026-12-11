@@ -32,6 +32,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'one-sided-border',
   'text-wrap',
   'card-flat',
+  'product-name',
+  'chrome-tone',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

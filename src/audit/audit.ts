@@ -54,6 +54,8 @@ import {
   rowActionSize,
   measure as textMeasure,
   textWrap,
+  productName,
+  chromeTone,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -2130,6 +2132,9 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // product-name and chrome-tone (D-170): always errors
+      productName,
+      chromeTone,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

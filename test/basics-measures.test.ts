@@ -31,6 +31,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'controlRadius',
     'controlHeight',
     'textWrap',
+    'productName',
+    'chromeTone',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -100,6 +102,35 @@ test('text-wrap is always an error', async () => {
   expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
+})
+
+// product-name and chrome-tone (D-170) are errors without --basics-error, and chrome-tone skips what the slop lint skips
+test('product-name and chrome-tone are always errors', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  for (const rule of ['product-name', 'chrome-tone' as const]) {
+    const f = {
+      rule: rule as 'product-name',
+      selector: 'p',
+      message: '',
+      expected: '',
+      note: '',
+      rect: { x: 0, y: 0, width: 1, height: 1 },
+      error: true,
+    }
+    expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
+    expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,1200}?error: true,`))
+  }
+})
+
+// the measure runs in a page and cannot import slop.ts, so it carries SLOP_SKIP_SELECTOR as a value: it must be slop.ts's own,
+// plus the one mark of a customer's own words (D-170)
+test("chrome-tone's skip list is the slop lint's, plus [data-user-content]", async () => {
+  const { SLOP_SKIP_SELECTOR } = await import('../src/audit/slop.ts')
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  const fn = src.slice(src.indexOf('export function chromeTone'))
+  const m = /const SKIP =\s*'([^']+)'/.exec(fn)
+  expect(m?.[1]).toBe(`${SLOP_SKIP_SELECTOR}, [data-user-content]`)
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch
