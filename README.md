@@ -719,9 +719,9 @@ utilities, so the copies stay as shadcn wrote them and still look like the famil
 
 | Slot | Radius | Height | Type |
 |---|---|---|---|
-| `button` | 3 | 44, 32 at `data-size="sm"`/`icon-sm`; 44 under 560 px | content body 15 (small 13) |
-| `input`, `select-trigger` | 8 | 44, select's `sm` 32; 44 under 560 px | content body 15 (small 13) |
-| `textarea` | 8 | the app's | content body 15 |
+| `button` | 3 (`--radius-control`, D-155) | 44, 32 at `data-size="sm"`/`icon-sm`; 44 under 560 px | content body 15 (small 13) |
+| `input`, `select-trigger` | 3 (`--radius-control`, D-155) | 44, select's `sm` 32; 44 under 560 px | content body 15 (small 13) |
+| `textarea` | 3 (`--radius-control`, D-155) | the app's | content body 15 |
 | `card` / `card-title`, `card-description` | 6 | | chrome title 13 / content small 13 |
 | `dialog-content`, `alert-dialog-content` / their title, description | 10 | | content h2 21, Archivo Condensed 800 / content small 13 |
 | `popover-content`, `dropdown-menu-content`, `select-content`, `tooltip-content` | 6 (tooltip 3) | | chrome body 14 |
@@ -1044,6 +1044,17 @@ a 2x crop of each finding outlined in red. The demo's is at https://ui.appspring
 fixed in components.css.
 It prints JSON (`--format text` for people) and exits 0 when there are no errors, 1 when there
 are, 2 on an invalid value, 5 when Playwright or its browser is missing, 64 on a usage error.
+
+Basics findings are errors, and waivers (D-156): every UI basics finding (`check-shape` ... `one-sided-border`; `kit-class`
+stays for review) is an error by default, on your own elements as on the kit's. `--basics-error` is accepted and changes
+nothing; no option makes a basics finding a warning or drops a basics rule (`--skip hit-area` is refused). A finding
+that is a false alarm gets a waiver in your repo's `.forspring-ui-allow.json` (the file forspring-ui-check reads;
+`--allow <file>` for another): `{ "rule": "hit-area", "page": "/settings", "selector": "main > button.dot", "reason":
+"...", "owner": "...", "tick": "..." }`. The run refuses a reason under 20 characters or one saying "kit noise", "false
+alarm" or "by design", and an entry with no owner or no tick (exit 2). A waived finding is listed with its reason and
+does not fail the run; a waiver that matches nothing is printed as stale. Every run ends with one headline, `errors E,
+warnings W, for review R, waived V` (`headline` and `counts` in the JSON; `0 findings` only when all four are 0), and
+the `--redlines` report lists every finding of the run, not only the alignment ones, waived ones greyed.
 
 Playwright is a peer dependency: the product installs it and the browser. axe-core comes with
 this package and is injected from `node_modules`, never a CDN.

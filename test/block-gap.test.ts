@@ -1,5 +1,5 @@
 /*
-block-gap (D-157) in Node, over a small fake DOM (the idea of test/audit-rules.property.test.ts, cut down to what blockGap and
+block-gap (D-159) in Node, over a small fake DOM (the idea of test/audit-rules.property.test.ts, cut down to what blockGap and
 blockGapMarketing call): a tree of elements with a tag, classes, attributes and a rect, and the few computed styles the rules read.
 It is not a layout engine: a box's rect is what the test says, so the red and green cases here are the same shapes as
 test/fixtures/block-gap-red.html and block-gap-green.html, and the browser test (test/audit.test.ts, "block-gap") draws them for real.
