@@ -67,7 +67,8 @@ test('the roles hub ui-standard §2 names are all there', () => {
 
 test('geometry is the fixed ladder', () => {
   const m = model(dir)
-  expect(m.radius).toEqual({ button: 3, card: 6, input: 8, panel: 10 })
+  // D-155: one control radius; button and input are its deprecated aliases (input was 8); tile is a mark's 8 (not a control)
+  expect(m.radius).toEqual({ control: 3, tile: 8, button: 3, card: 6, input: 3, panel: 10 })
   for (const v of Object.values(m.space)) expect(v % 4).toBe(0)
   for (const ladder of Object.values(m.text))
     for (const v of Object.values(ladder)) expect(v).toBeGreaterThanOrEqual(11)

@@ -23,7 +23,8 @@ describe('field-shape', () => {
       control: 44,
       small: 32,
       touch: 44,
-      radius: 8,
+      // D-155: the control radius, a field's and a button's (it was the input's 8)
+      radius: 3,
       border: 1,
       padX: 12,
       body: 15,
@@ -36,7 +37,9 @@ describe('field-shape', () => {
     expect(() => fieldScale({ ...tokens, control: { 'height-small': 32, touch: 44 } })).toThrow(
       'control.height',
     )
-    expect(() => fieldScale({ ...tokens, radius: { button: 3 } })).toThrow('radius.input')
+    expect(() => fieldScale({ ...tokens, radius: { button: 3, input: 3 } })).toThrow(
+      'radius.control',
+    )
     expect(() => fieldScale({ ...tokens, space: { '3': 12 } })).toThrow('space.16')
   })
 
@@ -80,7 +83,7 @@ describe('field-shape', () => {
         (x) => x.rule === 'field-shape' && x.severity === 'warning' && x.selector === 'input#a',
       ),
     ).toBe(true)
-    expect(f[1]!.expected).toBe('8px (--radius-input)')
+    expect(f[1]!.expected).toBe('3px (--radius-control)')
   })
 
   test('a textarea is held to its min-height, not an exact one', () => {

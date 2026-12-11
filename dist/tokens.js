@@ -195,9 +195,11 @@ export const chart = Object.freeze({
 });
 
 export const radius = Object.freeze({
+  "control": 3,
+  "tile": 8,
   "button": 3,
   "card": 6,
-  "input": 8,
+  "input": 3,
   "panel": 10
 });
 

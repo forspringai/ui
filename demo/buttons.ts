@@ -29,16 +29,17 @@ import {
 /** The sizes a button can be: what the tokens say each measures. */
 export const SIZES = {
   default:
-    'the default control: --control-height tall, 12px by 20px of padding, --radius-button, 600 at 14px, a 1px border',
+    'the default control: --control-height tall, 12px by 20px of padding, --radius-control, 600 at 14px, a 1px border',
   small:
-    'the small control: --control-height-small tall, 4px by 12px of padding, --radius-button, 600 at 13px, a 1px border',
+    'the small control: --control-height-small tall, 4px by 12px of padding, --radius-control, 600 at 13px, a 1px border',
   'icon-small':
-    'an icon-only small control: a --control-height-small square, --radius-button, a 1px border',
+    'an icon-only small control: a --control-height-small square, --radius-control, a 1px border',
   'tag-x':
     "a removable tag's x: a 24px circle with no border (D-52); a phone's touch box overhangs (D-65)",
   filter:
-    "a filter chip: the small control's height, a pill (999px), 500 at 14px; a filter, not an action",
-  google: "Google's own button (D-35): Google's sizes and colours, not ours",
+    "a filter chip: the small control's height, --radius-control (D-155: pressed, so a control, not a pill), 500 at 14px; a filter, not an action",
+  google:
+    "Google's own button (D-35): Google's colours, the control's box (--control-height, --radius-control, D-155)",
 } as const
 export type Size = keyof typeof SIZES
 
@@ -345,7 +346,7 @@ const SCRIPT = raw(`<script type="module">
 const root = document.documentElement, q = new URLSearchParams(location.search);
 const form = document.getElementById("inv-controls");
 const px = (v) => { const p = document.createElement("div"); p.style.cssText = "position:absolute;visibility:hidden;inline-size:" + v; document.body.append(p); const w = p.getBoundingClientRect().width; p.remove(); return Math.round(w * 100) / 100; };
-const T = () => ({ h: px("var(--control-height)"), hs: px("var(--control-height-small)"), r: px("var(--radius-button)"), s1: px("var(--space-1)"), s3: px("var(--space-3)"), s5: px("var(--space-5)"), s6: px("var(--space-6)"), body: px("var(--text-chrome-body)"), small: px("var(--text-content-small)") });
+const T = () => ({ h: px("var(--control-height)"), hs: px("var(--control-height-small)"), r: px("var(--radius-control)"), s1: px("var(--space-1)"), s3: px("var(--space-3)"), s5: px("var(--space-5)"), s6: px("var(--space-6)"), body: px("var(--text-chrome-body)"), small: px("var(--text-content-small)") });
 // The control a row measures: the first button-like element in its sample.
 const target = (td) => (td.closest("tr").dataset.target && td.querySelector(td.closest("tr").dataset.target)) || td.querySelector("input[type=file]") || td.querySelector(".tag-remove") || td.querySelector("summary") || td.querySelector(".gsi") || td.querySelector(".notice .button") || td.querySelector("button, .button, .chip");
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -355,7 +356,8 @@ function spec(size, t) {
     case "small": return { height: t.hs, padY: t.s1, padX: t.s3, radius: t.r, weight: "600", font: t.small, border: 1 };
     case "icon-small": return { height: t.hs, width: t.hs, radius: t.r, border: 1 };
     case "tag-x": return { height: t.s6, width: t.s6, radius: 999, border: 0 };
-    case "filter": return { height: t.hs, radius: 999, weight: "500", font: t.body, border: 1 };
+    case "filter": return { height: t.hs, radius: t.r, weight: "500", font: t.body, border: 1 };
+    case "google": return { height: t.h, radius: t.r };
     default: return {};
   }
 }

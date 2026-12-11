@@ -207,7 +207,7 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 Fixed across the suite (`tokens/geometry.json`, hub ui-standard §2). Products choose values, never
 geometry.
 
-- **Radii:** button 3 px, card 6 px, input 8 px, panel 10 px.
+- **Radii:** control 3 px (every button, field, select, chip: one corner, D-155), card 6 px, panel 10 px.
 - **Spacing:** a 4 px base on an 8 px grid: 4, 8, 12, 16, 20, 24, 28, 32, 40, 44, 48, 64 px
   (`space.1` to `space.16`). Every margin, padding and gap is a step of the scale (ui D-14).
 - **Control heights:** 44 px for inputs, selects and buttons (`control.height`), 32 px for small ones and
