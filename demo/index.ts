@@ -640,18 +640,6 @@ ${actions({ primary: button({ label: 'Send invitation' }), secondary: button({ l
 </form>`)}
 </section>
 
-<section id="multi-combobox"><h2>Flervalg med søgning</h2>
-<p>Skriv for at finde, vælg flere, og se valgene som mærker i feltet. Hvert mærke har sit eget kryds, og Backspace i det tomme felt fjerner det sidste. Valgene sendes som skjulte felter, så formularen virker uden script for det, der allerede er valgt.</p>
-${card(html`<form class="form" method="get" action="#multi-combobox">
-${multiCombobox({ name: 'mc-empty', label: 'Ansvarlige', options: MC_PEOPLE, placeholder: 'Skriv et navn', help: 'Vælg dem, der skal godkende.' })}
-${multiCombobox({ name: 'mc-three', label: 'Deltagere', options: MC_PEOPLE, selected: ['ines', 'mette', 'ole'] })}
-${multiCombobox({ name: 'mc-many', label: 'Kunder', options: MC_CUSTOMERS, help: '60 kunder: skriv for at finde den rigtige.' })}
-${multiCombobox({ name: 'mc-max', label: 'Kontaktpersoner', options: MC_PEOPLE, selected: ['anna', 'jens', 'ines'], max: 3, help: 'Højst 3.' })}
-${multiCombobox({ name: 'mc-off', label: 'Godkendere', options: MC_PEOPLE, selected: ['mette'], disabled: true })}
-${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ value: 'kunde-4711', label: '' }, ...MC_CUSTOMERS.slice(0, 4)], selected: ['kunde-4711'], help: 'En kunde uden navn vises med sit id, så fejlen i data kan ses.' })}
-</form>`)}
-</section>
-
 <section><h2>Tomt, henter og fejl</h2>
 <div class="demo-grid">
 ${state({ kind: 'empty', title: 'Ingen kunder endnu', text: 'Når du opretter en kunde, står den her.', action: button({ label: 'Opret kunde', small: true }) })}
@@ -780,6 +768,17 @@ ${list([
     action: html`<a class="go" href="#">Tilføj FlowSpring</a>`,
   },
 ])}
+</section>
+<section id="multi-combobox"><h2>Flervalg med søgning</h2>
+<p>Skriv for at finde, vælg flere, og se valgene som mærker i feltet. Hvert mærke har sit eget kryds, og Backspace i det tomme felt fjerner det sidste. Valgene sendes som skjulte felter, så formularen virker uden script for det, der allerede er valgt.</p>
+${card(html`<form class="form" method="get" action="#multi-combobox">
+${multiCombobox({ name: 'mc-empty', label: 'Ansvarlige', options: MC_PEOPLE, placeholder: 'Skriv et navn', help: 'Vælg dem, der skal godkende.' })}
+${multiCombobox({ name: 'mc-three', label: 'Deltagere', options: MC_PEOPLE, selected: ['ines', 'mette', 'ole'] })}
+${multiCombobox({ name: 'mc-many', label: 'Kunder', options: MC_CUSTOMERS, help: '60 kunder: skriv for at finde den rigtige.' })}
+${multiCombobox({ name: 'mc-max', label: 'Kontaktpersoner', options: MC_PEOPLE, selected: ['anna', 'jens', 'ines'], max: 3, help: 'Højst 3.' })}
+${multiCombobox({ name: 'mc-off', label: 'Godkendere', options: MC_PEOPLE, selected: ['mette'], disabled: true })}
+${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ value: 'kunde-4711', label: '' }, ...MC_CUSTOMERS.slice(0, 4)], selected: ['kunde-4711'], help: 'En kunde uden navn vises med sit id, så fejlen i data kan ses.' })}
+</form>`)}
 </section>
 ${connectScript()}
 ${dialogScript()}
