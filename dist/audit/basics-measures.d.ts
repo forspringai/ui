@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -333,3 +333,29 @@ export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
  * marketing `eyebrow` class when it is the page's only one.
  */
 export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * section-rhythm (D-167, site profile; brand README "section rhythm", marketing.md): each `section` that is a direct child of `main`
+ * (the body when the page has no main) takes --space-16 (64 px) of padding above and below at a wide window, --space-10 (40 px) at
+ * 560 px and under, and --space-6 (24 px) at each side on a phone. The values are read from the page's own tokens (a probe element
+ * painted with var(--space-16) and so on); a page that loads no tokens is held to the same numbers (the fallbacks in the probe, which
+ * test/basics-measures.test.ts holds to tokens/geometry.json). Tolerance 1 px. Left out: the first section (the hero keeps its own
+ * spacing), a section with `data-section-tight`, a band with no background of its own under 160 px tall, and a hidden section. On a
+ * phone a section with no side padding of its own is read through its only child (a wrapper that carries the 24 px).
+ */
+export declare function sectionRhythm(root?: ParentNode): BasicsFinding[];
+/**
+ * section-grounds (D-167, site profile; brand README "alternate the grounds"): going down the sections of `main`, two in a row on
+ * the muted ground is a finding. A section's ground is its own computed background colour (over the page ground when it is
+ * translucent); a section with none is on `background`. It is muted when it is within 4 per channel of the page's --muted (read
+ * through a probe; a page without that token is not read). A section with a background image or gradient breaks the run and is not
+ * judged. One finding for each pair, on the second section.
+ */
+export declare function sectionGrounds(root?: ParentNode): BasicsFinding[];
+/**
+ * one-dark-surface (D-167, site profile; brand README "one dark surface"): on a light page (the page ground's relative luminance
+ * above 0.5) more than one section of `main` whose ground luminance is under 0.25 is one finding that names the extra ones. The
+ * first dark section is the allowed one. The page ground is the body's (or the root's) opaque background, else white; a section's
+ * ground is its own background colour, composited over the page ground when translucent, and a section with none is the page
+ * ground. A section with a background image or gradient is not judged.
+ */
+export declare function oneDarkSurface(root?: ParentNode): BasicsFinding[];

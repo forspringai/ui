@@ -5598,6 +5598,84 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
   }, 120_000)
 })
 
+// D-167: three marketing rules in the site profile (the browser tests run on ralph, not on the box that wrote them)
+describe('section-rhythm, section-grounds and one-dark-surface, the site profile (D-167)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('section-rhythm: 52px above and 24px below are two errors; the hero, a tight band and a short strip are not judged', async () => {
+    const r = await audit(options([fx('section-rhythm')], site), browser)
+    const f = of(r, 'section-rhythm')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error main > section#prices',
+      'error main > section#contact',
+    ])
+    expect(f[0]!.value).toBe(
+      'section "Prices" has 52px top padding; sections take 64px (--space-16), 40px on a phone',
+    )
+    expect(f[1]!.value).toBe(
+      'section "Contact" has 24px bottom padding; sections take 64px (--space-16), 40px on a phone',
+    )
+  }, 60_000)
+
+  test('section-rhythm: on a phone the 40px and 24px side padding hold, and a section that is 64px there is the finding', async () => {
+    const green = await audit(
+      options([fx('section-rhythm-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(green, 'section-rhythm')).toEqual([])
+    const red = await audit(options([fx('section-rhythm')], { ...site, widths: [380] }), browser)
+    expect(of(red, 'section-rhythm').map((x) => x.selector)).toEqual([
+      'main > section#prices',
+      'main > section#contact',
+    ])
+    expect(of(red, 'section-rhythm')[0]!.value).toBe(
+      'section "Prices" has 52px top padding; sections take 64px (--space-16), 40px on a phone',
+    )
+  }, 60_000)
+
+  test('section-grounds: two muted sections in a row are one error naming both', async () => {
+    const r = await audit(options([fx('section-grounds')], site), browser)
+    const f = of(r, 'section-grounds')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error main > section#contact'])
+    expect(f[0]!.value).toBe(
+      'sections "Prices" and "Contact" are both on the muted ground; alternate background and muted',
+    )
+  }, 60_000)
+
+  test('section-grounds: alternating grounds, and a gradient between two muted ones, give nothing', async () => {
+    const r = await audit(options([fx('section-grounds-green')], site), browser)
+    expect(of(r, 'section-grounds')).toEqual([])
+  }, 60_000)
+
+  test('one-dark-surface: three dark sections on a light page are one error naming the extra two', async () => {
+    const r = await audit(options([fx('one-dark-surface')], site), browser)
+    const f = of(r, 'one-dark-surface')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error main > section#c'])
+    expect(f[0]!.value).toMatch(
+      /^3 sections are dark on a light page \(the extra: "Contact", "Visit"\); at most one dark surface$/,
+    )
+  }, 60_000)
+
+  test('one-dark-surface: one dark section, and a dark footer outside main, give nothing', async () => {
+    const r = await audit(options([fx('one-dark-surface-green')], site), browser)
+    expect(of(r, 'one-dark-surface')).toEqual([])
+  }, 60_000)
+
+  test('all three are off in the default profile (app): the same red pages give no finding', async () => {
+    const r = await audit(
+      options([fx('section-rhythm'), fx('section-grounds'), fx('one-dark-surface')], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    for (const rule of ['section-rhythm', 'section-grounds', 'one-dark-surface'])
+      expect(of(r, rule)).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {

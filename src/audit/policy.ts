@@ -37,6 +37,9 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'skipped-heading',
   'icon-tile-stack',
   'kicker-above-heading',
+  'section-rhythm',
+  'section-grounds',
+  'one-dark-surface',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

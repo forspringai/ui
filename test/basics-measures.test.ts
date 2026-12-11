@@ -37,9 +37,31 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'skippedHeading',
     'iconTileStack',
     'kickerAboveHeading',
+    'sectionRhythm',
+    'sectionGrounds',
+    'oneDarkSurface',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
+})
+
+// sectionRhythm (D-167) reads --space-16, --space-6 and --space-10 from the page; a page without tokens gets these fallbacks, which
+// must be the package's.
+test("sectionRhythm's fallbacks are tokens/geometry.json's space steps", async () => {
+  const { space } = (await import('../dist/tokens.js')) as unknown as {
+    space: Record<string, number>
+  }
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const src = String(mod.sectionRhythm)
+  for (const [step, px] of [
+    ['16', space['16']],
+    ['6', space['6']],
+    ['10', space['10']],
+  ])
+    expect(src).toContain(`var(--space-${step},${px}px)`)
 })
 
 // radiusConsistency (D-130) runs inside a page that may not load tokens.css, so it carries the radius tokens as values: they must

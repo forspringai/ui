@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-dark-surface: three dark sections on a light page</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: red (--profile site). Light page, three sections on the ink ground. one-dark-surface-green.html: one dark section. Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  .dark { background: var(--foreground); color: var(--background); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure.</p></section>
+  <section id="a" class="dark"><h2>Workshop</h2><p>Dark.</p></section>
+  <section id="b"><h2>Prices</h2><p>Light.</p></section>
+  <section id="c" class="dark"><h2>Contact</h2><p>Dark.</p></section>
+  <section id="d" class="dark"><h2>Visit</h2><p>Dark.</p></section>
+</main>
+</body>
+</html>

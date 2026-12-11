@@ -34,6 +34,9 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'section-rhythm'
+  | 'section-grounds'
+  | 'one-dark-surface'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3677,6 +3680,260 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
         .join(', ')}${counted.length > 3 ? ', ...' : ''})`,
       expected: 'let the heading carry it',
       note: 'one small label over a hero heading is a design; the same label over every section is the template (D-164, site profile)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    },
+  ]
+}
+
+/**
+ * section-rhythm (D-167, site profile; brand README "section rhythm", marketing.md): each `section` that is a direct child of `main`
+ * (the body when the page has no main) takes --space-16 (64 px) of padding above and below at a wide window, --space-10 (40 px) at
+ * 560 px and under, and --space-6 (24 px) at each side on a phone. The values are read from the page's own tokens (a probe element
+ * painted with var(--space-16) and so on); a page that loads no tokens is held to the same numbers (the fallbacks in the probe, which
+ * test/basics-measures.test.ts holds to tokens/geometry.json). Tolerance 1 px. Left out: the first section (the hero keeps its own
+ * spacing), a section with `data-section-tight`, a band with no background of its own under 160 px tall, and a hidden section. On a
+ * phone a section with no side padding of its own is read through its only child (a wrapper that carries the 24 px).
+ */
+export function sectionRhythm(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const probe = document.createElement('div')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;pointer-events:none;box-sizing:content-box;width:0;height:0;border:0;' +
+    'padding-top:var(--space-16,64px);padding-right:var(--space-6,24px);padding-bottom:var(--space-10,40px);padding-left:0'
+  document.documentElement.appendChild(probe)
+  const pcs = getComputedStyle(probe)
+  const wide = parseFloat(pcs.paddingTop)
+  const side = parseFloat(pcs.paddingRight)
+  const phone = parseFloat(pcs.paddingBottom)
+  probe.remove()
+  const onPhone = window.innerWidth <= 560
+  const want = onPhone ? phone : wide
+  const container = root.querySelector('main') ?? document.body
+  const label = (el: Element): string => {
+    const aria = el.getAttribute('aria-label')
+    if (aria) return aria.trim()
+    const h = el.querySelector('h1, h2, h3, h4')
+    const t = (h?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t
+    return el.id ? `#${el.id}` : 'section'
+  }
+  const path = (el: Element): string => {
+    const seg = el.tagName.toLowerCase()
+    if (el.id) return `${seg}#${el.id}`
+    const classes = [...el.classList].slice(0, 2)
+    const own = classes.length ? `${seg}.${classes.join('.')}` : seg
+    const p = el.parentElement
+    return p && p !== document.documentElement ? `${p.tagName.toLowerCase()} > ${own}` : own
+  }
+  const px = (n: number) => `${Math.round(n * 10) / 10}px`
+  const out: BasicsFinding[] = []
+  const bands = [...container.children].filter(
+    (el) => el.tagName === 'SECTION' && el.checkVisibility({ visibilityProperty: true }),
+  )
+  bands.forEach((el, i) => {
+    if (i === 0 || out.length >= 20) return
+    if (el.hasAttribute('data-section-tight')) return
+    const cs = getComputedStyle(el)
+    const r = el.getBoundingClientRect()
+    const bg = cs.backgroundColor
+    const hasBg =
+      cs.backgroundImage !== 'none' ||
+      !(bg === 'transparent' || /(?:,|\/)\s*0(?:\.0+)?\s*\)$/.test(bg))
+    if (!hasBg && r.height < 160) return
+    const top = parseFloat(cs.paddingTop)
+    const bottom = parseFloat(cs.paddingBottom)
+    let left = parseFloat(cs.paddingLeft)
+    let right = parseFloat(cs.paddingRight)
+    if (onPhone && el.children.length === 1 && (left < 1 || right < 1)) {
+      const ccs = getComputedStyle(el.children[0]!)
+      left += parseFloat(ccs.paddingLeft) + parseFloat(ccs.marginLeft || '0')
+      right += parseFloat(ccs.paddingRight) + parseFloat(ccs.marginRight || '0')
+    }
+    const rule = `sections take ${px(wide)} (--space-16), ${px(phone)} on a phone`
+    let message = ''
+    let expected = ''
+    if (Math.abs(top - want) > 1) {
+      message = `section "${label(el)}" has ${px(top)} top padding; ${rule}`
+      expected = `${px(want)} top padding`
+    } else if (Math.abs(bottom - want) > 1) {
+      message = `section "${label(el)}" has ${px(bottom)} bottom padding; ${rule}`
+      expected = `${px(want)} bottom padding`
+    } else if (onPhone && (Math.abs(left - side) > 1 || Math.abs(right - side) > 1)) {
+      message = `section "${label(el)}" has ${px(left)} left and ${px(right)} right padding; sections take ${px(side)} (--space-6) at each side on a phone`
+      expected = `${px(side)} side padding`
+    }
+    if (!message) return
+    out.push({
+      rule: 'section-rhythm',
+      selector: path(el),
+      message,
+      expected,
+      note: 'marketing sections keep one rhythm: the same space above and below each, smaller on a phone (D-167, site profile)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  })
+  return out
+}
+
+/**
+ * section-grounds (D-167, site profile; brand README "alternate the grounds"): going down the sections of `main`, two in a row on
+ * the muted ground is a finding. A section's ground is its own computed background colour (over the page ground when it is
+ * translucent); a section with none is on `background`. It is muted when it is within 4 per channel of the page's --muted (read
+ * through a probe; a page without that token is not read). A section with a background image or gradient breaks the run and is not
+ * judged. One finding for each pair, on the second section.
+ */
+export function sectionGrounds(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return []
+  const rgba = (css: string): [number, number, number, number] => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = css
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]! / 255]
+  }
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:0;background-color:var(--muted,transparent)'
+  document.documentElement.appendChild(probe)
+  const mutedCss = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  const muted = rgba(mutedCss)
+  if (muted[3] < 0.99) return []
+  let page: [number, number, number, number] = [255, 255, 255, 1]
+  for (const el of [document.body, document.documentElement]) {
+    const c = rgba(getComputedStyle(el).backgroundColor)
+    if (c[3] >= 0.99) {
+      page = c
+      break
+    }
+  }
+  const container = root.querySelector('main') ?? document.body
+  const label = (el: Element): string => {
+    const aria = el.getAttribute('aria-label')
+    if (aria) return aria.trim()
+    const t = (el.querySelector('h1, h2, h3, h4')?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t
+    return el.id ? `#${el.id}` : 'section'
+  }
+  const path = (el: Element): string => {
+    const seg = el.tagName.toLowerCase()
+    if (el.id) return `${seg}#${el.id}`
+    const classes = [...el.classList].slice(0, 2)
+    const own = classes.length ? `${seg}.${classes.join('.')}` : seg
+    const p = el.parentElement
+    return p && p !== document.documentElement ? `${p.tagName.toLowerCase()} > ${own}` : own
+  }
+  const sections = [...container.children].filter(
+    (el) => el.tagName === 'SECTION' && el.checkVisibility({ visibilityProperty: true }),
+  )
+  // 'muted', 'other' (judged, not muted) or 'unknown' (an image or gradient: breaks the run)
+  const kinds = sections.map((el): 'muted' | 'other' | 'unknown' => {
+    const cs = getComputedStyle(el)
+    if (cs.backgroundImage !== 'none') return 'unknown'
+    const c = rgba(cs.backgroundColor)
+    if (c[3] === 0) return 'other'
+    const a = c[3]
+    const flat = [0, 1, 2].map((k) => Math.round(c[k]! * a + page[k]! * (1 - a)))
+    return flat.every((v, k) => Math.abs(v - muted[k]!) <= 4) ? 'muted' : 'other'
+  })
+  const out: BasicsFinding[] = []
+  for (let i = 1; i < sections.length && out.length < 20; i++) {
+    if (kinds[i] !== 'muted' || kinds[i - 1] !== 'muted') continue
+    const r = sections[i]!.getBoundingClientRect()
+    out.push({
+      rule: 'section-grounds',
+      selector: path(sections[i]!),
+      message: `sections "${label(sections[i - 1]!)}" and "${label(sections[i]!)}" are both on the muted ground; alternate background and muted`,
+      expected: 'alternate the grounds: background, muted, background',
+      note: 'two muted bands in a row read as one band with a gap; the alternation is what separates sections (D-167, site profile)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * one-dark-surface (D-167, site profile; brand README "one dark surface"): on a light page (the page ground's relative luminance
+ * above 0.5) more than one section of `main` whose ground luminance is under 0.25 is one finding that names the extra ones. The
+ * first dark section is the allowed one. The page ground is the body's (or the root's) opaque background, else white; a section's
+ * ground is its own background colour, composited over the page ground when translucent, and a section with none is the page
+ * ground. A section with a background image or gradient is not judged.
+ */
+export function oneDarkSurface(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return []
+  const rgba = (css: string): [number, number, number, number] => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = css
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]! / 255]
+  }
+  const lum = (c: number[]): number => {
+    const [r, g, b] = c.map((v) => {
+      const s = v / 255
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  let page: [number, number, number, number] = [255, 255, 255, 1]
+  for (const el of [document.body, document.documentElement]) {
+    const c = rgba(getComputedStyle(el).backgroundColor)
+    if (c[3] >= 0.99) {
+      page = c
+      break
+    }
+  }
+  if (lum(page) <= 0.5) return []
+  const container = root.querySelector('main') ?? document.body
+  const label = (el: Element): string => {
+    const aria = el.getAttribute('aria-label')
+    if (aria) return aria.trim()
+    const t = (el.querySelector('h1, h2, h3, h4')?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t
+    return el.id ? `#${el.id}` : 'section'
+  }
+  const path = (el: Element): string => {
+    const seg = el.tagName.toLowerCase()
+    if (el.id) return `${seg}#${el.id}`
+    const classes = [...el.classList].slice(0, 2)
+    const own = classes.length ? `${seg}.${classes.join('.')}` : seg
+    const p = el.parentElement
+    return p && p !== document.documentElement ? `${p.tagName.toLowerCase()} > ${own}` : own
+  }
+  const dark = [...container.children].filter((el) => {
+    if (el.tagName !== 'SECTION' || !el.checkVisibility({ visibilityProperty: true })) return false
+    const cs = getComputedStyle(el)
+    if (cs.backgroundImage !== 'none') return false
+    const c = rgba(cs.backgroundColor)
+    if (c[3] === 0) return false
+    const flat = [0, 1, 2].map((k) => c[k]! * c[3] + page[k]! * (1 - c[3]))
+    return lum(flat) < 0.25
+  })
+  if (dark.length < 2) return []
+  const extra = dark.slice(1)
+  const r = extra[0]!.getBoundingClientRect()
+  return [
+    {
+      rule: 'one-dark-surface',
+      selector: path(extra[0]!),
+      message: `${dark.length} sections are dark on a light page (the extra: ${extra
+        .slice(0, 3)
+        .map((e) => `"${label(e)}"`)
+        .join(', ')}${extra.length > 3 ? ', ...' : ''}); at most one dark surface`,
+      expected: 'one dark section on a light page: the rest take background or muted',
+      note: 'one dark band is the page’s accent of weight; several turn the page into stripes (D-167, site profile)',
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
       error: true,
     },

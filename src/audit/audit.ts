@@ -47,6 +47,9 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
+  sectionRhythm,
+  sectionGrounds,
+  oneDarkSurface,
   kitLeak,
   lineClip,
   looksLikeControl,
@@ -2141,7 +2144,10 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      // section-rhythm, section-grounds, one-dark-surface (D-167): the site profile only
+      ...(sc.profile === 'site'
+        ? [iconTileStack, kickerAboveHeading, sectionRhythm, sectionGrounds, oneDarkSurface]
+        : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>section-rhythm: sections with 52px, 64px and 24px padding</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: red (--profile site). The hero keeps its own spacing (exempt). "Prices" has 52px above (a finding), "Contact" has 24px below
+     (a finding), "Tight" is exempt by data-section-tight, "Strip" is a short band with no background (exempt). "Plain" is right.
+     section-rhythm-green.html: every section on the token rhythm. Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  @media (max-width: 560px) { main > section { padding: var(--space-10) var(--space-6); } }
+  #hero { padding-block: var(--space-8); }
+  #prices { padding-top: 52px; }
+  #contact { padding-bottom: var(--space-6); }
+  #strip { padding-block: var(--space-2); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure in solid oak, built by hand in a small workshop.</p></section>
+  <section id="plain"><h2>Plain</h2><p>Text that fills the band so it is more than a short strip, and has padding of its own on the scale.</p><p>More text in the same band so the section is clearly taller than 160 pixels at a wide window.</p></section>
+  <section id="prices"><h2>Prices</h2><p>One price for a table, one for a chair, one for a bench. The band is tall enough to be judged.</p><p>Second paragraph so the section is above 160 pixels tall at every width.</p></section>
+  <section id="contact"><h2>Contact</h2><p>Write or call. The band is tall enough to be judged and has too little space below it.</p><p>Second paragraph so the section is above 160 pixels tall at every width.</p></section>
+  <section id="tight" data-section-tight style="padding-block: var(--space-4)"><h2>Tight</h2><p>Exempt by its own attribute.</p></section>
+  <section id="strip"><p>A short band with no background.</p></section>
+</main>
+</body>
+</html>

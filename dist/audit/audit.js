@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, tightLeading, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, sectionRhythm, sectionGrounds, oneDarkSurface, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, tightLeading, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1750,7 +1750,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             bounceEasing,
             tightLeading,
             skippedHeading,
-            ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+            // section-rhythm, section-grounds, one-dark-surface (D-167): the site profile only
+            ...(sc.profile === 'site'
+                ? [iconTileStack, kickerAboveHeading, sectionRhythm, sectionGrounds, oneDarkSurface]
+                : []),
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {

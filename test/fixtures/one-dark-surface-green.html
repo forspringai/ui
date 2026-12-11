@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-dark-surface: one dark section on a light page</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: the green twin of one-dark-surface.html. One dark section, a light one and a muted one, and a dark footer outside main
+     (not a section of main, not counted). Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  .dark { background: var(--foreground); color: var(--background); }
+  .muted { background: var(--muted); }
+  footer { background: var(--foreground); color: var(--background); padding: var(--space-6); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure.</p></section>
+  <section id="a" class="dark"><h2>Workshop</h2><p>The one dark band.</p></section>
+  <section id="b" class="muted"><h2>Prices</h2><p>Muted.</p></section>
+  <section id="c"><h2>Contact</h2><p>Light.</p></section>
+</main>
+<footer>Holm Snedkeri</footer>
+</body>
+</html>

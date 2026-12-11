@@ -33,6 +33,9 @@ export const BASICS_RULES = [
     'skipped-heading',
     'icon-tile-stack',
     'kicker-above-heading',
+    'section-rhythm',
+    'section-grounds',
+    'one-dark-surface',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
