@@ -5746,6 +5746,61 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
   }, 120_000)
 })
 
+// D-175: asset-format, the site profile: fonts swap, images are svg, webp or avif at display size
+describe('asset-format, the site profile (D-175)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('D-175 red: a font with no display, a png and an oversized webp are three errors naming the file and sizes', async () => {
+    const r = await audit(options([fx('asset-format')], site), browser)
+    const f = of(r, 'asset-format')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error @font-face "Acme Sans normal normal"',
+      'error img#photo',
+      'error img#banner',
+    ])
+    expect(f[0]!.value).toMatch(/font-display "auto"/)
+    expect(f[1]!.value).toMatch(/is a png file \(40px wide, drawn 40px\)/)
+    expect(f[2]!.value).toMatch(
+      /is 600px wide and drawn 120px: more than the 2x a screen shows \(240px\)/,
+    )
+    expect(f[2]!.expected).toMatch(/^a file at most 240px wide/)
+  }, 60_000)
+
+  test('D-175 green: swap and optional fonts, a webp at 2x, an svg and an img not drawn give nothing', async () => {
+    const r = await audit(
+      options([fx('asset-format-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test('D-175: off in the default profile (app)', async () => {
+    const r = await audit(
+      options([fx('asset-format')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test("D-175: ui's demo and brand guide have no asset-format finding under the site profile", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/brand/index.html`,
+          `${base}/dist/demo/brand/one-page.html`,
+          `${base}/dist/demo/buttons.html`,
+        ],
+        { ...site, widths: [1280, 380], themes: ['light'] },
+      ),
+      browser,
+    )
+    expect(of(r, 'asset-format').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {

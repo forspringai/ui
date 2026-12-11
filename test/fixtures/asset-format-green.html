@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asset-format: fonts that swap, a webp at its size, an svg</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-175: the green twin of asset-format.html. "Acme Sans" swaps and "Acme Mono" is optional; the webp is 240 px drawn at 120 (exactly
+     2x), an svg is any size, and an img that is not drawn (display none) is not read. Invented names. -->
+<style>
+  @font-face { font-family: "Acme Sans"; src: url("/fonts/archivo.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Acme Mono"; src: url("/fonts/space-mono.woff2") format("woff2"); font-display: optional; }
+  .acme { font-family: "Acme Sans", sans-serif; }
+  .mono { font-family: "Acme Mono", monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="acme">Holm Snedkeri</h1>
+  <p class="mono">Cabinets made to measure.</p>
+  <img id="banner" alt="The showroom" width="120" height="120">
+  <img id="mark" alt="The mark" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='2400'%3E%3Crect width='2400' height='2400' fill='%23888'/%3E%3C/svg%3E">
+  <img id="hidden" alt="" width="40" height="40" style="display: none">
+</main>
+<script>
+  const c = document.createElement('canvas')
+  c.width = c.height = 240
+  const g = c.getContext('2d')
+  g.fillStyle = '#888'
+  g.fillRect(0, 0, 240, 240)
+  document.getElementById('banner').src = c.toDataURL('image/webp')
+  c.width = c.height = 40
+  document.getElementById('hidden').src = c.toDataURL('image/png')
+</script>
+</body>
+</html>

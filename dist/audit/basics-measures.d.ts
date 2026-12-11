@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'asset-format';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -356,3 +356,13 @@ export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
  * marketing `eyebrow` class when it is the page's only one.
  */
 export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * asset-format (D-175, site profile): the files a page loads are the cheap kind. Two reads, no Lighthouse run.
+ * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
+ * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
+ * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more). Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0), an svg for the size check. One finding per font face and per distinct
+ * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
+ */
+export declare function assetFormat(root?: ParentNode): BasicsFinding[];

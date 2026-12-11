@@ -3832,3 +3832,119 @@ export function kickerAboveHeading(root = document) {
         },
     ];
 }
+/**
+ * asset-format (D-175, site profile): the files a page loads are the cheap kind. Two reads, no Lighthouse run.
+ * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
+ * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
+ * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more). Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0), an svg for the size check. One finding per font face and per distinct
+ * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
+ */
+export function assetFormat(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    const none = { x: 0, y: 0, width: 0, height: 0 };
+    const faces = new Set();
+    for (const face of document.fonts) {
+        if (out.length >= 20)
+            break;
+        if (face.status !== 'loaded')
+            continue;
+        if (face.display === 'swap' || face.display === 'optional')
+            continue;
+        const name = `${face.family.replace(/^["']|["']$/g, '')} ${face.weight} ${face.style}`;
+        if (faces.has(name))
+            continue;
+        faces.add(name);
+        out.push({
+            rule: 'asset-format',
+            selector: `@font-face "${name}"`,
+            message: `font "${name}" is loaded with font-display "${face.display}": the words wait for it or swap late`,
+            expected: 'font-display: swap (or optional) on every @font-face',
+            note: 'a font with display auto or block holds the text back until the file arrives (D-175, site profile)',
+            rect: none,
+            error: true,
+        });
+    }
+    const file = (src) => {
+        if (src.startsWith('data:'))
+            return { name: 'a data: image', ext: /^data:image\/([\w+.-]+)/i.exec(src)?.[1] ?? '' };
+        try {
+            const p = new URL(src, document.baseURI).pathname;
+            return {
+                name: decodeURIComponent(p.split('/').pop() || p),
+                ext: /\.([a-z0-9]+)$/i.exec(p)?.[1] ?? '',
+            };
+        }
+        catch {
+            return { name: src.slice(0, 60), ext: '' };
+        }
+    };
+    const OLD = /^(png|jpe?g|jfif|pjpeg|pjp|gif|bmp|apng|tiff?|ico|x-icon)$/i;
+    const MODERN = /^(svg|svg\+xml|webp|avif)$/i;
+    const seen = new Set();
+    for (const img of root.querySelectorAll('img')) {
+        if (out.length >= 20)
+            break;
+        const src = img.currentSrc;
+        if (!src || !img.complete || !img.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = img.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1)
+            continue;
+        const { name, ext } = file(src);
+        const modern = MODERN.test(ext);
+        const rect = { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) };
+        if (OLD.test(ext)) {
+            const key = `format ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is a ${ext.toLowerCase().replace('x-icon', 'ico')} file (${img.naturalWidth}px wide, drawn ${r1(r.width)}px)`,
+                expected: 'an svg, webp or avif file',
+                note: 'a png or a jpeg is several times the weight of the same picture as webp or avif (D-175, site profile)',
+                rect,
+                error: true,
+            });
+            continue;
+        }
+        // the size check is for a raster file: an svg has no pixels to waste
+        if (modern && /^svg/i.test(ext))
+            continue;
+        if (img.naturalWidth > 2 * r.width + 1) {
+            const key = `size ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is ${img.naturalWidth}px wide and drawn ${r1(r.width)}px: more than the 2x a screen shows (${Math.ceil(2 * r.width)}px)`,
+                expected: `a file at most ${Math.ceil(2 * r.width)}px wide for this size (2x), or a srcset`,
+                note: 'pixels past the screen density are bytes the visitor pays for and never sees (D-175, site profile)',
+                rect,
+                error: true,
+            });
+        }
+    }
+    return out;
+}

@@ -48,6 +48,7 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
+  assetFormat,
   kitLeak,
   lineClip,
   looksLikeControl,
@@ -2146,7 +2147,7 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
