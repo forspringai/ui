@@ -829,7 +829,7 @@ describe('the wiring on a stand-in page', () => {
   })
 })
 
-describe('multiCombobox(): error (D-176)', () => {
+describe('multiCombobox(): error (D-184)', () => {
   const base = { name: 'people', label: 'People', lang: 'en', options: PEOPLE } as const
   test('error given: aria-invalid, p.field-error, described by help, error, status; box marked', () => {
     const h = String(multiCombobox({ ...base, help: 'Who', error: 'Pick at least one' }))

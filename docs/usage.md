@@ -309,7 +309,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   takes the last one off. Options are `{ value, label, hint?, disabled? }`; `selected` the chosen values; `max` caps them (the others are
   drawn disabled with the reason). The form gets one hidden input `name=value` per chosen value, in order of choice: read it as a list
   and replace the stored set with it. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data, never hide it.
-  `error` (D-176) is what is wrong, in your words, like `field()`'s: a `p.field-error` after the help, the input `aria-invalid` and
+  `error` (D-184) is what is wrong, in your words, like `field()`'s: a `p.field-error` after the help, the input `aria-invalid` and
   described by it, the box in the danger colour. The script never clears it; the server redraws.
   Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
   drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
