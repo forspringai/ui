@@ -134,7 +134,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   `google-button.css` on a sign-in page), markup from `@forspring/ui/html`. A product that inlines
   its CSS serves the package's `fonts/` itself and uses `fontFaces("/its/path/")` (README).
 - Plain CSS: link or inline `@forspring/ui/tokens.css`, set `data-product="<key>"` on `<html>`
-  (unset means Forspring), and write `var(--primary)`, `var(--radius-button)` and so on.
+  (unset means Forspring), and write `var(--primary)`, `var(--radius-control)` and so on.
 - Tailwind v4 / shadcn: `@import "tailwindcss"; @import "@forspring/ui/theme.css";` then
   `bg-background`, `text-muted-foreground`, `rounded-card`, `text-content-body`, `dark:`. A shadcn
   app adds `@import "@forspring/ui/shadcn.css";` and leaves its copied components' radii, heights and
@@ -148,7 +148,8 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   Never edit `dist/` by hand.
 - **Roles, not raw values.** Products use `--background`, `--primary`, `--chart-3`. The raw palette
   (`palette.*`) never leaves the package; no output names `--paper` or `--blue`.
-- **Geometry is fixed.** Radii 3/6/8/10, spacing on 4px, the type ladders (chrome, content, marketing), nothing under 11px.
+- **Geometry is fixed.** Radii 3/6/10 (control, card, panel; every control takes `--radius-control`, and `--radius-button` and
+  `--radius-input` are its deprecated aliases, D-155), spacing on 4px, the type ladders (chrome, content, marketing), nothing under 11px.
   Products choose values, never geometry (Canonify's seam). A new size is a token here first.
 - **Every margin, padding, gap and inset in components.css is a `--space-*` token, 0 or auto**
   (D-14; test/components.test.ts greps for px). The kept exceptions are not spacing: 1px borders
@@ -158,7 +159,10 @@ The trigger, the stub and the repo connection were made through the Workers Buil
 - **Controls share one box per size** (D-14): inputs, selects and buttons take `min-height` from
   `--control-height` / `--control-height-small` / `--control-touch`, and their line-height is what
   the height leaves after padding and borders (`--_control-line`), so a row shares a baseline. A
-  new control takes the same tokens; never size one with its own padding.
+  new control takes the same tokens; never size one with its own padding. **Every control has one corner,
+  `--radius-control`** (D-155): buttons, fields, selects, the segmented control, pressable chips and Google's button;
+  read-only tags and badges stay pills. ui-audit's `control-radius` and `control-height` hold it (always errors;
+  test/control-geometry.property.test.ts, test/control-radius-browser.test.ts).
 - **Only the accent varies per product.** A new accent needs a hub decision and must pass the
   contrast test in both themes (at least 4.5:1 on the page, and its label on it).
 - **A customer's theme is values on the roles, never geometry** (D-34, hub D-117). `customerTheme()`

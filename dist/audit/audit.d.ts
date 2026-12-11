@@ -49,7 +49,7 @@ export declare function loadTokens(root?: string): Promise<Tokens>;
 /** A slot's family values (D-33): token names, resolved against tokens.js when the audit runs. */
 export type SlotSpec = {
     /** A radius token, or a pill (999px and over). */
-    radius?: 'button' | 'card' | 'input' | 'panel' | 'pill';
+    radius?: 'control' | 'button' | 'card' | 'panel' | 'pill';
     /**
      * min-height: "control" is --control-height, --control-height-small at a small data-size, and
      * --control-touch on a phone (D-14); "space.<n>" is that space step at any width.

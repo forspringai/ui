@@ -11,7 +11,7 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
-  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142) are errors, not
+  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142, and so are control-radius and control-height, D-155) are errors, not
                           warnings, so CI fails on them; turn it on once the pages are clean, never with findings
                           suppressed
   --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
@@ -20,7 +20,7 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           lede 20, h3 24, h2 30 to 36, h1 48 to 72); never for a console
   --rich-app              a React app on shadcn: check each known data-slot's radius, min-height
                           and font-size against @forspring/ui/shadcn.css (button 3px, 44px,
-                          15px; input 8px; card 6px; dialog 10px; ...)
+                          15px; input 3px; card 6px; dialog 10px; ...)
   --allow-spacing <list>  off-grid spacings in px to accept while migrating (e.g. 2,6,10,14,18)
   --allow-status <list>   HTTP statuses a page may answer with and still be audited (e.g. 403,503
                           for refusal pages); any other status of 400 or over is an error
