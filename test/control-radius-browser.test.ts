@@ -66,7 +66,8 @@ test('every control class drawn in the demo has the one control radius, and the 
             document.body.append(probe)
             const token = getComputedStyle(probe).borderTopLeftRadius
             probe.remove()
-            const MARK = '.tag, .badge, .avatar'
+            // a multi-select's chip is a removable tag (a pill); its x button is part of the pill
+            const MARK = '.tag, .badge, .avatar, .mc-chip'
             const CONTROL =
               'button, a.button, a.chip, input, select, textarea, [role="button"], .segmented-options, .gsi'
             const byClass = new Map<string, Set<string>>()

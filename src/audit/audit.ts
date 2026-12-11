@@ -36,22 +36,31 @@ import {
   barOneLook,
   barOverlap,
   barProbe,
+  bounceEasing,
   buttonGap,
+  cardFlat,
   checkShape,
   controlHeight,
   controlPadding,
   controlRadius,
   controlWrap,
+  gradientText,
   hitArea,
+  iconTileStack,
+  kickerAboveHeading,
   kitLeak,
   lineClip,
   looksLikeControl,
   oneSidedBorder,
   orphanGlyph,
+  oversizedH1,
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
+  skippedHeading,
   measure as textMeasure,
+  textWrap,
+  tightLeading,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -269,6 +278,8 @@ type Scale = {
   suitePalettes?: Record<Theme, [number, number, number][]>
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean
+  /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
+  profile?: 'app' | 'site'
   allowSpacing: number[]
   /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
   rich?: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>
@@ -470,6 +481,7 @@ export async function scale(
       return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite }
     })()),
     ...(opts.paletteError ? { paletteError: true } : {}),
+    ...(opts.profile === 'site' ? { profile: 'site' as const } : {}),
     allowSpacing: opts.allowSpacing,
     rich: opts.richApp
       ? { radius: tokens.radius, control: tokens.control, space: tokens.space, text: tokens.text }
@@ -2125,6 +2137,16 @@ async function auditPage(
       // control-radius, control-height (D-155): always errors, like bar-overlap
       controlRadius,
       controlHeight,
+      cardFlat,
+      // text-wrap (D-162): always an error too
+      textWrap,
+      // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
+      oversizedH1,
+      gradientText,
+      bounceEasing,
+      tightLeading,
+      skippedHeading,
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

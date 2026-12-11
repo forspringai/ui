@@ -34,6 +34,8 @@ import {
   icon,
   type Lang,
   list,
+  multiCombobox,
+  multiComboboxScript,
   notice,
   type Org,
   orDivider,
@@ -373,6 +375,32 @@ const microTable = table({
     actions: button({ label: 'Udgiv de valgte', variant: 'ghost', small: true }),
   },
 })
+// The multi-select combobox's options (D-154): invented people and 60 invented customers.
+const MC_PEOPLE = [
+  { value: 'ines', label: 'Ines Holm', hint: 'Salg' },
+  { value: 'mette', label: 'Mette Kexample', hint: 'Bogholderi' },
+  { value: 'ole', label: 'Ole Fjordbo' },
+  { value: 'anna', label: 'Anna Ærø', hint: 'Lager' },
+  { value: 'jens', label: 'Jens Strandlyst' },
+  { value: 'karin', label: 'Karin Mosebo', disabled: true, hint: 'Fratrådt' },
+]
+const MC_CUSTOMERS = Array.from({ length: 60 }, (_, i) => {
+  const first = [
+    'Acme',
+    'Globex',
+    'Fjordbo',
+    'Hedevang',
+    'Kvistrup',
+    'Engholt',
+    'Skovly',
+    'Mosebo',
+    'Strandlyst',
+    'Granlund',
+  ][i % 10]!
+  const second = ['Energi', 'Snedkeri', 'Byg', 'Data', 'Rejser', 'Foods'][Math.floor(i / 10)]!
+  return { value: `kunde-${1001 + i}`, label: `${first} ${second}` }
+})
+
 const MICRO = html`<section id="micro"><h2>Små bevægelser</h2>
 <p>Små tegn på, at noget sker. Hver virker uden script: serveren tegner tilstanden, og scriptet gør den levende. Med <code>?live</code> i adressen kører scripts på siden.</p>
 
@@ -741,8 +769,20 @@ ${list([
   },
 ])}
 </section>
+<section id="multi-combobox"><h2>Flervalg med søgning</h2>
+<p>Skriv for at finde, vælg flere, og se valgene som mærker i feltet. Hvert mærke har sit eget kryds, og Backspace i det tomme felt fjerner det sidste. Valgene sendes som skjulte felter, så formularen virker uden script for det, der allerede er valgt.</p>
+${card(html`<form class="form" method="get" action="#multi-combobox">
+${multiCombobox({ name: 'mc-empty', label: 'Ansvarlige', options: MC_PEOPLE, placeholder: 'Skriv et navn', help: 'Vælg dem, der skal godkende.' })}
+${multiCombobox({ name: 'mc-three', label: 'Deltagere', options: MC_PEOPLE, selected: ['ines', 'mette', 'ole'] })}
+${multiCombobox({ name: 'mc-many', label: 'Kunder', options: MC_CUSTOMERS, help: '60 kunder: skriv for at finde den rigtige.' })}
+${multiCombobox({ name: 'mc-max', label: 'Kontaktpersoner', options: MC_PEOPLE, selected: ['anna', 'jens', 'ines'], max: 3, help: 'Højst 3.' })}
+${multiCombobox({ name: 'mc-off', label: 'Godkendere', options: MC_PEOPLE, selected: ['mette'], disabled: true })}
+${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ value: 'kunde-4711', label: '' }, ...MC_CUSTOMERS.slice(0, 4)], selected: ['kunde-4711'], help: 'En kunde uden navn vises med sit id, så fejlen i data kan ses.' })}
+</form>`)}
+</section>
 ${connectScript()}
 ${dialogScript()}
+${multiComboboxScript()}
 ${raw(SCRIPT)}${raw(LIVE)}`
 
 export function demoPage(): string {

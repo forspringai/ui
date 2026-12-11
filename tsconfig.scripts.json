@@ -17,5 +17,5 @@
     "noEmit": true
   },
   "include": [],
-  "files": ["src/scripts/button.ts"]
+  "files": ["src/scripts/button.ts", "src/scripts/multi-combobox.ts"]
 }

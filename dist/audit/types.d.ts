@@ -1,5 +1,5 @@
 type Severity = 'error' | 'warning' | 'review';
-type Rule = 'page-load' | 'contrast' | 'text-min' | 'font-size' | 'font-family' | 'radius' | 'spacing' | 'target-size' | 'target-primary' | 'palette' | 'primitive' | 'axe' | 'third-party' | 'js-budget' | 'control-gap' | 'control-text-centre' | 'stack-rhythm' | 'form-rhythm' | 'popover-anchor' | 'menu-row-inset' | 'surface-distinct' | 'off-scale' | 'clip' | 'own-org-list' | 'lang-switch' | 'consent-headers' | 'button-shape' | 'field-shape' | 'customer-words' | 'label-in-name' | 'grid-orphan' | 'ai-slop' | 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'bar-gap' | 'control-wrap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'alignment-shared-edge' | 'alignment-shared-baseline' | 'alignment-ink-centre' | 'alignment-padding-over-gap' | 'alignment-even-gaps' | 'alignment-symbol-line';
+type Rule = 'page-load' | 'contrast' | 'text-min' | 'font-size' | 'font-family' | 'radius' | 'spacing' | 'target-size' | 'target-primary' | 'palette' | 'primitive' | 'axe' | 'third-party' | 'js-budget' | 'control-gap' | 'control-text-centre' | 'stack-rhythm' | 'form-rhythm' | 'popover-anchor' | 'menu-row-inset' | 'surface-distinct' | 'off-scale' | 'clip' | 'own-org-list' | 'lang-switch' | 'consent-headers' | 'button-shape' | 'field-shape' | 'customer-words' | 'label-in-name' | 'grid-orphan' | 'ai-slop' | 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'bar-gap' | 'control-wrap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'alignment-shared-edge' | 'alignment-shared-baseline' | 'alignment-ink-centre' | 'alignment-padding-over-gap' | 'alignment-even-gaps' | 'alignment-symbol-line';
 export type Finding = {
     rule: Rule;
     severity: Severity;
@@ -77,6 +77,8 @@ export type AuditOptions = {
     paletteError?: boolean;
     /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
     basicsError?: boolean;
+    /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
+    profile?: 'app' | 'site';
     /** Audit waivers read from the repo's .forspring-ui-allow.json (D-157): each turns the one finding it names into a waived one. */
     waivers?: Waiver[];
     /**

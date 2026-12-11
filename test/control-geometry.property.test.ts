@@ -319,6 +319,52 @@ test("control-height: an author's own classed control sets its own box and is no
   expect(rules.controlHeight(install(page(els, 'form')) as unknown as ParentNode)).toEqual([])
 })
 
+// The multi-select's shape (D-154): a field box (.mc-field) at the control radius and height, holding round 24 px chip x buttons
+// and a 34 px input with no corner, beside a submit. Marked data-control-box, the box is the one control measured: no finding, and
+// a box of another height is one. Unmarked, the parts are measured: the x's 999 px and the input's 0 px are findings.
+test('a composite marked data-control-box is measured as its box, not its parts (D-154)', () => {
+  const multi = (marked: boolean, height = 44) => {
+    const field = new FakeEl('div')
+    field.id = 'mc'
+    field.classes = ['mc-field']
+    if (marked) field.attrs.set('data-control-box', '')
+    field.rect = { x: 10, y: 10, width: 300, height }
+    const chip = new FakeEl('li')
+    chip.classes = ['mc-chip']
+    const x = new FakeEl('button')
+    x.id = 'x'
+    x.classes = ['mc-chip-remove']
+    x.radius = 999
+    x.rect = { x: 80, y: 20, width: 24, height: 24 }
+    chip.append(x)
+    const input = new FakeEl('input')
+    input.id = 'in'
+    input.classes = ['mc-input']
+    input.attrs.set('type', 'text')
+    input.radius = 0
+    input.rect = { x: 120, y: 15, width: 180, height: 34 }
+    field.append(chip, input)
+    return [field, control('button', 1), control('button', 2)]
+  }
+  expect(rules.controlRadius(install(page(multi(true), 'form')) as unknown as ParentNode)).toEqual(
+    [],
+  )
+  reset()
+  expect(rules.controlHeight(install(page(multi(true), 'form')) as unknown as ParentNode)).toEqual(
+    [],
+  )
+  reset()
+  const h = rules.controlHeight(install(page(multi(true, 40), 'form')) as unknown as ParentNode)
+  reset()
+  expect(h.map((f) => f.selector)).toEqual([expect.stringContaining('#mc')])
+  const r = rules.controlRadius(install(page(multi(false), 'form')) as unknown as ParentNode)
+  reset()
+  expect(r.map((f) => f.selector).sort()).toEqual([
+    expect.stringContaining('#x'),
+    expect.stringContaining('#in'),
+  ])
+})
+
 // The sign-in page's shape (D-155): Google's button 40 px beside a 44 px field and a 44 px submit is a finding naming 40 and 44;
 // all at 44 none. The radius: a field at 8 px, a submit at 3 and another button at 4 are findings on the 8 and the 4; all 3 none.
 test('the sign-in shape, red and then green', () => {

@@ -193,6 +193,7 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 | figure: metric values | 30 | h2 | 21 |
 | | | h1 (phone to wide) | 30 to 40 |
 
+- **Headings balance, running text pretty** (`text-wrap: balance` and `pretty`, set once in the kit, never per page; ui D-162).
 - **Nothing under 11 px.** A new size is a token and a decision first.
 - **Every step has its line-height** (`leading.<ladder>.<step>`, `--leading-content-body`, ui D-27):
   running text at 1.55, chrome at 1.3 to 1.4, headings tightening to 1.05 as they grow, and `leading.solid`
@@ -213,7 +214,8 @@ geometry.
 - **Control heights:** 44 px for inputs, selects and buttons (`control.height`), 32 px for small ones and
   every control in the bar (`control.height-small`), and 44 px as the floor for primary controls under
   560 px (`control.touch`). A row of controls shares one height and one baseline.
-- **Cards** are the card surface with a 1 px `border`; no drop shadows.
+- **Cards** are the card surface with a 1 px `border`; no drop shadows, no gradient fill.
+  `ui-audit`'s `card-flat` finds a card in flow with a `box-shadow` or a gradient (D-158).
 - **Elevation is for what floats** (`tokens/shadow.json`, ui D-27): `shadow.overlay` (0 4 16 px) for
   menus, popovers, the dialog, toasts and tooltips, `shadow.raised` (0 1 2 px) for a switch's thumb.
   Ink at 25% in light, the ground at 25% in dark. Never on a card or a section.

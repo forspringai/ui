@@ -30,6 +30,15 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'bar-overlap',
   'bar-one-look',
   'one-sided-border',
+  'text-wrap',
+  'card-flat',
+  'oversized-h1',
+  'gradient-text',
+  'bounce-easing',
+  'tight-leading',
+  'skipped-heading',
+  'icon-tile-stack',
+  'kicker-above-heading',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'
