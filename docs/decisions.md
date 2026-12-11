@@ -4362,3 +4362,12 @@ Context: a picture of the kit dialog showed the dim stopping halfway down a tall
 - **Fix.** `.dialog::backdrop` and `.sheet::backdrop` are now `light-dark(color-mix(in srgb, var(--foreground) 45%, transparent), color-mix(in srgb, black 55%, transparent))`. The light value is unchanged (foreground at 45%); dark dims towards black at 55%.
 - **Measured, dark, after.** Page luma 30 becomes 13 at every point and every scroll at 1280x800 and at 390x844 (12 at the phone's mid edges): 17 to 18 levels darker, well over the 8 asked. The former `test.fails` is now a plain test: every point more than 8 levels darker than the page, in the same four cases as the geometry.
 - **Baselines that move.** Every dark visual screenshot with an open dialog or sheet. Today that is four: `dialog-open-{forspring,sitespring}-{1280,380}-dark` (82% of pixels differ at 1280, 52% at 380). Light shots and every shot without an open dialog or sheet do not change; the confirm and approval pages use `.dialog-page` (in the flow, no dim) and no demo page opens a sheet. Baselines are regenerated in the GitHub runner, not here.
+
+## D-220: every basics rule has a red fixture, a green fixture and a usage.md line (no version bump)
+
+Context: the UI basics grew to 32 rules over many ticks, and nothing checked that a new one came with its proof. A count found `control-radius` and `control-height` in the `BasicsRule` type but not in the policy's `BASICS_RULES` (so `args.ts` accepted a flag naming them, against D-157), and `kit-leak` and `control-wrap` with no line in docs/usage.md.
+- **The rule-coverage test is a repo rule.** Every `BasicsRule` has at least one red fixture, at least one green fixture and a docs/usage.md line that names it in backticks. A new rule without them fails `test:ci`.
+- **`BASICS_RULES` equals the `BasicsRule` union.** `control-radius` and `control-height` are in the list (D-155, D-156: always errors, an exemption is a decision; D-157: no option drops a basics rule). The test reads the union from the source text and compares the two sets.
+- **The table is `RULE_FIXTURES`** in test/rule-coverage.test.ts. A fixture that holds both the fault and its fixed shape (ui-basics.html, kit-leak.html) may stand as both. A rule tick that adds a rule adds its row.
+- **usage.md** gains a sentence each for `kit-leak` (D-113, D-117) and `control-wrap` (D-115). The export list in test/basics-measures.test.ts now names every measure function.
+- Tests: test/rule-coverage.test.ts (Node, no browser), test/basics-measures.test.ts.

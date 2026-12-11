@@ -30,6 +30,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'bar-overlap',
   'bar-one-look',
   'one-sided-border',
+  'control-radius',
+  'control-height',
   'text-wrap',
   'card-flat',
   'oversized-h1',
