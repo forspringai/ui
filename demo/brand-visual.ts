@@ -362,7 +362,7 @@ export const VISUAL_STYLE = `
 .bg-chart-label{font:400 10px var(--font-mono);fill:var(--muted-foreground)}
 .bg-chart figcaption{font-weight:600;margin:var(--space-2) 0}
 .bg-legend{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2) var(--space-3)}
-.bg-legend li{display:flex;align-items:center;gap:var(--space-2);font:400 var(--text-chrome-meta)/1.3 var(--font-mono)}
+.bg-legend li{display:flex;align-items:center;gap:var(--space-3);font:400 var(--text-chrome-meta)/1.3 var(--font-mono)}
 .bg-key{width:var(--space-3);height:var(--space-3);border-radius:var(--radius-card);flex:none}
 @media (max-width:720px){
 .bg-hero{grid-template-columns:1fr;padding:var(--space-8) var(--space-5)}
