@@ -57,6 +57,7 @@ type Rule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'card-flat'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
