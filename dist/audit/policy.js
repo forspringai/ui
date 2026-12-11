@@ -28,6 +28,8 @@ export const BASICS_RULES = [
     'one-sided-border',
     'text-wrap',
     'card-flat',
+    'content-width',
+    'one-h1',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

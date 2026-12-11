@@ -5561,6 +5561,11 @@ describe('one-h1 (D-168)', () => {
     )
   }, 60_000)
 
+  test('a fragment (no main landmark) with no h1 has no finding', async () => {
+    const r = await audit(options([fx('one-h1-fragment')], desk), browser)
+    expect(of(r, 'one-h1')).toEqual([])
+  }, 60_000)
+
   test('one visible h1, with a hidden one, a presentation specimen and a region frame with none, has no finding', async () => {
     const r = await audit(
       options([fx('one-h1-green')], { ...desk, themes: ['light', 'dark'] }),

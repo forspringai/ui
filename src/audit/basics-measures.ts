@@ -2906,7 +2906,8 @@ export function contentWidth(root: ParentNode = document): BasicsFinding[] {
 
 /**
  * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
- * checkVisibility) or inside [role=presentation] or [role=none] does not count. No h1, or two or more, is the finding; it names the
+ * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
  * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
  * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
  * leaves it out for the same reason, so a product's own-frame check does not report every region as having no h1. Heading ORDER is
@@ -2939,6 +2940,8 @@ export function oneH1(root: ParentNode = document): BasicsFinding[] {
       h.checkVisibility({ visibilityProperty: true }),
   )
   if (h1s.length === 1) return []
+  // No h1 is a finding only for a PAGE (it has a main landmark); a document with no main is a fragment (a partial view, a fixture).
+  if (h1s.length === 0 && !root.querySelector('main, [role="main"]')) return []
   const first = h1s[0]
   const r = first ? first.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 }
   const named = h1s.slice(0, 2).map((h) => `"${text(h)}" (${path(h)})`)

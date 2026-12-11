@@ -1,0 +1,131 @@
+# Which sentences of the brand guideline does a check enforce?
+
+Worker inv-readme (lead-brand t4g), 11 Dec 2026. Read: `brand/README.md` and `brand/marketing.md`. Analysis only: no change in src, css or tokens.
+
+## Counts per verdict
+
+82 rows in all.
+
+| verdict | rows |
+|---|---|
+| NOT ENFORCED | 44 (rows 2 to 45; row 2 is a known sign-in miss) |
+| UNCLEAR | 6 (rows 46 to 51) |
+| ENFORCED-WARNING | 10 (row 1, a known sign-in miss, and rows 52 to 60) |
+| TEST-ONLY | 10 (rows 61 to 70) |
+| ENFORCED-ERROR | 12 (rows 71 to 82) |
+
+Nothing that is a look-and-feel rule between two elements of a page (heights, gaps between blocks, section rhythm, shadows, widths) fails CI on a product today. What fails is size, contrast, family, radius from a set, scale steps, targets, clipping and axe.
+
+## How to read the verdicts
+
+- A verdict says what happens to a PRODUCT page or product source that breaks the sentence, today, with nothing but the defaults.
+- `ui-audit` findings are warnings unless noted. `--basics-error` and `--palette-error` make them errors (`src/audit/args.ts:14-17`), but nothing in this repo runs a product with them. ui's own CI runs them only on its own demo (`test/audit.test.ts:2131`, `browser.yml:40`). So a basics rule is ENFORCED-WARNING here, even where ui's own demo is held to zero findings.
+- `review` severity (lang-switch, grid-orphan, contrast on an image) is counted as ENFORCED-WARNING and says so.
+- `lint:source` and `knip` read ui's OWN source only (`scripts/lint-source.ts:3`). They never see a product.
+- `forspring-ui-check` (`src/check/`) fails with exit 1, but only where a product runs it. Nothing here runs it on a product, so I count it as ENFORCED-WARNING, never ENFORCED-ERROR.
+- Method: I read the two guideline files, `src/audit/*.ts` (every `rule: '` and the `BasicsRule` type, `basics-measures.ts:8-27`), `src/check/*.ts`, `scripts/lint-source.ts`, the test names in `test/`, and `AXE_TAGS` (`audit.ts:1657`). I grepped src, test, scripts and package.json for `lighthouse`, `shadow`, `line-height`, `canonical`, `og:image`, `reduced-motion`, `dark surface`, `alternate`, `Klik her`, `exclam`, and the slop rule ids. I did not run the audit or the tests, so axe's tag membership is from my knowledge of axe, not from a run.
+- Only one workflow file exists in the repo (`.github/workflows/browser.yml`, `pnpm test:browser`). `AGENTS.md:90-93` says ui-ci also runs `lint:source`, `knip` and `test:ci`. I did not see that CI definition.
+
+## The table
+
+Rows 1 and 2 are the sign-in case. The rest are sorted NOT ENFORCED, UNCLEAR, ENFORCED-WARNING, TEST-ONLY, ENFORCED-ERROR. `m:` is `brand/marketing.md`, a bare line is `brand/README.md`.
+
+| # | file:line | the rule in the guideline's words (short) | enforced by | how it fails | verdict |
+|---|---|---|---|---|---|
+| 1 | README:210 | Radii: button 3 px, card 6, input 8, panel 10 ("radius of controls") | `button-shape` `audit.ts:1508-1528` (radius via `shapeMisses` `:1398-1420`, warning); `field-shape` `audit.ts:1462-1495` (warning); `radius` `audit.ts:612` (error, but only "some token radius") | A control with the wrong radius is a WARNING, and only if the audit classes it as a button or a field. The `radius` error accepts any of 3, 6, 8, 10, so a 10 px button passes it. Controls are left out of `radius-consistency` (`basics-measures.ts:917-923`). Sign-in: the miss. I did not reproduce it; this is what the code allows | ENFORCED-WARNING (known miss: sign-in) |
+| 2 | README:215 | A row of controls shares one height | none. Looked at `button-shape`, `field-shape` (each control against its own size list), `control-gap` `audit.ts:1107` (gaps only), `bar-one-look` `basics-measures.ts:2395` (bar only), `row-action-size` `:1429` (a row's actions against the row's text), `alignment.ts` | Nothing compares the heights of controls side by side. A 44 px field beside a 32 px button passes, because each is a valid size on its own | NOT ENFORCED (known miss: sign-in) |
+| 3 | README:215 | A row of controls shares one baseline | `alignment-shared-baseline` (`alignment.ts:8-10`, error from 2 px) leaves out text inside a control (`alignment.ts:384-389`); `control-text-centre` `audit.ts:1144` centres a label in its OWN box only | Controls of different heights in a row, each centred in itself, pass | NOT ENFORCED |
+| 4 | README:211, m:42 | Section/block rhythm: a section is padded 64 px top and bottom (40 on a phone, 24 at the sides); gaps in a grid `space.6` or `space.8` | `spacing` `audit.ts:636` (a multiple of 4) and `off-scale` `audit.ts:1216` (a sibling gap is a step of the scale) | Any 4-multiple passes, so 52 or 36 px between sections is fine. Nothing knows a "section" or its 64/40 | NOT ENFORCED |
+| 5 | README:230, m:44 | Alternate section backgrounds between background and muted; never two muted sections in a row | none. Grepped `alternate`, `two muted`, `muted section` in src/audit, test, scripts | Two `muted` sections in a row pass | NOT ENFORCED |
+| 6 | README:231, m:45 | At most one dark surface on a light page | none. Grepped `dark surface` | Three `data-theme="dark"` sections pass | NOT ENFORCED |
+| 7 | README:216-217, m:47 | Cards: card surface, 1 px `border`, no drop shadows, no gradients; shadow only on what floats | none on a page. `surface-distinct` `audit.ts:1260` only asks that a pane differs from the ground (warning). Grepped `shadow` in src/audit, src/check, lint-source: only as a colour property or "draws a box" | A card with `box-shadow: 0 8px 24px` or a gradient passes. Tokens carry the shadow roles: `tokens.test.ts:235` | NOT ENFORCED |
+| 8 | README:232, m:40 | Content width about 1200 px, reading at most about 860 px; grids collapse to one column under 560 px | none. `measure` `basics-measures.ts:1328` limits a line to 80 characters, which is another rule | A 1600 px wide page body passes | NOT ENFORCED |
+| 9 | README:311 | Headings in order: one h1 per page | `AXE_TAGS` `audit.ts:1657` is wcag tags only. As I know axe, `page-has-heading-one` and `heading-order` are tagged best-practice, so they do not run. Not run to confirm | Two h1, or an h1 followed by an h4, pass | NOT ENFORCED |
+| 10 | README:302 | Focus is always visible, drawn with `--ring` | none on a page. `contrast.test.ts:127` holds the ring colour against the page (token only) | A control with `outline: none` and no replacement passes | NOT ENFORCED |
+| 11 | README:178 | Archivo Condensed for display only: headings 700-900 and the wordmark, never running text | `font-family` `audit.ts:577` accepts all three families on any text (`FAMILIES` `audit.ts:158`) | Running text in Archivo Condensed passes | NOT ENFORCED |
+| 12 | README:177, 182-183 | Space Mono only for code and quoted identifiers, never labels or paragraphs; labels are Archivo | same `font-family` list | A label or a paragraph in Space Mono passes | NOT ENFORCED |
+| 13 | README:187-194 | Each ladder step has its use (table heads 11, body 14, h2 21 ...) | `font-size` `audit.ts:565` asks only that a size is on a ladder | A table head at 30 px passes | NOT ENFORCED |
+| 14 | README:197, m:28 | Every step has its line-height (running 1.55, chrome 1.3-1.4, headings to 1.05; marketing 1.05 / 1.2 / 1.5; -0.01em) | none on a page. Grepped `line-height` in src/audit, lint-source, src/check: `basics-measures.ts` only reads it to find a text line. `tokens.test.ts:176` holds that the tokens have leading | A paragraph at `line-height: 1` passes | NOT ENFORCED |
+| 15 | README:123, m:31-32 | The accent is for one thing per view; never decoration; never a whole heading | none | An accent heading plus an accent button plus accent cards pass | NOT ENFORCED |
+| 16 | README:115 | Beside FlowSpring's moss a status is always a labelled pill, never a dot or tint alone | `contrast.test.ts:63` holds only moss 10 apart from the status colours | A bare dot passes | NOT ENFORCED |
+| 17 | README:147 | Never colour alone: status is text or an icon with a word; a signal is a shaped mark beside a word | none. Grepped the audit and axe tags for it | A red dot with no word passes | NOT ENFORCED |
+| 18 | README:148-151 | Status and signal never an accent or a chart series; monitored state never in `danger` or the accent | `contrast.test.ts:91-107` holds the tokens 10 apart. Nothing reads a page | Monitored state in `danger` red passes | NOT ENFORCED |
+| 19 | README:26, m:56, 86 | Never redraw, stretch, outline, rotate, animate or add to the doll; no circuits, robots, sparkles | none for a product. `brand.test.ts:188,197` hold ui's own generated files | A stretched or recoloured doll in a product passes | NOT ENFORCED |
+| 20 | README:36, m:81 | The smallest doll is 16 px tall | none. Grepped `product-mark.test.ts`, `bar.test.ts`, `brand.test.ts` for 16: only the favicon link | A 12 px doll passes (`target-size` does not apply, a doll is not a target) | NOT ENFORCED |
+| 21 | README:63 | Written Forspring, Spring, SiteSpring ... one word, capital S; never lowercase | none. `name-guard.ts` hides customer names (`name-guard.ts:1`), a different job | "Sitespring" in a page passes | NOT ENFORCED |
+| 22 | README:242 | Danish: "I/jer" in marketing, "du" on product screens, never "De" | none. `slop.ts` has no such rule (grepped the ids) | "De" in a product screen passes | NOT ENFORCED |
+| 23 | README:250, m:69 | No invented proof: no made-up clients, numbers, logos, quotes; every figure has a source | none | Not machine-checkable as written | NOT ENFORCED |
+| 24 | README:252 | In product chrome: no exclamation marks, no emoji | none. The slop rule ids (`slop.ts:210-500`) have no `!` or emoji rule; only the em dash (row 58) | "Velkommen!" passes | NOT ENFORCED |
+| 25 | README:254 | Customer-facing copy is Danish; one language per page | none | A page that mixes two languages passes | NOT ENFORCED |
+| 26 | README:322 | Lighthouse 100 in all four categories | none. Grepped `lighthouse` in src, test, scripts, package.json: no hit | A page at 60 passes | NOT ENFORCED |
+| 27 | README:324-326 | Fonts `font-display: swap` with metric-matched fallbacks; images SVG or WebP at display size | none (`js-budget` `audit.ts:2258` is scripts only) | A PNG hero at 3x passes | NOT ENFORCED |
+| 28 | README:327 | No tracking cookies; a third-party widget only after a person starts the form | `third-party` `audit.ts:2247` sees requests on load, not cookies or timing | A tracking cookie set by the first-party host passes | NOT ENFORCED |
+| 29 | README:329-331, m:90-96 | Every page has its own 1200 x 630 share image; canonical and `og:url` the clean path; each meta description unique and 160 characters or fewer | none for a page. Grepped `canonical`, `og:image`, `description` in src/audit: no meta check | A 200-character description, a `.html` canonical, a shared image pass | NOT ENFORCED |
+| 30 | README:332-335 | Marketing motion: 0.4-1.2 s ease-out, start near the viewport, canvas `aria-hidden`, no 3D/WebGL | none. `js-budget` 0 stops most libraries by accident | A 3 s linear animation passes | NOT ENFORCED |
+| 31 | README:336, m:46, 138 | One call to action per page, said the same way; no carousel or autoplay video; never "Klik her" or "Læs mere" | none. Grepped slop.ts and audit.ts for the words | Three different CTAs, "Læs mere" pass | NOT ENFORCED |
+| 32 | README:337 | Every comparison and statistic verifiable, sources kept | none | Not machine-checkable | NOT ENFORCED |
+| 33 | m:24 | A fluid step is two tokens: `clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))` | `font-size` with `--marketing` (`audit.ts:454`) accepts the rendered size in range, not how it is written | `clamp(40px, 7vw, 80px)` in range passes | NOT ENFORCED |
+| 34 | m:29, 33 | Hierarchy from size and weight, not colour; headings `foreground`, running text `body-foreground`, eyebrow `muted-foreground` | none (`palette` `audit.ts:666` accepts any token colour on any element) | A heading in `muted-foreground` passes | NOT ENFORCED |
+| 35 | m:61-62, 66-67 | Screenshots in the light theme, 1 px `border`, `radius.panel`, no device mock-ups; alt text says what the image shows | `image-alt` of axe checks that an alt exists (row 72), not what it says | `alt="screenshot"` passes | NOT ENFORCED |
+| 36 | m:82, 84 | One lockup per surface; on a photo only where the ground is calm and 3:1 against the doll | none | Two lockups on a page pass | NOT ENFORCED |
+| 37 | m:102-113 | Email: table layout, inline styles, absolute logo URL, Archivo first, `[if mso]` lines, charts at most 360 px, one heading, one button | only the 600 px width is held (row 61) | A 700 px email with a `div` layout: `templates.test.ts:116` checks ui's template only | NOT ENFORCED |
+| 38 | m:114 | Email footer says "En del af Forspring.", name, address, unsubscribe | none | missing footer passes | NOT ENFORCED |
+| 39 | m:124-125 | Deck: one idea per slide, at most about 30 words, numbers carry their source | none | a 120-word slide passes | NOT ENFORCED |
+| 40 | m:132 | Social post: one headline, no more than about 12 words | `share-image.test.ts:60` holds the square layout (four lines), not the word count | a 30-word headline wraps to four lines and passes the layout test | NOT ENFORCED |
+| 41 | m:150-162 | Every product site shows the suite row in its footer (names in order, own product plain with `aria-current`, `muted-foreground`, 13 px) | the generator `suiteRow()` is held by `suite.test.ts:22`. No check reads a product site | A site without the row, or a hand-drawn one, passes | NOT ENFORCED |
+| 42 | m:164 | Share image 1200 x 630 with the product's lockup; never the 1200 x 300 logo stretched | none for a site (row 62 holds ui's template) | A stretched logo as share image passes | NOT ENFORCED |
+| 43 | m:166 | `/llms.txt` has a closing section "## The Forspring suite" | `check-mcp-discovery` `mcp-discovery.ts:37,120` checks "## Connect over MCP" only. The generator `suiteLlms()` is held by `suite.test.ts:36` | A site's llms.txt without the suite section passes | NOT ENFORCED |
+| 44 | m:176 | The product's own sign-in linked from the header and the footer | none. `mcp-discovery.ts:139` checks a sentence in llms.txt, not the page | A page with no sign-in link passes | NOT ENFORCED |
+| 45 | README:10-12, 186-194, 210-215 | "Values live in the tokens ... this file never sets a value of its own" | `brand-readme.test.ts:14` slices `## 4. Colour` only; `brand-guide.test.ts:17` holds roles, accents and chart slots. The ladders, radii, spacing, control heights and shadows named in the prose of sections 2, 3, 5, 6 are not compared | Change `radius.input` in tokens and the sentence "input 8 px" stays and nothing fails | NOT ENFORCED |
+| 46 | README:66-68 | Lockup: doll first, name 12 px apart at a 56 px doll box (8 px at the bar's 28) | looked at the test names of `brand.test.ts:45` and `bar.test.ts`; did not open them for spacing | cannot say | UNCLEAR |
+| 47 | README:61 | The wordmark is always ink, never the accent, never split by colour or weight | `brand.test.ts:45,57,197` hold the generated SVGs and the bar's markup; a product's own use is not read | cannot say whether a test pins the wordmark's colour | UNCLEAR |
+| 48 | README:155-158, 304 | Charts: 8 slots in order, never cycled, a ninth folds into Other; a text summary or a table beside every chart | `chart.test.ts` and `chart-svg.test.ts` exist; grepped `chart.test.ts` for `Other`, `summary`, `<table`: no hit; did not open `chart-svg.test.ts` | cannot say whether the chart helper holds it, and a product's own chart is not read | UNCLEAR |
+| 49 | README:302 | A skip link on every page | axe `bypass` is in the wcag2a tag list (`audit.ts:1657`) but, as I know it, passes on a landmark or a heading, so a missing skip link may not fail. Not run | cannot say | UNCLEAR |
+| 50 | README:307 | Nothing a person needs lives only in a tooltip; nothing that reports a failure hides itself | `toast.test.ts`, `toast-timer.test.ts` exist; not opened. Nothing reads a product's own tooltips | cannot say | UNCLEAR |
+| 51 | README:161-170 | A customer's theme: `validateTheme()` refuses on contrast and warns on taste | `theme.test.ts` and `theme.oracle.test.ts` exist; not opened. It is a function a product must call | cannot say whether a product that skips it is caught | UNCLEAR |
+| 52 | README:214 | 44 px for inputs, selects and buttons; 32 px small and every control in the bar | `field-shape` `audit.ts:1487-1494` and `button-shape` (`BUTTON_SHAPES` `audit.ts:1343`) warn on a height off the list | A 40 px button warns, nothing fails. Only for what the audit classes as a button or field | ENFORCED-WARNING |
+| 53 | README:215, 300 | 44 px hit area on a phone, for every interactive element | `hit-area` `basics-measures.ts:1955-1966`: warning on an author's element, error on a platform-drawn part (`:41-48`) | A 32 px link on a phone warns | ENFORCED-WARNING |
+| 54 | README:211 | Spacing between siblings: equal gaps in a stack, or a rhythm token; two controls at least 8 px apart | `stack-rhythm` `audit.ts:1154`, `control-gap` `audit.ts:1107` (warnings, `:1099-1105`). Needs 2 gaps or more in a stack | Two siblings (one gap) are never compared with each other, and a gap that is a rhythm token passes even if its neighbour differs | ENFORCED-WARNING |
+| 55 | README:82, 123 | Products use the roles, never raw names; every colour is a token colour | `palette` `audit.ts:666` (warning, error with `--palette-error`); `forspring-ui-check tokens` `raw-colour` `tokens.ts:247` (exit 1 where a product runs it) | A `#1234ab` button warns | ENFORCED-WARNING |
+| 56 | README:268, m:47 | Notice: one tinted style, no coloured edge; no accent bar on a card | `one-sided-border` `basics-measures.ts:2498-2510` (warning, error with `--basics-error`); `lint:source` `one-sided` `lint-source.ts:214` (fails ui's own source) | `border-left: 3px solid amber` on a product's card warns | ENFORCED-WARNING |
+| 57 | README:249 | No hype: no "revolutionary", no superlatives | `ai-slop` `audit.ts:731` with `slop.ts` (`revolutionary` `:360`, unlock, empower ...), warning, at most 30 per page | Listed words warn; a superlative not on the list passes | ENFORCED-WARNING |
+| 58 | README:252 | In product chrome: no em dashes (an en dash in a range is fine) | `ai-slop` `em-dash` `slop.ts:210` and `spaced-dash` `:219`, warning (`audit.ts:733`) | An em dash warns | ENFORCED-WARNING |
+| 59 | README:256, 307 | Words table: no "folk" as a label, no executor, connector or forbindelse in customer screens | `customer-words` `audit.ts:768` (warning); `forspring-ui-check org-lists` `words` `org-lists.ts:125` (exit 1 where run) | only these few words; the rest of the table is not checked | ENFORCED-WARNING |
+| 60 | m:169 | A language switcher that shows the language the page is in | `lang-switch` `audit.ts:717`, severity `review`, not an error; the generator is held by `suite.test.ts:55` | "EN" on a Danish page is a review note | ENFORCED-WARNING (review) |
+| 61 | m:116 | Email at most 600 px wide | `templates.test.ts:116`: ui's template only | A product's own mail is not read | TEST-ONLY |
+| 62 | m:90-92, 164 | Share-image template: 1200 x 630, paper ground, ink headline, product lockup, wrapped within margins | `share-image.test.ts:10-60`, `share-image-browser.test.ts:17-40` | ui's generator, not the pages that use it | TEST-ONLY |
+| 63 | m:51, 56, 77, 106, 127 | Templates: every hex a token value; no em dash; every px size a ladder step; deck on roles only | `templates.test.ts:51,56,77,106,127` | ui's templates only | TEST-ONLY |
+| 64 | README:82-83, 98-108, 133-143 | Every colour in the section 4 tables is the token's value | `brand-readme.test.ts:27-48`; `brand-guide.test.ts:17` | The prose cannot drift from the tokens (section 4 only, row 45) | TEST-ONLY |
+| 65 | README:28-29, 31 | A product's doll is its accent; Forspring's is ink and paper on dark | `brand.test.ts:57,78`; `product-mark.test.ts:20` | ui's bar and files only | TEST-ONLY |
+| 66 | README:34, m:79 | Clear space is a quarter of the doll's height on every side | `brand.test.ts:235` (the lockup SVGs) | ui's files only | TEST-ONLY |
+| 67 | README:37-39 | The favicon is the full doll; the doll is generated, not edited by hand; every file present in `brand/<product>/` | `brand.test.ts:188,215,242,259` | ui's files only | TEST-ONLY |
+| 68 | README:124, 127 | Accents 10 apart (OKLab x100); every accent 4.5:1 on every surface; every doll 3:1; `primary-foreground` 4.5:1 on the accent | `contrast.test.ts:27-55,103-107,159`; `palette-theme.test.ts` | Tokens only. A page's rendered text is `contrast` (row 71) | TEST-ONLY |
+| 69 | README:299, 302 | Marks and non-text graphics at least 3:1; the focus ring visible | `contrast.test.ts:103,121,127` (tokens). axe has no non-text-contrast rule in the tag list | A pale icon on a page passes (row 10 for the ring) | TEST-ONLY |
+| 70 | README:197, 220-226 | Leading per step; breakpoints 560 / 800 / 1280; motion durations and 0 under reduced motion; shadow tokens | `tokens.test.ts:176,205,218,235` | Tokens, not a product's CSS (rows 7, 14) | TEST-ONLY |
+| 71 | README:299, 127 | Text at least 4.5:1 (large text 3:1) | `contrast` `audit.ts:536` (error); on an image background the finding is `review` (`:524`) | Pale grey text fails CI | ENFORCED-ERROR |
+| 72 | m:66-67, README:313 | axe: zero violations; images have alt text; links inside text are underlined | `axe` `audit.ts:2153-2168` with `AXE_TAGS` (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa); `audit.ts:2419` fails the run on any error | `image-alt`, `link-in-text-block`, `scrollable-region-focusable`, `label` fail | ENFORCED-ERROR |
+| 73 | README:196, 309 | Nothing under 11 px | `text-min` `audit.ts:548` | 10 px text fails | ENFORCED-ERROR |
+| 74 | README:187-194, m:33 | Text sizes are on the ladders (marketing's only with `--marketing`) | `font-size` `audit.ts:565` | 17 px text fails | ENFORCED-ERROR |
+| 75 | README:174, 327 | Two families, self-hosted, no font CDN or third party | `font-family` `audit.ts:577,590`; `third-party` `audit.ts:2247` | A Google Fonts request, or Inter, fails | ENFORCED-ERROR |
+| 76 | README:210 | Radii come from the fixed set (3, 6, 8, 10, 50%, pill) | `radius` `audit.ts:612` | 5 px fails. Which box takes which radius is row 1 | ENFORCED-ERROR |
+| 77 | README:211 | Every margin, padding and gap is a step of the scale | `spacing` `audit.ts:636` (a multiple of 4); `off-scale` `audit.ts:1216` (the gap between siblings is a scale step within 1 px, or none) | 13 px fails. 36 or 52 pass `spacing` and need `off-scale` to be between siblings | ENFORCED-ERROR |
+| 78 | README:214, 301 | Targets at least 24 px; primary controls 44 px under 560 px | `target-size` `audit.ts:683`; `target-primary` `audit.ts:692` | A 20 px target fails; a primary at 40 px on a phone fails | ENFORCED-ERROR |
+| 79 | README:214 | Every control in the bar is one look | `bar-one-look` `basics-measures.ts:2395` and `bar-overlap` `:2232`, always errors (`:41`) | A bar with one odd control fails; the 32 px value itself is row 52 | ENFORCED-ERROR |
+| 80 | README:312 | Nothing clipped without a keyboard-reachable scroll | `clip` `audit.ts:1228`; axe `scrollable-region-focusable` | Cut text fails | ENFORCED-ERROR |
+| 81 | README:324 | No client framework; small plain script modules | `js-budget` `audit.ts:2258`, default 0 bytes gzipped | An 80 kB bundle fails | ENFORCED-ERROR |
+| 82 | README:10, 82 | Values live in the tokens: no colour literal, no sub-44 px control, no one-sided card border in ui's own source | `lint:source` `lint-source.ts:173,193,214` | ui's own `css/` and `src/` only (`AGENTS.md:90`) | ENFORCED-ERROR |
+
+## The 10 NOT ENFORCED rules a person would see soonest on a page
+
+1. **Control height in a row** (row 2, the sign-in miss). Idea: after measuring the controls, group those whose boxes overlap on the vertical axis within one container; if the heights differ by more than 0.5 px, report `row-control-height` and name the pair. Allow `.small` only if the whole row is small.
+2. **Baseline and centre of controls in a row** (row 3). Idea: for the same groups, compare the label's centre (the ink `control-text-centre` already finds) across the row; more than 1 px apart is a finding. This also covers a field beside a button.
+3. **Spacing between blocks** (rows 4 and 54). Idea: take the vertical gap between consecutive blocks of a page's main flow (sections, cards, forms). Report any gap that is not a `--rhythm-*` token, instead of the 4-multiple the `spacing` rule accepts now. Also compare gaps of equal-ranking siblings with each other, even when only two exist.
+4. **Section rhythm: 64 px / 40 px / 24 px** (row 4, `m:42`). Idea: for each `section` that is a direct child of main on a marketing page (`--marketing`), check its top and bottom padding is `space.16` on wide and `space.10` on a phone.
+5. **Alternate section grounds** (row 5). Idea: read each section's computed background in order; report two `muted` in a row.
+6. **At most one dark surface on a light page** (row 6). Idea: count the sections whose ground luminance is below the page's by more than a step; more than one is a finding.
+7. **A shadow or gradient on a card** (row 7). Idea: a surface with a four-sided border or card fill must have `box-shadow: none` and no `background-image` gradient; a shadow is allowed only on popover, dialog, toast or tooltip (the audit already finds the floating layers).
+8. **Content width 1200 / 860** (row 8). Idea: the widest `main > *` block box on a 1280 wide page is at most about 1200 px (and a block of `p`, `li` text at most 860 px).
+9. **Which face goes where** (rows 11 and 12). Idea: Archivo Condensed on an element that holds running text (a `p`, `li`, or a heading below 700) is a finding; Space Mono outside `code, kbd, samp, pre` and `[data-mono]` is a finding.
+10. **One h1 and heading order** (row 9). Idea: add axe's `page-has-heading-one` and `heading-order` to the run (`runOnly` `best-practice` for these two ids), as errors on pages and as review notes in an app.
+
+Close runners-up: the line-height of a paragraph (row 14), a visible focus ring (row 10), the accent on a whole heading (row 15), "Læs mere" as the call to action (row 31).

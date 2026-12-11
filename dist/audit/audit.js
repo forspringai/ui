@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, cardFlat, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, textWrap, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, cardFlat, checkShape, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneH1, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, textWrap, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1746,6 +1746,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             cardFlat,
             // text-wrap (D-162): always an error too
             textWrap,
+            // content-width (D-168): main's blocks, in the page and in each frame; always an error
+            contentWidth,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
@@ -1762,6 +1764,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                 basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
             }
         }
+        // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
+        basics.push(...(await inPage(oneH1)));
         found.push(...basicsFindings(basics));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
