@@ -4266,6 +4266,14 @@ Context: a lone last word and headings of uneven line length depend on the windo
 - **Always an error**, like control-radius (D-156): `error: true` on every finding. It is in the policy's `BASICS_RULES` list (D-157), so no option drops it, and a false alarm gets a named waiver in `.forspring-ui-allow.json` like any basics finding.
 - Tests: test/fixtures/text-wrap.html (red) and text-wrap-green.html and the browser tests in test/audit.test.ts, the demo and button inventory with no finding, the CSS in test/components.test.ts, the export and always-an-error in test/basics-measures.test.ts.
 
+## D-166: the org list's choice rows are not controls for control-height or control-gap (no version bump)
+
+Context: lead-sitespring's bump PR (kit 0.109.0) got `control-height` errors on /device and /oauth ("64px tall beside a 44px button") and `control-gap` warnings ("1px apart") from the kit's own org list. `.org-picker-row` (the rows of `orgList()`, `orgPicker()`, `chooseOrgPage()`) is a two-line list row of about 64 px, divided from the next by the list's 1px `li + li` border. It is a choice row, not a control box.
+- **control-height skips `.org-picker-row`** (`src/audit/basics-measures.ts`). A real control drawn 64 px tall (a kit-classed div button) beside a 44 px one is still a finding.
+- **control-gap counts two `.org-picker-row` controls of one `.org-picker-list` as one composite** (`src/audit/page.ts`, with the segmented-group and tab cases), so their 1px separator is not a gap. A row beside another control (a button under the list) is still measured.
+- The component's CSS is unchanged.
+- Tests: `test/fixtures/org-picker-rows.html` (the kit's list markup, three rows, a 44 px button in the card) and `org-picker-rows-control.html` (64 px non-row control, green twin), three browser tests in test/audit.test.ts named D-166; the first two fail on main.
+
 ## D-165: a menu and tabs for a React app: `Menu` and `Tabs`, and their classes (no version bump)
 
 Context: a single-page app on shadcn (DataSpring's console) had no kit part for a row's "..." menu or for tabs; the SPA class list (spa-classes, Gaps 1 and 2) said to hand-draw both. Decision: two kit parts, each a React component and the classes it draws, so an app that keeps its own components uses the same classes.

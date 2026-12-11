@@ -5430,6 +5430,24 @@ describe('control-radius and control-height (D-155)', () => {
     expect(of(r, 'control-radius')).toEqual([])
   }, 60_000)
 
+  test('D-166: the kit org list rows (64 px) beside a 44 px button are no control-height finding', async () => {
+    const r = await audit(options([fx('org-picker-rows')], desk), browser)
+    expect(of(r, 'control-height')).toEqual([])
+  }, 60_000)
+
+  test('D-166: two rows of one org list, divided by the 1px list border, are no control-gap finding', async () => {
+    const r = await audit(options([fx('org-picker-rows')], desk), browser)
+    expect(of(r, 'control-gap').filter((f) => f.selector.includes('org-picker-row'))).toEqual([])
+  }, 60_000)
+
+  test('D-166: a real 64 px control (not an org-picker row) beside a 44 px button still gets control-height', async () => {
+    const r = await audit(options([fx('org-picker-rows-control')], desk), browser)
+    const f = of(r, 'control-height')
+    expect(f.length).toBeGreaterThan(0)
+    expect(f.every((x) => x.selector.endsWith('div#tall'))).toBe(true)
+    expect(f[0]!.value).toMatch(/^64px tall beside .*button#small-plan at 44px/)
+  }, 60_000)
+
   test("ui's own demo and button inventory have no control-radius or control-height finding at 380 and 1280, light and dark", async () => {
     const r = await audit(
       options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
