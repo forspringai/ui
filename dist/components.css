@@ -4946,7 +4946,7 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
     min-height: var(--control-height);
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+    padding: 0 var(--space-1) 0 var(--space-2);
     border: 1px solid var(--input);
     border-radius: var(--radius-control);
     background: var(--card);
@@ -4968,7 +4968,8 @@
     gap: var(--space-1);
     min-width: 0;
     max-width: 100%;
-    margin: 0;
+    /* no vertical padding on the field (its input fills the box, so the whole field is the hit area): a chip row keeps its 4 px from the border as its own margin */
+    margin: var(--space-1) 0;
     padding: 0;
     list-style: none;
   }
@@ -5035,7 +5036,7 @@
   .mc-input {
     flex: 1 1 8rem;
     min-width: 0;
-    min-height: calc(var(--control-height) - 2 * var(--space-1) - 2px);
+    min-height: calc(var(--control-height) - 2px);
     padding: 0 var(--space-1);
     border: 0;
     background: transparent;
