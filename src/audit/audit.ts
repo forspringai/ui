@@ -37,6 +37,7 @@ import {
   barOverlap,
   barProbe,
   buttonGap,
+  cardFlat,
   checkShape,
   controlHeight,
   controlPadding,
@@ -2126,6 +2127,7 @@ async function auditPage(
       // control-radius, control-height (D-155): always errors, like bar-overlap
       controlRadius,
       controlHeight,
+      cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
     ]) {

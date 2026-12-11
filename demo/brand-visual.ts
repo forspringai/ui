@@ -104,7 +104,7 @@ Paper and Paper on Graphite.</p>
 <li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-stretched')}</div><figcaption><span class="bg-verdict">Don't</span> Stretch or squash it.</figcaption></figure></li>
 <li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-recoloured')}</div><figcaption><span class="bg-verdict">Don't</span> Give it a colour that is not a product's.</figcaption></figure></li>
 <li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-outlined')}</div><figcaption><span class="bg-verdict">Don't</span> Outline it, rotate it or add to it.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage bg-busy" data-theme="light">${doll('spring', 'light')}</div><figcaption><span class="bg-verdict">Don't</span> Put it on a busy picture.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage bg-busy" data-theme="light" role="img" aria-label="The doll on a busy picture">${doll('spring', 'light')}</div><figcaption><span class="bg-verdict">Don't</span> Put it on a busy picture.</figcaption></figure></li>
 </ul>`
 }
 

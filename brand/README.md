@@ -214,7 +214,8 @@ geometry.
 - **Control heights:** 44 px for inputs, selects and buttons (`control.height`), 32 px for small ones and
   every control in the bar (`control.height-small`), and 44 px as the floor for primary controls under
   560 px (`control.touch`). A row of controls shares one height and one baseline.
-- **Cards** are the card surface with a 1 px `border`; no drop shadows.
+- **Cards** are the card surface with a 1 px `border`; no drop shadows, no gradient fill.
+  `ui-audit`'s `card-flat` finds a card in flow with a `box-shadow` or a gradient (D-158).
 - **Elevation is for what floats** (`tokens/shadow.json`, ui D-27): `shadow.overlay` (0 4 16 px) for
   menus, popovers, the dialog, toasts and tooltips, `shadow.raised` (0 1 2 px) for a switch's thumb.
   Ink at 25% in light, the ground at 25% in dark. Never on a card or a section.
