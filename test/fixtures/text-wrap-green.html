@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-wrap: the same page with headings balanced and running text pretty</title>
+<!-- D-162, green. text-wrap.html with the two values set: headings balance, running text pretty (a list item and a quote balance or
+     pretty too). No finding. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 30rem; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, blockquote { text-wrap: pretty; }
+  blockquote.b { text-wrap: balance; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="plain-heading">Acme Energi's quarterly report for the whole winter season</h1>
+  <p id="plain-text">Holm Snedkeri has booked the workshop for the second week of March, and the two joiners come on the Monday.</p>
+  <h2 id="forced-heading">A heading that says balance out loud and breaks evenly</h2>
+  <ul>
+    <li id="item">The joiners bring their own tools and leave the site clean each evening.</li>
+  </ul>
+  <blockquote class="b" id="quote">A quote the page balances instead of setting pretty, which is as good.</blockquote>
+</main>
+</body>
+</html>

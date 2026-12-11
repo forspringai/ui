@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>card-flat: green</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-158: the same cards flat (1px border, no shadow, one fill); a popover with the overlay shadow; the kit's switch; a table wrap with
+     its scroll cue; a focus ring on the focused control. Invented names. -->
+<style>
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); max-width: 24rem; }
+  .acme-pop { position: absolute; top: 12rem; right: var(--space-4); padding: var(--space-3); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); width: 12rem; }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Acme prices</h1>
+  <section class="acme-card" id="shadow"><h2>Pris</h2><p>Per month, billed yearly.</p></section>
+  <section class="acme-card" id="gradient"><h2>Plus</h2><p>For small teams.</p></section>
+  <div class="acme-pop" id="pop" role="dialog" aria-label="Filter"><p>Filter</p></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Prices"><table><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><tr><td>Basic</td><td>9</td></tr></tbody></table></div>
+</main>
+</body>
+</html>

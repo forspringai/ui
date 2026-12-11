@@ -27,6 +27,8 @@ export type BasicsRule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'card-flat'
+  | 'text-wrap'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -40,7 +42,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -2665,6 +2667,8 @@ export function controlHeight(root: ParentNode = document): BasicsFinding[] {
     )
       continue
     if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
+    // an org list's choice row (D-166) is a two-line list row, not a control box
+    if (el.matches('.org-picker-row')) continue
     if (![...el.classList].every((c) => KIT.has(c))) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const rect = el.getBoundingClientRect()
@@ -2717,6 +2721,89 @@ export function controlHeight(root: ParentNode = document): BasicsFinding[] {
   return out
 }
 
+/**
+ * text-wrap (D-162): where a line breaks depends on the window, so the kit sets it and the audit holds the computed value. A heading
+ * (h1 to h6, [role=heading], and the kit's title classes: .notice-title, .data-state-title, .dialog-title, .sheet-title,
+ * .approval-title) has text-wrap-style balance; running text (p, li, dd, figcaption, blockquote) has pretty, or balance. Read from the
+ * computed style, so it holds at any width and whatever sets it (the kit's base, a product's own CSS, an inherited value). One finding
+ * per distinct selector path and kind on a page, naming the element and its computed value. Left out: an element inside code, pre,
+ * kbd, samp, textarea, [contenteditable] or svg; one that cannot wrap (text-wrap-mode nowrap); one with no text of its own (a li that
+ * holds only a p: the p is read); text of a single word or under 12 characters (nothing to balance); anything in a region's own kit
+ * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
+ */
+export function textWrap(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const HEADING =
+    'h1, h2, h3, h4, h5, h6, [role="heading"], .notice-title, .data-state-title, .dialog-title, .sheet-title, .approval-title'
+  const RUNNING = 'p, li, dd, figcaption, blockquote'
+  const OUTSIDE = 'code, pre, kbd, samp, textarea, [contenteditable], svg'
+  // the text the element sets itself: its own text nodes and its inline children's, not a block child's (a li that holds a p)
+  const ownText = (el: Element): string => {
+    let text = ''
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) text += n.textContent ?? ''
+      else if (n.nodeType === 1) {
+        const c = n as Element
+        if (c.matches(OUTSIDE)) continue
+        if (getComputedStyle(c).display.startsWith('inline')) text += c.textContent ?? ''
+      }
+    }
+    return text.replace(/\s+/g, ' ').trim()
+  }
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll(`${HEADING}, ${RUNNING}`)) {
+    if (out.length >= 20) break
+    if (el.closest(OUTSIDE)) continue
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const text = ownText(el)
+    if (text.length < 12 || !/\s/.test(text)) continue
+    const cs = getComputedStyle(el)
+    if (cs.getPropertyValue('text-wrap-mode') === 'nowrap') continue
+    const heading = el.matches(HEADING)
+    // text-wrap-style where the browser has it, the shorthand's own value where it does not
+    const style =
+      cs.getPropertyValue('text-wrap-style') || cs.getPropertyValue('text-wrap') || 'wrap'
+    if (heading ? style === 'balance' : style === 'pretty' || style === 'balance') continue
+    const selector = path(el)
+    const key = `${heading ? 'h' : 'p'} ${selector}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'text-wrap',
+      selector,
+      message: `${heading ? 'a heading' : 'running text'} <${el.tagName.toLowerCase()}> has text-wrap "${cs.getPropertyValue('text-wrap').trim() || style}" (text-wrap-style ${style}): its last line breaks where the window does`,
+      expected: heading
+        ? 'set text-wrap: balance (headings)'
+        : 'set text-wrap: pretty (running text), or balance',
+      note: 'a lone last word and lines of uneven length depend on the width, so the kit fixes it once instead of every page (D-162)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [
@@ -2738,6 +2825,8 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...barOneLook(root),
     ...controlRadius(root),
     ...controlHeight(root),
+    ...cardFlat(root),
+    ...textWrap(root),
   ]
 }
 
@@ -3125,4 +3214,133 @@ export function barGapFindings(
       rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
     },
   ]
+}
+
+/**
+ * card-flat (D-158): cards are flat, a 1 px border and no drop shadow, no gradient; shadow is for what floats (brand/README.md
+ * section 6). A SURFACE (the definition radius-consistency uses, D-130: an element that draws a box, at least 48 by 32 px and
+ * narrower than its document; not a control, a tag, a chip, an image or a table part, and nothing inside a control) that does not
+ * float and has an outer `box-shadow` or a gradient `background-image` is a finding. Floating is: the element or an ancestor is
+ * absolute or fixed, a dialog, a popover, a menu, a tooltip, a toast or a sheet. Not read: the kit's switch (`.switch`,
+ * `[role=switch]`: its thumb has `--shadow-raised`); a scroll cue (a gradient with `background-attachment: local`, the kit's
+ * `.table-wrap`); a focus ring on an element that is `:focus-visible` now (`0 0 0 Npx`: no offset, no blur). An inset shadow is
+ * NOT exempt: an inset 1 px edge is a border drawn the wrong way. Computed styles and boxes only; runs in one document, so ui-audit
+ * runs it in the page and in each frame.
+ */
+export function cardFlat(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const CONTROL =
+    'button, input, select, textarea, summary, label, option, .button, nav a, [aria-current], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]'
+  const NOT_SURFACE =
+    'html, body, img, svg, video, canvas, picture, iframe, object, embed, hr, progress, meter, td, th, tr, thead, tbody, tfoot, caption, [role="img"], .tag, .chip, .badge, .pill, .avatar, [data-slot="badge"], [data-slot="avatar"]'
+  const GROUPED =
+    'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]'
+  const PHRASING = 'span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img'
+  // what floats, by meaning, whatever its position
+  const FLOATS =
+    'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet'
+  const floats = (el: Element) => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      const ps: string = getComputedStyle(e).position
+      if (ps === 'absolute' || ps === 'fixed' || e.matches(FLOATS)) return true
+    }
+    return false
+  }
+  const focused = (el: Element) => {
+    try {
+      return el.matches(':focus-visible')
+    } catch {
+      return false
+    }
+  }
+  const px = (n: number) => (n === 0 ? '0' : `${r1(n)}px`)
+  // a computed box-shadow is a comma list of "colour x y blur spread [inset]"; commas inside rgb() do not split it
+  const layers = (value: string) =>
+    value
+      .split(/,(?![^(]*\))/)
+      .map((s) => s.trim())
+      .filter((s) => s !== '' && s !== 'none')
+      .map((s) => {
+        const inset = /\binset\b/.test(s)
+        const n = s
+          .replace(/(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/gi, ' ')
+          .replace(/\binset\b/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .map((t) => parseFloat(t))
+          .filter((v) => !Number.isNaN(v))
+        const [x = 0, y = 0, blur = 0, spread = 0] = n
+        return { inset, x, y, blur, spread }
+      })
+  const label = (el: Element) => {
+    const named = el.getAttribute('aria-label')?.trim()
+    const head = el.querySelector('h1, h2, h3, h4, h5, h6, legend, [role="heading"]')
+    const own = (named || head?.textContent || '').replace(/\s+/g, ' ').trim()
+    return own === '' ? null : own.slice(0, 40)
+  }
+  const docWidth = document.documentElement.clientWidth
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (el.matches(NOT_SURFACE) || el.closest(CONTROL) || el.closest('.switch')) continue
+    if (el.children.length > 0 && [...el.children].every((c) => c.matches(GROUPED))) continue
+    const link = el.closest('a')
+    if (link && [...link.querySelectorAll('*')].every((c) => c.matches(PHRASING))) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 48 || rect.height < 32 || rect.width >= docWidth - 1) continue
+    const cs = getComputedStyle(el)
+    const shadows = layers(cs.boxShadow).filter(
+      // a focus ring: no offset, no blur, outside the box, on an element that has focus now
+      (l) => !(focused(el) && !l.inset && l.x === 0 && l.y === 0 && l.blur === 0 && l.spread > 0),
+    )
+    const gradient = /gradient\(/.test(cs.backgroundImage) && !/local/.test(cs.backgroundAttachment)
+    if (shadows.length === 0 && !gradient) continue
+    if (floats(el)) continue
+    const name = label(el)
+    const what = name ? `card "${name}"` : `card ${path(el)}`
+    const box = { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) }
+    if (shadows.length > 0) {
+      const s = shadows[0]!
+      const geometry = `${s.inset ? 'inset ' : ''}${px(s.x)} ${px(s.y)} ${px(s.blur)}${s.spread !== 0 ? ` ${px(s.spread)}` : ''}`
+      out.push({
+        rule: 'card-flat',
+        selector: path(el),
+        message: `${what} has box-shadow ${geometry}; cards are flat (1 px --border): shadow is for what floats (--shadow-overlay)`,
+        expected: 'a flat card: border: 1px solid var(--border) and box-shadow: none',
+        note: 'a drop shadow on a card in flow reads as a floating layer and as a second look in one page (brand/README.md section 6, D-158)',
+        rect: box,
+      })
+    }
+    if (gradient && out.length < 20) {
+      const kind = /((?:repeating-)?(?:linear|radial|conic)-gradient)\(/.exec(cs.backgroundImage)
+      out.push({
+        rule: 'card-flat',
+        selector: path(el),
+        message: `${what} has a ${kind?.[1] ?? 'gradient'} background; cards are flat (1 px --border, one plain fill): a gradient is not used on a card`,
+        expected: 'a flat card: background: var(--card) and border: 1px solid var(--border)',
+        note: 'a gradient fill on a card is decoration, and the contrast check cannot read text on it (brand/README.md section 6, D-158)',
+        rect: box,
+      })
+    }
+  }
+  return out
 }
