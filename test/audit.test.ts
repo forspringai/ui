@@ -3607,8 +3607,9 @@ describe("a rich app's primitives (--rich-app)", () => {
     const desk = { widths: [1280], themes: ['light' as const] }
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser)
     // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them, and
-    // the restyled field and button disagree in radius and height, which control-radius and control-height (D-155) rightly flag
-    const own = ['radius-consistency', 'control-radius', 'control-height']
+    // the restyled field and button disagree in radius and height, which control-radius and control-height (D-155) rightly flag; and
+    // its 8px literal (the old input radius) is no longer a token value (radius.control is 3px), so the generic radius rule names it too
+    const own = ['radius-consistency', 'control-radius', 'control-height', 'radius']
     expect(all(without).filter((f) => f.severity !== 'review' && !own.includes(f.rule))).toEqual([])
 
     const r = await audit(
