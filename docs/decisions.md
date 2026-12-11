@@ -4352,10 +4352,10 @@ Context: a worker put `segmented()` on a real page and `ui-audit` gave a `looks-
 - **Fix (`looksLikeControl`, `src/audit/basics-measures.ts`):** an element is left out when it holds at least one `input[type=radio]` and every one of its element children is a radio input or a `label` with a `for`. By structure, not by class name, so a product's own radio group is covered, and a box of spans, a styled div, or a radio box that also holds a stray span is still an error. The component is unchanged.
 - Tests: `test/fixtures/looks-like-control-segmented.html` (the markup `segmented()` writes) and `looks-like-control-segmented-fake.html` (a span look-alike, a styled div, a radio box with a stray span); two browser tests named D-171 in test/audit.test.ts. The first fails on main (the box, at 1280 and 380, light and dark); the second passes before and after and proves the exemption did not open the rule.
 
-## D-174: the React export names are a recorded list: add, never rename (no version bump)
+## D-206: the React export names are a recorded list: add, never rename (no version bump)
 
 Context: DataSpring's console and the shell import `@forspring/ui/react` by name; lead-dataspring and lead-ui agreed (follow-up 9) that a name is added, never renamed, as a rename breaks a product on a kit bump (D-5, D-165, D-169, D-170).
-- **The list.** `REACT_EXPORTS` in test/react-exports.test.ts holds every run-time export of src/react.ts, sorted. A recorded name that is gone fails with "export <name> removed from @forspring/ui/react: add a new name, never rename (D-174)"; a new name not yet recorded fails with "record <name> in REACT_EXPORTS", so an addition is deliberate. The same names must appear in dist/react.d.ts (dist is committed, D-2), so a forgotten build fails too. Types are not in the list.
+- **The list.** `REACT_EXPORTS` in test/react-exports.test.ts holds every run-time export of src/react.ts, sorted. A recorded name that is gone fails with "export <name> removed from @forspring/ui/react: add a new name, never rename (D-206)"; a new name not yet recorded fails with "record <name> in REACT_EXPORTS", so an addition is deliberate. The same names must appear in dist/react.d.ts (dist is committed, D-2), so a forgotten build fails too. Types are not in the list.
 - **Docs.** docs/usage.md has one table of the React components: name, what it draws, its decision.
-- **Number.** D-172 is not in decisions.md and may be held by a branch in flight; this takes D-174, the next after D-173.
+- **Number.** D-206, lead-ui's number after the ranges D-182..D-205 were handed out (D-174 is held by another branch).
 - No export was renamed or removed, no CSS or demo changed.

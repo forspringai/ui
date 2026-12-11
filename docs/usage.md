@@ -512,7 +512,7 @@ markup React draws later works too.
   don't use `shell()` (a React app's `index.html`). **`DEFAULT_BRAND_BASE`** is where `shell()` expects
   the brand files, under the package's version.
 
-### React components (D-174)
+### React components (D-206)
 
 The names `@forspring/ui/react` exports are a recorded list (`REACT_EXPORTS` in test/react-exports.test.ts): add, never
 rename, so an import by name survives a kit bump. One line each: the name, what it draws, its decision.

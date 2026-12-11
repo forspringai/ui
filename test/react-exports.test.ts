@@ -1,4 +1,4 @@
-// The names @forspring/ui/react exports are a recorded list (D-174): add, never rename. DataSpring's
+// The names @forspring/ui/react exports are a recorded list (D-206): add, never rename. DataSpring's
 // console and the shell import them by name, so a rename breaks a product on a kit bump. A name that
 // disappears fails here; a new name fails until it is recorded, so an addition is deliberate.
 
@@ -53,14 +53,14 @@ const REACT_EXPORTS = [
   'helpConfigOf',
 ]
 
-describe('the React export names are a recorded list (D-174)', () => {
+describe('the React export names are a recorded list (D-206)', () => {
   const actual = Object.keys(react).sort()
 
   test('no recorded export is gone', () => {
     for (const name of REACT_EXPORTS) {
       expect(
         actual,
-        `export ${name} removed from @forspring/ui/react: add a new name, never rename (D-174)`,
+        `export ${name} removed from @forspring/ui/react: add a new name, never rename (D-206)`,
       ).toContain(name)
     }
   })
