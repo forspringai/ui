@@ -413,7 +413,18 @@ function resolve(h: History): Plan {
   })
   if (lang === 'da') states.add('danish')
   if (new Set(entries.map((e) => e.id)).size < entries.length) states.add('same rule twice')
-  return { text: parts.join(h.joiner), tag: h.tag, lang, entries, states: [...states] }
+  const text = parts.join(h.joiner)
+  // D-216: a contrast entry after a ; or : in a text of more than 12 words is a definition, not owed as a hit.
+  const long = text.split(/\s+/u).filter(Boolean).length > 12
+  const owed: Entry[] = []
+  h.sentences.forEach((s, i) => {
+    if (s.kind !== 'entry') return
+    const e = list[s.pick % list.length]!
+    const before = parts.slice(0, i).join(h.joiner)
+    const skipped = (e.id === 'x-not-y' || e.id === 'x-ikke-y') && long && /[;:]/u.test(before)
+    if (!skipped) owed.push(e)
+  })
+  return { text, tag: h.tag, lang, entries: owed, states: [...states] }
 }
 
 // The model: one hit of each entry's rule per entry, nothing for plain or glued sentences. Sorted, since the law makes

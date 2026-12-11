@@ -188,7 +188,13 @@ export type SlopRule = {
   lang: SlopLang | 'any'
   re: RegExp
   fix: string | Record<SlopLang, string>
+  /** A match this returns true for is not a hit: `flat` is the whole block, `index` where the match starts. */
+  skipIf?: (flat: string, index: number) => boolean
 }
+
+/** D-216: a 'X, not Y' clause after a ';' or ':' in a block of more than 12 words is a definition in a spec line. */
+const afterSpecBreak = (flat: string, index: number): boolean =>
+  /[;:]/u.test(flat.slice(0, index)) && flat.split(' ').filter(Boolean).length > 12
 
 const w = (words: string[]) => words.join('|')
 
@@ -270,6 +276,7 @@ export const SLOP_RULES: readonly SlopRule[] = (
       lang: 'en',
       re: /\b[\p{L}-]+, not (?:(?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}|as (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
       fix: 'say what it is; the contrast is a generated cadence',
+      skipIf: afterSpecBreak,
     },
     {
       id: 'no-x-no-y',
@@ -392,6 +399,7 @@ export const SLOP_RULES: readonly SlopRule[] = (
       lang: 'da',
       re: /\b[\p{L}-]+, ikke (?:(?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}|som (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
       fix: 'sig, hvad det er; kontrasten er en genereret kadence',
+      skipIf: afterSpecBreak,
     },
     {
       id: 'handler-ikke-om',
@@ -534,6 +542,7 @@ export function findSlop(text: string, lang: string, max = 10): SlopHit[] {
     if (r.lang !== 'any' && r.lang !== l) continue
     for (const m of flat.matchAll(r.re)) {
       if (out.length >= max) return out
+      if (r.skipIf?.(flat, m.index ?? 0)) continue
       out.push({
         id: r.id,
         match: m[0].trim().replace(/\s+/g, ' ').slice(0, 80),

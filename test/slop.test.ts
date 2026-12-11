@@ -268,6 +268,27 @@ test('D-103: the rule is exported as @forspring/ui/slop, and its built file impo
   expect(mod.SLOP_RULES.length).toBeGreaterThan(20)
 })
 
+describe('D-216: x-not-y after a semicolon or colon in a long block is a definition', () => {
+  const ids = (t: string, l: string) => findSlop(t, l).map((h) => h.id)
+  test('English: skipped after ; or : in more than 12 words', () => {
+    expect(
+      ids('A filter chip: a toggle that stays pressed, so a control, not a pill; 500 at 14px, a filter, not an action.', 'en'),
+    ).not.toContain('x-not-y')
+    expect(ids('Status badge: shows where an invoice stands and never takes a click, a label, not a button.', 'en')).not.toContain('x-not-y')
+  })
+  test('Danish: skipped after ; in more than 12 words', () => {
+    expect(
+      ids('Filterchip: en knap der bliver trykket ned og bliver stående, så den er en kontrol; 500 ved 14px, et filter, ikke en handling.', 'da'),
+    ).not.toContain('x-ikke-y')
+  })
+  test('still fires in a short block, and when the clause opens the block', () => {
+    expect(ids('Note: fast, not slow.', 'en')).toContain('x-not-y')
+    expect(ids('Fast, not slow.', 'en')).toContain('x-not-y')
+    expect(ids('Tools, not toys', 'en')).toContain('x-not-y')
+    expect(ids('We sell results, not promises. Then: a long tail of plain words follows here to pass twelve words in total.', 'en')).toContain('x-not-y')
+  })
+})
+
 // D-128: the block selector and its skip list are exported once; page.ts takes them as arguments, so SiteSpring can import them.
 describe('block selector (D-128)', () => {
   test('the exports are strings with the table roles', async () => {

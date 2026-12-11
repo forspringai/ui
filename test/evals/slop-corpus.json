@@ -654,6 +654,41 @@
       "label": "clean",
       "text": "Globex A/S fører regnskab for 40 firmaer i Jylland og indberetter moms hvert kvartal.",
       "why": "konkret"
+    },
+    {
+      "id": "en-c90",
+      "lang": "en",
+      "label": "clean",
+      "text": "A filter chip: a toggle that stays pressed, so a control, not a pill; 500 at 14px, a filter, not an action.",
+      "why": "spec line: the ', not' clause follows a semicolon-led definition in a long line (D-216)"
+    },
+    {
+      "id": "en-c91",
+      "lang": "en",
+      "label": "clean",
+      "text": "Status badge: shows where an invoice stands and never takes a click, a label, not a button.",
+      "why": "definition after a colon in a long line (D-216)"
+    },
+    {
+      "id": "da-c90",
+      "lang": "da",
+      "label": "clean",
+      "text": "Filterchip: en knap der bliver trykket ned og bliver stående, så den er en kontrol; 500 ved 14px, et filter, ikke en handling.",
+      "why": "specifikationslinje: ', ikke'-leddet står efter et semikolon i en lang linje (D-216)"
+    },
+    {
+      "id": "en-s90",
+      "lang": "en",
+      "label": "slop",
+      "text": "Fast, not slow.",
+      "why": "short contrast cadence, no definition (D-216 still fires)"
+    },
+    {
+      "id": "en-s91",
+      "lang": "en",
+      "label": "slop",
+      "text": "Tools, not toys",
+      "why": "heading cadence, the clause opens the block (D-216 still fires)"
     }
   ]
 }
