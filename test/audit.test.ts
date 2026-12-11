@@ -5289,3 +5289,76 @@ describe('one-sided-border (D-144)', () => {
     expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
 })
+
+// block-gap (D-157): the drawn gap between consecutive blocks is a rhythm token, and one container keeps one token. A warning whatever
+// --basics-error says, until the count per product is known.
+describe('block-gap (D-157)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'block-gap')
+  const fixture = (name: string) => `${base}/test/fixtures/${name}.html`
+
+  test('two cards 36 px apart and a section with 16 here and 24 there are warnings that name the gap and the tokens', async () => {
+    const r = await audit(
+      options([fixture('block-gap-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(found(r).map((f) => [f.severity, f.selector.split(' > ').pop()])).toEqual([
+      ['warning', 'div#priser'],
+      ['warning', 'section#mixed'],
+    ])
+    expect(found(r)[0]!.value).toBe(
+      'gap between "Introduktion" and "Priser" is 36 px; the rhythm is 16, 24 or 48 (--rhythm-stack, --rhythm-flow, --rhythm-section)',
+    )
+    expect(found(r)[1]!.value).toContain('16 px between')
+    expect(found(r)[1]!.value).toContain('24 px between')
+  }, 60_000)
+
+  test('--basics-error leaves it a warning', async () => {
+    const r = await audit(
+      options([fixture('block-gap-red')], {
+        widths: [1280],
+        themes: ['light'],
+        basicsError: true,
+      }),
+      browser,
+    )
+    expect(found(r).length).toBe(2)
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['warning']))
+  }, 60_000)
+
+  test('the same cards on 24 and 16, the gap after a heading, wrapped blocks and an hr row give nothing at 1280 and 380', async () => {
+    const r = await audit(
+      options([fixture('block-gap-green')], { widths: [1280, 380], themes: ['light'] }),
+      browser,
+    )
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('section padding is read only under --marketing: 80 and 20 px are findings, 64 wide and 40 on a phone are not', async () => {
+    const plain = await audit(
+      options([fixture('block-gap-marketing-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(found(plain)).toEqual([])
+    const red = await audit(
+      options([fixture('block-gap-marketing-red')], {
+        widths: [1280],
+        themes: ['light'],
+        marketing: true,
+      }),
+      browser,
+    )
+    expect(found(red).map((f) => f.value.replace(/^.*? has /, ''))).toEqual([
+      '80 px of padding above; a marketing section has 64 px on a wide window and 40 px on a phone',
+      '20 px of padding below; a marketing section has 64 px on a wide window and 40 px on a phone',
+    ])
+    const green = await audit(
+      options([fixture('block-gap-marketing-green')], {
+        widths: [1280, 380],
+        themes: ['light'],
+        marketing: true,
+      }),
+      browser,
+    )
+    expect(found(green)).toEqual([])
+  }, 60_000)
+})

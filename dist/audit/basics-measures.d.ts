@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'block-gap';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -207,6 +207,25 @@ export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
  * author's element (an error with --basics-error). Runs in one document.
  */
 export declare function oneSidedBorder(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap (D-157): the drawn vertical gap between two consecutive blocks of a section, article, aside, form, main, card or panel is
+ * one of the rhythm tokens (rhythm.help 4, field 8 and actions 8, stack 16, flow 24, section 48; within 1 px), and the gaps of one
+ * container are one token ("16 here, 24 there" is a finding too). Measured on the boxes, so a margin collapse is read as drawn. Two
+ * blocks are compared with the token set, not with each other.
+ * Blocks: the in-flow, visible, block-level element children of the container. Left out: a pair that is side by side or wrapped
+ * (no horizontal overlap, or the next starts before the previous ends), a gap of 1 px or less (blocks that touch), the gap after a
+ * heading (the kit sets a heading's margin), a rule (`hr`, a separator), a container the kit draws as a table or list, a floating layer
+ * (a menu, popover, tooltip, dialog), a bar or a nav, and a container whose free space is shared out (justify-content space-between,
+ * space-around or space-evenly). Runs in one document: ui-audit runs it in the page and in each frame.
+ * Severity: ui-audit reports it as a warning, whatever --basics-error says, until the count per product is known.
+ */
+export declare function blockGap(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap, marketing (D-157): under --marketing, a section's own padding above and below is 64 px on a wide window and 40 px on a
+ * phone (560 px and under), each side within 1 px (space.16, space.10). A section is a `section` that is a direct child of main or
+ * body; a side with no padding of its own is left to the section's content. ui-audit runs it only with --marketing.
+ */
+export declare function blockGapMarketing(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
     /** True in a frame: there is no bar to look for, the search starts at the frame's top. */

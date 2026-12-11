@@ -25,6 +25,7 @@ export type BasicsRule =
   | 'bar-overlap'
   | 'bar-one-look'
   | 'one-sided-border'
+  | 'block-gap'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -2491,6 +2492,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...looksLikeControl(root),
     ...barOverlap(root),
     ...barOneLook(root),
+    ...blockGap(root),
   ]
 }
 
@@ -2627,6 +2629,175 @@ export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
       ...(platformDrawn(el) ? { platform: true } : {}),
     })
+  }
+  return out
+}
+
+/**
+ * block-gap (D-157): the drawn vertical gap between two consecutive blocks of a section, article, aside, form, main, card or panel is
+ * one of the rhythm tokens (rhythm.help 4, field 8 and actions 8, stack 16, flow 24, section 48; within 1 px), and the gaps of one
+ * container are one token ("16 here, 24 there" is a finding too). Measured on the boxes, so a margin collapse is read as drawn. Two
+ * blocks are compared with the token set, not with each other.
+ * Blocks: the in-flow, visible, block-level element children of the container. Left out: a pair that is side by side or wrapped
+ * (no horizontal overlap, or the next starts before the previous ends), a gap of 1 px or less (blocks that touch), the gap after a
+ * heading (the kit sets a heading's margin), a rule (`hr`, a separator), a container the kit draws as a table or list, a floating layer
+ * (a menu, popover, tooltip, dialog), a bar or a nav, and a container whose free space is shared out (justify-content space-between,
+ * space-around or space-evenly). Runs in one document: ui-audit runs it in the page and in each frame.
+ * Severity: ui-audit reports it as a warning, whatever --basics-error says, until the count per product is known.
+ */
+export function blockGap(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // the package's rhythm tokens (tokens/geometry.json rhythm.*, px; test/basics-measures.test.ts holds them equal): a page or a region
+  // frame need not load tokens.css
+  const RHYTHM = { help: 4, field: 8, actions: 8, stack: 16, flow: 24, section: 48 }
+  const STEPS = [...new Set(Object.values(RHYTHM))].sort((a, b) => a - b)
+  const CONTAINER = 'main, section, article, aside, form, .card, .panel, [data-slot="card"]'
+  const NOT_FLOW =
+    'nav, .bar, [role="navigation"], [role="banner"], [role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"], [popover], dialog, .popover, .menu, .toast, .tooltip, table, ul, ol, dl'
+  const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"], hgroup, legend, caption'
+  const SKIP = 'script, style, template, hr, br, wbr, [role="separator"], [hidden]'
+  const nearest = (gap: number) => STEPS.find((s) => Math.abs(s - gap) <= 1)
+  const words = (el: Element) => {
+    const h = el.matches(HEADING) ? el : el.querySelector(HEADING)
+    const text = ((h ?? el).textContent ?? '').replace(/\s+/g, ' ').trim()
+    return text === ''
+      ? path(el).split(' > ').pop()!
+      : `"${text.length > 28 ? text.slice(0, 27) + '…' : text}"`
+  }
+  const out: BasicsFinding[] = []
+  for (const box of root.querySelectorAll(CONTAINER)) {
+    if (out.length >= 20) break
+    if (box.closest(NOT_FLOW) || !box.checkVisibility({ visibilityProperty: true })) continue
+    const bs = getComputedStyle(box)
+    if (/space-(between|around|evenly)/.test(bs.justifyContent ?? '')) continue
+    const blocks: { el: Element; r: DOMRect; afterRule: boolean }[] = []
+    let rule = false
+    for (const el of box.children) {
+      // a rule between two blocks is a divider row: what lies either side of it is not one gap
+      if (el.matches('hr, [role="separator"]')) rule = true
+      if (el.matches(SKIP) || !el.checkVisibility({ visibilityProperty: true })) continue
+      const cs = getComputedStyle(el)
+      if (/^(inline|contents|none)/.test(cs.display) || /absolute|fixed/.test(cs.position)) continue
+      if (cs.float === 'left' || cs.float === 'right') continue
+      const r = el.getBoundingClientRect()
+      if (r.width <= 1 || r.height <= 1) continue
+      blocks.push({ el, r, afterRule: rule })
+      rule = false
+    }
+    const seen = new Map<number, string>()
+    for (let i = 1; i < blocks.length; i++) {
+      const [p, c] = [blocks[i - 1]!, blocks[i]!]
+      // after a heading the kit sets the margin; a pair side by side or wrapped is not a step down the stack
+      if (p.el.matches(HEADING) || c.afterRule) continue
+      const across = Math.min(p.r.right, c.r.right) - Math.max(p.r.left, c.r.left)
+      const gap = c.r.top - p.r.bottom
+      if (across < 1 || gap <= 1) continue
+      const step = nearest(gap)
+      const names = `${words(p.el)} and ${words(c.el)}`
+      if (step === undefined) {
+        if (out.length >= 20) break
+        out.push({
+          rule: 'block-gap',
+          selector: path(c.el),
+          message: `gap between ${names} is ${r1(gap)} px; the rhythm is 16, 24 or 48 (--rhythm-stack, --rhythm-flow, --rhythm-section)`,
+          expected: `a gap of ${STEPS.join(', ')} px (--rhythm-help, --rhythm-field and --rhythm-actions, --rhythm-stack, --rhythm-flow, --rhythm-section): 16 between a form's blocks, 24 between the blocks of a card or main, 48 between sections`,
+          note: 'blocks one stack apart that no token spaces read as a mistake; space them with gap or margin on --rhythm-* (D-157)',
+          rect: {
+            x: r1(Math.max(p.r.left, c.r.left)),
+            y: r1(p.r.bottom),
+            width: r1(across),
+            height: r1(gap),
+          },
+        })
+        continue
+      }
+      if (!seen.has(step)) seen.set(step, `${step} px between ${names}`)
+    }
+    // two tokens in one container: 16 here, 24 there (a gap on no token is its own finding above)
+    if (seen.size > 1 && out.length < 20) {
+      const r = box.getBoundingClientRect()
+      out.push({
+        rule: 'block-gap',
+        selector: path(box),
+        message: `the blocks of ${path(box)} are spaced unevenly: ${[...seen.values()].join(', but ')}`,
+        expected:
+          'one gap between the blocks of a container: --rhythm-stack, --rhythm-flow or --rhythm-section',
+        note: 'a stack with one gap here and another there has no rhythm (D-157)',
+        rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * block-gap, marketing (D-157): under --marketing, a section's own padding above and below is 64 px on a wide window and 40 px on a
+ * phone (560 px and under), each side within 1 px (space.16, space.10). A section is a `section` that is a direct child of main or
+ * body; a side with no padding of its own is left to the section's content. ui-audit runs it only with --marketing.
+ */
+export function blockGapMarketing(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // space.16 and space.10 (tokens/geometry.json space.*), and the phone breakpoint: test/basics-measures.test.ts holds them equal
+  const SECTION = { wide: 64, phone: 40, breakpoint: 560 }
+  const want =
+    document.documentElement.clientWidth <= SECTION.breakpoint ? SECTION.phone : SECTION.wide
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('main > section, body > section')) {
+    if (out.length >= 20) break
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 1 || r.height <= 1) continue
+    const cs = getComputedStyle(el)
+    for (const side of ['top', 'bottom'] as const) {
+      const have = parseFloat(cs.getPropertyValue(`padding-${side}`))
+      if (!(have > 0) || Math.abs(have - want) <= 1) continue
+      const h = el.querySelector('h1, h2, h3')
+      const text = (h?.textContent ?? '').replace(/\s+/g, ' ').trim()
+      out.push({
+        rule: 'block-gap',
+        selector: path(el),
+        message: `${text === '' ? path(el) : `"${text.slice(0, 28)}"`} has ${r1(have)} px of padding ${side === 'top' ? 'above' : 'below'}; a marketing section has 64 px on a wide window and 40 px on a phone`,
+        expected: `${want} px (${want === SECTION.wide ? '--space-16' : '--space-10'}), within 1 px`,
+        note: "a marketing page's sections keep one rhythm (brand/marketing.md, D-157)",
+        rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      })
+    }
   }
   return out
 }

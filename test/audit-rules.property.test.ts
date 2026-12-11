@@ -539,6 +539,8 @@ const DOM_RULES = [
   'barOverlap',
   'barOneLook',
   'oneSidedBorder',
+  'blockGap',
+  'blockGapMarketing',
   'basicsMeasures',
 ]
 

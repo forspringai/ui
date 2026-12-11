@@ -36,6 +36,8 @@ import {
   barOneLook,
   barOverlap,
   barProbe,
+  blockGap,
+  blockGapMarketing,
   buttonGap,
   checkShape,
   controlPadding,
@@ -2129,6 +2131,24 @@ async function auditPage(
       }
     }
     found.push(...basicsFindings(basics, sc.basicsError === true))
+    // block-gap (D-157): a warning whatever --basics-error says, until the count per product is known; the page's blocks, and each
+    // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
+    const gaps: BasicsFinding[] = []
+    for (const measure of sc.marketing ? [blockGap, blockGapMarketing] : [blockGap]) {
+      gaps.push(...(await inPage(measure)))
+      for (const f of await framesInView(page, measure)) {
+        if (f.result.length === 0) continue
+        const at = await page.evaluate((i) => {
+          const el = document.querySelectorAll('iframe')[i]
+          if (!el) return 'iframe'
+          return el.id
+            ? `iframe#${el.id}`
+            : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`
+        }, f.index)
+        gaps.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
+      }
+    }
+    found.push(...basicsFindings(gaps, false))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
     await page.addScriptTag({ content: axe })

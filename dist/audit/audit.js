@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlPadding, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, buttonGap, checkShape, controlPadding, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -1749,6 +1749,26 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             }
         }
         found.push(...basicsFindings(basics, sc.basicsError === true));
+        // block-gap (D-157): a warning whatever --basics-error says, until the count per product is known; the page's blocks, and each
+        // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
+        const gaps = [];
+        for (const measure of sc.marketing ? [blockGap, blockGapMarketing] : [blockGap]) {
+            gaps.push(...(await inPage(measure)));
+            for (const f of await framesInView(page, measure)) {
+                if (f.result.length === 0)
+                    continue;
+                const at = await page.evaluate((i) => {
+                    const el = document.querySelectorAll('iframe')[i];
+                    if (!el)
+                        return 'iframe';
+                    return el.id
+                        ? `iframe#${el.id}`
+                        : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`;
+                }, f.index);
+                gaps.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+            }
+        }
+        found.push(...basicsFindings(gaps, false));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
         const violations = await page.evaluate(async (tags) => {

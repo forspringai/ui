@@ -8,7 +8,7 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
 
   --budget-js <size>      script files per page, gzipped (default 0; e.g. 20kb for htmx)
   --product <key>         accept only this product's accent (forspring, sitespring, ...)
-  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142) are errors, not
+  --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142; block-gap stays a warning, D-157) are errors, not
                           warnings, so CI fails on them; turn it on once the pages are clean, never with findings
                           suppressed
   --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
