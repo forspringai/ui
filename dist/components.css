@@ -1625,6 +1625,12 @@
     min-width: 12rem;
   }
 
+  /* A history (revisions(), D-148): the row's restore form is the row's action, with no margin of its own. */
+  ul.revisions > li > form {
+    display: flex;
+    margin: 0;
+  }
+
   .name {
     font-weight: 600;
     color: var(--foreground);
@@ -2155,6 +2161,81 @@
 
   .chip[aria-current="true"] .chip-count {
     color: inherit;
+  }
+
+  /* A segmented control (D-148): real radios, each label a segment. The row is one box with the field's hairline and radius (the
+     input's, not the button's: it is a field of choices, not a button); a segment is the control's full height (44 px), so on a phone
+     the hit area is the drawn box; the chosen one is filled with the ink, as the chip in force is. The radio itself is clipped, not
+     hidden: it keeps the focus and the arrow keys, and its ring is drawn on its label. On a phone the row fills the width and a long
+     label wraps inside its segment. */
+  fieldset.segmented {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .segmented-legend:not(.visually-hidden) {
+    padding: 0;
+    margin-bottom: var(--rhythm-field);
+    font: 600 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .segmented-options {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-input);
+    background: var(--card);
+  }
+
+  .segmented-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .segmented-options > label {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height);
+    min-width: var(--control-touch);
+    padding: var(--space-2) var(--space-4);
+    font: 500 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+    color: var(--foreground);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .segmented-options > label:first-of-type {
+    border-start-start-radius: var(--radius-input);
+    border-end-start-radius: var(--radius-input);
+  }
+
+  .segmented-options > label:last-of-type {
+    border-start-end-radius: var(--radius-input);
+    border-end-end-radius: var(--radius-input);
+  }
+
+  .segmented-options > label:hover {
+    background: var(--muted);
+  }
+
+  .segmented-input:checked + label {
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  .segmented-input:focus-visible + label {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   /* The footer: the range and the order on the left, Previous and Next on the right. */
@@ -3651,6 +3732,28 @@
     font-weight: 600;
   }
 
+  /* Grouped changes (D-148): a group's name with its count over its own ruled box, one change a row, its sentence alone. The groups
+     stack the facts' gap apart. */
+  .approval-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .approval-group-label {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .approval-group-count {
+    margin-inline-start: var(--space-1);
+    font-weight: 400;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+
   .approval-more {
     font-size: var(--text-content-small);
     color: var(--muted-foreground);
@@ -3734,9 +3837,27 @@
     margin: 0;
   }
 
-  .approval-outcome > p + p {
+  .approval-outcome > :is(p, .approval-outcome-line) + p {
     margin-top: var(--space-2);
     color: var(--muted-foreground);
+  }
+
+  /* The undo window, in the page's words, right under the line (D-148). */
+  .approval-outcome > .approval-undo-until {
+    font-size: var(--text-content-small);
+  }
+
+  /* "Live nu" with "Fortryd" after it on the same line (D-148), the button wrapping under the words when the line is full. */
+  .approval-outcome-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .approval-outcome-line > p,
+  .approval-outcome-line > form {
+    margin: 0;
   }
 
   .approval-outcome .signal {
@@ -3818,12 +3939,13 @@
     text-decoration: none;
   }
 
-  /* "Why it did that": a fold, closed, its summary a full control's height to tap. */
-  details.explain {
+  /* "Why it did that": a fold, closed, its summary a full control's height to tap. An approval's technical details (D-148) are
+     the same fold. */
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
   }
 
-  details.explain > summary {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -3834,11 +3956,11 @@
     list-style: none;
   }
 
-  details.explain > summary::-webkit-details-marker {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::-webkit-details-marker {
     display: none;
   }
 
-  details.explain > summary::before {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::before {
     content: "";
     width: 6px;
     height: 6px;
@@ -3848,8 +3970,42 @@
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  details.explain[open] > summary::before {
+  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)[open] > summary::before {
     transform: translateY(-2px) rotate(45deg);
+  }
+
+  /* An approval's ids (D-148): label beside value as the facts are, the values in the mono face, broken anywhere so a long id
+     never widens the card on a phone. */
+  .approval .approval-details {
+    margin-top: var(--space-5);
+  }
+
+  .approval .explain + .approval-details {
+    margin-top: 0;
+  }
+
+  .approval-details-list {
+    display: grid;
+    grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    align-items: baseline;
+    margin: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .approval-details-list > div {
+    display: contents;
+  }
+
+  .approval-details-list dt {
+    font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
+    color: var(--muted-foreground);
+  }
+
+  .approval-details-list dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .explain-body {
@@ -4177,18 +4333,40 @@
       padding: var(--space-6) var(--space-5);
     }
 
+    /* stretch, not the wide grid's baseline: in a column, baseline shrinks each fact to its content, and a ruled box of changes
+       stopped short of the card's edge (D-148). */
     .approval-facts {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       gap: var(--space-4);
     }
 
-    .approval-facts > div {
+    .approval-facts > div,
+    .approval-details-list > div {
       display: block;
     }
 
     .approval-facts dt {
       margin-bottom: var(--space-1);
+    }
+
+    .approval-details-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .segmented-options {
+      display: flex;
+    }
+
+    /* The segments share the row equally, never less than their longest word (min-width: auto, the flex default: a fixed floor let
+       "administratorer" run out of its box at 380). The row is wider than 44 per segment anyway. */
+    .segmented-options > label {
+      flex: 1 1 0;
+      min-width: auto;
+      padding-inline: var(--space-2);
     }
 
     .approval-actions > :is(form, .button) {

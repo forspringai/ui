@@ -28,7 +28,7 @@ The laws, each its own property:
 - L3 refusal rule: for every colour at a checked role and mode, its refusal code is at its path exactly when the WCAG 2.2
   contrast on the theme's surfaces is under the floor: the accent 4.5:1 on page, card and soft, and a 4.5:1 label (the
   family's label or the ink); the tint's text roles 4.5:1 and signal marks 3:1 on the tinted page and the tint, and in
-  light the card at least 0.025 OKLab L over the page; a state 3:1 on page, card and soft with a 4.5:1 label; a chart slot
+  the card at least 0.025 (light) or 0.035 (dark) OKLab L over the page; a state 3:1 on page, card and soft with a 4.5:1 label; a chart slot
   3:1 on page and card (README.md:816-818 and 877-893).
 - L4 values land: for every valid file, customerTheme puts each colour on its roles (accent on primary, ring and mark with
   the label that passed; tint on muted, secondary and accent, the tinted page on background; chart-N and its tint at 0.2 on
@@ -197,7 +197,7 @@ function refusals(file: File): string[] {
       const path = `brand.tint.${mode}`;
       if (TEXT.some((r) => under(ROLES[mode][r], ground, 4.5))) out.push(`${path} theme.tint.text_contrast`);
       if (MARKS.some((r) => under(ROLES[mode][r], ground, 3))) out.push(`${path} theme.tint.mark_contrast`);
-      if (mode === "light" && lab(ROLES.light.card)[0] - lab(tintedPage(t, mode))[0] < 0.025) out.push(`${path} theme.tint.page_delineation`);
+      if (lab(ROLES[mode].card)[0] - lab(tintedPage(t, mode))[0] < (mode === "light" ? 0.025 : 0.035)) out.push(`${path} theme.tint.page_delineation`);
     }
   }
   // Dark surfaces are owed only where the dark tint is known: given in the file, or no tint at all.
@@ -298,7 +298,7 @@ oracleProperty({
 oracleProperty({
   id: "theme-refusal-rule",
   owns: ["src/theme.ts#validateTheme", "src/theme.ts#customerTheme"],
-  law: { statement: "L3 refusal rule: for every colour at a checked role and mode, its refusal code is at its path exactly when its WCAG contrast on the theme's surfaces is under the floor (accent 4.5 and a 4.5 label; tint text 4.5, marks 3, light delineation 0.025 OKLab L; state 3 and a 4.5 label; chart 3 on page and card).", authority: `README.md:816-818 and 877-893. ${DECISION}.`, limits: `${LIMITS} Dark surfaces are owed only where the dark tint is given.` },
+  law: { statement: "L3 refusal rule: for every colour at a checked role and mode, its refusal code is at its path exactly when its WCAG contrast on the theme's surfaces is under the floor (accent 4.5 and a 4.5 label; tint text 4.5, marks 3, delineation 0.025 light, 0.035 dark OKLab L; state 3 and a 4.5 label; chart 3 on page and card).", authority: `README.md:816-818 and 877-893. ${DECISION}.`, limits: `${LIMITS} Dark surfaces are owed only where the dark tint is given.` },
   histories: {
     arbitrary: fileArb({ darkTint: "given", maxStates: 2, maxCharts: 2 }),
     runs: 12,
@@ -308,7 +308,7 @@ oracleProperty({
     measured: [],
     constructed: [
       // A file that passes on the 0.87 palette (probes/p12-tinted-passing.mjs): a green tint, a dark slate tint, a green accent.
-      { name: "a tinted page under an accent", enters: ["tinted", "passed"], build: (h: History): History => ({ ...h, accent: { light: 0x0f5132, dark: 0x5f9c78 }, tint: { light: [231, 239, 233], dark: [28, 32, 40] }, states: [], charts: [] }) },
+      { name: "a tinted page under an accent", enters: ["tinted", "passed"], build: (h: History): History => ({ ...h, accent: { light: 0x0f5132, dark: 0x5f9c78 }, tint: { light: [231, 239, 233], dark: [21, 25, 33] }, states: [], charts: [] }) },
       { name: "a yellow state and a pale chart", enters: ["refused"], build: (h: History): History => ({ ...h, accent: null, tint: null, states: [{ key: "open", light: 0xf0f0a0, dark: 0x8a5a00 }], charts: [{ light: 0xf0f0a0, dark: 0x5f9c78 }] }) },
     ],
   },
@@ -330,7 +330,7 @@ const passing = fc.constantFrom(0x0f5132, 0x1d4ed8, 0x7a2e8a, 0x8a3b12, 0x0b5f6b
 const passingDark = fc.constantFrom(0x5f9c78, 0x8fb2ff, 0xd29ae0, 0xe3a07a, 0x6cc4d0, 0xc9b8a8);
 type Rgb = readonly [number, number, number];
 const LIGHT_TINTS: Rgb[] = [[231, 239, 233], [230, 236, 245], [241, 236, 228]];
-const DARK_TINTS: Rgb[] = [[30, 36, 32], [28, 32, 40]];
+const DARK_TINTS: Rgb[] = [[30, 36, 32], [21, 25, 33]];
 // A choice among fixed tints that takes a constructed history's tint back by value.
 const oneOf = (xs: Rgb[]) =>
   fc.nat(xs.length - 1).map(
