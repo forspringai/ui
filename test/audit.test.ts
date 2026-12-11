@@ -5841,6 +5841,68 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
   }, 120_000)
 })
 
+// D-201: the footer holds the suite row exactly as suiteRow() draws it (site profile only)
+describe('suite-row (D-201)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    product: 'sitespring',
+  }
+
+  test('the green rows, Danish and English, give nothing', async () => {
+    const r = await audit(
+      options([fx('suite-row-green.da'), fx('suite-row-green.en')], site),
+      browser,
+    )
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+
+  test('a footer with links and no row is one error', async () => {
+    const r = await audit(options([fx('suite-row-missing.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error footer'])
+    expect(f[0]!.value).toMatch(/^footer has no suite row \("En del af Forspring: DataSpring · /)
+    expect(f[0]!.expected).toBe('add suiteRow() from @forspring/ui/suite')
+  }, 60_000)
+
+  test('names out of order: one error naming the list and the suite order', async () => {
+    const r = await audit(options([fx('suite-row-wrong.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.severity)).toEqual(['error'])
+    expect(f[0]!.value).toBe(
+      "suite row lists DataSpring, AppSpring, SiteSpring, PulseSpring, FlowSpring; the suite's order is DataSpring, SiteSpring, AppSpring, PulseSpring, FlowSpring",
+    )
+  }, 60_000)
+
+  test('a Danish address on an English page: one error naming the link and the expected address', async () => {
+    const r = await audit(options([fx('suite-row-wrong.en')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.severity)).toEqual(['error'])
+    expect(f[0]!.value).toBe(
+      'AppSpring links to https://appspring.app/ on an English page; expected https://appspring.app/en/',
+    )
+  }, 60_000)
+
+  test('the same pages under the default app profile give no suite-row finding', async () => {
+    const r = await audit(
+      options(
+        [
+          fx('suite-row-green.da'),
+          fx('suite-row-missing.da'),
+          fx('suite-row-wrong.da'),
+          fx('suite-row-wrong.en'),
+        ],
+        { widths: [1280], themes: ['light'], product: 'sitespring' },
+      ),
+      browser,
+    )
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {

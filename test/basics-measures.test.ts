@@ -38,6 +38,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'skippedHeading',
     'iconTileStack',
     'kickerAboveHeading',
+    'suiteRowCheck',
     'productName',
     'chromeTone',
     'basicsMeasures',

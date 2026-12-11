@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { Browser, BrowserContext, Page, Request } from 'playwright'
 import { consentHeaderGaps } from '../headers.js'
+import { FORSPRING, SUITE } from '../suite.js'
 import {
   type AlignmentFinding,
   alignmentFindings,
@@ -60,6 +61,7 @@ import {
   rowActionCentre,
   rowActionSize,
   skippedHeading,
+  suiteRowCheck,
   measure as textMeasure,
   textWrap,
   tightLeading,
@@ -2166,6 +2168,15 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // suite-row (D-201): the site profile only, the page only; the list is src/suite.ts's own, passed in
+    if (sc.profile === 'site')
+      basics.push(
+        ...(await page.evaluate(suiteRowCheck, {
+          forspring: FORSPRING,
+          suite: SUITE,
+          current: SUITE.find((p) => p.key === opts.product)?.key,
+        })),
+      )
     found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
