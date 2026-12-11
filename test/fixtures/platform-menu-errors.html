@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>platform-menu-errors: a menu row and a tab forced under 44 px</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-198: the React Menu and Tabs classes (D-165) are platform-drawn (D-144). The same fault, a control forced to 24 px, appears five
+     times: a row inside .menu-panel, a bare .menu-item, a .menu-item-danger and a bare .tab (kit classes and nothing else), and a
+     product-classed tab inside .tab-list. Each is a hit-area error marked platform. The size is inline so no class but the kit's is
+     on the bare ones. Invented names. -->
+<style>
+  .tool { margin-block: 48px; }
+  #fx-panel { position: static; display: block; width: 12rem; margin-block: 48px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme board</h1>
+  <div class="menu-panel" id="fx-panel" role="menu" aria-label="Row actions">
+    <button type="button" class="menu-item" role="menuitem" id="panel-row" aria-label="Open" style="min-height:0;min-width:0;height:24px;width:24px;padding:0"></button>
+  </div>
+  <p class="tool"><button type="button" class="menu-item" role="menuitem" id="bare-row" aria-label="Rename" style="min-height:0;min-width:0;height:24px;width:24px;padding:0"></button></p>
+  <p class="tool"><button type="button" class="menu-item menu-item-danger" role="menuitem" id="bare-danger" aria-label="Delete" style="min-height:0;min-width:0;height:24px;width:24px;padding:0"></button></p>
+  <p class="tool"><button type="button" class="tab" role="tab" aria-selected="false" id="bare-tab" aria-label="Bare tab" style="min-height:0;min-width:0;height:24px;width:24px;padding:0"></button></p>
+  <div class="tab-list" role="tablist" aria-label="Views" style="margin-block:48px">
+    <button type="button" class="acme-tab" role="tab" aria-selected="true" id="list-tab" aria-label="Board" style="min-height:0;min-width:0;height:24px;width:24px;padding:0"></button>
+  </div>
+</main>
+</body>
+</html>
