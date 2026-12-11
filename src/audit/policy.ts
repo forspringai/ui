@@ -41,6 +41,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'kicker-above-heading',
   'product-name',
   'chrome-tone',
+  'skip-link',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

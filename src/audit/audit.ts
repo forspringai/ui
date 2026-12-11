@@ -59,6 +59,7 @@ import {
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
+  skipLink,
   skippedHeading,
   measure as textMeasure,
   textWrap,
@@ -2166,6 +2167,8 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // skip-link (D-200): the page's tab order only, a frame has its own and no skip link is expected there; always an error
+    basics.push(...(await inPage(skipLink)))
     found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 

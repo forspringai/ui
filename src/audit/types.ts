@@ -68,6 +68,7 @@ type Rule =
   | 'kicker-above-heading'
   | 'product-name'
   | 'chrome-tone'
+  | 'skip-link'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
