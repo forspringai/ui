@@ -192,7 +192,7 @@ function usesIn(css) {
     return out;
 }
 /** Findings in one stylesheet text: its unknown vars (against `known`) and its raw colours. */
-export function scanTokens(file, css, known) {
+function scanTokens(file, css, known) {
     const out = [];
     for (const [name, u] of usesIn(css)) {
         if (known.has(name))

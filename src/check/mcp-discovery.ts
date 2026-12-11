@@ -10,7 +10,7 @@
 
 import { readFileSync } from 'node:fs'
 
-export type McpRule =
+type McpRule =
   | 'metadata'
   | 'resource-documentation'
   | 'llms-fetch'
@@ -34,10 +34,10 @@ export type McpOptions = {
   timeoutMs?: number
 }
 
-export const HEADING = '## Connect over MCP'
+const HEADING = '## Connect over MCP'
 export const SIGN_IN =
   'Sign in with your Forspring account; your access follows your role in the org.'
-export const WELL_KNOWN = '/.well-known/oauth-protected-resource'
+const WELL_KNOWN = '/.well-known/oauth-protected-resource'
 
 export const USAGE = `forspring-ui-check mcp-discovery --url <origin> --name <name> [--mcp-path /mcp] [--json]
 forspring-ui-check mcp-discovery --llms <file> --resource <url> --name <name> [--json]
@@ -103,7 +103,7 @@ const has = (text: string, needle: string) =>
   new RegExp(`${escape(flat(needle))}${BOUNDARY}`).test(flat(text))
 
 /** The "## Connect over MCP" section: from its heading to the next "## " heading or the end. Null without the heading. */
-export function connectSection(llms: string): string | null {
+function connectSection(llms: string): string | null {
   const m = /^## Connect over MCP[ \t]*$/m.exec(llms)
   if (!m) return null
   const rest = llms.slice(m.index + m[0].length)
