@@ -1057,6 +1057,13 @@ does not fail the run; a waiver that matches nothing is printed as stale. Every 
 warnings W, for review R, waived V` (`headline` and `counts` in the JSON; `0 findings` only when all four are 0), and
 the `--redlines` report lists every finding of the run, not only the alignment ones, waived ones greyed.
 
+Waivers carry an `expiry` (D-193): `YYYY-MM-DD`, with `owner` and `tick`. A waiver without one still applies and prints
+`waiver without expiry: <rule> <page> <selector>: add one (D-193)`; one past its expiry is not applied, its finding counts
+again and the run says `expired waiver ...: fix the cause or ask lead-brand to renew it` (`waivers.expired` in the JSON).
+`forspring-ui-check waivers [--json] [--review] [<dir>...]` (D-194) reads each `<dir>/.forspring-ui-allow.json`, sorts its
+entries into named audit waivers, named check entries and legacy ones, and prints the gaps and a proposal with `"<fill>"`
+where a person decides. It never writes the file. `--review` is the weekly review as markdown.
+
 Playwright is a peer dependency: the product installs it and the browser. axe-core comes with
 this package and is injected from `node_modules`, never a CDN.
 

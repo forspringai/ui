@@ -4,6 +4,7 @@
 //   forspring-ui-check org-lists [--allow <file>] [--json] <path>...                (D-59)
 //   forspring-ui-check overrides [--allow <file>] [--json] [--report] <path>...     (D-85)
 //   forspring-ui-check tokens [--allow <file>] [--json] [--report] <path>...        (D-96)
+//   forspring-ui-check waivers [--json] [--review] [<dir>...]                       (D-194)
 //
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
@@ -13,10 +14,11 @@ import { checkOrgLists } from './org-lists.js'
 import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from './overrides.js'
 import { pathProblem } from './paths.js'
 import { checkTokens, TOKEN_RULES, type TokenResult } from './tokens.js'
+import { WAIVERS_USAGE, waiversMain } from './waivers.js'
 
 export const USAGE = `forspring-ui-check <check> [options] <path>...
 
-Checks: org-lists, overrides, tokens.
+Checks: org-lists, overrides, tokens, waivers.
 
 forspring-ui-check org-lists [--allow <file>] [--json] <path>...
 
@@ -58,7 +60,9 @@ Finds the vars a product's CSS reads that nothing defines, and the colours it wr
 
 Rules: unknown-var (a var(--name) defined in neither ui's CSS nor a scanned file; a fallback does not excuse it),
 raw-colour (a hex, rgb()/hsl()/oklch()/color() or named colour on an ordinary property; a custom property's value,
-keywords, url(), and colours built from var()s are fine).`
+keywords, url(), and colours built from var()s are fine).
+
+${WAIVERS_USAGE}`
 
 function printOverrides(r: OverrideResult, report: boolean): void {
   if (report) {
@@ -140,6 +144,7 @@ async function main(argv: string[]): Promise<number> {
     return 0
   }
   if (check === 'mcp-discovery') return mcpDiscoveryMain(rest)
+  if (check === 'waivers') return waiversMain(rest)
   if (check !== 'org-lists' && check !== 'overrides' && check !== 'tokens') {
     console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? '')}\n\n${USAGE}`)
     return 64

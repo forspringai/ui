@@ -15,6 +15,7 @@
     "src/check/cli.ts",
     "src/check/org-lists.ts",
     "src/check/overrides.ts",
-    "src/check/tokens.ts"
+    "src/check/tokens.ts",
+    "src/check/waivers.ts"
   ]
 }

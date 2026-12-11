@@ -21,6 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { collect, display } from './paths.js';
+export const ORG_LIST_RULES = ['words', 'control', 'class'];
 const EXTENSIONS = /\.(ts|tsx|js|jsx|mjs|cjs|astro|svelte|vue|py|html)$/;
 const SKIP_DIRS = new Set([
     'node_modules',
@@ -162,7 +163,7 @@ export function readAllow(path) {
         const ok = e &&
             typeof e === 'object' &&
             typeof e.file === 'string' &&
-            ['words', 'control', 'class'].includes(e.rule) &&
+            ORG_LIST_RULES.includes(e.rule) &&
             typeof e.reason === 'string' &&
             e.reason.trim();
         if (!ok)

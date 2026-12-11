@@ -131,6 +131,16 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   product's CI on one, and ui-audit's `own-org-list` rule finds one on a rendered page.
   Run it from your repo's root in CI: `forspring-ui-check org-lists src` (your source paths). Exceptions
   live in YOUR repo, in `.forspring-ui-allow.json` beside the run: `[{ "file", "rule", "reason", "tick" }]`.
+  An entry may also carry `owner` and `expiry` (YYYY-MM-DD), and a named waiver (D-157, D-193) must: `{ rule, page or file,
+  selector, reason, owner, tick, expiry }`. An audit waiver with no `expiry` still applies, with the warning line `waiver
+  without expiry: <rule> <page> <selector>: add one (D-193)`; one whose `expiry` is before today is not applied (its finding
+  counts again) and prints `expired waiver ...: fix the cause or ask lead-brand to renew it`. `forspring-ui-check waivers
+  [--json] [--review] [<dir>...]` (D-194) is read-only: it lists each entry as a named audit waiver, a named check entry or
+  legacy, with the gaps (no owner, no tick, no expiry, no page, no selector, a short or refused reason, an unknown rule)
+  and a proposal with `"<fill>"` where a person decides; an entry with no `file` and no `page` gets both shapes. Exit 0
+  when every entry is complete, 1 otherwise, 64 on a usage error. `--review` prints the weekly review as markdown (counts,
+  expired and within-7-days expiries, refused phrases, audit waivers on a basics rule, the entries added in the last 7 days
+  with their commit author) and always exits 0.
   `file` is the path exactly as the finding prints it (relative to where the check runs, with `/`).
   `rule` is a rule NAME, one of `words` (a picker's heading or label written by hand), `control` (a map
   over orgs that makes a choice control, a control carrying an org field, a select of orgs) or `class`

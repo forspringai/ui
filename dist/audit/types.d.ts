@@ -16,6 +16,7 @@ export type Finding = {
         reason: string;
         owner: string;
         tick: string;
+        expiry?: string;
     };
 };
 /** One audit waiver in .forspring-ui-allow.json (D-157): one finding (rule, page, selector) with why it stands, who owns it and the tick that removes it. */
@@ -28,6 +29,8 @@ export type Waiver = {
     reason: string;
     owner: string;
     tick: string;
+    /** YYYY-MM-DD (D-193): from the next day on the waiver is not applied. Absent: it applies, with a warning line. */
+    expiry?: string;
 };
 /** The run's counts (D-157): every finding by severity, the waived ones on their own. */
 export type Tally = {
@@ -56,6 +59,8 @@ export type AuditResult = {
             matched: number;
         })[];
         stale: Waiver[];
+        /** Waivers whose expiry is before today (D-193): not applied, their findings count again. */
+        expired: Waiver[];
     };
     pages: PageResult[];
 };

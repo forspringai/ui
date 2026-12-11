@@ -194,6 +194,55 @@ describe('waivers', () => {
   })
 })
 
+describe('waiver expiry (D-193)', () => {
+  const today = new Date('2026-12-11T10:00:00Z')
+
+  test('no expiry: the waiver applies and a warning line asks for one', () => {
+    const r = conclude([page(basicsFindings([basic()]))], [waiver()], today)
+    expect(r.ok).toBe(true)
+    expect(r.waivers.expired).toEqual([])
+    expect(formatText(r)).toContain(
+      `waiver without expiry: hit-area ${URL_} main > button.mine: add one (D-193)`,
+    )
+  })
+
+  test('a future expiry (or today) applies, with no warning', () => {
+    for (const expiry of ['2027-03-01', '2026-12-11']) {
+      const r = conclude([page(basicsFindings([basic()]))], [waiver({ expiry })], today)
+      expect(r.ok).toBe(true)
+      expect(r.counts.waived).toBe(1)
+      expect(r.pages[0]!.findings[0]!.waived).toMatchObject({ expiry })
+      expect(formatText(r)).not.toContain('without expiry')
+      expect(formatText(r)).not.toContain('expired waiver')
+    }
+  })
+
+  test('a past expiry does not apply: the finding counts again, the run fails, the line says how to go on', () => {
+    const w = waiver({ expiry: '2026-12-10' })
+    const r = conclude([page(basicsFindings([basic()]))], [w], today)
+    expect(r.ok).toBe(false)
+    expect(r.counts).toEqual({ errors: 1, warnings: 0, review: 0, waived: 0 })
+    expect(r.waivers.applied).toEqual([])
+    expect(r.waivers.expired).toEqual([w])
+    expect(formatText(r)).toContain(
+      `expired waiver hit-area ${URL_} main > button.mine (owner kit-team, tick kw133): fix the cause or ask lead-brand to renew it`,
+    )
+  })
+
+  test('the date is read from the allow file; a bad one is refused', () => {
+    const good = allowFile('expiry.json', [waiver({ expiry: '2027-01-31' })])
+    expect(readWaivers(good).waivers).toEqual([waiver({ expiry: '2027-01-31' })])
+    for (const expiry of ['31/01/2027', '2027-1-31', '2027-02-30', 'soon', 20270131]) {
+      const p = allowFile('bad-expiry.json', [{ ...waiver(), expiry }])
+      expect(readWaivers(p).problems).toEqual([expect.stringMatching(/expiry must be YYYY-MM-DD/)])
+      expect(parse('http://127.0.0.1:1/', '--allow', p)).toMatchObject({
+        exit: 2,
+        refusal: { reason: 'invalid_waiver' },
+      })
+    }
+  })
+})
+
 describe('no option drops a basics rule', () => {
   test.each([
     ['--skip', 'hit-area'],
