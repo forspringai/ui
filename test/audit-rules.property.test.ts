@@ -603,7 +603,9 @@ const crowdArb = fc.array(
 test("R2: hit-area: growing one control's hit area never creates a finding", () => {
   fc.assert(
     fc.property(crowdArb, fc.nat(), num(0, 60), (boxes, pick, grow) => {
-      const controls = boxes.map((b, i) => (HIT_CONTROLS.has(b.kind) ? i : -1)).filter((i) => i >= 0)
+      const controls = boxes
+        .map((b, i) => (HIT_CONTROLS.has(b.kind) ? i : -1))
+        .filter((i) => i >= 0)
       fc.pre(controls.length > 0)
       const k = controls[pick % controls.length]!
       const bigger = boxes.map((b, i) => (i === k ? { ...b, hit: b.hit + grow } : b))
