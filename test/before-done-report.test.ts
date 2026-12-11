@@ -1,0 +1,278 @@
+// forspring-ui-before-done, tick bd-observe: the report (pure), the budget logic (injected clock and spawner) and the log line.
+// No browser: the spawner is a parameter.
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import type { AuditResult } from '../src/audit/types.js'
+import { auditArgs, runPages, type Spawner } from '../src/check/before-done.js'
+import { type CheckConfig, readCheckConfig } from '../src/check/before-done-config.js'
+import { formatReport } from '../src/check/before-done-report.js'
+
+const root = join(import.meta.dirname, '..')
+const fx = (n: string) =>
+  JSON.parse(readFileSync(join(root, 'test/fixtures/before-done', n), 'utf8')) as AuditResult
+const errors = fx('audit-result-errors.json')
+const clean = fx('audit-result-clean.json')
+
+describe('formatReport', () => {
+  test('clean run: one line', () => {
+    const r = formatReport(
+      [
+        { path: '/', result: clean },
+        { path: '/priser', result: clean },
+      ],
+      { seconds: 41.2 },
+    )
+    expect(r.lines).toEqual(['before-done: 0 findings on /, /priser (41 s)'])
+    expect(r.summary.clean).toBe(true)
+  })
+
+  test('errors: merged across widths, at most 20 lines, errors cut with a count', () => {
+    const { lines, summary } = formatReport([{ path: '/', result: errors }], { seconds: 10 })
+    expect(lines.length).toBe(20)
+    expect(lines[0]).toBe(
+      'before-done: 12 errors, 7 warnings (errors 15, warnings 7, for review 1, waived 1) on /',
+    )
+    // the width-380 repeat of contrast and text-min is merged, not listed
+    expect(lines.filter((l) => l.startsWith('error  contrast')).length).toBe(1)
+    expect(lines[1]).toBe('error  contrast  main > .c0 (+2)  v0: note 0')
+    // an empty note falls back to expected
+    expect(lines.some((l) => l === 'error  radius  main > .c3  v3: e3')).toBe(true)
+    expect(lines.some((l) => /^\.\.\. \d+ more errors?$/.test(l))).toBe(true)
+    expect(lines.filter((l) => l.startsWith('warn  ')).length).toBe(5)
+    expect(
+      lines.some((l) =>
+        l.startsWith(
+          'waived palette / header .logo: the logo is a customer mark (owner lead-brand, tick t4g)',
+        ),
+      ),
+    ).toBe(true)
+    expect(lines.some((l) => l === 'stale waiver contrast /gone .old: remove it')).toBe(true)
+    expect(lines.at(-1)).toBe(
+      'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>"}',
+    )
+    expect(summary.errors).toBe(15)
+    expect(summary.rules.contrast).toBe(1)
+    expect(summary.clean).toBe(false)
+  })
+
+  test('few errors: nothing is cut', () => {
+    const small: AuditResult = {
+      ...errors,
+      pages: [{ ...errors.pages[2]! }],
+      counts: { errors: 1, warnings: 0, review: 0, waived: 0 },
+      headline: 'errors 1, warnings 0, for review 0, waived 0',
+      waivers: { applied: [], stale: [] },
+    }
+    const { lines } = formatReport([{ path: '/priser', result: small }], { seconds: 3 })
+    expect(lines).toEqual([
+      'before-done: 1 error, 0 warnings (errors 1, warnings 0, for review 0, waived 0) on /priser',
+      'error  contrast  main > .c0  v0: note 0',
+      lines[2],
+    ])
+    expect(lines[2]).toContain('"page":"/priser"')
+  })
+
+  test('a line is cut to 200 characters', () => {
+    const long: AuditResult = structuredClone(errors)
+    long.pages = [
+      {
+        ...errors.pages[2]!,
+        findings: [{ ...errors.pages[2]!.findings[0]!, note: 'x'.repeat(500) }],
+      },
+    ]
+    const { lines } = formatReport([{ path: '/priser', result: long }], { seconds: 1 })
+    expect(lines[1]?.length).toBe(200)
+  })
+
+  test('a cookie value never reaches a line', () => {
+    const secret = 'sess=abcdef123456'
+    const leaky: AuditResult = structuredClone(errors)
+    leaky.pages[0]!.findings[0]!.note = `header Cookie: ${secret} echoed`
+    leaky.pages[0]!.findings[0]!.selector = 'a[href="?t=abcdef123456"]'
+    const { lines } = formatReport([{ path: '/', result: leaky }], { seconds: 1, cookie: secret })
+    const all = lines.join('\n')
+    expect(all).not.toContain('abcdef123456')
+    expect(all).toContain('[redacted]')
+  })
+})
+
+const config = (over: Partial<CheckConfig> = {}): CheckConfig => {
+  const read = readCheckConfig(mkdtempSync(join(tmpdir(), 'bd-cfg-')))
+  if (!('config' in read)) throw new Error(read.problem)
+  return { ...read.config, ...over }
+}
+const urls = ['/', '/a', '/b', '/c'].map((p) => ({ path: p, url: `http://127.0.0.1:1${p}` }))
+const ok = (r: AuditResult, code = r.ok ? 0 : 1) => ({
+  code,
+  stdout: JSON.stringify(r),
+  timedOut: false,
+})
+
+describe('auditArgs', () => {
+  test('passes the file options on', () => {
+    const a = auditArgs(
+      'http://x/',
+      config({
+        profile: 'site',
+        cookieEnv: 'SESS',
+        allowOrigins: ['http://a', 'http://b'],
+        waitFor: '#root',
+        budgetJs: '20kb',
+        product: 'sitespring',
+        marketing: true,
+        richApp: true,
+        allowStatus: [403, 503],
+      }),
+    )
+    expect(a).toEqual([
+      'http://x/',
+      '--format',
+      'json',
+      '--profile',
+      'site',
+      '--cookie-env',
+      'SESS',
+      '--allow-origin',
+      'http://a',
+      '--allow-origin',
+      'http://b',
+      '--wait-for',
+      '#root',
+      '--budget-js',
+      '20kb',
+      '--product',
+      'sitespring',
+      '--marketing',
+      '--rich-app',
+      '--allow-status',
+      '403,503',
+    ])
+  })
+})
+
+describe('runPages: the budget and the exit codes', () => {
+  test('all pages clean', async () => {
+    const calls: string[][] = []
+    const spawner: Spawner = async (args) => (calls.push(args), ok(clean))
+    const out = await runPages(urls, config(), spawner)
+    expect(out.outcome).toBe('clean')
+    expect(out.runs.map((r) => r.path)).toEqual(['/', '/a', '/b', '/c'])
+    expect(calls.map((c) => c[0])).toEqual(urls.map((u) => u.url))
+  })
+
+  test('a finding is the findings outcome', async () => {
+    const out = await runPages(urls.slice(0, 1), config(), async () => ok(errors))
+    expect(out.outcome).toBe('findings')
+  })
+
+  test('no page starts after 90 s; the cut names what ran', async () => {
+    let t = 0
+    const spawner: Spawner = async () => {
+      t += 50_000
+      return ok(clean)
+    }
+    const out = await runPages(urls, config(), spawner, () => t)
+    expect(out.outcome).toBe('skip-budget')
+    expect(out.runs.map((r) => r.path)).toEqual(['/', '/a'])
+    expect(out.messages).toEqual([
+      'before-done: skipped, over 90 s (audited 2 of 4 pages: /, /a). Not a pass.',
+    ])
+  })
+
+  test('a page gets 60 s, and less when the run is nearly out', async () => {
+    let t = 0
+    const limits: number[] = []
+    const spawner: Spawner = async (_a, limit) => {
+      limits.push(limit)
+      t += 45_000
+      return ok(clean)
+    }
+    await runPages(urls, config(), spawner, () => t)
+    expect(limits).toEqual([60_000, 45_000])
+  })
+
+  test('a killed page is a cut, not a pass', async () => {
+    const spawner: Spawner = async () => ({ code: null, stdout: '', timedOut: true })
+    const out = await runPages(urls, config(), spawner)
+    expect(out.outcome).toBe('skip-budget')
+    expect(out.messages[0]).toContain('audited 0 of 4 pages')
+  })
+
+  test('exit 2 passes the note on (a refused waiver)', async () => {
+    const stdout = JSON.stringify({ ok: false, reason: 'invalid_waiver', note: 'reason too short' })
+    const out = await runPages(urls, config(), async () => ({ code: 2, stdout, timedOut: false }))
+    expect(out.outcome).toBe('invalid-input')
+    expect(out.messages[0]).toContain('invalid_waiver')
+    expect(out.messages[0]).toContain('reason too short')
+  })
+
+  test('exit 5 says how to install Chromium', async () => {
+    const out = await runPages(urls, config(), async () => ({
+      code: 5,
+      stdout: '',
+      timedOut: false,
+    }))
+    expect(out.outcome).toBe('could-not-run')
+    expect(out.messages[0]).toContain('pnpm exec playwright install chromium')
+  })
+
+  test.each([64, 3, 0])('exit %i with unusable output is could not run', async (code) => {
+    const out = await runPages(urls, config(), async () => ({
+      code,
+      stdout: 'not json',
+      timedOut: false,
+    }))
+    expect(out.outcome).toBe('could-not-run')
+    expect(out.messages[0]).toContain('This is not a pass.')
+  })
+})
+
+describe('the bin run: log line, pending, stderr', () => {
+  test('a run that cannot get a browser still logs one parseable line and exits 0 (observe)', () => {
+    // A fake ui-audit is not injectable through the bin, so make the page unreachable instead: a repo with no dist.
+    const bare = mkdtempSync(join(tmpdir(), 'bd-bare-'))
+    execFileSync('git', ['init', '-q', bare])
+    writeFileSync(join(bare, '.forspring-ui-check.pending'), 'src/a.css\n')
+    const log = join(bare, 'x.log')
+    try {
+      execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
+        input: JSON.stringify({ cwd: bare, session_id: 's-1' }),
+        env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+      const line = JSON.parse(readFileSync(log, 'utf8').trim()) as Record<string, unknown>
+      expect(Object.keys(line).sort()).toEqual(
+        [
+          'audited',
+          'blocked',
+          'counts',
+          'host',
+          'mode',
+          'ms',
+          'outcome',
+          'pages',
+          'repo',
+          'retry',
+          'rules',
+          'session',
+          'time',
+          'waiversApplied',
+        ].sort(),
+      )
+      expect(line.outcome).toBe('no-page')
+      expect(line.mode).toBe('observe')
+      expect(line.session).toBe('s-1')
+      expect(line.blocked).toBe(false)
+      expect(line.retry).toBe(0)
+      expect(Number.isNaN(Date.parse(String(line.time)))).toBe(false)
+      // findings or not-a-pass keep the pending list
+      expect(existsSync(join(bare, '.forspring-ui-check.pending'))).toBe(true)
+      expect(readFileSync(join(bare, '.forspring-ui-check.pending'), 'utf8')).toBe('src/a.css\n')
+    } finally {
+      rmSync(bare, { recursive: true, force: true })
+    }
+  })
+})

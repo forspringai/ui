@@ -752,6 +752,16 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
 - `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and exits 2 to block the agent while
   something is wrong; exit 0 means pass or nothing noted. It exits 2, never 1 (exit 1 does not block in Claude Code), also
   when the audit itself could not run: `audit could not run (...). This is not a pass.` An unreadable pending file blocks too.
+- `run` in observe mode (tick bd-observe, cos decision 2: observe for one week, then block): it audits at most 5 pages, one
+  `ui-audit` per page (`--format json` plus the page list file's `profile`, `cookieEnv`, `allowOrigins`, `waitFor`, `budgetJs`,
+  `product`, `marketing`, `richApp`, `allowStatus`), 60 s for a page and 90 s for the run. It prints at most 20 lines on stderr
+  (errors first, at most 5 warnings, the waivers applied, stale waivers, and for the first error a paste-ready waiver entry
+  with owner and tick as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
+  clean run only. Over budget: `before-done: skipped, over 90 s (audited 2 of 4 pages: /, /priser). Not a pass.`
+- The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,
+  never committed; `UI_CHECK_LOG` overrides): time, repo, host, session, mode, pages, audited, counts, rules, ms, outcome
+  (`clean`, `findings`, `skip-budget`, `could-not-run`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
+  waiversApplied. A cookie value never reaches the log or the report.
 - `run` refuses on a host whose short name is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`): `before-done: not on
   ralph; run this agent on a worker box`. The audit is heavy, so it runs on the worker box, not through a wrapper.
 - The pages and how to get a server for them are in `.forspring-ui-check.json` in the repo root: base, start, ready, pages,

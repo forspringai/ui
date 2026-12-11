@@ -4352,6 +4352,15 @@ Context: a worker put `segmented()` on a real page and `ui-audit` gave a `looks-
 - **Fix (`looksLikeControl`, `src/audit/basics-measures.ts`):** an element is left out when it holds at least one `input[type=radio]` and every one of its element children is a radio input or a `label` with a `for`. By structure, not by class name, so a product's own radio group is covered, and a box of spans, a styled div, or a radio box that also holds a stray span is still an error. The component is unchanged.
 - Tests: `test/fixtures/looks-like-control-segmented.html` (the markup `segmented()` writes) and `looks-like-control-segmented-fake.html` (a span look-alike, a styled div, a radio box with a stray span); two browser tests named D-171 in test/audit.test.ts. The first fails on main (the box, at 1280 and 380, light and dark); the second passes before and after and proves the exemption did not open the rule.
 
+## D-193: before-done observe: one ui-audit per page, 20 lines, a log line per run (no version bump)
+
+Context: cos decision 2 (t49): OBSERVE for one week in the ui repo (report, never block), then BLOCK (tick bd-block).
+- **One `ui-audit` per page**, `process.execPath <package>/dist/audit/cli.js <url> --format json` plus the file's options, so a cut knows which pages ran. A page is killed at 60 s (less when the run's 90 s are nearly used); no page starts after 90 s by the hook's own clock. A cut prints `before-done: skipped, over 90 s (audited N of M pages: ...). Not a pass.`
+- **ui-audit exits:** 0 and 1 are results; 2 passes its JSON `note` on (a refused waiver is `invalid_waiver`); 5 prints `pnpm exec playwright install chromium`; 64, anything else, or JSON that does not parse is `audit could not run ... This is not a pass.` The first such page ends the run.
+- **The report** (`src/check/before-done-report.ts`, pure): findings merged by page, rule and selector across widths and themes (first kept, the rest counted as `(+N)`); at most 20 lines, errors cut first with `... N more errors`; warnings at most 5; review counted in the headline, never printed; the paste-ready waiver entry for the first error only, owner and tick `<fill>` (D-192). Every line passes the audit's redactor with the cookie value (D-10).
+- **The log:** one JSON line per run, appended to `<git common dir>/forspring-ui-check.log` (all worktrees share it), `UI_CHECK_LOG` overrides. It has no cookie.
+- **Observe:** every audit outcome exits 0. The host refusal, an unreadable pending file and the top-level guard keep exit 2 (D-190): they are not audit outcomes. After a clean run `.pending` is emptied; after anything else it stays.
+
 ## D-191: the page list file `.forspring-ui-check.json`, read by the before-done check (no version bump)
 
 Context: the before-done check is a new bin in the kit (one source, not a copied script); this is its first piece, `src/check/before-done-config.ts`, with no CLI of its own (the bin is tick bd-bin).
