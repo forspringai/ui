@@ -49,6 +49,7 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
+  oneCta,
   kitLeak,
   lineClip,
   looksLikeControl,
@@ -280,7 +281,7 @@ type Scale = {
   suitePalettes?: Record<Theme, [number, number, number][]>
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean
-  /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
+  /** The site profile (--profile site, D-164): adds icon-tile-stack, kicker-above-heading and one-cta (D-203). */
   profile?: 'app' | 'site'
   allowSpacing: number[]
   /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
@@ -2148,7 +2149,7 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, oneCta] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,

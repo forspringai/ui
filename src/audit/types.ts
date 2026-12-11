@@ -66,6 +66,7 @@ type Rule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'one-cta'
   | 'product-name'
   | 'chrome-tone'
   | 'alignment-shared-edge'
@@ -141,7 +142,7 @@ export type AuditOptions = {
   paletteError?: boolean
   /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
   basicsError?: boolean
-  /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
+  /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack, kicker-above-heading and one-cta. */
   profile?: 'app' | 'site'
   /** Audit waivers read from the repo's .forspring-ui-allow.json (D-157): each turns the one finding it names into a waived one. */
   waivers?: Waiver[]
