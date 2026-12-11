@@ -26,6 +26,8 @@ export const BASICS_RULES = [
     'bar-overlap',
     'bar-one-look',
     'one-sided-border',
+    'text-wrap',
+    'card-flat',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
