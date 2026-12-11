@@ -1138,19 +1138,19 @@ describe('.cards (D-119)', () => {
     }
   }
 
-  test('at 1280 the five cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
+  test('at 1280 the seven cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
     const wide = await geometry(1280)
     expect(wide.firstRow).toBeGreaterThanOrEqual(3)
     expect(wide.secondMarginTop).toBe('0px')
     expect(wide.gap).toBe('24px')
     const narrow = await geometry(380)
     expect(narrow.firstRow).toBe(1)
-    expect(narrow.rows).toBe(5)
+    expect(narrow.rows).toBe(7)
     expect(narrow.scrollW).toBeLessThanOrEqual(narrow.innerW)
     expect(narrow.secondMarginTop).toBe('0px')
   }, 60_000)
 
-  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (five cards, four columns)', async () => {
+  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (seven cards, three columns)', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/cards.html`], {
         widths: [1280, 380],
@@ -1159,15 +1159,16 @@ describe('.cards (D-119)', () => {
       browser,
     )
     expect(all(r).filter((f) => f.severity === 'error')).toEqual([])
-    // grid-orphan advises (review, not an error) on five cards in four columns at 1280: the last row holds one. That is the
-    // rule doing its job on a count of five; a page with a fifth card chooses a count that fits, or accepts the advice (D-119).
+    // grid-orphan advises (review, not an error) on seven cards in three columns at 1280: the last row holds one. The page
+    // keeps main at 1200 px (content-width, D-168), so 18rem columns fit three, not four. That is the rule doing its job on a
+    // count of seven; a page chooses a count that fits, or accepts the advice (D-119).
     expect(
       all(r)
         .filter((f) => f.rule === 'grid-orphan')
         .map((f) => `${f.width} ${f.theme}: ${f.value}`),
     ).toEqual([
-      '1280 light: 5 items in 4 columns: the last row holds one',
-      '1280 dark: 5 items in 4 columns: the last row holds one',
+      '1280 light: 7 items in 3 columns: the last row holds one',
+      '1280 dark: 7 items in 3 columns: the last row holds one',
     ])
   }, 120_000)
 })
