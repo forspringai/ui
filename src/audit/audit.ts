@@ -37,6 +37,7 @@ import {
   barOverlap,
   barProbe,
   buttonGap,
+  cardFlat,
   checkShape,
   controlPadding,
   controlWrap,
@@ -2114,6 +2115,7 @@ async function auditPage(
       barOverlap,
       barOneLook,
       oneSidedBorder,
+      cardFlat,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
