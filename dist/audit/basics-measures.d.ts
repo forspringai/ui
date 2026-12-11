@@ -1,4 +1,4 @@
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look" | "one-sided-border";
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */

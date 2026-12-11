@@ -16,31 +16,36 @@
 // triangle, diamond) when the line has 31 points or fewer, and the legend shows the same swatch. Gaps (a null or NaN value)
 // break a line and leave no bar. Nothing throws: input outside the contract is clamped (4 series, 400 points) and said so in
 // a small note, and a chart with nothing to draw says so calmly.
-import { ROLES } from "./family.js";
+import { ROLES } from './family.js';
 export const CHART_MAX_SERIES = 4;
 export const CHART_MAX_POINTS = 400;
-export const CHART_FONT_FAMILY = "Archivo, Arial, sans-serif";
+export const CHART_FONT_FAMILY = 'Archivo, Arial, sans-serif';
 const WORDS = {
     da: {
-        noData: "Ingen data",
+        noData: 'Ingen data',
         clampSeries: (shown, all) => `Viser de første ${shown} serier af ${all}.`,
         clampPoints: (shown, all) => `Viser de første ${shown} punkter af ${all}.`,
-        months: ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
+        months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
         week: (n) => `uge${NBSP}${n}`,
-        source: "Kilde",
+        source: 'Kilde',
     },
     en: {
-        noData: "No data",
+        noData: 'No data',
         clampSeries: (shown, all) => `Showing the first ${shown} of ${all} series.`,
         clampPoints: (shown, all) => `Showing the first ${shown} of ${all} points.`,
-        months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
         week: (n) => `wk${NBSP}${n}`,
-        source: "Source",
+        source: 'Source',
     },
 };
-const NBSP = " ";
+const NBSP = ' ';
 function esc(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 /** A number for an attribute: at most 2 decimals, no exponent, no "-0". */
 function n(v) {
@@ -49,9 +54,9 @@ function n(v) {
 }
 /** A finite number from a cell, else null (a string that is a plain number counts). */
 function num(v) {
-    if (typeof v === "number")
+    if (typeof v === 'number')
         return Number.isFinite(v) ? v : null;
-    if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)))
+    if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)))
         return Number(v);
     return null;
 }
@@ -59,11 +64,11 @@ function num(v) {
 export function formatNumber(v, decimals, lang) {
     const d = Math.max(0, Math.min(10, Math.trunc(decimals)));
     const fixed = Math.abs(v).toFixed(d);
-    const [int = "0", frac] = fixed.split(".");
-    const group = lang === "da" ? "." : ",";
+    const [int = '0', frac] = fixed.split('.');
+    const group = lang === 'da' ? '.' : ',';
     const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, group);
-    const body = frac === undefined ? grouped : `${grouped}${lang === "da" ? "," : "."}${frac}`;
-    return (v < 0 && Number(fixed) !== 0 ? "-" : "") + body;
+    const body = frac === undefined ? grouped : `${grouped}${lang === 'da' ? ',' : '.'}${frac}`;
+    return (v < 0 && Number(fixed) !== 0 ? '-' : '') + body;
 }
 /** A date as "17. nov 2026" (da) or "17 Nov 2026" (en); text that is not an ISO date comes back as it is. */
 export function formatDate(s, lang) {
@@ -75,7 +80,7 @@ export function formatDate(s, lang) {
         return s;
     const day = Number(m[3]);
     const name = WORDS[lang].months[month - 1];
-    return lang === "da" ? `${day}. ${name} ${m[1]}` : `${day} ${name} ${m[1]}`;
+    return lang === 'da' ? `${day}. ${name} ${m[1]}` : `${day} ${name} ${m[1]}`;
 }
 /** The ISO 8601 week number of a day (days since 1970-01-01, UTC). */
 function isoWeek(day) {
@@ -98,7 +103,7 @@ export function dateAxisLabels(values, lang) {
         return ds.map((d) => WORDS[lang].week(isoWeek(d)));
     const years = new Set(values.map((v) => v.slice(0, 4)));
     if (years.size === 1)
-        return values.map((v) => formatDate(v, lang).replace(/ \d{4}$/, ""));
+        return values.map((v) => formatDate(v, lang).replace(/ \d{4}$/, ''));
     return values.map((v) => formatDate(v, lang));
 }
 function dayNumber(s) {
@@ -144,24 +149,24 @@ function stepDecimals(ticks) {
             return d;
     return 6;
 }
-const MARKERS = ["circle", "square", "triangle", "diamond"];
+const MARKERS = ['circle', 'square', 'triangle', 'diamond'];
 function marker(shape, x, y, fill, bg) {
     const r = 3.5;
     const common = `fill="${fill}" stroke="${bg}" stroke-width="1"`;
     switch (shape) {
-        case "circle":
+        case 'circle':
             return `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" ${common}/>`;
-        case "square":
+        case 'square':
             return `<rect x="${n(x - r)}" y="${n(y - r)}" width="${n(2 * r)}" height="${n(2 * r)}" ${common}/>`;
-        case "triangle":
+        case 'triangle':
             return `<polygon points="${n(x)},${n(y - r - 1)} ${n(x + r + 1)},${n(y + r)} ${n(x - r - 1)},${n(y + r)}" ${common}/>`;
-        case "diamond":
+        case 'diamond':
             return `<polygon points="${n(x)},${n(y - r - 1)} ${n(x + r + 1)},${n(y)} ${n(x)},${n(y + r + 1)} ${n(x - r - 1)},${n(y)}" ${common}/>`;
     }
 }
 function text(x, y, s, o) {
-    const anchor = o.anchor === undefined || o.anchor === "start" ? "" : ` text-anchor="${o.anchor}"`;
-    const weight = o.weight === undefined ? "" : ` font-weight="${o.weight}"`;
+    const anchor = o.anchor === undefined || o.anchor === 'start' ? '' : ` text-anchor="${o.anchor}"`;
+    const weight = o.weight === undefined ? '' : ` font-weight="${o.weight}"`;
     return `<text x="${n(x)}" y="${n(y)}" font-family="${CHART_FONT_FAMILY}" font-size="${o.size}"${weight}${anchor} fill="${o.fill}">${esc(s)}</text>`;
 }
 /** A rough width of `s` at `size` px in Archivo (about 0.56 em a character), to place labels without measuring. */
@@ -174,78 +179,100 @@ function fit(s, size, max) {
     return `${s.slice(0, keep)}…`;
 }
 /** The series' own decimals; else money shows cents (øre) only while its largest value is under 10.000 (D-91). */
-const defaultDecimals = (s, maxAbs) => s.decimals !== undefined && Number.isFinite(s.decimals) ? Math.max(0, Math.trunc(s.decimals)) : s.type === "money" && maxAbs < 10_000 ? 2 : 0;
+const defaultDecimals = (s, maxAbs) => s.decimals !== undefined && Number.isFinite(s.decimals)
+    ? Math.max(0, Math.trunc(s.decimals))
+    : s.type === 'money' && maxAbs < 10_000
+        ? 2
+        : 0;
 /** A value as its label shows it: the number in the reader's marks, with the percent sign for a percent. */
 function valueText(v, s, lang, maxAbs) {
     const body = formatNumber(v, defaultDecimals(s, maxAbs), lang);
-    return s.type === "percent" ? `${body}${NBSP}%` : body;
+    return s.type === 'percent' ? `${body}${NBSP}%` : body;
 }
 /**
  * The chart as an SVG document string, `width` by `height` px. See the header for what the output promises and for the font
  * the rasteriser must load.
  */
 export function chartSvg(chart, opts) {
-    const lang = opts?.lang === "en" ? "en" : "da";
-    const mode = opts?.theme === "dark" ? "dark" : "light";
+    const lang = opts?.lang === 'en' ? 'en' : 'da';
+    const mode = opts?.theme === 'dark' ? 'dark' : 'light';
     const W = Number.isFinite(opts?.width) ? Math.max(160, Math.round(opts.width)) : 800;
     const H = Number.isFinite(opts?.height) ? Math.max(120, Math.round(opts.height)) : 400;
     const c = ROLES[mode];
     const words = WORDS[lang];
     const body = [];
     const bg = c.card;
-    const ink = c["card-foreground"];
-    const muted = c["muted-foreground"];
+    const ink = c['card-foreground'];
+    const muted = c['muted-foreground'];
     const grid = c.border;
-    const all = chart !== null && typeof chart === "object" ? chart : {};
-    const allSeries = Array.isArray(all.y) ? all.y.filter((s) => s !== null && typeof s === "object" && typeof s.key === "string") : [];
-    const allRows = Array.isArray(all.rows) ? all.rows.filter((r) => r !== null && typeof r === "object") : [];
+    const all = chart !== null && typeof chart === 'object' ? chart : {};
+    const allSeries = Array.isArray(all.y)
+        ? all.y.filter((s) => s !== null && typeof s === 'object' && typeof s.key === 'string')
+        : [];
+    const allRows = Array.isArray(all.rows)
+        ? all.rows.filter((r) => r !== null && typeof r === 'object')
+        : [];
     const series = allSeries.slice(0, CHART_MAX_SERIES);
     const rows = allRows.slice(0, CHART_MAX_POINTS);
-    const xKey = all.x?.key ?? "";
-    const xType = all.x?.type === "date" || all.x?.type === "number" ? all.x.type : "text";
+    const xKey = all.x?.key ?? '';
+    const xType = all.x?.type === 'date' || all.x?.type === 'number' ? all.x.type : 'text';
     const notes = [];
     if (allSeries.length > series.length)
         notes.push(words.clampSeries(series.length, allSeries.length));
     if (allRows.length > rows.length)
         notes.push(words.clampPoints(rows.length, allRows.length));
-    const kind = all.type === "bar" ? "bar" : "line";
+    const kind = all.type === 'bar' ? 'bar' : 'line';
     // data: values[s][i] a finite number or null
     const values = series.map((s) => rows.map((r) => num(r[s.key])));
     const maxAbs = values.map((vs) => vs.reduce((m, v) => (v === null ? m : Math.max(m, Math.abs(v))), 0));
     const hasData = values.some((vs) => vs.some((v) => v !== null));
-    const names = series.map((x) => x.label).join(", ");
-    const kindWord0 = lang === "da" ? (kind === "bar" ? "Søjlediagram" : "Linjediagram") : kind === "bar" ? "Bar chart" : "Line chart";
+    const names = series.map((x) => x.label).join(', ');
+    const kindWord0 = lang === 'da'
+        ? kind === 'bar'
+            ? 'Søjlediagram'
+            : 'Linjediagram'
+        : kind === 'bar'
+            ? 'Bar chart'
+            : 'Line chart';
     const describe = () => {
-        const parts = [kindWord0 + "."];
-        if (names !== "")
-            parts.push(`${lang === "da" ? "Serier" : "Series"}: ${names}.`);
+        const parts = [kindWord0 + '.'];
+        if (names !== '')
+            parts.push(`${lang === 'da' ? 'Serier' : 'Series'}: ${names}.`);
         if (rows.length > 0) {
             const at = (i) => {
                 const v = rows[i]?.[xKey];
-                return v === null || v === undefined ? "" : xType === "date" && typeof v === "string" ? formatDate(v, lang) : String(v);
+                return v === null || v === undefined
+                    ? ''
+                    : xType === 'date' && typeof v === 'string'
+                        ? formatDate(v, lang)
+                        : String(v);
             };
             const a = at(0);
             const b = at(rows.length - 1);
-            if (a !== "" && b !== "")
-                parts.push(lang === "da" ? `${all.x?.label ?? ""} fra ${a} til ${b}.` : `${all.x?.label ?? ""} from ${a} to ${b}.`);
+            if (a !== '' && b !== '')
+                parts.push(lang === 'da'
+                    ? `${all.x?.label ?? ''} fra ${a} til ${b}.`
+                    : `${all.x?.label ?? ''} from ${a} to ${b}.`);
         }
         if (!hasData)
-            parts.push(words.noData + ".");
+            parts.push(words.noData + '.');
         else
             series.forEach((x, si) => {
                 const fl = values[si].filter((v) => v !== null);
                 if (fl.length === 0)
                     return;
                 const [lo, hi] = [Math.min(...fl), Math.max(...fl)].map((v) => valueText(v, x, lang, maxAbs[si]));
-                parts.push(lang === "da" ? `${x.label}: laveste ${lo}, højeste ${hi}.` : `${x.label}: lowest ${lo}, highest ${hi}.`);
+                parts.push(lang === 'da'
+                    ? `${x.label}: laveste ${lo}, højeste ${hi}.`
+                    : `${x.label}: lowest ${lo}, highest ${hi}.`);
             });
-        return parts.join(" ");
+        return parts.join(' ');
     };
     // header: title, then legend (2+ series)
     const left = 16;
     const right = W - 16;
     let top = 16;
-    if (typeof all.title === "string" && all.title !== "") {
+    if (typeof all.title === 'string' && all.title !== '') {
         body.push(text(left, top + 13, fit(all.title, 14, right - left), { size: 14, fill: ink, weight: 700 }));
         top += 26;
     }
@@ -253,7 +280,9 @@ export function chartSvg(chart, opts) {
         let x = left;
         let y = top + 10;
         series.forEach((s, i) => {
-            const label = s.unit !== undefined && s.unit !== "" && s.type !== "percent" ? `${s.label} (${s.unit})` : s.label;
+            const label = s.unit !== undefined && s.unit !== '' && s.type !== 'percent'
+                ? `${s.label} (${s.unit})`
+                : s.label;
             const t = fit(label, 12, right - left - 24);
             const w = 22 + textWidth(t, 12) + 16;
             if (x + w > right && x > left) {
@@ -261,7 +290,7 @@ export function chartSvg(chart, opts) {
                 y += 18;
             }
             const hue = c[`chart-${i + 1}`];
-            if (kind === "bar")
+            if (kind === 'bar')
                 body.push(`<rect x="${n(x)}" y="${n(y - 9)}" width="10" height="10" rx="2" fill="${hue}"/>`);
             else
                 body.push(`<line x1="${n(x)}" y1="${n(y - 4)}" x2="${n(x + 14)}" y2="${n(y - 4)}" stroke="${hue}" stroke-width="2"/>` +
@@ -274,25 +303,33 @@ export function chartSvg(chart, opts) {
     // footer: source and notes
     let bottom = H - 12;
     const foot = [];
-    if (typeof all.source === "string" && all.source !== "")
+    if (typeof all.source === 'string' && all.source !== '')
         foot.push(`${words.source}: ${all.source}`);
     foot.push(...notes);
     if (foot.length > 0) {
-        const line = fit(foot.join(" · "), 11, right - left);
+        const line = fit(foot.join(' · '), 11, right - left);
         body.push(text(left, bottom, line, { size: 11, fill: muted }));
         bottom -= 20;
     }
     if (!hasData) {
-        body.push(text(W / 2, (top + bottom) / 2 + 4, words.noData, { size: 14, fill: muted, anchor: "middle" }));
-        return doc(W, H, bg, body, describe(), typeof all.title === "string" && all.title !== "" ? all.title : names === "" ? kindWord0 : `${kindWord0}: ${names}`, `cs-${hash(JSON.stringify([chart ?? null, opts ?? null]))}`);
+        body.push(text(W / 2, (top + bottom) / 2 + 4, words.noData, {
+            size: 14,
+            fill: muted,
+            anchor: 'middle',
+        }));
+        return doc(W, H, bg, body, describe(), typeof all.title === 'string' && all.title !== ''
+            ? all.title
+            : names === ''
+                ? kindWord0
+                : `${kindWord0}: ${names}`, `cs-${hash(JSON.stringify([chart ?? null, opts ?? null]))}`);
     }
     // y domain
     const flat = values.flat().filter((v) => v !== null);
     let lo = Math.min(...flat);
     let hi = Math.max(...flat);
-    if (kind === "bar" || (lo >= 0 && lo <= hi * 0.5))
+    if (kind === 'bar' || (lo >= 0 && lo <= hi * 0.5))
         lo = Math.min(lo, 0);
-    if (kind === "bar")
+    if (kind === 'bar')
         hi = Math.max(hi, 0);
     const plotH0 = bottom - top - 28;
     // A dip under zero that is small beside the top (at most 5 % of it) gets a short stub under the 0 line, not a whole step
@@ -303,15 +340,15 @@ export function chartSvg(chart, opts) {
     const yMax = ticks[ticks.length - 1];
     const stepDec = stepDecimals(ticks);
     const tickDec = stepDec;
-    const units = new Set(series.map((s) => (s.type === "percent" ? "" : (s.unit ?? ""))));
-    const unitLabel = units.size === 1 ? [...units][0] : "";
-    const allPercent = series.every((s) => s.type === "percent");
+    const units = new Set(series.map((s) => (s.type === 'percent' ? '' : (s.unit ?? ''))));
+    const unitLabel = units.size === 1 ? [...units][0] : '';
+    const allPercent = series.every((s) => s.type === 'percent');
     const tickLabel = (v) => allPercent ? `${formatNumber(v, tickDec, lang)}${NBSP}%` : formatNumber(v, tickDec, lang);
     const labelW = Math.max(...ticks.map((t) => textWidth(tickLabel(t), 12)));
     // a line's last value may rise into the unit's row, which holds text only at the left
     const labelTop = top;
     // unit above the axis
-    if (unitLabel !== "") {
+    if (unitLabel !== '') {
         body.push(text(left, top + 10, unitLabel, { size: 11, fill: muted }));
         top += 16;
     }
@@ -323,21 +360,21 @@ export function chartSvg(chart, opts) {
     // grid and y labels
     for (const t of ticks) {
         const y = yAt(t);
-        body.push(`<line x1="${n(plotL)}" y1="${n(y)}" x2="${n(plotR)}" y2="${n(y)}" stroke="${grid}" stroke-width="1"/>`, text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: "end" }));
+        body.push(`<line x1="${n(plotL)}" y1="${n(y)}" x2="${n(plotR)}" y2="${n(y)}" stroke="${grid}" stroke-width="1"/>`, text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: 'end' }));
     }
     // x positions
     const count = rows.length;
     const xs = [];
     const xValues = rows.map((r) => {
         const v = r[xKey];
-        if (xType === "date")
-            return typeof v === "string" ? dayNumber(v) : null;
-        if (xType === "number")
+        if (xType === 'date')
+            return typeof v === 'string' ? dayNumber(v) : null;
+        if (xType === 'number')
             return num(v);
         return null;
     });
-    const proportional = kind === "line" && xType !== "text" && xValues.every((v) => v !== null) && count > 1;
-    if (kind === "bar") {
+    const proportional = kind === 'line' && xType !== 'text' && xValues.every((v) => v !== null) && count > 1;
+    if (kind === 'bar') {
         const band = (plotR - plotL) / count;
         for (let i = 0; i < count; i++)
             xs.push(plotL + band * (i + 0.5));
@@ -348,24 +385,30 @@ export function chartSvg(chart, opts) {
         const b = Math.max(...vs);
         const inset = 8;
         for (const v of vs)
-            xs.push(b === a ? (plotL + plotR) / 2 : plotL + inset + ((v - a) / (b - a)) * (plotR - plotL - 2 * inset));
+            xs.push(b === a
+                ? (plotL + plotR) / 2
+                : plotL + inset + ((v - a) / (b - a)) * (plotR - plotL - 2 * inset));
     }
     else {
         const inset = 8;
         for (let i = 0; i < count; i++)
-            xs.push(count === 1 ? (plotL + plotR) / 2 : plotL + inset + (i / (count - 1)) * (plotR - plotL - 2 * inset));
+            xs.push(count === 1
+                ? (plotL + plotR) / 2
+                : plotL + inset + (i / (count - 1)) * (plotR - plotL - 2 * inset));
     }
     // x labels: as many as fit, evenly by index, never overlapping
-    const dateNames = xType === "date" && rows.every((r) => typeof r[xKey] === "string") ? dateAxisLabels(rows.map((r) => r[xKey]), lang) : null;
+    const dateNames = xType === 'date' && rows.every((r) => typeof r[xKey] === 'string')
+        ? dateAxisLabels(rows.map((r) => r[xKey]), lang)
+        : null;
     const xLabel = (i) => {
         const v = rows[i]?.[xKey];
         if (v === null || v === undefined)
-            return "";
+            return '';
         if (dateNames)
             return dateNames[i];
-        if (xType === "date" && typeof v === "string")
+        if (xType === 'date' && typeof v === 'string')
             return formatDate(v, lang);
-        if (xType === "number") {
+        if (xType === 'number') {
             const k = num(v);
             return k === null ? String(v) : formatNumber(k, Number.isInteger(k) ? 0 : 2, lang);
         }
@@ -380,25 +423,29 @@ export function chartSvg(chart, opts) {
     let narrowest = Infinity;
     for (let i = 1; i < xs.length; i++)
         narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
-    const lineEvery = Number.isFinite(narrowest) && narrowest > 0 ? Math.max(1, Math.ceil((widest + 16) / narrowest)) : Math.max(1, Math.ceil(count / slots));
+    const lineEvery = Number.isFinite(narrowest) && narrowest > 0
+        ? Math.max(1, Math.ceil((widest + 16) / narrowest))
+        : Math.max(1, Math.ceil(count / slots));
     // bars name every category (cut to its band); a line thins its labels so none overlap. A bar label needs its own
     // width plus 8 px (at least 24, at most 40: longer ones are cut to the band), so seven weekdays all show on a
     // 360 px chart (D-89).
     const barSlot = Math.min(40, Math.max(24, widest + 8));
-    const every = kind === "bar" ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / barSlot)))) : lineEvery;
-    const maxLabelW = kind === "bar" ? Math.max(24, (room / count) * every - 6) : widest;
+    const every = kind === 'bar'
+        ? Math.max(1, Math.ceil(count / Math.max(1, Math.floor(room / barSlot))))
+        : lineEvery;
+    const maxLabelW = kind === 'bar' ? Math.max(24, (room / count) * every - 6) : widest;
     let lastRight = -Infinity;
     for (let i = 0; i < count; i += every) {
         const l = labels[i];
-        if (l === "")
+        if (l === '')
             continue;
         const x = xs[i];
-        const anchor = i === 0 && kind === "line" && x - textWidth(l, 12) / 2 < plotL - labelW ? "start" : "middle";
+        const anchor = i === 0 && kind === 'line' && x - textWidth(l, 12) / 2 < plotL - labelW ? 'start' : 'middle';
         const shown = fit(l, 12, maxLabelW);
         const w = textWidth(shown, 12);
-        const left = anchor === "start" ? x : x - w / 2;
+        const left = anchor === 'start' ? x : x - w / 2;
         // never two labels closer than 8 px (a start-anchored first label reaches further right)
-        if (kind === "line" && left < lastRight + 8)
+        if (kind === 'line' && left < lastRight + 8)
             continue;
         lastRight = left + w;
         body.push(text(x, plotB + 16, shown, { size: 12, fill: muted, anchor }));
@@ -407,7 +454,7 @@ export function chartSvg(chart, opts) {
     if (yMin < 0 && yMax > 0) {
         body.push(`<line x1="${n(plotL)}" y1="${n(yAt(0))}" x2="${n(plotR)}" y2="${n(yAt(0))}" stroke="${muted}" stroke-width="1"/>`);
     }
-    if (kind === "bar") {
+    if (kind === 'bar') {
         const band = (plotR - plotL) / count;
         const groupW = Math.min(band * 0.7, 56 * series.length);
         const barW = groupW / series.length;
@@ -425,7 +472,11 @@ export function chartSvg(chart, opts) {
                 // the value on the bar when it fits the bar's own width
                 const t = valueText(v, series[si], lang, maxAbs[si]);
                 if (count <= 12 && textWidth(t, 11) <= barW + 2 && (v >= 0 ? top2 - 4 > plotT - 4 : true))
-                    body.push(text(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, { size: 11, fill: ink, anchor: "middle" }));
+                    body.push(text(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, {
+                        size: 11,
+                        fill: ink,
+                        anchor: 'middle',
+                    }));
             });
         });
     }
@@ -433,17 +484,17 @@ export function chartSvg(chart, opts) {
         const labelYs = [];
         series.forEach((_, si) => {
             const hue = c[`chart-${si + 1}`];
-            let d = "";
+            let d = '';
             let pen = false;
             values[si].forEach((v, i) => {
                 if (v === null) {
                     pen = false;
                     return;
                 }
-                d += `${pen ? "L" : "M"}${n(xs[i])} ${n(yAt(v))}`;
+                d += `${pen ? 'L' : 'M'}${n(xs[i])} ${n(yAt(v))}`;
                 pen = true;
             });
-            if (d !== "")
+            if (d !== '')
                 body.push(`<path d="${d}" fill="none" stroke="${hue}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
             const lastAt = values[si].reduce((acc, v, i) => (v === null ? acc : i), -1);
             // The last value names the first series only (a product orders the largest first); the legend names the rest and the
@@ -456,20 +507,27 @@ export function chartSvg(chart, opts) {
                 // or below the lowest point of every line under its width (D-91), on the side the line leaves free first:
                 // below when the line arrives from above. Cap height 8 px above the baseline, 3 px clear of the stroke.
                 const span = lineSpan(values, xs, yAt, lx - textWidth(t, 11) - 4, lx + 4);
-                const before = values[si].slice(0, lastAt).reverse().find((v) => v !== null);
+                const before = values[si]
+                    .slice(0, lastAt)
+                    .reverse()
+                    .find((v) => v !== null);
                 const aboveY = Math.min(span.top, yAt(lv)) - 6;
                 const belowY = Math.max(span.bottom, yAt(lv)) + 16;
                 const sides = before !== undefined && before > lv ? [belowY, aboveY] : [aboveY, belowY];
                 // Pushed more than 10 px off its point (a plain place is 3-7 px), a label reads as another point's value: then none (the text
                 // says it). D-91 allowed 16 px; a customer's weekly chart showed its last value over the peak two weeks back (D-101).
                 const near = (y) => (y < yAt(lv) ? yAt(lv) - y - 3 : y - 9 - yAt(lv)) <= 10;
-                const ly = sides.find((y) => near(y) && y - 9 >= labelTop && y + 3 <= plotB && !labelYs.some((o) => Math.abs(o - y) < 13));
+                const ly = sides.find((y) => near(y) &&
+                    y - 9 >= labelTop &&
+                    y + 3 <= plotB &&
+                    !labelYs.some((o) => Math.abs(o - y) < 13));
                 if (ly !== undefined) {
                     labelYs.push(ly);
-                    body.push(text(lx, ly, t, { size: 11, fill: ink, anchor: "end" }));
+                    body.push(text(lx, ly, t, { size: 11, fill: ink, anchor: 'end' }));
                 }
             }
             if (count <= 31) {
+                ;
                 values[si].forEach((v, i) => {
                     if (v !== null)
                         body.push(marker(MARKERS[si], xs[i], yAt(v), hue, bg));
@@ -477,7 +535,11 @@ export function chartSvg(chart, opts) {
             }
         });
     }
-    return doc(W, H, bg, body, describe(), typeof all.title === "string" && all.title !== "" ? all.title : names === "" ? kindWord0 : `${kindWord0}: ${names}`, `cs-${hash(JSON.stringify([chart ?? null, opts ?? null]))}`);
+    return doc(W, H, bg, body, describe(), typeof all.title === 'string' && all.title !== ''
+        ? all.title
+        : names === ''
+            ? kindWord0
+            : `${kindWord0}: ${names}`, `cs-${hash(JSON.stringify([chart ?? null, opts ?? null]))}`);
 }
 /** The highest (`top`, smallest y) and lowest (`bottom`) y of every drawn line between x = a and x = b. */
 function lineSpan(values, xs, yAt, a, b) {
@@ -518,6 +580,6 @@ function doc(W, H, bg, body, desc, title, id) {
     return (`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t ${id}-d">` +
         `<title id="${id}-t">${esc(title)}</title><desc id="${id}-d">${esc(desc)}</desc>` +
         `<rect x="0" y="0" width="${W}" height="${H}" fill="${bg}"/>` +
-        body.join("") +
+        body.join('') +
         `</svg>`);
 }

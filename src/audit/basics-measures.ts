@@ -5,29 +5,48 @@
 //
 // Each function is self-contained (its helpers are inside it), because ui-audit sends its source text into the page.
 
-export type BasicsRule = "check-shape" | "row-action-centre" | "control-padding" | "line-clip" | "kit-leak" | "kit-class" | "control-wrap" | "bar-gap" | "viewport-spacing" | "radius-consistency" | "measure" | "row-action-size" | "orphan-glyph" | "button-gap" | "hit-area" | "looks-like-control" | "bar-overlap" | "bar-one-look" | "one-sided-border";
+export type BasicsRule =
+  | 'check-shape'
+  | 'row-action-centre'
+  | 'control-padding'
+  | 'line-clip'
+  | 'kit-leak'
+  | 'kit-class'
+  | 'control-wrap'
+  | 'bar-gap'
+  | 'viewport-spacing'
+  | 'radius-consistency'
+  | 'measure'
+  | 'row-action-size'
+  | 'orphan-glyph'
+  | 'button-gap'
+  | 'hit-area'
+  | 'looks-like-control'
+  | 'bar-overlap'
+  | 'bar-one-look'
+  | 'one-sided-border'
 export type BasicsFinding = {
-  rule: BasicsRule;
+  rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
-  selector: string;
+  selector: string
   /** What was measured, in words. */
-  message: string;
+  message: string
   /** What it should be. */
-  expected: string;
+  expected: string
   /** Why it matters, for a reader of the report. */
-  note: string;
-  rect: { x: number; y: number; width: number; height: number };
+  note: string
+  rect: { x: number; y: number; width: number; height: number }
   /** Always a review finding, whatever --basics-error says (kit-class: ui cannot tell intent by a class name). */
-  advisory?: boolean;
+  advisory?: boolean
   /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142). */
-  error?: boolean;
+  error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
    * mark, or has only the kit's own classes. hit-area and looks-like-control are errors on such a part, whatever --basics-error
    * says; on an author's own element they stay warnings.
    */
-  platform?: boolean;
-};
+  platform?: boolean
+}
 
 /**
  * check-shape: a checkbox or radio, or a box that draws like one (empty, 8 to 32 px wide, bordered on four sides, by an inset
@@ -35,48 +54,68 @@ export type BasicsFinding = {
  * (align-items: stretch) to the height of the text beside it reads as a broken field. A switch is a track and is left out.
  */
 export function checkShape(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const out: BasicsFinding[] = [];
-  for (const el of root.querySelectorAll("*")) {
-    if (out.length >= 20) break;
-    const isCheck = el.matches('input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"]');
-    const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-    if (!isCheck && (el.children.length > 0 || text !== "" || el.matches("input, select, textarea, img, svg, canvas, video, iframe, hr"))) continue;
-    if (isCheck && el.matches('[role="switch"], .switch')) continue;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 1 || r.height <= 1) continue;
-    const cs = getComputedStyle(el);
-    const sides = ["top", "right", "bottom", "left"].every((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 && cs.getPropertyValue(`border-${s}-style`) !== "none");
-    const ring = /inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9]|0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px\s+inset/.test(cs.boxShadow.replace(/rgba?\([^)]*\)\s*/g, ""));
-    const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1;
-    if (!isCheck && !((sides || ring || outline) && r.width >= 8 && r.width <= 32)) continue;
-    const aspect = r.height / r.width;
-    if (aspect >= 0.8 && aspect <= 1.25) continue;
-    out.push({
-      rule: "check-shape",
-      selector: path(el),
-      message: `${isCheck ? "a checkbox" : "an empty bordered box"} ${r1(r.width)}x${r1(r.height)}px (aspect ${aspect.toFixed(2)})`,
-      expected: "square: an aspect of 0.8 to 1.25 (align it to the first line, align-self: start, not stretched by its row)",
-      note: "a box stretched to the text beside it reads as a broken field (D-108)",
-      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
-    });
+    return parts.join(' > ')
   }
-  return out;
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    const isCheck = el.matches(
+      'input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"]',
+    )
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (
+      !isCheck &&
+      (el.children.length > 0 ||
+        text !== '' ||
+        el.matches('input, select, textarea, img, svg, canvas, video, iframe, hr'))
+    )
+      continue
+    if (isCheck && el.matches('[role="switch"], .switch')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 1 || r.height <= 1) continue
+    const cs = getComputedStyle(el)
+    const sides = ['top', 'right', 'bottom', 'left'].every(
+      (s) =>
+        parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 &&
+        cs.getPropertyValue(`border-${s}-style`) !== 'none',
+    )
+    const ring =
+      /inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9]|0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px\s+inset/.test(
+        cs.boxShadow.replace(/rgba?\([^)]*\)\s*/g, ''),
+      )
+    const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1
+    if (!isCheck && !((sides || ring || outline) && r.width >= 8 && r.width <= 32)) continue
+    const aspect = r.height / r.width
+    if (aspect >= 0.8 && aspect <= 1.25) continue
+    out.push({
+      rule: 'check-shape',
+      selector: path(el),
+      message: `${isCheck ? 'a checkbox' : 'an empty bordered box'} ${r1(r.width)}x${r1(r.height)}px (aspect ${aspect.toFixed(2)})`,
+      expected:
+        'square: an aspect of 0.8 to 1.25 (align it to the first line, align-self: start, not stretched by its row)',
+      note: 'a box stretched to the text beside it reads as a broken field (D-108)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+    })
+  }
+  return out
 }
 
 /**
@@ -90,135 +129,177 @@ export function checkShape(root: ParentNode = document): BasicsFinding[] {
  * layout of its own and is left out, as is an item with no words (an icon).
  */
 export function rowActionCentre(root: ParentNode = document, minGap = 8): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const fill = (el: Element | null) => (el ? getComputedStyle(el).backgroundColor : "");
-  const out: BasicsFinding[] = [];
+    return parts.join(' > ')
+  }
+  const fill = (el: Element | null) => (el ? getComputedStyle(el).backgroundColor : '')
+  const out: BasicsFinding[] = []
   for (const a of root.querySelectorAll('button, a.button, a.btn, [role="button"]')) {
-    if (out.length >= 20) break;
-    if (!a.checkVisibility({ visibilityProperty: true })) continue;
-    const ar = a.getBoundingClientRect();
-    if (ar.width <= 1 || ar.height <= 1) continue;
-    let band: Element | null = null;
-    let up: Element | null = a.parentElement;
+    if (out.length >= 20) break
+    if (!a.checkVisibility({ visibilityProperty: true })) continue
+    const ar = a.getBoundingClientRect()
+    if (ar.width <= 1 || ar.height <= 1) continue
+    let band: Element | null = null
+    let up: Element | null = a.parentElement
     for (let i = 0; up && up !== document.body && i < 4; i++, up = up.parentElement) {
-      const cs = getComputedStyle(up);
-      const ruled = parseFloat(cs.borderTopWidth) >= 1 || parseFloat(cs.borderBottomWidth) >= 1;
-      const filled = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== fill(up.parentElement);
-      if ((ruled || filled) && (up.matches('header, [role="toolbar"], .toolbar') || up.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > * > h1, :scope > * > h2, :scope > * > h3"))) {
-        band = up;
-        break;
+      const cs = getComputedStyle(up)
+      const ruled = parseFloat(cs.borderTopWidth) >= 1 || parseFloat(cs.borderBottomWidth) >= 1
+      const filled =
+        cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== fill(up.parentElement)
+      if (
+        (ruled || filled) &&
+        (up.matches('header, [role="toolbar"], .toolbar') ||
+          up.querySelector(
+            ':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > * > h1, :scope > * > h2, :scope > * > h3',
+          ))
+      ) {
+        band = up
+        break
       }
     }
-    if (!band) continue;
-    const br = band.getBoundingClientRect();
+    if (!band) continue
+    const br = band.getBoundingClientRect()
     // A band is one row: a section or a card that holds an action is not (its action sits where its content ends).
-    if (br.height > Math.min(96, ar.height * 2.5)) continue;
-    const bs = getComputedStyle(band);
-    const above = r1(ar.top - br.top - parseFloat(bs.borderTopWidth));
-    const below = r1(br.bottom - parseFloat(bs.borderBottomWidth) - ar.bottom);
-    if (Math.abs(above - below) <= 2 && Math.min(above, below) >= minGap - 0.5) continue;
+    if (br.height > Math.min(96, ar.height * 2.5)) continue
+    const bs = getComputedStyle(band)
+    const above = r1(ar.top - br.top - parseFloat(bs.borderTopWidth))
+    const below = r1(br.bottom - parseFloat(bs.borderBottomWidth) - ar.bottom)
+    if (Math.abs(above - below) <= 2 && Math.min(above, below) >= minGap - 0.5) continue
     out.push({
-      rule: "row-action-centre",
+      rule: 'row-action-centre',
       selector: path(a),
       message: `${above}px above and ${below}px below it in ${path(band)}`,
       expected: `centred in its band (the two within 2px), each at least ${minGap}px (--space-2)`,
-      note: "an action crowded or off centre in its header or toolbar band (D-108)",
+      note: 'an action crowded or off centre in its header or toolbar band (D-108)',
       rect: { x: r1(ar.x), y: r1(ar.y), width: r1(ar.width), height: r1(ar.height) },
-    });
+    })
   }
   // The words of a flex row (D-119): one centre line for a control's, a link's and a text's first lines.
-  const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea';
+  const CONTROL = 'button, .button, [role="button"], input:not([type="hidden"]), select, textarea'
   const words = (node: Node): { rect: DOMRect; lines: number } | null => {
     // a bare text node is its own words: a tree walker visits only a node's descendants, so it is read as a Range on the node itself
-    const texts: Node[] = [];
-    if (node.nodeType === 3) texts.push(node);
+    const texts: Node[] = []
+    if (node.nodeType === 3) texts.push(node)
     else {
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) texts.push(walker.currentNode);
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) texts.push(walker.currentNode)
     }
-    const stop = node.nodeType === 3 ? node.parentElement : node;
-    const tops: number[] = [];
-    let first: DOMRect | null = null;
+    const stop = node.nodeType === 3 ? node.parentElement : node
+    const tops: number[] = []
+    let first: DOMRect | null = null
     for (const t of texts) {
-      if ((t.textContent ?? "").trim() === "") continue;
-      const parent = t.parentElement;
-      if (parent && !parent.checkVisibility({ visibilityProperty: true })) continue;
+      if ((t.textContent ?? '').trim() === '') continue
+      const parent = t.parentElement
+      if (parent && !parent.checkVisibility({ visibilityProperty: true })) continue
       // words in a visually hidden box (a label read by a screen reader) are not drawn where their range says
-      let hidden = false;
+      let hidden = false
       for (let e: Element | null = parent; e && e !== stop && !hidden; e = e.parentElement) {
-        const b = e.getBoundingClientRect();
-        const st = getComputedStyle(e);
+        const b = e.getBoundingClientRect()
+        const st = getComputedStyle(e)
         // and a count or a mark lifted out of the flow onto a corner (the bar's tasks badge, D-143) is not on the row's text line either
-        hidden = b.width <= 1.5 || b.height <= 1.5 || st.position === "absolute" || st.position === "fixed";
+        hidden =
+          b.width <= 1.5 || b.height <= 1.5 || st.position === 'absolute' || st.position === 'fixed'
       }
-      if (hidden) continue;
-      const range = document.createRange();
-      range.selectNodeContents(t);
+      if (hidden) continue
+      const range = document.createRange()
+      range.selectNodeContents(t)
       for (const q of range.getClientRects()) {
-        if (q.width <= 0 || q.height <= 0) continue;
-        if (!first) first = q;
-        if (!tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top);
+        if (q.width <= 0 || q.height <= 0) continue
+        if (!first) first = q
+        if (!tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top)
       }
     }
-    return first ? { rect: first, lines: tops.length } : null;
-  };
-  for (const row of root.querySelectorAll("*")) {
-    if (out.length >= 20) break;
-    const cs = getComputedStyle(row);
-    if (!/flex/.test(cs.display) || !cs.flexDirection.startsWith("row") || /baseline/.test(cs.alignItems)) continue;
-    if (!row.checkVisibility({ visibilityProperty: true })) continue;
-    type Item = { label: string; control: boolean; centre: number; lines: number; top: number; bottom: number };
-    const items: Item[] = [];
+    return first ? { rect: first, lines: tops.length } : null
+  }
+  for (const row of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    const cs = getComputedStyle(row)
+    if (
+      !/flex/.test(cs.display) ||
+      !cs.flexDirection.startsWith('row') ||
+      /baseline/.test(cs.alignItems)
+    )
+      continue
+    if (!row.checkVisibility({ visibilityProperty: true })) continue
+    type Item = {
+      label: string
+      control: boolean
+      centre: number
+      lines: number
+      top: number
+      bottom: number
+    }
+    const items: Item[] = []
     for (const n of row.childNodes) {
       if (n.nodeType === 3) {
-        const w = (n.textContent ?? "").trim() === "" ? null : words(n);
-        if (w) items.push({ label: `"${(n.textContent ?? "").trim().slice(0, 20)}"`, control: false, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: w.rect.top, bottom: w.rect.bottom });
-        continue;
+        const w = (n.textContent ?? '').trim() === '' ? null : words(n)
+        if (w)
+          items.push({
+            label: `"${(n.textContent ?? '').trim().slice(0, 20)}"`,
+            control: false,
+            centre: w.rect.top + w.rect.height / 2,
+            lines: w.lines,
+            top: w.rect.top,
+            bottom: w.rect.bottom,
+          })
+        continue
       }
-      if (n.nodeType !== 1) continue;
-      const el = n as Element;
-      if (!el.checkVisibility({ visibilityProperty: true })) continue;
-      const er = el.getBoundingClientRect();
-      if (er.width <= 1 || er.height <= 1) continue;
-      const isControl = el.matches(CONTROL) || (el.matches("form") && el.querySelector(CONTROL) !== null);
+      if (n.nodeType !== 1) continue
+      const el = n as Element
+      if (!el.checkVisibility({ visibilityProperty: true })) continue
+      const er = el.getBoundingClientRect()
+      if (er.width <= 1 || er.height <= 1) continue
+      const isControl =
+        el.matches(CONTROL) || (el.matches('form') && el.querySelector(CONTROL) !== null)
       // an item is a control, a link or a run of words; a container (a div, a nav, a paragraph) is a layout of its own
-      if (!isControl && !el.matches("a, span, small, strong, em, b, i")) continue;
-      const w = words(isControl && el.matches("form") ? (el.querySelector(CONTROL) as Element) : el);
-      if (!w) continue;
-      items.push({ label: path(el).split(" > ").pop()!, control: isControl, centre: w.rect.top + w.rect.height / 2, lines: w.lines, top: er.top, bottom: er.bottom });
+      if (!isControl && !el.matches('a, span, small, strong, em, b, i')) continue
+      const w = words(isControl && el.matches('form') ? (el.querySelector(CONTROL) as Element) : el)
+      if (!w) continue
+      items.push({
+        label: path(el).split(' > ').pop()!,
+        control: isControl,
+        centre: w.rect.top + w.rect.height / 2,
+        lines: w.lines,
+        top: er.top,
+        bottom: er.bottom,
+      })
     }
-    if (items.length < 2 || !items.some((i) => i.control) || !items.some((i) => !i.control)) continue;
-    if (items.some((i) => !i.control && i.lines > 1)) continue;
+    if (items.length < 2 || !items.some((i) => i.control) || !items.some((i) => !i.control))
+      continue
+    if (items.some((i) => !i.control && i.lines > 1)) continue
     // one flex line: the items' boxes share their height range (a row that wraps puts items on different lines)
-    if (Math.max(...items.map((i) => i.top)) >= Math.min(...items.map((i) => i.bottom))) continue;
-    const lo = Math.min(...items.map((i) => i.centre));
-    const hi = Math.max(...items.map((i) => i.centre));
-    if (hi - lo <= 1) continue;
-    const rr = row.getBoundingClientRect();
+    if (Math.max(...items.map((i) => i.top)) >= Math.min(...items.map((i) => i.bottom))) continue
+    const lo = Math.min(...items.map((i) => i.centre))
+    const hi = Math.max(...items.map((i) => i.centre))
+    if (hi - lo <= 1) continue
+    const rr = row.getBoundingClientRect()
     out.push({
-      rule: "row-action-centre",
+      rule: 'row-action-centre',
       selector: path(row),
-      message: `the first lines of its items' words are ${r1(hi - lo)}px apart: ${items.map((i) => `${i.label} ${r1(i.centre - rr.top)}px`).join(", ")} from the row's top`,
-      expected: "one centre line for the words of the controls, links and text of a row (within 1px): centre a stretched link's words (display: inline-flex; align-items: center)",
+      message: `the first lines of its items' words are ${r1(hi - lo)}px apart: ${items.map((i) => `${i.label} ${r1(i.centre - rr.top)}px`).join(', ')} from the row's top`,
+      expected:
+        "one centre line for the words of the controls, links and text of a row (within 1px): centre a stretched link's words (display: inline-flex; align-items: center)",
       note: "a link stretched to the height of the button beside it draws its words at the top (Peter, account /admin 'Filtrér' / 'Nulstil', D-119)",
       rect: { x: r1(rr.x), y: r1(rr.y), width: r1(rr.width), height: r1(rr.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -227,53 +308,71 @@ export function rowActionCentre(root: ParentNode = document, minGap = 8): Basics
  * side padding at least three quarters of that space. A 44 px segment with 8 px sides reads as a narrow pill.
  */
 export function controlPadding(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const out: BasicsFinding[] = [];
-  for (const c of root.querySelectorAll('button, a.button, [role="tab"], [role="radio"]:not(input), .segmented > button, .segmented > a')) {
-    if (out.length >= 30) break;
-    const text = (c.textContent ?? "").replace(/\s+/g, " ").trim();
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  for (const c of root.querySelectorAll(
+    'button, a.button, [role="tab"], [role="radio"]:not(input), .segmented > button, .segmented > a',
+  )) {
+    if (out.length >= 30) break
+    const text = (c.textContent ?? '').replace(/\s+/g, ' ').trim()
     // an icon button's glyph ("…", "×") is not words: its square box has no side padding to measure
-    if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2 || c.matches('[role="switch"], .switch')) continue;
-    if (!c.checkVisibility({ visibilityProperty: true })) continue;
-    const cr = c.getBoundingClientRect();
-    if (cr.width <= 1 || cr.height <= 1) continue;
-    const range = document.createRange();
-    range.selectNodeContents(c);
-    const lines = [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
-    if (lines.length === 0 || new Set(lines.map((x) => Math.round(x.top))).size > 1) continue;
-    const cs = getComputedStyle(c);
-    const font = parseFloat(cs.fontSize);
+    if (
+      !/[\p{L}\p{N}]/u.test(text) ||
+      [...text].length < 2 ||
+      c.matches('[role="switch"], .switch')
+    )
+      continue
+    if (!c.checkVisibility({ visibilityProperty: true })) continue
+    const cr = c.getBoundingClientRect()
+    if (cr.width <= 1 || cr.height <= 1) continue
+    const range = document.createRange()
+    range.selectNodeContents(c)
+    const lines = [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0)
+    if (lines.length === 0 || new Set(lines.map((x) => Math.round(x.top))).size > 1) continue
+    const cs = getComputedStyle(c)
+    const font = parseFloat(cs.fontSize)
     // the glyphs' own height (about the font size), not the line box, which a tall line-height stretches to the control
-    const mid = (Math.min(...lines.map((x) => x.top)) + Math.max(...lines.map((x) => x.bottom))) / 2;
-    const vertical = r1(Math.min(mid - font / 2 - cr.top, cr.bottom - (mid + font / 2)) - parseFloat(cs.borderTopWidth));
-    const horizontal = r1(parseFloat(cs.paddingInlineStart));
-    const thinBlock = horizontal >= 8 && vertical < horizontal / 2;
-    const thinSides = vertical >= 8 && horizontal < vertical * 0.75;
-    if (!thinBlock && !thinSides) continue;
+    const mid = (Math.min(...lines.map((x) => x.top)) + Math.max(...lines.map((x) => x.bottom))) / 2
+    const vertical = r1(
+      Math.min(mid - font / 2 - cr.top, cr.bottom - (mid + font / 2)) -
+        parseFloat(cs.borderTopWidth),
+    )
+    const horizontal = r1(parseFloat(cs.paddingInlineStart))
+    const thinBlock = horizontal >= 8 && vertical < horizontal / 2
+    const thinSides = vertical >= 8 && horizontal < vertical * 0.75
+    if (!thinBlock && !thinSides) continue
     out.push({
-      rule: "control-padding",
+      rule: 'control-padding',
       selector: path(c),
       message: `${vertical}px above and below its text, ${horizontal}px to the side`,
-      expected: thinBlock ? "at least half its side padding above and below its text" : "side padding at least three quarters of the space above and below its text",
-      note: thinBlock ? "a control with thin vertical padding reads squashed (D-108)" : "a control taller than its sides allow reads as a narrow pill (D-108)",
+      expected: thinBlock
+        ? 'at least half its side padding above and below its text'
+        : 'side padding at least three quarters of the space above and below its text',
+      note: thinBlock
+        ? 'a control with thin vertical padding reads squashed (D-108)'
+        : 'a control taller than its sides allow reads as a narrow pill (D-108)',
       rect: { x: r1(cr.x), y: r1(cr.y), width: r1(cr.width), height: r1(cr.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -283,54 +382,69 @@ export function controlPadding(root: ParentNode = document): BasicsFinding[] {
  * The `clip` rule (D-42) stays for text cut with no ellipsis or clamp; this is the deliberate cut landing mid-line.
  */
 export function lineClip(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const out: BasicsFinding[] = [];
-  for (const el of root.querySelectorAll("*")) {
-    if (out.length >= 20) break;
-    const cs = getComputedStyle(el);
-    if (!/hidden|clip/.test(cs.overflowY) && cs.getPropertyValue("-webkit-line-clamp") === "none") continue;
-    if (!/[\p{L}\p{N}]/u.test(el.textContent ?? "") || !el.checkVisibility({ visibilityProperty: true })) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 1 || r.height <= 1) continue;
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    const cs = getComputedStyle(el)
+    if (!/hidden|clip/.test(cs.overflowY) && cs.getPropertyValue('-webkit-line-clamp') === 'none')
+      continue
+    if (
+      !/[\p{L}\p{N}]/u.test(el.textContent ?? '') ||
+      !el.checkVisibility({ visibilityProperty: true })
+    )
+      continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 1 || r.height <= 1) continue
     // the clip edge: the padding box's bottom (border box less the bottom border)
-    const edge = r.bottom - parseFloat(cs.borderBottomWidth);
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const lines = new Map<number, { top: number; bottom: number }>();
+    const edge = r.bottom - parseFloat(cs.borderBottomWidth)
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const lines = new Map<number, { top: number; bottom: number }>()
     for (const x of range.getClientRects()) {
-      if (x.width <= 0 || x.height <= 0) continue;
-      const key = Math.round(x.top);
-      const l = lines.get(key);
-      lines.set(key, l ? { top: Math.min(l.top, x.top), bottom: Math.max(l.bottom, x.bottom) } : { top: x.top, bottom: x.bottom });
+      if (x.width <= 0 || x.height <= 0) continue
+      const key = Math.round(x.top)
+      const l = lines.get(key)
+      lines.set(
+        key,
+        l
+          ? { top: Math.min(l.top, x.top), bottom: Math.max(l.bottom, x.bottom) }
+          : { top: x.top, bottom: x.bottom },
+      )
     }
-    const cut = [...lines.values()].find((l) => l.top < edge && l.bottom > edge);
-    if (!cut) continue;
-    const shown = (edge - cut.top) / (cut.bottom - cut.top);
-    if (shown < 0.15 || shown > 0.85) continue;
+    const cut = [...lines.values()].find((l) => l.top < edge && l.bottom > edge)
+    if (!cut) continue
+    const shown = (edge - cut.top) / (cut.bottom - cut.top)
+    if (shown < 0.15 || shown > 0.85) continue
     out.push({
-      rule: "line-clip",
+      rule: 'line-clip',
       selector: path(el),
       message: `${Math.round(shown * 100)}% of a line shows under the last whole line (cut at ${r1(edge - r.top)}px of ${r1(r.height)}px)`,
-      expected: "whole lines only: clip at the content box (padding on a wrapper), or a height that is a whole number of lines",
-      note: "a text block cut mid-line shows half a line under its edge (D-110)",
+      expected:
+        'whole lines only: clip at the content box (padding on a wrapper), or a height that is a whole number of lines',
+      note: 'a text block cut mid-line shows half a line under its edge (D-110)',
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -340,124 +454,142 @@ export function lineClip(root: ParentNode = document): BasicsFinding[] {
  * Read from the page's style sheets (CSSOM); a sheet of another origin that cannot be read is skipped.
  */
 export function kitLeak(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // the document's own html, head and body carry the inheritance a kit still receives (D-112), wherever the marker sits
-  const bare = [...root.querySelectorAll("[data-kit] *")].filter((el) => el.closest("[data-kit],[data-forspring-ui]")?.hasAttribute("data-kit") && !el.matches("html, head, head *, body, script, style, template, br, wbr"));
-  if (bare.length === 0) return [];
+  const bare = [...root.querySelectorAll('[data-kit] *')].filter(
+    (el) =>
+      el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit') &&
+      !el.matches('html, head, head *, body, script, style, template, br, wbr'),
+  )
+  if (bare.length === 0) return []
   // ui's element rules: style rules inside the forspring.base and forspring.components layers, through @media and @supports
-  const rules: { sel: string; layer: string }[] = [];
+  const rules: { sel: string; layer: string }[] = []
   const walk = (list: CSSRuleList, layer: string) => {
     for (const r of [...list]) {
-      if (r instanceof CSSLayerBlockRule) walk(r.cssRules, layer ? `${layer}.${r.name}` : r.name);
+      if (r instanceof CSSLayerBlockRule) walk(r.cssRules, layer ? `${layer}.${r.name}` : r.name)
       else if (r instanceof CSSStyleRule) {
-        if (layer === "forspring.base" || layer === "forspring.components") rules.push({ sel: r.selectorText, layer });
-        if (r.cssRules?.length) walk(r.cssRules, layer);
+        if (layer === 'forspring.base' || layer === 'forspring.components')
+          rules.push({ sel: r.selectorText, layer })
+        if (r.cssRules?.length) walk(r.cssRules, layer)
       } else if (r instanceof CSSMediaRule && /prefers-reduced-motion/.test(r.conditionText)) {
         // the user's motion setting reaches every element, a kit's too (D-112): not a leak
-      } else if ("cssRules" in r && (r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules, layer);
+      } else if ('cssRules' in r && (r as CSSGroupingRule).cssRules)
+        walk((r as CSSGroupingRule).cssRules, layer)
     }
-  };
+  }
   for (const sheet of [...document.styleSheets]) {
     try {
-      walk(sheet.cssRules, "");
+      walk(sheet.cssRules, '')
     } catch {
       // another origin's sheet: not ui's
     }
   }
-  const out: BasicsFinding[] = [];
+  const out: BasicsFinding[] = []
   // Each selector part is read in every compound (parentheses and brackets blanked): one that names a ui class anywhere is a CLASS rule
   // (kit-class, advisory: the kit may use ui's class on purpose or share its name by chance); one that names none is an ELEMENT rule, the kind that carries the guard (kit-leak).
   const splitTop = (sel: string) => {
-    const out2: string[] = [];
-    let depth = 0;
-    let cur = "";
+    const out2: string[] = []
+    let depth = 0
+    let cur = ''
     for (const c of sel) {
-      if ("([".includes(c)) depth++;
-      if (")]".includes(c)) depth--;
-      if (c === "," && depth === 0) {
-        out2.push(cur.trim());
-        cur = "";
-      } else cur += c;
+      if ('(['.includes(c)) depth++
+      if (')]'.includes(c)) depth--
+      if (c === ',' && depth === 0) {
+        out2.push(cur.trim())
+        cur = ''
+      } else cur += c
     }
-    out2.push(cur.trim());
-    return out2.filter(Boolean);
-  };
+    out2.push(cur.trim())
+    return out2.filter(Boolean)
+  }
   // The selector with its parentheses and brackets blanked, every compound kept: a ui class in ANY compound makes the rule a class rule (".notice > p" is one, not a leak).
   const flatOf = (part: string) => {
-    let depth = 0;
-    let flat = "";
+    let depth = 0
+    let flat = ''
     for (const c of part) {
-      if ("([".includes(c)) depth++;
-      else if (")]".includes(c)) depth--;
-      else if (depth === 0) flat += c;
+      if ('(['.includes(c)) depth++
+      else if (')]'.includes(c)) depth--
+      else if (depth === 0) flat += c
     }
-    return flat;
-  };
-  const leakSeen = new Set<string>();
-  const classHits = new Map<string, { els: Set<Element>; part: string; layer: string }>();
+    return flat
+  }
+  const leakSeen = new Set<string>()
+  const classHits = new Map<string, { els: Set<Element>; part: string; layer: string }>()
   for (const { sel, layer } of rules) {
     for (const part of splitTop(sel)) {
-      const classes = [...flatOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]!);
-      let hits: Element[] = [];
+      const classes = [...flatOf(part).matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]!)
+      let hits: Element[] = []
       try {
-        hits = bare.filter((el) => el.matches(part));
+        hits = bare.filter((el) => el.matches(part))
       } catch {
-        continue; // a selector with a pseudo-element or one this browser does not know
+        continue // a selector with a pseudo-element or one this browser does not know
       }
-      if (hits.length === 0) continue;
+      if (hits.length === 0) continue
       if (classes.length) {
         for (const c of classes) {
-          const e = classHits.get(c) ?? { els: new Set<Element>(), part, layer };
-          for (const h of hits) e.els.add(h);
-          classHits.set(c, e);
+          const e = classHits.get(c) ?? { els: new Set<Element>(), part, layer }
+          for (const h of hits) e.els.add(h)
+          classHits.set(c, e)
         }
-        continue;
+        continue
       }
-      if (leakSeen.has(part) || out.length >= 20) continue;
-      leakSeen.add(part);
-      const first = hits[0]!;
-      const r = first.getBoundingClientRect();
+      if (leakSeen.has(part) || out.length >= 20) continue
+      leakSeen.add(part)
+      const first = hits[0]!
+      const r = first.getBoundingClientRect()
       out.push({
-        rule: "kit-leak",
+        rule: 'kit-leak',
         selector: path(first),
-        message: `ui's rule "${part.replace(/\s+/g, " ").slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? "" : "s"} (classed or not) outside a [data-forspring-ui] island`,
-        expected: "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
+        message: `ui's rule "${part.replace(/\s+/g, ' ').slice(0, 120)}" reaches ${hits.length} kit element${hits.length === 1 ? '' : 's'} (classed or not) outside a [data-forspring-ui] island`,
+        expected:
+          "ui's element rules stop at [data-kit]: the rule's selector carries :where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) (D-117)",
         note: "an app's own kit draws its bare elements; ui's base on them is what inflated the Salg kit (D-113)",
         rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
-      });
+      })
     }
   }
   for (const [c, e] of classHits) {
     // the elements that wear the class: a hit itself, or the nearest ancestor of a hit that wears it (".notice > p" reaches the p; the .notice is the kit's), inside the kit
-    const wearing = [...new Set([...e.els].map((el) => el.closest("." + CSS.escape(c))).filter((w): w is Element => w !== null && w.closest("[data-kit]") !== null))];
-    if (wearing.length === 0) continue;
-    const first = wearing[0]!;
-    const r = first.getBoundingClientRect();
+    const wearing = [
+      ...new Set(
+        [...e.els]
+          .map((el) => el.closest('.' + CSS.escape(c)))
+          .filter((w): w is Element => w !== null && w.closest('[data-kit]') !== null),
+      ),
+    ]
+    if (wearing.length === 0) continue
+    const first = wearing[0]!
+    const r = first.getBoundingClientRect()
     out.push({
-      rule: "kit-class",
+      rule: 'kit-class',
       advisory: true,
       selector: path(first),
-      message: `uses ui's class .${c} outside a data-forspring-ui island (ui's rule "${e.part.replace(/\s+/g, " ").slice(0, 100)}", layer ${e.layer}), ${wearing.length} element${wearing.length === 1 ? "" : "s"}`,
-      expected: "if it is the kit's own class, rename it; if it is ui's, wrap the markup in a data-forspring-ui island",
+      message: `uses ui's class .${c} outside a data-forspring-ui island (ui's rule "${e.part.replace(/\s+/g, ' ').slice(0, 100)}", layer ${e.layer}), ${wearing.length} element${wearing.length === 1 ? '' : 's'}`,
+      expected:
+        "if it is the kit's own class, rename it; if it is ui's, wrap the markup in a data-forspring-ui island",
       note: "ui cannot tell a kit's own class from its own by name (D-117; the .go collision was one)",
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -469,87 +601,107 @@ export function kitLeak(root: ParentNode = document): BasicsFinding[] {
  * org picker) is not a wrap (D-116), and aria-hidden decoration (a monogram, an icon) is no text.
  */
 export function controlWrap(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // the page's --primary as a computed colour, to compare backgrounds with
-  let primary = "";
-  const probe = document.createElement("span");
-  probe.style.color = "var(--primary)";
-  document.body.appendChild(probe);
-  if (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== "") primary = getComputedStyle(probe).color;
-  probe.remove();
-  const out: BasicsFinding[] = [];
-  const opaque = (c: string) => c !== "" && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
-  for (const c of root.querySelectorAll('button, a[href], [role="button"], input[type="submit"], input[type="button"]')) {
-    if (out.length >= 20) break;
-    if (!c.checkVisibility({ visibilityProperty: true })) continue;
+  let primary = ''
+  const probe = document.createElement('span')
+  probe.style.color = 'var(--primary)'
+  document.body.appendChild(probe)
+  if (getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() !== '')
+    primary = getComputedStyle(probe).color
+  probe.remove()
+  const out: BasicsFinding[] = []
+  const opaque = (c: string) => c !== '' && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)
+  for (const c of root.querySelectorAll(
+    'button, a[href], [role="button"], input[type="submit"], input[type="button"]',
+  )) {
+    if (out.length >= 20) break
+    if (!c.checkVisibility({ visibilityProperty: true })) continue
     // a link counts when it draws as a button: a fill of its own, or a border on four sides, and side padding
-    const ls = getComputedStyle(c);
-    const filledLink = c.matches("a") && opaque(ls.backgroundColor) && ls.backgroundColor !== getComputedStyle(c.parentElement ?? c).backgroundColor;
-    if (c.matches("a") && !c.matches(".button, .btn")) {
-      const boxed = ["top", "right", "bottom", "left"].every((s) => parseFloat(ls.getPropertyValue(`border-${s}-width`)) >= 1);
-      if (!((filledLink || boxed) && parseFloat(ls.paddingLeft) >= 8)) continue;
+    const ls = getComputedStyle(c)
+    const filledLink =
+      c.matches('a') &&
+      opaque(ls.backgroundColor) &&
+      ls.backgroundColor !== getComputedStyle(c.parentElement ?? c).backgroundColor
+    if (c.matches('a') && !c.matches('.button, .btn')) {
+      const boxed = ['top', 'right', 'bottom', 'left'].every(
+        (s) => parseFloat(ls.getPropertyValue(`border-${s}-width`)) >= 1,
+      )
+      if (!((filledLink || boxed) && parseFloat(ls.paddingLeft) >= 8)) continue
     }
-    const text = (c instanceof HTMLInputElement ? c.value : (c.textContent ?? "")).replace(/\s+/g, " ").trim();
-    if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2) continue;
-    const cr = c.getBoundingClientRect();
-    if (cr.width <= 1 || cr.height <= 1) continue;
-    if (c.matches(".icon-only")) continue;
-    let lines = 1;
+    const text = (c instanceof HTMLInputElement ? c.value : (c.textContent ?? ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!/[\p{L}\p{N}]/u.test(text) || [...text].length < 2) continue
+    const cr = c.getBoundingClientRect()
+    if (cr.width <= 1 || cr.height <= 1) continue
+    if (c.matches('.icon-only')) continue
+    let lines = 1
     if (!(c instanceof HTMLInputElement)) {
       // how far the label WRAPS: the most lines any one run of visible text takes (its line boxes, one line per band of
       // vertical overlap). A row built of parts (a name over a role, D-116) is not a wrap; a monogram or an icon
       // (aria-hidden) and a screen-reader-only label are not text a reader sees wrapping.
-      const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT)
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-        const parent = n.parentElement;
-        if (!parent || !/\S/.test(n.nodeValue ?? "")) continue;
-        if (parent.closest('[aria-hidden="true"]') || parent.matches(".visually-hidden, .sr-only")) continue;
-        const pr = parent.getBoundingClientRect();
-        if (pr.width <= 1 || pr.height <= 1) continue;
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        const bands: { top: number; bottom: number }[] = [];
+        const parent = n.parentElement
+        if (!parent || !/\S/.test(n.nodeValue ?? '')) continue
+        if (parent.closest('[aria-hidden="true"]') || parent.matches('.visually-hidden, .sr-only'))
+          continue
+        const pr = parent.getBoundingClientRect()
+        if (pr.width <= 1 || pr.height <= 1) continue
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        const bands: { top: number; bottom: number }[] = []
         for (const x of range.getClientRects()) {
-          if (x.width <= 0 || x.height <= 0) continue;
-          const mid = (x.top + x.bottom) / 2;
-          const band = bands.find((b) => mid >= b.top && mid <= b.bottom);
+          if (x.width <= 0 || x.height <= 0) continue
+          const mid = (x.top + x.bottom) / 2
+          const band = bands.find((b) => mid >= b.top && mid <= b.bottom)
           if (band) {
-            band.top = Math.min(band.top, x.top);
-            band.bottom = Math.max(band.bottom, x.bottom);
-          } else bands.push({ top: x.top, bottom: x.bottom });
+            band.top = Math.min(band.top, x.top)
+            band.bottom = Math.max(band.bottom, x.bottom)
+          } else bands.push({ top: x.top, bottom: x.bottom })
         }
-        lines = Math.max(lines, bands.length);
+        lines = Math.max(lines, bands.length)
       }
     }
-    const cs = getComputedStyle(c);
+    const cs = getComputedStyle(c)
     // primary: marked so, drawn in --primary, or a filled link (a call to action like "Anmod om adgang")
-    const isPrimary = c.matches('.primary, [data-variant="default"]') || (primary !== "" && cs.backgroundColor === primary) || filledLink;
-    const limit = isPrimary ? 1 : 2;
-    if (lines <= limit) continue;
+    const isPrimary =
+      c.matches('.primary, [data-variant="default"]') ||
+      (primary !== '' && cs.backgroundColor === primary) ||
+      filledLink
+    const limit = isPrimary ? 1 : 2
+    if (lines <= limit) continue
     out.push({
-      rule: "control-wrap",
+      rule: 'control-wrap',
       selector: path(c),
-      message: `"${text.slice(0, 40)}" on ${lines} lines${isPrimary ? ", a primary action" : ""} (${r1(cr.width)}px wide)`,
-      expected: isPrimary ? "a primary action's label on one line: a shorter label, or the button the row's width on a phone" : "a button's label on at most two lines: a shorter label, or room for it",
-      note: "a label wrapping onto many lines reads as a broken button (D-115)",
+      message: `"${text.slice(0, 40)}" on ${lines} lines${isPrimary ? ', a primary action' : ''} (${r1(cr.width)}px wide)`,
+      expected: isPrimary
+        ? "a primary action's label on one line: a shorter label, or the button the row's width on a phone"
+        : "a button's label on at most two lines: a shorter label, or room for it",
+      note: 'a label wrapping onto many lines reads as a broken button (D-115)',
       rect: { x: r1(cr.x), y: r1(cr.y), width: r1(cr.width), height: r1(cr.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -563,146 +715,202 @@ export function controlWrap(root: ParentNode = document): BasicsFinding[] {
  * One finding per element and property. Runs in one document: ui-audit runs it in the page and in each of its frames.
  */
 export function viewportSpacing(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const UNIT = /(?:^|[^\w.-])[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?([sld]?(?:vh|vw|vi|vb|vmin|vmax))(?![\w-])/i;
-  const sides = ["top", "right", "bottom", "left", "block-start", "block-end", "inline-start", "inline-end"];
-  const LONG = ["margin", "padding"].flatMap((p) => sides.map((s) => `${p}-${s}`));
+    return parts.join(' > ')
+  }
+  const UNIT =
+    /(?:^|[^\w.-])[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?([sld]?(?:vh|vw|vi|vb|vmin|vmax))(?![\w-])/i
+  const sides = [
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'block-start',
+    'block-end',
+    'inline-start',
+    'inline-end',
+  ]
+  const LONG = ['margin', 'padding'].flatMap((p) => sides.map((s) => `${p}-${s}`))
   // shorthands first, so a longhand in the same block is set after them as the cascade would
-  const PROPS = ["margin", "padding", "margin-block", "margin-inline", "padding-block", "padding-inline", ...LONG];
+  const PROPS = [
+    'margin',
+    'padding',
+    'margin-block',
+    'margin-inline',
+    'padding-block',
+    'padding-inline',
+    ...LONG,
+  ]
   // a style rule (selector) or a style attribute (el)
-  type Block = { style: CSSStyleDeclaration; selector: string | null; where: string; el?: Element };
-  const blocks: Block[] = [];
+  type Block = { style: CSSStyleDeclaration; selector: string | null; where: string; el?: Element }
+  const blocks: Block[] = []
   // custom properties declared with a viewport unit anywhere: a var() naming one may carry the unit in
-  const viewportVars = new Set<string>();
+  const viewportVars = new Set<string>()
   const vars = (style: CSSStyleDeclaration) => {
-    for (const name of [...style]) if (name.startsWith("--") && UNIT.test(style.getPropertyValue(name))) viewportVars.add(name);
-  };
+    for (const name of [...style])
+      if (name.startsWith('--') && UNIT.test(style.getPropertyValue(name))) viewportVars.add(name)
+  }
   const walk = (list: CSSRuleList, parent: string | null) => {
     for (const r of [...list]) {
       if (r instanceof CSSStyleRule) {
         // a nested rule's selector is relative to its parent's: & is the parent, no & means a descendant
-        const sel = parent === null ? r.selectorText : r.selectorText.includes("&") ? r.selectorText.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${r.selectorText}`;
-        vars(r.style);
-        blocks.push({ style: r.style, selector: sel, where: `rule "${r.selectorText.replace(/\s+/g, " ").slice(0, 80)}"` });
-        if (r.cssRules?.length) walk(r.cssRules, sel);
+        const sel =
+          parent === null
+            ? r.selectorText
+            : r.selectorText.includes('&')
+              ? r.selectorText.replaceAll('&', `:is(${parent})`)
+              : `:is(${parent}) ${r.selectorText}`
+        vars(r.style)
+        blocks.push({
+          style: r.style,
+          selector: sel,
+          where: `rule "${r.selectorText.replace(/\s+/g, ' ').slice(0, 80)}"`,
+        })
+        if (r.cssRules?.length) walk(r.cssRules, sel)
       } else if (r instanceof CSSImportRule) {
         try {
-          if (r.styleSheet) walk(r.styleSheet.cssRules, parent);
+          if (r.styleSheet) walk(r.styleSheet.cssRules, parent)
         } catch {
           // another origin's sheet
         }
-      } else if (!(r instanceof CSSKeyframesRule) && "cssRules" in r && (r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules, parent);
+      } else if (
+        !(r instanceof CSSKeyframesRule) &&
+        'cssRules' in r &&
+        (r as CSSGroupingRule).cssRules
+      )
+        walk((r as CSSGroupingRule).cssRules, parent)
     }
-  };
+  }
   for (const sheet of [...document.styleSheets]) {
     try {
-      walk(sheet.cssRules, null);
+      walk(sheet.cssRules, null)
     } catch {
       // another origin's sheet cannot be read
     }
   }
-  for (const el of root.querySelectorAll("[style]")) {
-    const style = (el as HTMLElement).style;
-    if (!style) continue;
-    vars(style);
-    blocks.push({ style, selector: null, where: "style attribute", el });
+  for (const el of root.querySelectorAll('[style]')) {
+    const style = (el as HTMLElement).style
+    if (!style) continue
+    vars(style)
+    blocks.push({ style, selector: null, where: 'style attribute', el })
   }
-  const varNames = (v: string) => [...v.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]!);
-  const candidate = (v: string) => v !== "" && (UNIT.test(v) || varNames(v).some((n) => viewportVars.has(n)));
+  const varNames = (v: string) => [...v.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]!)
+  const candidate = (v: string) =>
+    v !== '' && (UNIT.test(v) || varNames(v).some((n) => viewportVars.has(n)))
   // a var() resolved against the element's computed custom properties (computed values are substituted already)
   const resolve = (v: string, el: Element) => {
-    const cs = getComputedStyle(el);
-    let out = v;
-    for (let i = 0; i < 8 && out.includes("var("); i++) {
-      const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/, (_m, name: string, fb?: string) => cs.getPropertyValue(name).trim() || (fb ?? "").trim());
-      if (next === out) break;
-      out = next;
+    const cs = getComputedStyle(el)
+    let out = v
+    for (let i = 0; i < 8 && out.includes('var('); i++) {
+      const next = out.replace(
+        /var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/,
+        (_m, name: string, fb?: string) => cs.getPropertyValue(name).trim() || (fb ?? '').trim(),
+      )
+      if (next === out) break
+      out = next
     }
-    return out;
-  };
+    return out
+  }
   const inFlow = (el: Element) => {
-    if (el === document.documentElement || el === document.body || !el.parentElement) return false;
-    if (el.matches(".visually-hidden, .sr-only") || !el.checkVisibility()) return false;
-    const cs = getComputedStyle(el);
-    return cs.display !== "none" && cs.display !== "contents" && cs.position !== "absolute" && cs.position !== "fixed";
-  };
-  const seen = new Map<Element, Set<string>>();
-  const hits: { el: Element; finding: BasicsFinding }[] = [];
+    if (el === document.documentElement || el === document.body || !el.parentElement) return false
+    if (el.matches('.visually-hidden, .sr-only') || !el.checkVisibility()) return false
+    const cs = getComputedStyle(el)
+    return (
+      cs.display !== 'none' &&
+      cs.display !== 'contents' &&
+      cs.position !== 'absolute' &&
+      cs.position !== 'fixed'
+    )
+  }
+  const seen = new Map<Element, Set<string>>()
+  const hits: { el: Element; finding: BasicsFinding }[] = []
   for (const b of blocks) {
-    if (hits.length >= 40) break;
-    const declared = PROPS.map((p) => [p, b.style.getPropertyValue(p)] as const).filter(([, v]) => candidate(v));
-    if (declared.length === 0) continue;
-    let els: Element[] = [];
-    if (b.selector === null) els = [b.el!];
+    if (hits.length >= 40) break
+    const declared = PROPS.map((p) => [p, b.style.getPropertyValue(p)] as const).filter(([, v]) =>
+      candidate(v),
+    )
+    if (declared.length === 0) continue
+    let els: Element[] = []
+    if (b.selector === null) els = [b.el!]
     else {
-      if (b.selector.includes("::")) continue; // a pseudo-element is not an element of the page
+      if (b.selector.includes('::')) continue // a pseudo-element is not an element of the page
       try {
-        els = [...root.querySelectorAll(b.selector)];
+        els = [...root.querySelectorAll(b.selector)]
       } catch {
-        continue; // a selector this browser does not know
+        continue // a selector this browser does not know
       }
     }
     for (const el of els) {
-      if (hits.length >= 40) break;
-      if (!inFlow(el)) continue;
+      if (hits.length >= 40) break
+      if (!inFlow(el)) continue
       // the declared values, resolved, set on a probe beside the element: a longhand whose value holds a viewport unit and whose px
       // equals the element's is the declaration in force
-      const probe = document.createElement("div");
-      probe.style.cssText = "display:block;height:0;overflow:hidden;visibility:hidden;border:0";
-      probe.style.fontSize = getComputedStyle(el).fontSize;
-      for (const [p, v] of declared) probe.style.setProperty(p, resolve(v, el));
-      el.parentElement!.insertBefore(probe, el);
-      const pcs = getComputedStyle(probe);
-      const ecs = getComputedStyle(el);
+      const probe = document.createElement('div')
+      probe.style.cssText = 'display:block;height:0;overflow:hidden;visibility:hidden;border:0'
+      probe.style.fontSize = getComputedStyle(el).fontSize
+      for (const [p, v] of declared) probe.style.setProperty(p, resolve(v, el))
+      el.parentElement!.insertBefore(probe, el)
+      const pcs = getComputedStyle(probe)
+      const ecs = getComputedStyle(el)
       for (const l of LONG) {
-        const spec = probe.style.getPropertyValue(l);
-        const unit = UNIT.exec(spec)?.[1];
-        if (!unit) continue;
-        const px = parseFloat(ecs.getPropertyValue(l));
-        if (!(Math.abs(parseFloat(pcs.getPropertyValue(l)) - px) <= 0.5)) continue;
-        const done = seen.get(el) ?? new Set<string>();
-        if (done.has(l)) continue;
-        done.add(l);
-        seen.set(el, done);
+        const spec = probe.style.getPropertyValue(l)
+        const unit = UNIT.exec(spec)?.[1]
+        if (!unit) continue
+        const px = parseFloat(ecs.getPropertyValue(l))
+        if (!(Math.abs(parseFloat(pcs.getPropertyValue(l)) - px) <= 0.5)) continue
+        const done = seen.get(el) ?? new Set<string>()
+        if (done.has(l)) continue
+        done.add(l)
+        seen.set(el, done)
         // the declared text for this side: the longhand's own value when the block has one, else the longest shorthand it came from
         // (a shorthand holding a var() leaves its longhands empty in the CSSOM)
-        const own = b.style.getPropertyValue(l).trim();
-        const short = declared.filter(([p]) => l.startsWith(p + "-")).sort((x, y) => y[0].length - x[0].length)[0];
-        const text = own !== "" ? own : (short?.[1] ?? spec).trim();
-        const resolved = resolve(text, el);
-        const r = el.getBoundingClientRect();
+        const own = b.style.getPropertyValue(l).trim()
+        const short = declared
+          .filter(([p]) => l.startsWith(p + '-'))
+          .sort((x, y) => y[0].length - x[0].length)[0]
+        const text = own !== '' ? own : (short?.[1] ?? spec).trim()
+        const resolved = resolve(text, el)
+        const r = el.getBoundingClientRect()
         hits.push({
           el,
           finding: {
-            rule: "viewport-spacing",
+            rule: 'viewport-spacing',
             selector: path(el),
-            message: `${l} is ${r1(px)}px at this window, declared in ${unit.toLowerCase()}: "${text}"${resolved !== text ? ` = "${resolved}"` : ""} (${b.where})`,
-            expected: "use a --space token (var(--space-4), var(--space-6) ...)",
-            note: "spacing in a viewport unit changes with the window, not with the content (D-125)",
+            message: `${l} is ${r1(px)}px at this window, declared in ${unit.toLowerCase()}: "${text}"${resolved !== text ? ` = "${resolved}"` : ''} (${b.where})`,
+            expected: 'use a --space token (var(--space-4), var(--space-6) ...)',
+            note: 'spacing in a viewport unit changes with the window, not with the content (D-125)',
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
           },
-        });
+        })
       }
-      probe.remove();
+      probe.remove()
     }
   }
   // in document order, so a report reads top to bottom
-  hits.sort((a, b) => (a.el === b.el ? 0 : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  return hits.slice(0, 20).map((h) => h.finding);
+  hits.sort((a, b) =>
+    a.el === b.el
+      ? 0
+      : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
+  )
+  return hits.slice(0, 20).map((h) => h.finding)
 }
 
 /**
@@ -721,280 +929,391 @@ export function viewportSpacing(root: ParentNode = document): BasicsFinding[] {
  * floating layer (absolute, fixed, a dialog, a popover) is compared only with what floats in it. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function radiusConsistency(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // the package's radius tokens (tokens/geometry.json radius.*, px; test/basics-measures.test.ts holds them equal): a page or a
   // region frame need not load tokens.css for the nearest token to be named
-  const TOKENS = { button: 3, card: 6, input: 8, panel: 10 };
-  const CORNERS = ["top-left", "top-right", "bottom-right", "bottom-left"];
+  const TOKENS = { button: 3, card: 6, input: 8, panel: 10 }
+  const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
   // a corner's logical longhand, for a horizontal, left-to-right box
-  const LOGICAL: Record<string, string> = { "top-left": "start-start", "top-right": "start-end", "bottom-right": "end-end", "bottom-left": "end-start" };
+  const LOGICAL: Record<string, string> = {
+    'top-left': 'start-start',
+    'top-right': 'start-end',
+    'bottom-right': 'end-end',
+    'bottom-left': 'end-start',
+  }
   // the shorthand first, so a longhand in the same block is set after it as the cascade would
-  const PROPS = ["border-radius", ...CORNERS.map((c) => `border-${LOGICAL[c]}-radius`), ...CORNERS.map((c) => `border-${c}-radius`)];
+  const PROPS = [
+    'border-radius',
+    ...CORNERS.map((c) => `border-${LOGICAL[c]}-radius`),
+    ...CORNERS.map((c) => `border-${c}-radius`),
+  ]
   // a style rule (selector) or a style attribute (el)
-  type Block = { style: CSSStyleDeclaration; selector: string | null; where: string; el?: Element };
-  const blocks: Block[] = [];
+  type Block = { style: CSSStyleDeclaration; selector: string | null; where: string; el?: Element }
+  const blocks: Block[] = []
   // custom properties declared anywhere: a var() naming one is followed to its source text
-  const customProps = new Set<string>();
+  const customProps = new Set<string>()
   const vars = (style: CSSStyleDeclaration) => {
-    for (const name of [...style]) if (name.startsWith("--")) customProps.add(name);
-  };
+    for (const name of [...style]) if (name.startsWith('--')) customProps.add(name)
+  }
   const walk = (list: CSSRuleList, parent: string | null) => {
     for (const r of [...list]) {
       if (r instanceof CSSStyleRule) {
         // a nested rule's selector is relative to its parent's: & is the parent, no & means a descendant
-        const sel = parent === null ? r.selectorText : r.selectorText.includes("&") ? r.selectorText.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${r.selectorText}`;
-        vars(r.style);
-        blocks.push({ style: r.style, selector: sel, where: `rule "${r.selectorText.replace(/\s+/g, " ").slice(0, 80)}"` });
-        if (r.cssRules?.length) walk(r.cssRules, sel);
+        const sel =
+          parent === null
+            ? r.selectorText
+            : r.selectorText.includes('&')
+              ? r.selectorText.replaceAll('&', `:is(${parent})`)
+              : `:is(${parent}) ${r.selectorText}`
+        vars(r.style)
+        blocks.push({
+          style: r.style,
+          selector: sel,
+          where: `rule "${r.selectorText.replace(/\s+/g, ' ').slice(0, 80)}"`,
+        })
+        if (r.cssRules?.length) walk(r.cssRules, sel)
       } else if (r instanceof CSSImportRule) {
         try {
-          if (r.styleSheet) walk(r.styleSheet.cssRules, parent);
+          if (r.styleSheet) walk(r.styleSheet.cssRules, parent)
         } catch {
           // another origin's sheet
         }
-      } else if (!(r instanceof CSSKeyframesRule) && "cssRules" in r && (r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules, parent);
+      } else if (
+        !(r instanceof CSSKeyframesRule) &&
+        'cssRules' in r &&
+        (r as CSSGroupingRule).cssRules
+      )
+        walk((r as CSSGroupingRule).cssRules, parent)
     }
-  };
+  }
   for (const sheet of [...document.styleSheets]) {
     try {
-      walk(sheet.cssRules, null);
+      walk(sheet.cssRules, null)
     } catch {
       // another origin's sheet cannot be read
     }
   }
-  for (const el of root.querySelectorAll("[style]")) {
-    const style = (el as HTMLElement).style;
-    if (!style) continue;
-    vars(style);
-    blocks.push({ style, selector: null, where: "style attribute", el });
+  for (const el of root.querySelectorAll('[style]')) {
+    const style = (el as HTMLElement).style
+    if (!style) continue
+    vars(style)
+    blocks.push({ style, selector: null, where: 'style attribute', el })
   }
   // a var() resolved against the element's computed custom properties (computed values are substituted already)
   const resolve = (v: string, el: Element) => {
-    const cs = getComputedStyle(el);
-    let out = v;
-    for (let i = 0; i < 8 && out.includes("var("); i++) {
-      const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/, (_m, name: string, fb?: string) => cs.getPropertyValue(name).trim() || (fb ?? "").trim());
-      if (next === out) break;
-      out = next;
+    const cs = getComputedStyle(el)
+    let out = v
+    for (let i = 0; i < 8 && out.includes('var('); i++) {
+      const next = out.replace(
+        /var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/,
+        (_m, name: string, fb?: string) => cs.getPropertyValue(name).trim() || (fb ?? '').trim(),
+      )
+      if (next === out) break
+      out = next
     }
-    return out;
-  };
+    return out
+  }
   const applies = (b: Block, el: Element) => {
-    if (b.selector === null) return b.el === el;
-    if (b.selector.includes("::")) return false; // a pseudo-element is not an element of the page
+    if (b.selector === null) return b.el === el
+    if (b.selector.includes('::')) return false // a pseudo-element is not an element of the page
     try {
-      return el.matches(b.selector);
+      return el.matches(b.selector)
     } catch {
-      return false; // a selector this browser does not know
+      return false // a selector this browser does not know
     }
-  };
+  }
   // true when a declared value is made of --radius-* tokens, 0 and plain numbers only (calc(var(--radius-card) * 2) is); a var() of
   // another custom property is followed to the declaration the element inherits, or to its fallback when the property has no value
   const tokenOnly = (text: string, el: Element, depth: number): boolean => {
-    if (depth > 8) return true;
-    let rest = text;
-    for (let at = rest.indexOf("var("); at >= 0; at = rest.indexOf("var(")) {
-      let open = 0;
-      let end = -1;
+    if (depth > 8) return true
+    let rest = text
+    for (let at = rest.indexOf('var('); at >= 0; at = rest.indexOf('var(')) {
+      let open = 0
+      let end = -1
       for (let j = at + 3; j < rest.length; j++) {
-        if (rest[j] === "(") open++;
-        else if (rest[j] === ")" && --open === 0) {
-          end = j;
-          break;
+        if (rest[j] === '(') open++
+        else if (rest[j] === ')' && --open === 0) {
+          end = j
+          break
         }
       }
-      if (end < 0) return true;
-      const inner = rest.slice(at + 4, end);
-      const comma = inner.indexOf(",");
-      const name = (comma < 0 ? inner : inner.slice(0, comma)).trim();
-      const fallback = comma < 0 ? null : inner.slice(comma + 1);
-      if (!name.startsWith("--radius-")) {
-        let ok: boolean | null = null;
-        for (let e: Element | null = el; e && ok === null && customProps.has(name); e = e.parentElement) {
-          const here = blocks.filter((b) => b.style.getPropertyValue(name) !== "" && applies(b, e!));
-          if (here.length === 0) continue;
+      if (end < 0) return true
+      const inner = rest.slice(at + 4, end)
+      const comma = inner.indexOf(',')
+      const name = (comma < 0 ? inner : inner.slice(0, comma)).trim()
+      const fallback = comma < 0 ? null : inner.slice(comma + 1)
+      if (!name.startsWith('--radius-')) {
+        let ok: boolean | null = null
+        for (
+          let e: Element | null = el;
+          e && ok === null && customProps.has(name);
+          e = e.parentElement
+        ) {
+          const here = blocks.filter((b) => b.style.getPropertyValue(name) !== '' && applies(b, e!))
+          if (here.length === 0) continue
           // the one in force: its value, resolved, is the element's computed value (a rule in an @media that does not apply is not)
-          const computed = getComputedStyle(e).getPropertyValue(name).trim();
-          const live = here.filter((b) => resolve(b.style.getPropertyValue(name).trim(), e!) === computed);
-          ok = tokenOnly((live.at(-1) ?? here.at(-1)!).style.getPropertyValue(name), e, depth + 1);
+          const computed = getComputedStyle(e).getPropertyValue(name).trim()
+          const live = here.filter(
+            (b) => resolve(b.style.getPropertyValue(name).trim(), e!) === computed,
+          )
+          ok = tokenOnly((live.at(-1) ?? here.at(-1)!).style.getPropertyValue(name), e, depth + 1)
         }
-        if (ok === null) ok = getComputedStyle(el).getPropertyValue(name).trim() === "" ? fallback === null || tokenOnly(fallback, el, depth + 1) : true;
-        if (!ok) return false;
+        if (ok === null)
+          ok =
+            getComputedStyle(el).getPropertyValue(name).trim() === ''
+              ? fallback === null || tokenOnly(fallback, el, depth + 1)
+              : true
+        if (!ok) return false
       }
-      rest = `${rest.slice(0, at)} 0 ${rest.slice(end + 1)}`;
+      rest = `${rest.slice(0, at)} 0 ${rest.slice(end + 1)}`
     }
-    return ![...rest.matchAll(/(?:^|[^\w.-])([+-]?(?:\d*\.)?\d+)(%|[a-z]+)/gi)].some((m) => parseFloat(m[1]!) !== 0);
-  };
-  const visible = (c: string) => c !== "" && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
-  const CONTROL = 'button, input, select, textarea, summary, label, option, .button, nav a, [aria-current], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]';
-  const NOT_SURFACE = 'html, body, img, svg, video, canvas, picture, iframe, object, embed, hr, progress, meter, td, th, tr, thead, tbody, tfoot, caption, [role="img"], .tag, .chip, .badge, .pill, .avatar, [data-slot="badge"], [data-slot="avatar"]';
+    return ![...rest.matchAll(/(?:^|[^\w.-])([+-]?(?:\d*\.)?\d+)(%|[a-z]+)/gi)].some(
+      (m) => parseFloat(m[1]!) !== 0,
+    )
+  }
+  const visible = (c: string) => c !== '' && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)
+  const CONTROL =
+    'button, input, select, textarea, summary, label, option, .button, nav a, [aria-current], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]'
+  const NOT_SURFACE =
+    'html, body, img, svg, video, canvas, picture, iframe, object, embed, hr, progress, meter, td, th, tr, thead, tbody, tfoot, caption, [role="img"], .tag, .chip, .badge, .pill, .avatar, [data-slot="badge"], [data-slot="avatar"]'
   // what a control group holds: pressable controls, not links (a nav card of links is a surface)
-  const GROUPED = 'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]';
-  const PHRASING = "span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img";
+  const GROUPED =
+    'button, input, select, textarea, .button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]'
+  const PHRASING = 'span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img'
   const ground = (el: Element) => {
     for (let e = el.parentElement; e; e = e.parentElement) {
-      const bg = getComputedStyle(e).backgroundColor;
-      if (visible(bg)) return bg;
+      const bg = getComputedStyle(e).backgroundColor
+      if (visible(bg)) return bg
     }
-    return "rgb(255, 255, 255)";
-  };
-  type Surface = { el: Element; rect: DOMRect; corners: string[]; radius: number; layer: Element | null };
-  const surfaces: Surface[] = [];
-  const docWidth = document.documentElement.clientWidth;
-  for (const el of root.querySelectorAll("*")) {
-    if (el.matches(NOT_SURFACE) || el.closest(CONTROL)) continue;
+    return 'rgb(255, 255, 255)'
+  }
+  type Surface = {
+    el: Element
+    rect: DOMRect
+    corners: string[]
+    radius: number
+    layer: Element | null
+  }
+  const surfaces: Surface[] = []
+  const docWidth = document.documentElement.clientWidth
+  for (const el of root.querySelectorAll('*')) {
+    if (el.matches(NOT_SURFACE) || el.closest(CONTROL)) continue
     // a link that holds words only (no block of its own inside) is a link drawn as a button, a control; a card that is a link is not
     // a box that holds pressable controls only (a segmented control, a button group) is part of them
-    if (el.children.length > 0 && [...el.children].every((c) => c.matches(GROUPED))) continue;
-    const link = el.closest("a");
-    if (link && [...link.querySelectorAll("*")].every((c) => c.matches(PHRASING))) continue;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    const rect = el.getBoundingClientRect();
+    if (el.children.length > 0 && [...el.children].every((c) => c.matches(GROUPED))) continue
+    const link = el.closest('a')
+    if (link && [...link.querySelectorAll('*')].every((c) => c.matches(PHRASING))) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
     // a mark, a tag or a rule is not a surface; nor is a band as wide as its document, whose corners do not show
-    if (rect.width < 48 || rect.height < 32 || rect.width >= docWidth - 1) continue;
-    const cs = getComputedStyle(el);
-    const border = ["top", "right", "bottom", "left"].every((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 && !/none|hidden/.test(cs.getPropertyValue(`border-${s}-style`)) && visible(cs.getPropertyValue(`border-${s}-color`)));
-    const shadow = cs.boxShadow !== "none" && cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/inset/.test(s));
-    const fill = (visible(cs.backgroundColor) && cs.backgroundColor !== ground(el)) || cs.backgroundImage !== "none";
-    if (!border && !shadow && !fill) continue;
-    const corners = CORNERS.map((c) => cs.getPropertyValue(`border-${c}-radius`));
+    if (rect.width < 48 || rect.height < 32 || rect.width >= docWidth - 1) continue
+    const cs = getComputedStyle(el)
+    const border = ['top', 'right', 'bottom', 'left'].every(
+      (s) =>
+        parseFloat(cs.getPropertyValue(`border-${s}-width`)) >= 1 &&
+        !/none|hidden/.test(cs.getPropertyValue(`border-${s}-style`)) &&
+        visible(cs.getPropertyValue(`border-${s}-color`)),
+    )
+    const shadow =
+      cs.boxShadow !== 'none' && cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/inset/.test(s))
+    const fill =
+      (visible(cs.backgroundColor) && cs.backgroundColor !== ground(el)) ||
+      cs.backgroundImage !== 'none'
+    if (!border && !shadow && !fill) continue
+    const corners = CORNERS.map((c) => cs.getPropertyValue(`border-${c}-radius`))
     // the drawn radius: the largest corner, a percentage of the shorter side, never more than half of it (a pill's 999px)
-    const half = Math.min(rect.width, rect.height) / 2;
-    const radius = Math.max(...corners.map((v) => Math.min(half, v.trim().endsWith("%") ? (parseFloat(v) / 100) * half * 2 : parseFloat(v) || 0)));
-    let layer: Element | null = null;
+    const half = Math.min(rect.width, rect.height) / 2
+    const radius = Math.max(
+      ...corners.map((v) =>
+        Math.min(
+          half,
+          v.trim().endsWith('%') ? (parseFloat(v) / 100) * half * 2 : parseFloat(v) || 0,
+        ),
+      ),
+    )
+    let layer: Element | null = null
     for (let e: Element | null = el; e && !layer; e = e.parentElement) {
-      const ps: string = getComputedStyle(e).position;
+      const ps: string = getComputedStyle(e).position
       // a dialog floats over the page by meaning, even where a page draws one in flow
-      if (ps === "absolute" || ps === "fixed" || e.matches('dialog, [role="dialog"], [role="alertdialog"], [popover]')) layer = e;
+      if (
+        ps === 'absolute' ||
+        ps === 'fixed' ||
+        e.matches('dialog, [role="dialog"], [role="alertdialog"], [popover]')
+      )
+        layer = e
     }
-    surfaces.push({ el, rect, corners, radius, layer });
+    surfaces.push({ el, rect, corners, radius, layer })
   }
-  const hits: { el: Element; finding: BasicsFinding }[] = [];
+  const hits: { el: Element; finding: BasicsFinding }[] = []
   // LITERAL: the blocks that declare a radius, by the elements they reach
-  const reach = new Map<Element, Block[]>();
+  const reach = new Map<Element, Block[]>()
   for (const b of blocks) {
-    if (!PROPS.some((p) => b.style.getPropertyValue(p) !== "")) continue;
-    let els: Element[] = [];
-    if (b.selector === null) els = [b.el!];
+    if (!PROPS.some((p) => b.style.getPropertyValue(p) !== '')) continue
+    let els: Element[] = []
+    if (b.selector === null) els = [b.el!]
     else {
-      if (b.selector.includes("::")) continue;
+      if (b.selector.includes('::')) continue
       try {
-        els = [...root.querySelectorAll(b.selector)];
+        els = [...root.querySelectorAll(b.selector)]
       } catch {
-        continue;
+        continue
       }
     }
-    for (const el of els) reach.set(el, [...(reach.get(el) ?? []), b]);
+    for (const el of els) reach.set(el, [...(reach.get(el) ?? []), b])
   }
   for (const s of surfaces) {
-    const mine = reach.get(s.el);
-    if (!mine || s.radius === 0) continue;
-    const { el } = s;
+    const mine = reach.get(s.el)
+    if (!mine || s.radius === 0) continue
+    const { el } = s
     // each block's declared values, resolved, set on a probe beside the element: a corner whose value equals the element's is the
     // declaration in force for that corner
-    const probe = document.createElement("div");
-    const font = getComputedStyle(el).fontSize;
-    let literal: { corner: string; text: string; where: string } | null = null;
-    const ok = new Set<string>();
-    el.parentElement!.insertBefore(probe, el);
+    const probe = document.createElement('div')
+    const font = getComputedStyle(el).fontSize
+    let literal: { corner: string; text: string; where: string } | null = null
+    const ok = new Set<string>()
+    el.parentElement!.insertBefore(probe, el)
     for (const b of mine) {
-      probe.style.cssText = "display:block;height:0;overflow:hidden;visibility:hidden;border:0";
-      probe.style.fontSize = font;
+      probe.style.cssText = 'display:block;height:0;overflow:hidden;visibility:hidden;border:0'
+      probe.style.fontSize = font
       for (const p of PROPS) {
-        const v = b.style.getPropertyValue(p);
-        if (v !== "") probe.style.setProperty(p, resolve(v, el));
+        const v = b.style.getPropertyValue(p)
+        if (v !== '') probe.style.setProperty(p, resolve(v, el))
       }
-      const pcs = getComputedStyle(probe);
+      const pcs = getComputedStyle(probe)
       CORNERS.forEach((c, i) => {
-        const want = s.corners[i]!;
-        if (parseFloat(want) === 0 || ok.has(c)) return;
-        const text = (b.style.getPropertyValue(`border-${c}-radius`) || b.style.getPropertyValue(`border-${LOGICAL[c]}-radius`) || b.style.getPropertyValue("border-radius")).trim();
-        if (text === "") return;
-        const got = pcs.getPropertyValue(`border-${c}-radius`);
-        const same = got === want || (got.endsWith("px") && want.endsWith("px") && Math.abs(parseFloat(got) - parseFloat(want)) <= 0.5);
-        if (!same) return;
-        if (tokenOnly(text, el, 0)) ok.add(c);
-        else if (!literal || literal.corner === c) literal = { corner: c, text, where: b.where };
-      });
+        const want = s.corners[i]!
+        if (parseFloat(want) === 0 || ok.has(c)) return
+        const text = (
+          b.style.getPropertyValue(`border-${c}-radius`) ||
+          b.style.getPropertyValue(`border-${LOGICAL[c]}-radius`) ||
+          b.style.getPropertyValue('border-radius')
+        ).trim()
+        if (text === '') return
+        const got = pcs.getPropertyValue(`border-${c}-radius`)
+        const same =
+          got === want ||
+          (got.endsWith('px') &&
+            want.endsWith('px') &&
+            Math.abs(parseFloat(got) - parseFloat(want)) <= 0.5)
+        if (!same) return
+        if (tokenOnly(text, el, 0)) ok.add(c)
+        else if (!literal || literal.corner === c) literal = { corner: c, text, where: b.where }
+      })
     }
-    probe.remove();
-    const found = literal as { corner: string; text: string; where: string } | null;
-    if (!found || ok.has(found.corner)) continue;
-    const value = s.corners[CORNERS.indexOf(found.corner)]!.split(" ")[0]!;
-    const px = parseFloat(value);
-    const [name, at] = Object.entries(TOKENS).reduce((best, t) => (Math.abs(t[1] - px) < Math.abs(best[1] - px) ? t : best));
-    const resolved = resolve(found.text, el);
+    probe.remove()
+    const found = literal as { corner: string; text: string; where: string } | null
+    if (!found || ok.has(found.corner)) continue
+    const value = s.corners[CORNERS.indexOf(found.corner)]!.split(' ')[0]!
+    const px = parseFloat(value)
+    const [name, at] = Object.entries(TOKENS).reduce((best, t) =>
+      Math.abs(t[1] - px) < Math.abs(best[1] - px) ? t : best,
+    )
+    const resolved = resolve(found.text, el)
     hits.push({
       el,
       finding: {
-        rule: "radius-consistency",
+        rule: 'radius-consistency',
         selector: path(el),
-        message: `border-radius is ${value.endsWith("px") ? `${r1(px)}px` : value}, declared "${found.text}"${resolved !== found.text ? ` = "${resolved}"` : ""} (${found.where}); the nearest token is --radius-${name} (${at}px)`,
-        expected: "use var(--radius-card) (or the --radius-* token of that role)",
+        message: `border-radius is ${value.endsWith('px') ? `${r1(px)}px` : value}, declared "${found.text}"${resolved !== found.text ? ` = "${resolved}"` : ''} (${found.where}); the nearest token is --radius-${name} (${at}px)`,
+        expected: 'use var(--radius-card) (or the --radius-* token of that role)',
         note: "a literal radius drifts from the family's four (3, 6, 8, 10 px) and from the surfaces beside it (D-130)",
-        rect: { x: r1(s.rect.x), y: r1(s.rect.y), width: r1(s.rect.width), height: r1(s.rect.height) },
+        rect: {
+          x: r1(s.rect.x),
+          y: r1(s.rect.y),
+          width: r1(s.rect.width),
+          height: r1(s.rect.height),
+        },
       },
-    });
+    })
   }
   // SIDE BY SIDE
-  const roleOf = (el: Element) => /(panel|pane|card|menu|popover|dialog|notice|toast|sheet|drawer)/.exec(`${[...el.classList].join(" ")} ${el.tagName.toLowerCase()} ${el.getAttribute("role") ?? ""}`)?.[1] ?? null;
-  const tokenOf = (role: string | null) => (role === null ? null : /panel|dialog|sheet|drawer/.test(role) ? "panel" : "card");
+  const roleOf = (el: Element) =>
+    /(panel|pane|card|menu|popover|dialog|notice|toast|sheet|drawer)/.exec(
+      `${[...el.classList].join(' ')} ${el.tagName.toLowerCase()} ${el.getAttribute('role') ?? ''}`,
+    )?.[1] ?? null
+  const tokenOf = (role: string | null) =>
+    role === null ? null : /panel|dialog|sheet|drawer/.test(role) ? 'panel' : 'card'
   // peers share the surface that encloses them (or none): an inner box is never set against a surface of another box, a card's
   // tile against the next card's own corners (found on the brand guide, 7 Dec)
-  const surfaceEls = new Set<Element>(surfaces.map((x) => x.el));
+  const surfaceEls = new Set<Element>(surfaces.map((x) => x.el))
   const outerOf = (el: Element): Element | null => {
-    for (let p = el.parentElement; p; p = p.parentElement) if (surfaceEls.has(p)) return p;
-    return null;
-  };
-  const outers = new Map<Element, Element | null>(surfaces.map((x) => [x.el, outerOf(x.el)]));
+    for (let p = el.parentElement; p; p = p.parentElement) if (surfaceEls.has(p)) return p
+    return null
+  }
+  const outers = new Map<Element, Element | null>(surfaces.map((x) => [x.el, outerOf(x.el)]))
   for (let i = 0; i < surfaces.length; i++) {
     for (let j = i + 1; j < surfaces.length; j++) {
-      const a = surfaces[i]!;
-      const b = surfaces[j]!;
-      if (Math.abs(a.radius - b.radius) <= 0.5 || a.layer !== b.layer || a.el.contains(b.el) || b.el.contains(a.el)) continue;
-      if (outers.get(a.el) !== outers.get(b.el)) continue;
-      const rows = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-      const cols = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+      const a = surfaces[i]!
+      const b = surfaces[j]!
+      if (
+        Math.abs(a.radius - b.radius) <= 0.5 ||
+        a.layer !== b.layer ||
+        a.el.contains(b.el) ||
+        b.el.contains(a.el)
+      )
+        continue
+      if (outers.get(a.el) !== outers.get(b.el)) continue
+      const rows = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top)
+      const cols = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
       const relation =
-        a.el.parentElement === b.el.parentElement && -rows <= 48 && -cols <= 48 ? "siblings in one layout"
-        : rows > 0 && -cols <= 48 ? "side by side in one row, within 48px"
-        : cols > 0 && -rows <= 48 ? "one above the other in one column, within 48px"
-        : null;
-      if (!relation) continue;
-      const [ra, rb] = [roleOf(a.el), roleOf(b.el)];
-      const [ta, tb] = [tokenOf(ra), tokenOf(rb)];
-      const shared = ta === "card" || tb === "card" || (ta === null && tb === null) ? "card" : (ta ?? tb)!;
-      const [pa, pb] = [path(a.el), path(b.el)];
+        a.el.parentElement === b.el.parentElement && -rows <= 48 && -cols <= 48
+          ? 'siblings in one layout'
+          : rows > 0 && -cols <= 48
+            ? 'side by side in one row, within 48px'
+            : cols > 0 && -rows <= 48
+              ? 'one above the other in one column, within 48px'
+              : null
+      if (!relation) continue
+      const [ra, rb] = [roleOf(a.el), roleOf(b.el)]
+      const [ta, tb] = [tokenOf(ra), tokenOf(rb)]
+      const shared =
+        ta === 'card' || tb === 'card' || (ta === null && tb === null) ? 'card' : (ta ?? tb)!
+      const [pa, pb] = [path(a.el), path(b.el)]
       hits.push({
         el: a.el,
         finding: {
-          rule: "radius-consistency",
+          rule: 'radius-consistency',
           selector: pa,
-          message: `${r1(a.radius)}px${ra ? ` (${ra})` : ""}, beside ${pb} at ${r1(b.radius)}px${rb ? ` (${rb})` : ""}: ${relation}`,
+          message: `${r1(a.radius)}px${ra ? ` (${ra})` : ''}, beside ${pb} at ${r1(b.radius)}px${rb ? ` (${rb})` : ''}: ${relation}`,
           expected: `one radius for both: var(--radius-${shared}) on ${pa} and on ${pb} (a box nested inside a surface may be smaller; side by side they match)`,
           note: "two surfaces side by side with different corners read as two kits (Peter, a brand guide's side-nav card and hero panel, D-130)",
-          rect: { x: r1(a.rect.x), y: r1(a.rect.y), width: r1(a.rect.width), height: r1(a.rect.height) },
+          rect: {
+            x: r1(a.rect.x),
+            y: r1(a.rect.y),
+            width: r1(a.rect.width),
+            height: r1(a.rect.height),
+          },
         },
-      });
+      })
     }
   }
   // in document order (a literal before its pair), so a report reads top to bottom
-  hits.sort((a, b) => (a.el === b.el ? 0 : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  return hits.slice(0, 20).map((h) => h.finding);
+  hits.sort((a, b) =>
+    a.el === b.el
+      ? 0
+      : a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
+  )
+  return hits.slice(0, 20).map((h) => h.finding)
 }
 
 /**
@@ -1007,82 +1326,87 @@ export function radiusConsistency(root: ParentNode = document): BasicsFinding[] 
  * pre, a table cell (a row is read across, not down), or a nav. One finding per block, with its longest line's count.
  */
 export function measure(root: ParentNode = document): BasicsFinding[] {
-  const LIMIT = 80;
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const LIMIT = 80
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const OUT_BLOCK = "code, pre, kbd, samp, td, th, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader], nav, button, label, summary, select, textarea, option, [role=button]";
-  const OUT_TEXT = "button, label, summary, select, textarea, option, input, [role=button]";
-  const FLOW = new Set(["block", "list-item", "flow-root", "inline-block"]);
-  const out: BasicsFinding[] = [];
-  for (const el of root.querySelectorAll("p, li, dd, blockquote")) {
-    if (out.length >= 20) break;
-    if (el.closest(OUT_BLOCK)) continue;
-    const words = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-    if (words.length <= LIMIT) continue;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    const cs = getComputedStyle(el);
-    if (!FLOW.has(cs.display)) continue;
-    const box = el.getBoundingClientRect();
-    const size = parseFloat(cs.fontSize);
+    return parts.join(' > ')
+  }
+  const OUT_BLOCK =
+    'code, pre, kbd, samp, td, th, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader], nav, button, label, summary, select, textarea, option, [role=button]'
+  const OUT_TEXT = 'button, label, summary, select, textarea, option, input, [role=button]'
+  const FLOW = new Set(['block', 'list-item', 'flow-root', 'inline-block'])
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('p, li, dd, blockquote')) {
+    if (out.length >= 20) break
+    if (el.closest(OUT_BLOCK)) continue
+    const words = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (words.length <= LIMIT) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const cs = getComputedStyle(el)
+    if (!FLOW.has(cs.display)) continue
+    const box = el.getBoundingClientRect()
+    const size = parseFloat(cs.fontSize)
     // no proportional face sets 81 characters in less than a quarter em each
-    if (box.width < (LIMIT + 1) * 0.25 * size) continue;
-    const lines: { bottom: number; n: number; text: string }[] = [];
-    let cur: { bottom: number; n: number; text: string } | null = null;
-    const range = document.createRange();
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    if (box.width < (LIMIT + 1) * 0.25 * size) continue
+    const lines: { bottom: number; n: number; text: string }[] = []
+    let cur: { bottom: number; n: number; text: string } | null = null
+    const range = document.createRange()
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
     for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
-      let inline = true;
+      let inline = true
       for (let p = t.parentElement; p && p !== el; p = p.parentElement) {
-        const d = getComputedStyle(p).display;
-        if ((d !== "inline" && d !== "contents") || p.matches(OUT_TEXT)) {
-          inline = false;
-          break;
+        const d = getComputedStyle(p).display
+        if ((d !== 'inline' && d !== 'contents') || p.matches(OUT_TEXT)) {
+          inline = false
+          break
         }
       }
-      if (!inline) continue;
+      if (!inline) continue
       for (let i = 0; i < t.data.length; i++) {
-        range.setStart(t, i);
-        range.setEnd(t, i + 1);
-        const rects = range.getClientRects();
-        const x = rects[rects.length - 1];
-        if (!x || x.width <= 0) continue;
+        range.setStart(t, i)
+        range.setEnd(t, i + 1)
+        const rects = range.getClientRects()
+        const x = rects[rects.length - 1]
+        if (!x || x.width <= 0) continue
         if (!cur || (x.top + x.bottom) / 2 > cur.bottom) {
-          cur = { bottom: x.bottom, n: 0, text: "" };
-          lines.push(cur);
+          cur = { bottom: x.bottom, n: 0, text: '' }
+          lines.push(cur)
         }
-        cur.n++;
-        cur.text += t.data[i];
-        cur.bottom = Math.max(cur.bottom, x.bottom);
+        cur.n++
+        cur.text += t.data[i]
+        cur.bottom = Math.max(cur.bottom, x.bottom)
       }
     }
-    const real = lines.filter((l) => l.text.trim().length > 1);
-    if (real.length < 2) continue;
-    const longest = real.reduce((a, b) => (b.n > a.n ? b : a));
-    if (longest.n <= LIMIT) continue;
-    const start = longest.text.trim().replace(/"/g, "'");
+    const real = lines.filter((l) => l.text.trim().length > 1)
+    if (real.length < 2) continue
+    const longest = real.reduce((a, b) => (b.n > a.n ? b : a))
+    if (longest.n <= LIMIT) continue
+    const start = longest.text.trim().replace(/"/g, "'")
     out.push({
-      rule: "measure",
+      rule: 'measure',
       selector: path(el),
-      message: `${longest.n} characters on the longest line (${real.length} lines, ${r1(size)}px text, ${Math.round(box.width)}px wide): "${start.length > 40 ? start.slice(0, 40).trimEnd() + "…" : start}"`,
+      message: `${longest.n} characters on the longest line (${real.length} lines, ${r1(size)}px text, ${Math.round(box.width)}px wide): "${start.length > 40 ? start.slice(0, 40).trimEnd() + '…' : start}"`,
       expected: `at most ${LIMIT} characters a line: put the text in .prose, or limit its width to var(--layout-measure)`,
       note: "a line much longer than about 65 characters is hard to follow back to the start of the next; ui's paragraphs and .prose stop at --layout-measure (D-134)",
       rect: { x: r1(box.x), y: r1(box.y), width: r1(box.width), height: r1(box.height) },
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -1103,134 +1427,162 @@ export function measure(root: ParentNode = document): BasicsFinding[] {
  * Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function rowActionSize(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // the package's geometry (tokens/geometry.json control.height-small, control.touch, breakpoint.phone; test/basics-measures.test.ts
   // holds them equal): a region frame need not load tokens.css
-  const GEOMETRY = { small: 32, touch: 44, phone: 560 };
-  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])';
+  const GEOMETRY = { small: 32, touch: 44, phone: 560 }
+  const CONTROL =
+    'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])'
   const shown = (el: Element) => {
-    if (!el.checkVisibility({ visibilityProperty: true })) return false;
-    const st = getComputedStyle(el);
-    if (st.display === "contents") return true;
-    const b = el.getBoundingClientRect();
-    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
-  };
-  type Band = { top: number; bottom: number; lh: number };
-  type Text = { bands: Band[]; top: number; bottom: number };
-  const centre = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
+    if (!el.checkVisibility({ visibilityProperty: true })) return false
+    const st = getComputedStyle(el)
+    if (st.display === 'contents') return true
+    const b = el.getBoundingClientRect()
+    return (
+      b.width > 1.5 &&
+      b.height > 1.5 &&
+      !(st.position === 'absolute' && (st.clip !== 'auto' || st.clipPath !== 'none'))
+    )
+  }
+  type Band = { top: number; bottom: number; lh: number }
+  type Text = { bands: Band[]; top: number; bottom: number }
+  const centre = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2
   // a cell's visible words outside its controls: their line bands, merged over every text, each with its largest line-height
   const textOf = (cell: Node): Text | null => {
-    const texts: Node[] = [];
-    if (cell.nodeType === 3) texts.push(cell);
+    const texts: Node[] = []
+    if (cell.nodeType === 3) texts.push(cell)
     else {
-      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) texts.push(w.currentNode);
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+      while (w.nextNode()) texts.push(w.currentNode)
     }
-    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element);
-    const bands: Band[] = [];
+    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element)
+    const bands: Band[] = []
     for (const t of texts) {
-      if (!/\S/.test(t.textContent ?? "")) continue;
-      const parent = t.parentElement;
-      if (!parent || !stop) continue;
-      const control = parent.closest(CONTROL);
-      if (control && stop.contains(control)) continue;
-      let hidden = false;
-      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
-      if (hidden) continue;
-      const cs = getComputedStyle(parent);
-      const lh = cs.lineHeight === "normal" ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
-      const range = document.createRange();
-      range.selectNodeContents(t);
+      if (!/\S/.test(t.textContent ?? '')) continue
+      const parent = t.parentElement
+      if (!parent || !stop) continue
+      const control = parent.closest(CONTROL)
+      if (control && stop.contains(control)) continue
+      let hidden = false
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement)
+        hidden = !shown(e)
+      if (hidden) continue
+      const cs = getComputedStyle(parent)
+      const lh =
+        cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight)
+      const range = document.createRange()
+      range.selectNodeContents(t)
       for (const q of range.getClientRects()) {
-        if (q.width <= 0 || q.height <= 0) continue;
-        const mid = centre(q);
-        const band = bands.find((x) => mid >= x.top && mid <= x.bottom);
+        if (q.width <= 0 || q.height <= 0) continue
+        const mid = centre(q)
+        const band = bands.find((x) => mid >= x.top && mid <= x.bottom)
         if (band) {
-          band.top = Math.min(band.top, q.top);
-          band.bottom = Math.max(band.bottom, q.bottom);
-          band.lh = Math.max(band.lh, lh);
-        } else bands.push({ top: q.top, bottom: q.bottom, lh });
+          band.top = Math.min(band.top, q.top)
+          band.bottom = Math.max(band.bottom, q.bottom)
+          band.lh = Math.max(band.lh, lh)
+        } else bands.push({ top: q.top, bottom: q.bottom, lh })
       }
     }
-    if (bands.length === 0) return null;
-    bands.sort((a, b) => a.top - b.top);
-    const first = bands[0]!;
-    const last = bands.at(-1)!;
-    return { bands, top: centre(first) - first.lh / 2, bottom: centre(last) + last.lh / 2 };
-  };
-  const phone = matchMedia(`(max-width: ${GEOMETRY.phone}px)`).matches;
-  const floor = phone ? GEOMETRY.touch : GEOMETRY.small;
-  const out: BasicsFinding[] = [];
+    if (bands.length === 0) return null
+    bands.sort((a, b) => a.top - b.top)
+    const first = bands[0]!
+    const last = bands.at(-1)!
+    return { bands, top: centre(first) - first.lh / 2, bottom: centre(last) + last.lh / 2 }
+  }
+  const phone = matchMedia(`(max-width: ${GEOMETRY.phone}px)`).matches
+  const floor = phone ? GEOMETRY.touch : GEOMETRY.small
+  const out: BasicsFinding[] = []
   for (const row of root.querySelectorAll('tr, li, [role="row"]')) {
-    if (out.length >= 20) break;
-    if (!shown(row)) continue;
-    const texts: Text[] = [];
-    const controls: Element[] = [];
-    for (const cell of row.matches("li") ? [...row.childNodes] : [...row.children]) {
-      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue;
-      if (cell.nodeType === 1 && !shown(cell as Element)) continue;
-      const words = textOf(cell);
+    if (out.length >= 20) break
+    if (!shown(row)) continue
+    const texts: Text[] = []
+    const controls: Element[] = []
+    for (const cell of row.matches('li') ? [...row.childNodes] : [...row.children]) {
+      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue
+      if (cell.nodeType === 1 && !shown(cell as Element)) continue
+      const words = textOf(cell)
       if (words) {
-        texts.push(words);
-        continue;
+        texts.push(words)
+        continue
       }
-      if (cell.nodeType !== 1) continue;
-      const el = cell as Element;
+      if (cell.nodeType !== 1) continue
+      const el = cell as Element
       // the cell's own controls: the outermost, shown
-      const own = el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)].filter((c) => !(c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))));
-      controls.push(...own.filter(shown));
+      const own = el.matches(CONTROL)
+        ? [el]
+        : [...el.querySelectorAll(CONTROL)].filter(
+            (c) =>
+              !(c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))),
+          )
+      controls.push(...own.filter(shown))
     }
-    if (texts.length === 0 || controls.length === 0) continue;
-    const ref = texts.reduce((a, b) => (b.bands.length > a.bands.length ? b : a));
-    const height = Math.max(...texts.map((t) => t.bottom - t.top));
-    const top = Math.min(...texts.map((t) => t.top));
-    const bottom = Math.max(...texts.map((t) => t.bottom));
-    const line = ref.bands[0]!;
-    const first = centre(line);
-    const middle = (first + centre(ref.bands.at(-1)!)) / 2;
-    const lines = ref.bands.length;
-    const overhang = Math.max(0, floor - line.lh);
-    const allowed = r1(height + overhang + 1);
+    if (texts.length === 0 || controls.length === 0) continue
+    const ref = texts.reduce((a, b) => (b.bands.length > a.bands.length ? b : a))
+    const height = Math.max(...texts.map((t) => t.bottom - t.top))
+    const top = Math.min(...texts.map((t) => t.top))
+    const bottom = Math.max(...texts.map((t) => t.bottom))
+    const line = ref.bands[0]!
+    const first = centre(line)
+    const middle = (first + centre(ref.bands.at(-1)!)) / 2
+    const lines = ref.bands.length
+    const overhang = Math.max(0, floor - line.lh)
+    const allowed = r1(height + overhang + 1)
     for (const c of controls) {
-      if (out.length >= 20) break;
-      const b = c.getBoundingClientRect();
+      if (out.length >= 20) break
+      const b = c.getBoundingClientRect()
       // beside the text: an action on a line of its own (a stacked row, a card's block) is laid out apart from it
-      if (b.bottom <= top || b.top >= bottom) continue;
-      const mid = centre(b);
-      const big = b.height > allowed;
-      const d = mid - first;
-      const dm = mid - middle;
-      const off = Math.min(Math.abs(d), Math.abs(dm)) > 2;
-      if (!big && !off) continue;
-      const label = ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.getAttribute("title") || "").slice(0, 30);
-      const parts: string[] = [];
-      if (big) parts.push(`${r1(b.height)}px tall; the row's text is ${lines === 1 ? "one line" : `${lines} lines`} (line-height ${r1(line.lh)}px, ${r1(height)}px in all), so a control in the row is at most ${allowed}px (the text's height plus the ${phone ? "44px touch floor's" : "32px small button's"} ${r1(overhang)}px over one line, + 1)`);
-      if (off) parts.push(`its centre is ${r1(Math.abs(d))}px ${d > 0 ? "below" : "above"} the centre of the row's first text line${lines > 1 ? ` and ${r1(Math.abs(dm))}px ${dm > 0 ? "below" : "above"} the middle of its text` : ""} (${r1(b.height)}px tall, line-height ${r1(line.lh)}px)`);
+      if (b.bottom <= top || b.top >= bottom) continue
+      const mid = centre(b)
+      const big = b.height > allowed
+      const d = mid - first
+      const dm = mid - middle
+      const off = Math.min(Math.abs(d), Math.abs(dm)) > 2
+      if (!big && !off) continue
+      const label = (
+        (c.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+        c.getAttribute('aria-label') ||
+        c.getAttribute('title') ||
+        ''
+      ).slice(0, 30)
+      const parts: string[] = []
+      if (big)
+        parts.push(
+          `${r1(b.height)}px tall; the row's text is ${lines === 1 ? 'one line' : `${lines} lines`} (line-height ${r1(line.lh)}px, ${r1(height)}px in all), so a control in the row is at most ${allowed}px (the text's height plus the ${phone ? "44px touch floor's" : "32px small button's"} ${r1(overhang)}px over one line, + 1)`,
+        )
+      if (off)
+        parts.push(
+          `its centre is ${r1(Math.abs(d))}px ${d > 0 ? 'below' : 'above'} the centre of the row's first text line${lines > 1 ? ` and ${r1(Math.abs(dm))}px ${dm > 0 ? 'below' : 'above'} the middle of its text` : ''} (${r1(b.height)}px tall, line-height ${r1(line.lh)}px)`,
+        )
       out.push({
-        rule: "row-action-size",
+        rule: 'row-action-size',
         selector: path(c),
-        message: `${label ? `"${label}" ` : ""}${parts.join("; ")}`,
-        expected: "use the small button (class small) in rows, centred on the row's first text line or on the middle of its text (ui's cells are vertical-align: middle), never stuck to the cell's top",
+        message: `${label ? `"${label}" ` : ''}${parts.join('; ')}`,
+        expected:
+          "use the small button (class small) in rows, centred on the row's first text line or on the middle of its text (ui's cells are vertical-align: middle), never stuck to the cell's top",
         note: "a row's height comes from its content: a control taller than the row's text, or stuck to its cell's top, makes every row as tall as the button (a task table's \"Mark done\", D-135)",
         rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
-      });
+      })
     }
   }
-  return out;
+  return out
 }
 
 /**
@@ -1246,156 +1598,201 @@ export function rowActionSize(root: ParentNode = document): BasicsFinding[] {
  * of its own. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function orphanGlyph(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, select, input, textarea, [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"]';
+    return parts.join(' > ')
+  }
+  const CONTROL =
+    'button, a.button, a.btn, [role="button"], summary, select, input, textarea, [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"]'
   const shown = (el: Element) => {
-    if (!el.checkVisibility({ visibilityProperty: true })) return false;
-    const st = getComputedStyle(el);
-    if (st.display === "contents") return true;
-    const b = el.getBoundingClientRect();
-    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
-  };
+    if (!el.checkVisibility({ visibilityProperty: true })) return false
+    const st = getComputedStyle(el)
+    if (st.display === 'contents') return true
+    const b = el.getBoundingClientRect()
+    return (
+      b.width > 1.5 &&
+      b.height > 1.5 &&
+      !(st.position === 'absolute' && (st.clip !== 'auto' || st.clipPath !== 'none'))
+    )
+  }
   // one or two symbols: arrows, chevrons, triangles, the guillemets; not a currency sign, a letter, a digit or text punctuation
   const glyphText = (s: string): string | null => {
-    const t = s.replace(/[\s ]/g, "");
-    const chars = [...t];
-    return chars.length >= 1 && chars.length <= 2 && chars.every((ch) => /[‹›«»]/u.test(ch) || (/\p{S}/u.test(ch) && !/\p{Sc}/u.test(ch))) ? t : null;
-  };
+    const t = s.replace(/[\s ]/g, '')
+    const chars = [...t]
+    return chars.length >= 1 &&
+      chars.length <= 2 &&
+      chars.every((ch) => /[‹›«»]/u.test(ch) || (/\p{S}/u.test(ch) && !/\p{Sc}/u.test(ch)))
+      ? t
+      : null
+  }
   const smallSvg = (el: Element) => {
-    if (!el.matches("svg") || (el.textContent ?? "").trim() !== "") return false;
-    const b = el.getBoundingClientRect();
-    return b.width > 1 && b.height > 1 && b.width <= 24 && b.height <= 24;
-  };
-  type Band = { top: number; bottom: number };
+    if (!el.matches('svg') || (el.textContent ?? '').trim() !== '') return false
+    const b = el.getBoundingClientRect()
+    return b.width > 1 && b.height > 1 && b.width <= 24 && b.height <= 24
+  }
+  type Band = { top: number; bottom: number }
   // the visible words of a node: how many parts (blocks of words, or a line break), their line bands (merged), the first line-height
   const words = (node: Node): { parts: number; bands: Band[]; lh: number; text: string } | null => {
-    const texts: Node[] = [];
-    if (node.nodeType === 3) texts.push(node);
+    const texts: Node[] = []
+    if (node.nodeType === 3) texts.push(node)
     else {
-      const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) texts.push(w.currentNode);
+      const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+      while (w.nextNode()) texts.push(w.currentNode)
     }
-    const stop = node.nodeType === 3 ? node.parentElement : (node as Element);
-    const bands: Band[] = [];
-    const blocks = new Set<Node>();
-    let lh = 0;
-    let text = "";
+    const stop = node.nodeType === 3 ? node.parentElement : (node as Element)
+    const bands: Band[] = []
+    const blocks = new Set<Node>()
+    let lh = 0
+    let text = ''
     for (const t of texts) {
-      if (!/\S/.test(t.textContent ?? "")) continue;
-      const parent = t.parentElement;
-      if (!parent) continue;
-      let hidden = false;
-      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
-      if (hidden) continue;
-      const range = document.createRange();
-      range.selectNodeContents(t);
-      let any = false;
+      if (!/\S/.test(t.textContent ?? '')) continue
+      const parent = t.parentElement
+      if (!parent) continue
+      let hidden = false
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement)
+        hidden = !shown(e)
+      if (hidden) continue
+      const range = document.createRange()
+      range.selectNodeContents(t)
+      let any = false
       for (const q of range.getClientRects()) {
-        if (q.width <= 0 || q.height <= 0) continue;
-        any = true;
-        const mid = (q.top + q.bottom) / 2;
-        const band = bands.find((x) => mid >= x.top && mid <= x.bottom);
+        if (q.width <= 0 || q.height <= 0) continue
+        any = true
+        const mid = (q.top + q.bottom) / 2
+        const band = bands.find((x) => mid >= x.top && mid <= x.bottom)
         if (band) {
-          band.top = Math.min(band.top, q.top);
-          band.bottom = Math.max(band.bottom, q.bottom);
-        } else bands.push({ top: q.top, bottom: q.bottom });
+          band.top = Math.min(band.top, q.top)
+          band.bottom = Math.max(band.bottom, q.bottom)
+        } else bands.push({ top: q.top, bottom: q.bottom })
       }
-      if (!any) continue;
+      if (!any) continue
       // the block its words flow in: the nearest box between it and the node that is not inline (a flex item, a block, an inline-block)
-      let block: Node = node;
-      for (let e: Element | null = parent; e && node.nodeType === 1 && e !== node; e = e.parentElement) {
-        const d = getComputedStyle(e).display;
-        if (d !== "inline" && d !== "contents") {
-          block = e;
-          break;
+      let block: Node = node
+      for (
+        let e: Element | null = parent;
+        e && node.nodeType === 1 && e !== node;
+        e = e.parentElement
+      ) {
+        const d = getComputedStyle(e).display
+        if (d !== 'inline' && d !== 'contents') {
+          block = e
+          break
         }
       }
-      blocks.add(block);
-      text += (text ? " " : "") + (t.textContent ?? "").replace(/\s+/g, " ").trim();
+      blocks.add(block)
+      text += (text ? ' ' : '') + (t.textContent ?? '').replace(/\s+/g, ' ').trim()
       if (lh === 0) {
-        const cs = getComputedStyle(parent);
-        lh = cs.lineHeight === "normal" ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+        const cs = getComputedStyle(parent)
+        lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight)
       }
     }
-    if (bands.length === 0) return null;
-    const breaks = node.nodeType === 1 ? [...(node as Element).querySelectorAll("br")].filter((br) => br.parentElement && shown(br.parentElement)).length : 0;
-    bands.sort((a, b) => a.top - b.top);
-    return { parts: blocks.size + breaks, bands, lh, text: text.slice(0, 40) };
-  };
-  const out: BasicsFinding[] = [];
+    if (bands.length === 0) return null
+    const breaks =
+      node.nodeType === 1
+        ? [...(node as Element).querySelectorAll('br')].filter(
+            (br) => br.parentElement && shown(br.parentElement),
+          ).length
+        : 0
+    bands.sort((a, b) => a.top - b.top)
+    return { parts: blocks.size + breaks, bands, lh, text: text.slice(0, 40) }
+  }
+  const out: BasicsFinding[] = []
   const push = (el: Element, message: string) => {
-    const r = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect()
     out.push({
-      rule: "orphan-glyph",
+      rule: 'orphan-glyph',
       selector: path(el),
       message,
-      expected: "keep link and glyph on one line (white-space: nowrap on the link cell)",
-      note: "an arrow in a column of its own, beside a link whose words wrap or on a line of its own, reads as a stray mark (a task table's \"From meeting\" link, D-135)",
+      expected: 'keep link and glyph on one line (white-space: nowrap on the link cell)',
+      note: 'an arrow in a column of its own, beside a link whose words wrap or on a line of its own, reads as a stray mark (a task table\'s "From meeting" link, D-135)',
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
-    });
-  };
-  for (const el of root.querySelectorAll("*")) {
-    if (out.length >= 20) break;
-    if (el.closest(CONTROL) || el.matches("svg *, script, style, template, head, head *")) continue;
+    })
+  }
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (el.closest(CONTROL) || el.matches('svg *, script, style, template, head, head *')) continue
     // an ::after glyph: the element's own words are its text
-    const after = getComputedStyle(el, "::after");
-    const quoted = after.display !== "none" ? /^"(.*)"$/s.exec(after.content) : null;
-    const afterGlyph = quoted ? glyphText(quoted[1]!) : null;
+    const after = getComputedStyle(el, '::after')
+    const quoted = after.display !== 'none' ? /^"(.*)"$/s.exec(after.content) : null
+    const afterGlyph = quoted ? glyphText(quoted[1]!) : null
     if (afterGlyph) {
-      if (!shown(el)) continue;
-      const w = words(el);
-      if (w && w.parts === 1 && w.bands.length > 1) push(el, `"${afterGlyph}" (the ::after of ${path(el)}) beside "${w.text}", which wraps onto ${w.bands.length} lines`);
-      continue;
+      if (!shown(el)) continue
+      const w = words(el)
+      if (w && w.parts === 1 && w.bands.length > 1)
+        push(
+          el,
+          `"${afterGlyph}" (the ::after of ${path(el)}) beside "${w.text}", which wraps onto ${w.bands.length} lines`,
+        )
+      continue
     }
     // a glyph element: one or two symbols, a small svg, or an element that holds only a small svg
-    let glyph: string | null = null;
-    if (el.matches("svg")) {
-      const p = el.parentElement;
+    let glyph: string | null = null
+    if (el.matches('svg')) {
+      const p = el.parentElement
       // an svg alone in its element: the element is the glyph
-      if (smallSvg(el) && !(p && p.children.length === 1 && (p.textContent ?? "").trim() === "" && !p.matches("body"))) glyph = "an icon";
+      if (
+        smallSvg(el) &&
+        !(p && p.children.length === 1 && (p.textContent ?? '').trim() === '' && !p.matches('body'))
+      )
+        glyph = 'an icon'
     } else if (el.children.length === 0) {
-      glyph = glyphText(el.textContent ?? "");
-      if (glyph) glyph = `"${glyph}"`;
-    } else if (el.children.length === 1 && (el.textContent ?? "").trim() === "" && smallSvg(el.children[0]!)) glyph = "an icon";
-    if (!glyph || !shown(el)) continue;
-    let s: Node | null = el.previousSibling;
-    while (s && ((s.nodeType === 3 && !/\S/.test(s.textContent ?? "")) || s.nodeType === 8 || (s.nodeType === 1 && !shown(s as Element)))) s = s.previousSibling;
-    if (!s || (s.nodeType !== 1 && s.nodeType !== 3)) continue;
+      glyph = glyphText(el.textContent ?? '')
+      if (glyph) glyph = `"${glyph}"`
+    } else if (
+      el.children.length === 1 &&
+      (el.textContent ?? '').trim() === '' &&
+      smallSvg(el.children[0]!)
+    )
+      glyph = 'an icon'
+    if (!glyph || !shown(el)) continue
+    let s: Node | null = el.previousSibling
+    while (
+      s &&
+      ((s.nodeType === 3 && !/\S/.test(s.textContent ?? '')) ||
+        s.nodeType === 8 ||
+        (s.nodeType === 1 && !shown(s as Element)))
+    )
+      s = s.previousSibling
+    if (!s || (s.nodeType !== 1 && s.nodeType !== 3)) continue
     // a glyph beside a glyph (a pair of arrows) is a run of marks, not a text
-    if (glyphText(s.textContent ?? "")) continue;
-    const w = words(s);
-    if (!w || w.parts !== 1) continue;
+    if (glyphText(s.textContent ?? '')) continue
+    const w = words(s)
+    if (!w || w.parts !== 1) continue
     if (w.bands.length > 1) {
-      push(el, `${glyph} beside "${w.text}", which wraps onto ${w.bands.length} lines`);
-      continue;
+      push(el, `${glyph} beside "${w.text}", which wraps onto ${w.bands.length} lines`)
+      continue
     }
     // the glyph's own ink: a text glyph's Range rect, else its box
-    let g = el.getBoundingClientRect();
-    if (glyph !== "an icon") {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      g = [...range.getClientRects()].find((q) => q.width > 0 && q.height > 0) ?? g;
+    let g = el.getBoundingClientRect()
+    if (glyph !== 'an icon') {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      g = [...range.getClientRects()].find((q) => q.width > 0 && q.height > 0) ?? g
     }
-    const band = w.bands[0]!;
-    const d = (g.top + g.bottom) / 2 - (band.top + band.bottom) / 2;
-    if (Math.abs(d) <= w.lh / 2 + 2) continue;
-    push(el, `${glyph} ${r1(Math.abs(d))}px ${d > 0 ? "below" : "above"} the centre of the line of "${w.text}" before it, outside that line's box (line-height ${r1(w.lh)}px)`);
+    const band = w.bands[0]!
+    const d = (g.top + g.bottom) / 2 - (band.top + band.bottom) / 2
+    if (Math.abs(d) <= w.lh / 2 + 2) continue
+    push(
+      el,
+      `${glyph} ${r1(Math.abs(d))}px ${d > 0 ? 'below' : 'above'} the centre of the line of "${w.text}" before it, outside that line's box (line-height ${r1(w.lh)}px)`,
+    )
   }
-  return out;
+  return out
 }
 
 /**
@@ -1407,117 +1804,151 @@ export function orphanGlyph(root: ParentNode = document): BasicsFinding[] {
  * each frame.
  */
 export function buttonGap(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // ui's actions gap (tokens/geometry.json rhythm.actions; test/basics-measures.test.ts holds it equal)
-  const ACTIONS = 8;
-  const CONTROL = 'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])';
+  const ACTIONS = 8
+  const CONTROL =
+    'button, a.button, a.btn, [role="button"], summary, [aria-haspopup]:not([aria-haspopup="false"])'
   const shown = (el: Element) => {
-    if (!el.checkVisibility({ visibilityProperty: true })) return false;
-    const st = getComputedStyle(el);
-    if (st.display === "contents") return true;
-    const b = el.getBoundingClientRect();
-    return b.width > 1.5 && b.height > 1.5 && !(st.position === "absolute" && (st.clip !== "auto" || st.clipPath !== "none"));
-  };
+    if (!el.checkVisibility({ visibilityProperty: true })) return false
+    const st = getComputedStyle(el)
+    if (st.display === 'contents') return true
+    const b = el.getBoundingClientRect()
+    return (
+      b.width > 1.5 &&
+      b.height > 1.5 &&
+      !(st.position === 'absolute' && (st.clip !== 'auto' || st.clipPath !== 'none'))
+    )
+  }
   // a cell's visible words outside its controls: the top and bottom of their glyph boxes, or null when it has none (an action cell)
   const extent = (cell: Node): { top: number; bottom: number } | null => {
-    const texts: Node[] = [];
-    if (cell.nodeType === 3) texts.push(cell);
+    const texts: Node[] = []
+    if (cell.nodeType === 3) texts.push(cell)
     else {
-      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      while (w.nextNode()) texts.push(w.currentNode);
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+      while (w.nextNode()) texts.push(w.currentNode)
     }
-    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element);
-    let top = Infinity;
-    let bottom = -Infinity;
+    const stop = cell.nodeType === 3 ? cell.parentElement : (cell as Element)
+    let top = Infinity
+    let bottom = -Infinity
     for (const t of texts) {
-      if (!/\S/.test(t.textContent ?? "")) continue;
-      const parent = t.parentElement;
-      if (!parent || !stop) continue;
-      const control = parent.closest(CONTROL);
-      if (control && stop.contains(control)) continue;
-      let hidden = false;
-      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement) hidden = !shown(e);
-      if (hidden) continue;
-      const range = document.createRange();
-      range.selectNodeContents(t);
+      if (!/\S/.test(t.textContent ?? '')) continue
+      const parent = t.parentElement
+      if (!parent || !stop) continue
+      const control = parent.closest(CONTROL)
+      if (control && stop.contains(control)) continue
+      let hidden = false
+      for (let e: Element | null = parent; e && !hidden; e = e === stop ? null : e.parentElement)
+        hidden = !shown(e)
+      if (hidden) continue
+      const range = document.createRange()
+      range.selectNodeContents(t)
       for (const q of range.getClientRects()) {
-        if (q.width <= 0 || q.height <= 0) continue;
-        top = Math.min(top, q.top);
-        bottom = Math.max(bottom, q.bottom);
+        if (q.width <= 0 || q.height <= 0) continue
+        top = Math.min(top, q.top)
+        bottom = Math.max(bottom, q.bottom)
       }
     }
-    return Number.isFinite(top) ? { top, bottom } : null;
-  };
-  const label = (c: Element) => ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.getAttribute("title") || "").slice(0, 30);
-  const out: BasicsFinding[] = [];
+    return Number.isFinite(top) ? { top, bottom } : null
+  }
+  const label = (c: Element) =>
+    (
+      (c.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+      c.getAttribute('aria-label') ||
+      c.getAttribute('title') ||
+      ''
+    ).slice(0, 30)
+  const out: BasicsFinding[] = []
   for (const row of root.querySelectorAll('tr, li, [role="row"]')) {
-    if (out.length >= 20) break;
-    if (!shown(row)) continue;
-    const isLi = row.matches("li");
-    const groups: Element[][] = [];
-    let top = Infinity;
-    let bottom = -Infinity;
+    if (out.length >= 20) break
+    if (!shown(row)) continue
+    const isLi = row.matches('li')
+    const groups: Element[][] = []
+    let top = Infinity
+    let bottom = -Infinity
     for (const cell of isLi ? [...row.childNodes] : [...row.children]) {
-      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue;
-      if (cell.nodeType === 1 && !shown(cell as Element)) continue;
-      const e = extent(cell);
+      if (cell.nodeType !== 1 && cell.nodeType !== 3) continue
+      if (cell.nodeType === 1 && !shown(cell as Element)) continue
+      const e = extent(cell)
       if (e) {
-        top = Math.min(top, e.top);
-        bottom = Math.max(bottom, e.bottom);
-        continue;
+        top = Math.min(top, e.top)
+        bottom = Math.max(bottom, e.bottom)
+        continue
       }
-      if (cell.nodeType !== 1) continue;
-      const el = cell as Element;
-      const own = (el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)].filter((c) => !(c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))))).filter(shown);
-      if (own.length === 0) continue;
-      if (isLi && groups.length) groups[0]!.push(...own);
-      else groups.push(own);
+      if (cell.nodeType !== 1) continue
+      const el = cell as Element
+      const own = (
+        el.matches(CONTROL)
+          ? [el]
+          : [...el.querySelectorAll(CONTROL)].filter(
+              (c) =>
+                !(
+                  c.parentElement?.closest(CONTROL) && el.contains(c.parentElement.closest(CONTROL))
+                ),
+            )
+      ).filter(shown)
+      if (own.length === 0) continue
+      if (isLi && groups.length) groups[0]!.push(...own)
+      else groups.push(own)
     }
-    if (!Number.isFinite(top)) continue;
+    if (!Number.isFinite(top)) continue
     for (const group of groups) {
       // beside the text only (row-action-size's rule): an action on a line of its own is laid out apart from it
       const boxes = group
         .map((el) => ({ el, b: el.getBoundingClientRect() }))
         .filter((x) => x.b.bottom > top && x.b.top < bottom)
-        .sort((a, b) => a.b.left - b.b.left);
-      const gaps: { a: Element; b: Element; gap: number; rect: DOMRect }[] = [];
+        .sort((a, b) => a.b.left - b.b.left)
+      const gaps: { a: Element; b: Element; gap: number; rect: DOMRect }[] = []
       for (let i = 1; i < boxes.length; i++) {
-        const a = boxes[i - 1]!;
-        const b = boxes[i]!;
+        const a = boxes[i - 1]!
+        const b = boxes[i]!
         // neighbours on one line: their boxes overlap vertically, and do not overlap sideways
-        if (Math.min(a.b.bottom, b.b.bottom) - Math.max(a.b.top, b.b.top) <= 0 || b.b.left < a.b.right - 0.5) continue;
-        gaps.push({ a: a.el, b: b.el, gap: b.b.left - a.b.right, rect: b.b });
+        if (
+          Math.min(a.b.bottom, b.b.bottom) - Math.max(a.b.top, b.b.top) <= 0 ||
+          b.b.left < a.b.right - 0.5
+        )
+          continue
+        gaps.push({ a: a.el, b: b.el, gap: b.b.left - a.b.right, rect: b.b })
       }
       for (const g of gaps) {
-        if (out.length >= 20) break;
-        if (Math.abs(g.gap - ACTIONS) <= 1) continue;
-        const others = gaps.filter((x) => x !== g).map((x) => `${r1(x.gap)}px`);
+        if (out.length >= 20) break
+        if (Math.abs(g.gap - ACTIONS) <= 1) continue
+        const others = gaps.filter((x) => x !== g).map((x) => `${r1(x.gap)}px`)
         out.push({
-          rule: "button-gap",
+          rule: 'button-gap',
           selector: path(g.b),
-          message: `${r1(g.gap)}px after "${label(g.a)}" (${path(g.a)})${others.length ? `; the group's other gaps: ${others.join(", ")}` : ""}`,
+          message: `${r1(g.gap)}px after "${label(g.a)}" (${path(g.a)})${others.length ? `; the group's other gaps: ${others.join(', ')}` : ''}`,
           expected: `the actions gap, ${ACTIONS}px (--rhythm-actions), between every two controls of a row's action group: one .actions group, no margins of their own`,
-          note: "uneven or tiny gaps between a row's buttons read as one broken control (a task table's \"Mark done\" and \"…\", D-135)",
-          rect: { x: r1(g.rect.x), y: r1(g.rect.y), width: r1(g.rect.width), height: r1(g.rect.height) },
-        });
+          note: 'uneven or tiny gaps between a row\'s buttons read as one broken control (a task table\'s "Mark done" and "…", D-135)',
+          rect: {
+            x: r1(g.rect.x),
+            y: r1(g.rect.y),
+            width: r1(g.rect.width),
+            height: r1(g.rect.height),
+          },
+        })
       }
     }
   }
-  return out;
+  return out
 }
 
 /**
@@ -1536,92 +1967,132 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
   // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
   // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
   // ui-audit sends this function's source into the page.
-  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
-  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const KIT_PARTS =
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+  const KIT_CLASSES = new Set([
+    'button',
+    'ghost',
+    'danger',
+    'success',
+    'warning',
+    'critical',
+    'small',
+    'wide',
+    'icon-only',
+    'row-menu',
+    'bare',
+    'bar-item',
+    'page-menu',
+    'help-trigger',
+    'chip',
+    'tag',
+    'badge',
+    'switch',
+    'org-mark',
+  ])
   const platformDrawn = (el: Element): boolean => {
-    if (el.closest(KIT_PARTS)) return true;
-    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
-    const classes = [...el.classList];
-    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
-  };
-  const r1 = (n: number) => Math.round(n * 10) / 10;
-  const FLOOR = 44; // tokens/geometry.json control.touch; test/basics-measures.test.ts holds them equal
-  const PHONE = 560; // breakpoint.phone
+    if (el.closest(KIT_PARTS)) return true
+    for (let n: Element | null = el; n; n = n.parentElement)
+      for (const a of n.attributes) if (a.name.startsWith('data-platform')) return true
+    const classes = [...el.classList]
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c))
+  }
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const FLOOR = 44 // tokens/geometry.json control.touch; test/basics-measures.test.ts holds them equal
+  const PHONE = 560 // breakpoint.phone
   // a box a few px under the floor (a 41 px wide button, or a 32 px one whose hit area stops short of the middle of the 8 px gap: 38) is not a miss: the probes sit SLACK px inside each edge of the 44 px square
-  const SLACK = 4;
+  const SLACK = 4
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const touch = matchMedia(`(max-width: ${PHONE}px)`).matches || matchMedia("(pointer: coarse)").matches;
-  if (!touch) return [];
-  const CONTROL = 'button, a.button, a.btn, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="switch"], [role="tab"], [role="menuitem"]';
-  const out: BasicsFinding[] = [];
-  const startX = window.scrollX;
-  const startY = window.scrollY;
+    return parts.join(' > ')
+  }
+  const touch =
+    matchMedia(`(max-width: ${PHONE}px)`).matches || matchMedia('(pointer: coarse)').matches
+  if (!touch) return []
+  const CONTROL =
+    'button, a.button, a.btn, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="switch"], [role="tab"], [role="menuitem"]'
+  const out: BasicsFinding[] = []
+  const startX = window.scrollX
+  const startY = window.scrollY
   const own = (hit: Element | null, el: Element): boolean => {
-    if (!hit) return false;
-    if (el.contains(hit) || (hit.contains(el) && hit.matches("label, summary, button, a"))) return true;
-    const label = (el as HTMLInputElement).labels;
-    if (label) for (const l of label) if (l.contains(hit)) return true;
-    return false;
-  };
-  const otherControl = (hit: Element | null): boolean => !!hit?.closest(`${CONTROL}, a[href], label`);
-  const els = [...root.querySelectorAll(CONTROL)];
+    if (!hit) return false
+    if (el.contains(hit) || (hit.contains(el) && hit.matches('label, summary, button, a')))
+      return true
+    const label = (el as HTMLInputElement).labels
+    if (label) for (const l of label) if (l.contains(hit)) return true
+    return false
+  }
+  const otherControl = (hit: Element | null): boolean =>
+    !!hit?.closest(`${CONTROL}, a[href], label`)
+  const els = [...root.querySelectorAll(CONTROL)]
   for (const el of els) {
-    if (out.length >= 20) break;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    if ((el as HTMLButtonElement).disabled || el.closest("[inert]")) continue;
-    const b0 = el.getBoundingClientRect();
-    if (b0.width < 2 || b0.height < 2) continue;
+    if (out.length >= 20) break
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    if ((el as HTMLButtonElement).disabled || el.closest('[inert]')) continue
+    const b0 = el.getBoundingClientRect()
+    if (b0.width < 2 || b0.height < 2) continue
     // a visually hidden input is the label's: the label is the control
-    if (getComputedStyle(el).clip !== "auto" || (b0.width <= 1.5 && b0.height <= 1.5)) continue;
-    el.scrollIntoView({ block: "center", inline: "center" });
-    const b = el.getBoundingClientRect();
-    if (b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue;
-    const cx = b.x + b.width / 2;
-    const cy = b.y + b.height / 2;
-    if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) continue;
-    const mid = document.elementFromPoint(cx, cy);
+    if (getComputedStyle(el).clip !== 'auto' || (b0.width <= 1.5 && b0.height <= 1.5)) continue
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    const b = el.getBoundingClientRect()
+    if (b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue
+    const cx = b.x + b.width / 2
+    const cy = b.y + b.height / 2
+    if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) continue
+    const mid = document.elementFromPoint(cx, cy)
     // the centre is not this control's: covered, clipped or inert; not what the reader taps
-    if (!own(mid, el)) continue;
-    const half = FLOOR / 2 - SLACK;
-    const missed: string[] = [];
-    for (const [dx, dy, name] of [[-half, 0, "left"], [half, 0, "right"], [0, -half, "top"], [0, half, "bottom"]] as const) {
-      const x = cx + dx;
-      const y = cy + dy;
-      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue; // past the window's edge: the screen ends there
-      const hit = document.elementFromPoint(x, y);
-      if (own(hit, el) || otherControl(hit)) continue;
-      missed.push(name);
+    if (!own(mid, el)) continue
+    const half = FLOOR / 2 - SLACK
+    const missed: string[] = []
+    for (const [dx, dy, name] of [
+      [-half, 0, 'left'],
+      [half, 0, 'right'],
+      [0, -half, 'top'],
+      [0, half, 'bottom'],
+    ] as const) {
+      const x = cx + dx
+      const y = cy + dy
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue // past the window's edge: the screen ends there
+      const hit = document.elementFromPoint(x, y)
+      if (own(hit, el) || otherControl(hit)) continue
+      missed.push(name)
     }
-    if (missed.length === 0) continue;
+    if (missed.length === 0) continue
     // an inline link in a run of text is exempt; a control is not inline
-    if (el.matches("a") && getComputedStyle(el).display === "inline") continue;
-    if (el.matches('input[type="checkbox"], input[type="radio"]')) continue;
-    const label = ((el.textContent ?? "").replace(/\s+/g, " ").trim() || el.getAttribute("aria-label") || el.getAttribute("title") || "").slice(0, 30);
+    if (el.matches('a') && getComputedStyle(el).display === 'inline') continue
+    if (el.matches('input[type="checkbox"], input[type="radio"]')) continue
+    const label = (
+      (el.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+      el.getAttribute('aria-label') ||
+      el.getAttribute('title') ||
+      ''
+    ).slice(0, 30)
     out.push({
-      rule: "hit-area",
+      rule: 'hit-area',
       selector: path(el),
-      message: `${label ? `"${label}" ` : ""}drawn ${r1(b.width)} x ${r1(b.height)}px; its hit area is under ${FLOOR}px on the ${missed.join(" and ")} (the ${FLOOR} x ${FLOOR}px around its centre is not its own there)`,
+      message: `${label ? `"${label}" ` : ''}drawn ${r1(b.width)} x ${r1(b.height)}px; its hit area is under ${FLOOR}px on the ${missed.join(' and ')} (the ${FLOOR} x ${FLOOR}px around its centre is not its own there)`,
       expected: `a hit area of at least ${FLOOR} x ${FLOOR}px: ui's buttons get it from their ::after at 560px and under and on a coarse pointer; a control drawn in your own CSS needs min-height and min-width of var(--control-touch), or a ::after of that size`,
-      note: "a thumb is about 44px wide; a smaller target is missed, and the control beside it is hit instead (D-138)",
+      note: 'a thumb is about 44px wide; a smaller target is missed, and the control beside it is hit instead (D-138)',
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
       ...(platformDrawn(el) ? { platform: true } : {}),
-    });
+    })
   }
-  window.scrollTo(startX, startY);
-  return out;
+  window.scrollTo(startX, startY)
+  return out
 }
 
 /**
@@ -1638,65 +2109,115 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
   // D-144: was this element drawn by the platform? Inside the kit's bar or one of its overlay parts, under a data-platform-* mark, or (for a
   // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
   // ui-audit sends this function's source into the page.
-  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
-  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+  const KIT_PARTS =
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+  const KIT_CLASSES = new Set([
+    'button',
+    'ghost',
+    'danger',
+    'success',
+    'warning',
+    'critical',
+    'small',
+    'wide',
+    'icon-only',
+    'row-menu',
+    'bare',
+    'bar-item',
+    'page-menu',
+    'help-trigger',
+    'chip',
+    'tag',
+    'badge',
+    'switch',
+    'org-mark',
+  ])
   const platformDrawn = (el: Element): boolean => {
-    if (el.closest(KIT_PARTS)) return true;
-    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
-    const classes = [...el.classList];
-    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
-  };
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+    if (el.closest(KIT_PARTS)) return true
+    for (let n: Element | null = el; n; n = n.parentElement)
+      for (const a of n.attributes) if (a.name.startsWith('data-platform')) return true
+    const classes = [...el.classList]
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c))
+  }
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const probe = document.createElement("span");
-  probe.style.cssText = "position:absolute;visibility:hidden;border-radius:var(--radius-button, 3px)";
-  document.body.append(probe);
-  const buttonRadius = parseFloat(getComputedStyle(probe).borderTopLeftRadius) || 3;
-  probe.remove();
-  const CONTROL = 'button, a[href], a.button, input, select, textarea, summary, label, option, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], [role="link"], [role="checkbox"], [role="radio"], [role="option"], [tabindex], [onclick]';
-  const FLOATING = '[role="tooltip"], [role="dialog"], [role="menu"], [role="listbox"], dialog, [popover], code, kbd, samp, pre';
-  const out: BasicsFinding[] = [];
-  for (const el of root.querySelectorAll("body *")) {
-    if (out.length >= 20) break;
-    if (el.closest(CONTROL) || el.closest(FLOATING)) continue;
+    return parts.join(' > ')
+  }
+  const probe = document.createElement('span')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;border-radius:var(--radius-button, 3px)'
+  document.body.append(probe)
+  const buttonRadius = parseFloat(getComputedStyle(probe).borderTopLeftRadius) || 3
+  probe.remove()
+  const CONTROL =
+    'button, a[href], a.button, input, select, textarea, summary, label, option, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], [role="link"], [role="checkbox"], [role="radio"], [role="option"], [tabindex], [onclick]'
+  const FLOATING =
+    '[role="tooltip"], [role="dialog"], [role="menu"], [role="listbox"], dialog, [popover], code, kbd, samp, pre'
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('body *')) {
+    if (out.length >= 20) break
+    if (el.closest(CONTROL) || el.closest(FLOATING)) continue
     // a disabled step drawn as a span (ui's pagination) is a button's own stand-in, not a pretender
-    if (el.matches('.button, [aria-disabled="true"]')) continue;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    const st = getComputedStyle(el);
-    const sides = [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].map(parseFloat);
-    if (sides.some((w) => !(w >= 1))) continue;
-    if ([st.borderTopStyle, st.borderRightStyle, st.borderBottomStyle, st.borderLeftStyle].some((v) => v === "none" || v === "hidden")) continue;
-    const colours = [st.borderTopColor, st.borderRightColor, st.borderBottomColor, st.borderLeftColor];
-    if (colours.every((c) => /rgba?\(.*,\s*0\)$/.test(c) || c === "transparent")) continue;
-    const radii = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius].map(parseFloat);
-    if (radii.some((r) => Math.abs(r - buttonRadius) > 0.5)) continue;
-    const b = el.getBoundingClientRect();
-    const em = parseFloat(st.fontSize) || 16;
-    if (b.height > 48 || b.width > 12 * em || b.height < 8) continue;
+    if (el.matches('.button, [aria-disabled="true"]')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const st = getComputedStyle(el)
+    const sides = [
+      st.borderTopWidth,
+      st.borderRightWidth,
+      st.borderBottomWidth,
+      st.borderLeftWidth,
+    ].map(parseFloat)
+    if (sides.some((w) => !(w >= 1))) continue
+    if (
+      [st.borderTopStyle, st.borderRightStyle, st.borderBottomStyle, st.borderLeftStyle].some(
+        (v) => v === 'none' || v === 'hidden',
+      )
+    )
+      continue
+    const colours = [
+      st.borderTopColor,
+      st.borderRightColor,
+      st.borderBottomColor,
+      st.borderLeftColor,
+    ]
+    if (colours.every((c) => /rgba?\(.*,\s*0\)$/.test(c) || c === 'transparent')) continue
+    const radii = [
+      st.borderTopLeftRadius,
+      st.borderTopRightRadius,
+      st.borderBottomRightRadius,
+      st.borderBottomLeftRadius,
+    ].map(parseFloat)
+    if (radii.some((r) => Math.abs(r - buttonRadius) > 0.5)) continue
+    const b = el.getBoundingClientRect()
+    const em = parseFloat(st.fontSize) || 16
+    if (b.height > 48 || b.width > 12 * em || b.height < 8) continue
     out.push({
-      rule: "looks-like-control",
+      rule: 'looks-like-control',
       selector: path(el),
       message: `a ${el.tagName.toLowerCase()} that is no control is drawn as one: a ${r1(sides[0]!)}px border and a ${r1(radii[0]!)}px radius (the button's), ${r1(b.width)} x ${r1(b.height)}px`,
-      expected: "a label or mark with no border and no button radius (ui's orgBadge() for an org's mark, .tag or .chip for a label), or a real button or link",
+      expected:
+        "a label or mark with no border and no button radius (ui's orgBadge() for an org's mark, .tag or .chip for a label), or a real button or link",
       note: "a box that looks like a button and does nothing teaches the reader to tap it (an org's mark beside its switcher, RCA D3, D-138)",
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
       ...(platformDrawn(el) ? { platform: true } : {}),
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /**
@@ -1709,94 +2230,159 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
  * help wrapper), left out when not drawn or out of flow (a menu panel).
  */
 export function barOverlap(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const out: BasicsFinding[] = [];
-  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter((b, i, all) => !all.some((o) => o !== b && o.contains(b)));
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter(
+    (b, i, all) => !all.some((o) => o !== b && o.contains(b)),
+  )
   for (const bar of bars) {
-    if (!bar.checkVisibility({ visibilityProperty: true })) continue;
-    let row: Element = bar.querySelector(".bar-inner") ?? bar;
-    for (let n = 0; n < 3 && row.children.length === 1 && row.children[0]!.children.length > 1 && !row.querySelector(":scope > .bar-inner"); n++) row = row.children[0]!;
+    if (!bar.checkVisibility({ visibilityProperty: true })) continue
+    let row: Element = bar.querySelector('.bar-inner') ?? bar
+    for (
+      let n = 0;
+      n < 3 &&
+      row.children.length === 1 &&
+      row.children[0]!.children.length > 1 &&
+      !row.querySelector(':scope > .bar-inner');
+      n++
+    )
+      row = row.children[0]!
     const flat = (el: Element): Element[] =>
       [...el.children].flatMap((c) => {
-        const st = getComputedStyle(c);
-        if (st.display === "none") return [];
-        if (st.display === "contents") return flat(c);
-        if (st.position === "absolute" || st.position === "fixed") return [];
-        return [c];
-      });
+        const st = getComputedStyle(c)
+        if (st.display === 'none') return []
+        if (st.display === 'contents') return flat(c)
+        if (st.position === 'absolute' || st.position === 'fixed') return []
+        return [c]
+      })
     const items = flat(row).flatMap((el) => {
-      const box = el.getBoundingClientRect();
+      const box = el.getBoundingClientRect()
       // the text, as drawn: each text node's line boxes cut by every ancestor that clips (up to the item), the clipped-away rest does not count
-      const text: DOMRect[] = [];
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const text: DOMRect[] = []
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-        if (!(t.textContent ?? "").trim()) continue;
-        const host = t.parentElement;
-        if (!host || host.closest('[role="tooltip"], dialog, [popover], .visually-hidden') || !host.checkVisibility({ visibilityProperty: true })) continue;
-        let skip = false;
+        if (!(t.textContent ?? '').trim()) continue
+        const host = t.parentElement
+        if (
+          !host ||
+          host.closest('[role="tooltip"], dialog, [popover], .visually-hidden') ||
+          !host.checkVisibility({ visibilityProperty: true })
+        )
+          continue
+        let skip = false
         for (let n: Element | null = host; n && n !== el.parentElement; n = n.parentElement) {
-          const ps = getComputedStyle(n);
-          if (ps.position === "absolute" || ps.position === "fixed" || (parseFloat(ps.width) <= 2 && ps.overflow !== "visible") || ps.clipPath !== "none") skip = true;
+          const ps = getComputedStyle(n)
+          if (
+            ps.position === 'absolute' ||
+            ps.position === 'fixed' ||
+            (parseFloat(ps.width) <= 2 && ps.overflow !== 'visible') ||
+            ps.clipPath !== 'none'
+          )
+            skip = true
         }
-        if (skip) continue;
-        const range = document.createRange();
-        range.selectNodeContents(t);
+        if (skip) continue
+        const range = document.createRange()
+        range.selectNodeContents(t)
         for (const rr of range.getClientRects()) {
-          let l = rr.left, r = rr.right, tp = rr.top, b = rr.bottom;
+          let l = rr.left,
+            r = rr.right,
+            tp = rr.top,
+            b = rr.bottom
           for (let n: Element | null = host; n && n !== el.parentElement; n = n.parentElement) {
-            const ps = getComputedStyle(n);
-            if (ps.overflowX !== "visible" || ps.overflowY !== "visible") {
-              const nb = n.getBoundingClientRect();
-              if (ps.overflowX !== "visible") (l = Math.max(l, nb.left)), (r = Math.min(r, nb.right));
-              if (ps.overflowY !== "visible") (tp = Math.max(tp, nb.top)), (b = Math.min(b, nb.bottom));
+            const ps = getComputedStyle(n)
+            if (ps.overflowX !== 'visible' || ps.overflowY !== 'visible') {
+              const nb = n.getBoundingClientRect()
+              if (ps.overflowX !== 'visible')
+                (l = Math.max(l, nb.left)), (r = Math.min(r, nb.right))
+              if (ps.overflowY !== 'visible')
+                (tp = Math.max(tp, nb.top)), (b = Math.min(b, nb.bottom))
             }
           }
-          if (r - l > 1 && b - tp > 1) text.push(new DOMRect(l, tp, r - l, b - tp));
+          if (r - l > 1 && b - tp > 1) text.push(new DOMRect(l, tp, r - l, b - tp))
         }
       }
-      return box.width > 0 || box.height > 0 || text.length ? [{ el, box, text }] : [];
-    });
-    const TOL = 1;
-    const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOL && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOL;
-    const name = (el: Element) => ((el.textContent ?? "").replace(/\s+/g, " ").trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase()).slice(0, 24);
+      return box.width > 0 || box.height > 0 || text.length ? [{ el, box, text }] : []
+    })
+    const TOL = 1
+    const hit = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOL &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOL
+    const name = (el: Element) =>
+      (
+        (el.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+        el.getAttribute('aria-label') ||
+        el.tagName.toLowerCase()
+      ).slice(0, 24)
     const say = (a: Element, how: string, b: DOMRect, expected: string): void => {
-      if (out.length >= 20) return;
-      const ab = a.getBoundingClientRect();
+      if (out.length >= 20) return
+      const ab = a.getBoundingClientRect()
       out.push({
-        rule: "bar-overlap",
+        rule: 'bar-overlap',
         selector: path(a),
         message: `"${name(a)}" ${how}`,
         expected,
-        note: "a bar item under another is cut off or tapped by mistake; the app name gives way with an ellipsis and every control keeps its own box (D-142)",
-        rect: { x: r1(Math.min(ab.x, b.x)), y: r1(Math.min(ab.y, b.y)), width: r1(Math.max(ab.right, b.right) - Math.min(ab.x, b.x)), height: r1(Math.max(ab.bottom, b.bottom) - Math.min(ab.y, b.y)) },
+        note: 'a bar item under another is cut off or tapped by mistake; the app name gives way with an ellipsis and every control keeps its own box (D-142)',
+        rect: {
+          x: r1(Math.min(ab.x, b.x)),
+          y: r1(Math.min(ab.y, b.y)),
+          width: r1(Math.max(ab.right, b.right) - Math.min(ab.x, b.x)),
+          height: r1(Math.max(ab.bottom, b.bottom) - Math.min(ab.y, b.y)),
+        },
         error: true,
         platform: true,
-      });
-    };
+      })
+    }
     for (const a of items) {
-      if (a.box.right > window.innerWidth + 0.5 || a.box.left < -0.5) say(a.el, `runs past the window (${r1(a.box.left)} to ${r1(a.box.right)}px in a ${window.innerWidth}px window)`, a.box, "every bar item inside the window: let the app name and the org name shrink with an ellipsis (min-width: 0), keep the controls' widths");
+      if (a.box.right > window.innerWidth + 0.5 || a.box.left < -0.5)
+        say(
+          a.el,
+          `runs past the window (${r1(a.box.left)} to ${r1(a.box.right)}px in a ${window.innerWidth}px window)`,
+          a.box,
+          "every bar item inside the window: let the app name and the org name shrink with an ellipsis (min-width: 0), keep the controls' widths",
+        )
       for (const b of items) {
-        if (a === b || a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        if (a.box.width > 0 && b.box.width > 0 && hit(a.box, b.box) && items.indexOf(a) < items.indexOf(b)) say(a.el, `and "${name(b.el)}" overlap (boxes ${r1(a.box.left)} to ${r1(a.box.right)}px and ${r1(b.box.left)} to ${r1(b.box.right)}px)`, b.box, "no two bar items share a box: give each its width (flex: none) and let only the app name shrink");
-        else if (a.text.some((t) => hit(t, b.box)) && !hit(a.box, b.box)) say(a.el, `draws its text under "${name(b.el)}"`, b.box, "text that stops at its own box: overflow hidden, text-overflow ellipsis and min-width: 0 on the app name");
+        if (a === b || a.el.contains(b.el) || b.el.contains(a.el)) continue
+        if (
+          a.box.width > 0 &&
+          b.box.width > 0 &&
+          hit(a.box, b.box) &&
+          items.indexOf(a) < items.indexOf(b)
+        )
+          say(
+            a.el,
+            `and "${name(b.el)}" overlap (boxes ${r1(a.box.left)} to ${r1(a.box.right)}px and ${r1(b.box.left)} to ${r1(b.box.right)}px)`,
+            b.box,
+            'no two bar items share a box: give each its width (flex: none) and let only the app name shrink',
+          )
+        else if (a.text.some((t) => hit(t, b.box)) && !hit(a.box, b.box))
+          say(
+            a.el,
+            `draws its text under "${name(b.el)}"`,
+            b.box,
+            'text that stops at its own box: overflow hidden, text-overflow ellipsis and min-width: 0 on the app name',
+          )
       }
     }
   }
-  return out;
+  return out
 }
 
 /**
@@ -1807,63 +2393,105 @@ export function barOverlap(root: ParentNode = document): BasicsFinding[] {
  * width: use `button({ bare: true })` or `.bar-item`. Found from computed styles alone. The minority is reported. Always an error.
  */
 export function barOneLook(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const out: BasicsFinding[] = [];
-  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter((b, i, all) => !all.some((o) => o !== b && o.contains(b)));
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  const bars = [...root.querySelectorAll('header.bar, [role="banner"], body > header')].filter(
+    (b, i, all) => !all.some((o) => o !== b && o.contains(b)),
+  )
   for (const bar of bars) {
-    if (!bar.checkVisibility({ visibilityProperty: true })) continue;
-    const controls = [...bar.querySelectorAll('button, summary, a.button, [role="button"], .bar-item')].filter(
-      (c) => !c.closest('.bar-panel, dialog, [popover], [role="menu"], [role="tooltip"]') && !c.parentElement?.closest("button, summary, a.button, [role=button]") && c.checkVisibility({ visibilityProperty: true }) && c.getBoundingClientRect().width > 0,
-    );
+    if (!bar.checkVisibility({ visibilityProperty: true })) continue
+    const controls = [
+      ...bar.querySelectorAll('button, summary, a.button, [role="button"], .bar-item'),
+    ].filter(
+      (c) =>
+        !c.closest('.bar-panel, dialog, [popover], [role="menu"], [role="tooltip"]') &&
+        !c.parentElement?.closest('button, summary, a.button, [role=button]') &&
+        c.checkVisibility({ visibilityProperty: true }) &&
+        c.getBoundingClientRect().width > 0,
+    )
     const bordered = (c: Element): boolean => {
-      const st = getComputedStyle(c);
-      const sides = ["Top", "Right", "Bottom", "Left"] as const;
+      const st = getComputedStyle(c)
+      const sides = ['Top', 'Right', 'Bottom', 'Left'] as const
       return sides.some((s) => {
-        const w = parseFloat(st[`border${s}Width`]);
-        const colour = st[`border${s}Color`];
-        return w >= 1 && st[`border${s}Style`] !== "none" && st[`border${s}Style`] !== "hidden" && !/rgba?\(.*,\s*0\)$/.test(colour) && colour !== "transparent" && colour !== st.backgroundColor;
-      });
-    };
-    const drawn = controls.map((c) => ({ c, b: bordered(c) }));
-    const boxed = drawn.filter((d) => d.b), plain = drawn.filter((d) => !d.b);
-    if (boxed.length === 0 || plain.length === 0) continue;
-    const minority = boxed.length <= plain.length ? boxed : plain;
+        const w = parseFloat(st[`border${s}Width`])
+        const colour = st[`border${s}Color`]
+        return (
+          w >= 1 &&
+          st[`border${s}Style`] !== 'none' &&
+          st[`border${s}Style`] !== 'hidden' &&
+          !/rgba?\(.*,\s*0\)$/.test(colour) &&
+          colour !== 'transparent' &&
+          colour !== st.backgroundColor
+        )
+      })
+    }
+    const drawn = controls.map((c) => ({ c, b: bordered(c) }))
+    const boxed = drawn.filter((d) => d.b),
+      plain = drawn.filter((d) => !d.b)
+    if (boxed.length === 0 || plain.length === 0) continue
+    const minority = boxed.length <= plain.length ? boxed : plain
     for (const { c } of minority) {
-      if (out.length >= 20) break;
-      const b = c.getBoundingClientRect();
-      const label = ((c.textContent ?? "").replace(/\s+/g, " ").trim() || c.getAttribute("aria-label") || c.tagName.toLowerCase()).slice(0, 24);
+      if (out.length >= 20) break
+      const b = c.getBoundingClientRect()
+      const label = (
+        (c.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+        c.getAttribute('aria-label') ||
+        c.tagName.toLowerCase()
+      ).slice(0, 24)
       out.push({
-        rule: "bar-one-look",
+        rule: 'bar-one-look',
         selector: path(c),
-        message: `"${label}" is ${boxed.length <= plain.length ? "drawn with a border" : "borderless"} where ${boxed.length <= plain.length ? plain.length : boxed.length} of the bar's ${drawn.length} controls are ${boxed.length <= plain.length ? "borderless" : "bordered"}`,
-        expected: "one look for every bar control: borderless (button({ bare: true }) or .bar-item), a muted wash on hover",
-        note: "a bar that mixes boxed and borderless controls reads as three looks in one row (D-142)",
+        message: `"${label}" is ${boxed.length <= plain.length ? 'drawn with a border' : 'borderless'} where ${boxed.length <= plain.length ? plain.length : boxed.length} of the bar's ${drawn.length} controls are ${boxed.length <= plain.length ? 'borderless' : 'bordered'}`,
+        expected:
+          'one look for every bar control: borderless (button({ bare: true }) or .bar-item), a muted wash on hover',
+        note: 'a bar that mixes boxed and borderless controls reads as three looks in one row (D-142)',
         rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
         error: true,
         platform: true,
-      });
+      })
     }
   }
-  return out;
+  return out
 }
 
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
-  return [...checkShape(root), ...rowActionCentre(root), ...controlPadding(root), ...lineClip(root), ...kitLeak(root), ...controlWrap(root), ...viewportSpacing(root), ...radiusConsistency(root), ...measure(root), ...rowActionSize(root), ...orphanGlyph(root), ...buttonGap(root), ...hitArea(root), ...looksLikeControl(root), ...barOverlap(root), ...barOneLook(root)];
+  return [
+    ...checkShape(root),
+    ...rowActionCentre(root),
+    ...controlPadding(root),
+    ...lineClip(root),
+    ...kitLeak(root),
+    ...controlWrap(root),
+    ...viewportSpacing(root),
+    ...radiusConsistency(root),
+    ...measure(root),
+    ...rowActionSize(root),
+    ...orphanGlyph(root),
+    ...buttonGap(root),
+    ...hitArea(root),
+    ...looksLikeControl(root),
+    ...barOverlap(root),
+    ...barOneLook(root),
+  ]
 }
 
 /**
@@ -1880,102 +2508,152 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
  * author's element (an error with --basics-error). Runs in one document.
  */
 export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
-    const parts: string[] = [];
-    for (let n: Element | null = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
-      let seg = n.tagName.toLowerCase();
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
       if (n.id) {
-        parts.unshift(`${seg}#${n.id}`);
-        break;
+        parts.unshift(`${seg}#${n.id}`)
+        break
       }
-      const classes = [...n.classList].slice(0, 2);
-      if (classes.length) seg += "." + classes.join(".");
-      parts.unshift(seg);
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
     }
-    return parts.join(" > ");
-  };
-  const KIT_PARTS = "header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups";
-  const KIT_CLASSES = new Set(["button", "ghost", "danger", "success", "warning", "critical", "small", "wide", "icon-only", "row-menu", "bare", "bar-item", "page-menu", "help-trigger", "chip", "tag", "badge", "switch", "org-mark"]);
+    return parts.join(' > ')
+  }
+  const KIT_PARTS =
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+  const KIT_CLASSES = new Set([
+    'button',
+    'ghost',
+    'danger',
+    'success',
+    'warning',
+    'critical',
+    'small',
+    'wide',
+    'icon-only',
+    'row-menu',
+    'bare',
+    'bar-item',
+    'page-menu',
+    'help-trigger',
+    'chip',
+    'tag',
+    'badge',
+    'switch',
+    'org-mark',
+  ])
   const platformDrawn = (el: Element): boolean => {
-    if (el.closest(KIT_PARTS)) return true;
-    for (let n: Element | null = el; n; n = n.parentElement) for (const a of n.attributes) if (a.name.startsWith("data-platform")) return true;
-    const classes = [...el.classList];
-    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c));
-  };
+    if (el.closest(KIT_PARTS)) return true
+    for (let n: Element | null = el; n; n = n.parentElement)
+      for (const a of n.attributes) if (a.name.startsWith('data-platform')) return true
+    const classes = [...el.classList]
+    return classes.length > 0 && classes.every((c) => KIT_CLASSES.has(c))
+  }
   // the colour as the browser paints it (rgb), however it was written: a 1px canvas takes any CSS colour
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   const rgba = (c: string): [number, number, number, number] => {
-    if (!ctx) return [0, 0, 0, 1];
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = "#000";
-    ctx.fillStyle = c;
-    ctx.fillRect(0, 0, 1, 1);
-    const d = ctx.getImageData(0, 0, 1, 1).data;
-    return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
-  };
-  const NEUTRAL_SPREAD = 24;
-  const TABLE = /^(table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|hr)$/;
-  const sides = [["Top", "top"], ["Right", "right"], ["Bottom", "bottom"], ["Left", "left"]] as const;
-  const out: BasicsFinding[] = [];
-  for (const el of root.querySelectorAll("body *")) {
-    if (out.length >= 20) break;
-    if (TABLE.test(el.tagName.toLowerCase())) continue;
-    const st = getComputedStyle(el);
+    if (!ctx) return [0, 0, 0, 1]
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]! / 255]
+  }
+  const NEUTRAL_SPREAD = 24
+  const TABLE = /^(table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|hr)$/
+  const sides = [
+    ['Top', 'top'],
+    ['Right', 'right'],
+    ['Bottom', 'bottom'],
+    ['Left', 'left'],
+  ] as const
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('body *')) {
+    if (out.length >= 20) break
+    if (TABLE.test(el.tagName.toLowerCase())) continue
+    const st = getComputedStyle(el)
     const drawn = sides.filter(([S]) => {
-      const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
-      const style = (st as unknown as Record<string, string>)[`border${S}Style`];
-      return w >= 1 && style !== "none" && style !== "hidden";
-    });
-    if (drawn.length !== 1) continue;
-    const [S, name] = drawn[0]!;
-    const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!);
-    const c = rgba((st as unknown as Record<string, string>)[`border${S}Color`]!);
-    if (c[3] < 0.05) continue;
-    if (!el.checkVisibility({ visibilityProperty: true })) continue;
-    const b = el.getBoundingClientRect();
-    if (b.width < 1 || b.height < 1) continue;
-    const spread = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
-    const neutral = spread <= NEUTRAL_SPREAD;
+      const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!)
+      const style = (st as unknown as Record<string, string>)[`border${S}Style`]
+      return w >= 1 && style !== 'none' && style !== 'hidden'
+    })
+    if (drawn.length !== 1) continue
+    const [S, name] = drawn[0]!
+    const w = parseFloat((st as unknown as Record<string, string>)[`border${S}Width`]!)
+    const c = rgba((st as unknown as Record<string, string>)[`border${S}Color`]!)
+    if (c[3] < 0.05) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const b = el.getBoundingClientRect()
+    if (b.width < 1 || b.height < 1) continue
+    const spread = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])
+    const neutral = spread <= NEUTRAL_SPREAD
     if (w < 2 && neutral) {
       // a 1px neutral line is a divider, except as a quote line: on a left or right side of a box that sets text off (padding on that
       // side, or a fill of its own), outside a bar, nav, header, footer, table or tab list
-      if (name !== "left" && name !== "right") continue;
-      const pad = parseFloat((st as unknown as Record<string, string>)[`padding${S}`]!);
-      const fill = rgba(st.backgroundColor)[3] > 0.05;
-      if (!(pad > 0 || fill)) continue;
-      if (el.closest('header, [role="banner"], .bar, footer, nav, table, [role="tablist"], [role="table"], [role="grid"]')) continue;
+      if (name !== 'left' && name !== 'right') continue
+      const pad = parseFloat((st as unknown as Record<string, string>)[`padding${S}`]!)
+      const fill = rgba(st.backgroundColor)[3] > 0.05
+      if (!(pad > 0 || fill)) continue
+      if (
+        el.closest(
+          'header, [role="banner"], .bar, footer, nav, table, [role="tablist"], [role="table"], [role="grid"]',
+        )
+      )
+        continue
     }
     // an underline: the current tab or nav item
-    if (name === "bottom" && (el.matches('a, button, [role="tab"], [role="menuitem"]') || el.closest('nav, [role="tablist"]'))) continue;
+    if (
+      name === 'bottom' &&
+      (el.matches('a, button, [role="tab"], [role="menuitem"]') ||
+        el.closest('nav, [role="tablist"]'))
+    )
+      continue
     out.push({
-      rule: "one-sided-border",
+      rule: 'one-sided-border',
       selector: path(el),
-      message: `a ${el.tagName.toLowerCase()} with a ${r1(w)}px ${neutral ? "neutral" : "coloured"} border on its ${name} side only, ${r1(b.width)} x ${r1(b.height)}px`,
-      expected: "no accent bar: a full border on all four sides with a background, or no border (a 1px neutral line as a divider is fine); mark a state with a tag, an icon or a notice",
-      note: "a stripe on one edge of a card, notice or quote is the generated-page look; the family draws boxes with all four sides (D-144)",
+      message: `a ${el.tagName.toLowerCase()} with a ${r1(w)}px ${neutral ? 'neutral' : 'coloured'} border on its ${name} side only, ${r1(b.width)} x ${r1(b.height)}px`,
+      expected:
+        'no accent bar: a full border on all four sides with a background, or no border (a 1px neutral line as a divider is fine); mark a state with a tag, an icon or a notice',
+      note: 'a stripe on one edge of a card, notice or quote is the generated-page look; the family draws boxes with all four sides (D-144)',
       rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
       ...(platformDrawn(el) ? { platform: true } : {}),
-    });
+    })
   }
-  return out;
+  return out
 }
 
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
   /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
-  inFrame: boolean;
-  vw: number;
+  inFrame: boolean
+  vw: number
   /** The page's --page-top-gap in px (D-121; --space-6, else 24, when the page does not define it). */
-  gap: number;
+  gap: number
   /** A narrow card page (main.narrow keeps its own larger top, 72 px): exempt from the rule. */
-  narrow: boolean;
-  bar: { bottom: number; path: string } | null;
+  narrow: boolean
+  bar: { bottom: number; path: string } | null
   /** The first ink at or below the start (the smallest top over every ink-bearing element, 0.95.1): its y (document coordinates), path, and the margins and paddings that make the way to it; null when there is none. */
-  first: { y: number; path: string; chain: string[] } | null;
+  first: { y: number; path: string; chain: string[] } | null
   /** The page's visible iframes (index = its place among all of the document's iframes): their boxes and the margin and padding chain above each. */
-  frames: { index: number; x: number; y: number; width: number; height: number; path: string; chain: string[] }[];
-};
+  frames: {
+    index: number
+    x: number
+    y: number
+    width: number
+    height: number
+    path: string
+    chain: string[]
+  }[]
+}
 
 /**
  * bar-gap (D-121): about 48 px of empty page under an app bar before the app starts (AppSpring: 24 shell padding + 24 flow margin,
@@ -1991,130 +2669,177 @@ export type BarProbe = {
  * sandboxed region frame is read too); barGapFindings() combines the answers.
  */
 export function barProbe(): BarProbe {
-  const d = document;
-  const inFrame = window.self !== window.top;
-  const vw = d.documentElement.clientWidth;
-  const r1 = (n: number) => Math.round(n * 10) / 10;
-  const label = (e: Element) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.classList.length ? "." + e.classList[0] : "");
-  const probe = d.createElement("div");
-  probe.style.cssText = "position:absolute;visibility:hidden;width:var(--page-top-gap, var(--space-6))";
-  d.body.appendChild(probe);
-  const gapPx = probe.getBoundingClientRect().width;
-  probe.remove();
-  const gap = gapPx > 0 ? gapPx : 24;
-  const narrow = !inFrame && !!d.querySelector("main.narrow");
+  const d = document
+  const inFrame = window.self !== window.top
+  const vw = d.documentElement.clientWidth
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const label = (e: Element) =>
+    e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList.length ? '.' + e.classList[0] : '')
+  const probe = d.createElement('div')
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;width:var(--page-top-gap, var(--space-6))'
+  d.body.appendChild(probe)
+  const gapPx = probe.getBoundingClientRect().width
+  probe.remove()
+  const gap = gapPx > 0 ? gapPx : 24
+  const narrow = !inFrame && !!d.querySelector('main.narrow')
   const rgba = (c: string) => {
-    const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0];
-    return { r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m.length > 3 ? m[3]! : 1 };
-  };
-  const shown = (e: Element) => {
-    const cs = getComputedStyle(e);
-    if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return false;
-    const r = e.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return false;
-    if (r.width <= 1 && r.height <= 1) return false;
-    if (cs.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)/.test(cs.clipPath)) return false;
-    return true;
-  };
-  // the app bar
-  let bar: Element | null = null;
-  if (!inFrame) {
-    const cands = [...d.querySelectorAll("header.bar, header, [role=banner]")].filter((e) => {
-      const r = e.getBoundingClientRect();
-      return shown(e) && r.top <= 1 && r.top >= -1 && r.width >= vw * 0.9 && r.height < 200;
-    });
-    bar = cands.find((e) => e.matches("header.bar")) ?? cands.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0] ?? null;
+    const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]
+    return { r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m.length > 3 ? m[3]! : 1 }
   }
-  const start = bar ? bar.getBoundingClientRect().bottom + scrollY : 0;
-  const barInfo = bar ? { bottom: r1(start), path: label(bar) } : null;
+  const shown = (e: Element) => {
+    const cs = getComputedStyle(e)
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false
+    const r = e.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1) return false
+    if (r.width <= 1 && r.height <= 1) return false
+    if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(cs.clipPath)) return false
+    return true
+  }
+  // the app bar
+  let bar: Element | null = null
+  if (!inFrame) {
+    const cands = [...d.querySelectorAll('header.bar, header, [role=banner]')].filter((e) => {
+      const r = e.getBoundingClientRect()
+      return shown(e) && r.top <= 1 && r.top >= -1 && r.width >= vw * 0.9 && r.height < 200
+    })
+    bar =
+      cands.find((e) => e.matches('header.bar')) ??
+      cands.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0] ??
+      null
+  }
+  const start = bar ? bar.getBoundingClientRect().bottom + scrollY : 0
+  const barInfo = bar ? { bottom: r1(start), path: label(bar) } : null
   const chainOf = (e: Element) => {
-    const out: string[] = [];
-    for (let n: Element | null = e; n && n !== d.documentElement && n !== d.body; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      const mt = parseFloat(cs.marginTop);
-      const pt = parseFloat(cs.paddingTop);
-      if (mt > 0.5) out.unshift(`${label(n)} margin-top ${r1(mt)}px`);
-      if (pt > 0.5) out.unshift(`${label(n)} padding-top ${r1(pt)}px`);
+    const out: string[] = []
+    for (
+      let n: Element | null = e;
+      n && n !== d.documentElement && n !== d.body;
+      n = n.parentElement
+    ) {
+      const cs = getComputedStyle(n)
+      const mt = parseFloat(cs.marginTop)
+      const pt = parseFloat(cs.paddingTop)
+      if (mt > 0.5) out.unshift(`${label(n)} margin-top ${r1(mt)}px`)
+      if (pt > 0.5) out.unshift(`${label(n)} padding-top ${r1(pt)}px`)
     }
-    return out;
-  };
+    return out
+  }
   const pathOf = (e: Element) => {
-    const parts: string[] = [];
-    for (let n: Element | null = e; n && n !== d.documentElement && parts.length < 3; n = n.parentElement) {
-      parts.unshift(label(n));
-      if (n.id) break;
+    const parts: string[] = []
+    for (
+      let n: Element | null = e;
+      n && n !== d.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      parts.unshift(label(n))
+      if (n.id) break
     }
-    return parts.join(" > ");
-  };
+    return parts.join(' > ')
+  }
   // the colour behind an element: the nearest ancestor with a background, else the canvas (html or body, else white)
   const behind = (e: Element) => {
     for (let n = e.parentElement; n; n = n.parentElement) {
-      if (n === d.body || n === d.documentElement) break;
-      const c = rgba(getComputedStyle(n).backgroundColor);
-      if (c.a > 0) return c;
+      if (n === d.body || n === d.documentElement) break
+      const c = rgba(getComputedStyle(n).backgroundColor)
+      if (c.a > 0) return c
     }
     for (const n of [d.body, d.documentElement]) {
-      const c = rgba(getComputedStyle(n).backgroundColor);
-      if (c.a > 0) return c;
+      const c = rgba(getComputedStyle(n).backgroundColor)
+      if (c.a > 0) return c
     }
-    return { r: 255, g: 255, b: 255, a: 1 };
-  };
-  const frames: BarProbe["frames"] = [];
-  const iframes = [...d.querySelectorAll("iframe")];
+    return { r: 255, g: 255, b: 255, a: 1 }
+  }
+  const frames: BarProbe['frames'] = []
+  const iframes = [...d.querySelectorAll('iframe')]
   // A frame is an opaque island on the page: its own html and body backgrounds are paint (the colour behind the frame is the page's, unknown here), so in a frame
   // any background counts and html and body are candidates. A page's html and body paint the canvas: not ink.
-  const all = [...(inFrame ? [d.documentElement, d.body] : []), ...d.body.querySelectorAll("*")].slice(0, 5000);
+  const all = [
+    ...(inFrame ? [d.documentElement, d.body] : []),
+    ...d.body.querySelectorAll('*'),
+  ].slice(0, 5000)
   // Why an element (and so everything inside it) cannot be first ink: 1 hidden (display none, opacity 0, visually-hidden clip, the bar, script),
   // 2 fixed, 4 absolutely positioned. querySelectorAll is document order, so a parent's verdict is known before its children's (one pass, no walks up).
-  const off = new Map<Element, number>();
-  const SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/;
-  const REPLACED = /^(IMG|SVG|CANVAS|VIDEO|PICTURE|INPUT|BUTTON|SELECT|TEXTAREA|HR)$/;
-  let best: { y: number; el: Element } | null = null;
+  const off = new Map<Element, number>()
+  const SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/
+  const REPLACED = /^(IMG|SVG|CANVAS|VIDEO|PICTURE|INPUT|BUTTON|SELECT|TEXTAREA|HR)$/
+  let best: { y: number; el: Element } | null = null
   for (const e of all) {
-    const tag = e.tagName.toUpperCase();
-    let mask = e.parentElement ? (off.get(e.parentElement) ?? 0) : 0;
+    const tag = e.tagName.toUpperCase()
+    let mask = e.parentElement ? (off.get(e.parentElement) ?? 0) : 0
     if (mask & 1 || SKIP.test(tag) || e === bar) {
-      off.set(e, mask | 1);
-      continue;
+      off.set(e, mask | 1)
+      continue
     }
-    const cs = getComputedStyle(e);
-    if (cs.display === "none" || cs.opacity === "0" || cs.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)/.test(cs.clipPath)) mask |= 1;
-    else if (cs.position === "fixed") mask |= 2;
-    else if (cs.position === "absolute") mask |= 4;
-    off.set(e, mask);
-    if (mask & 1 || cs.visibility === "hidden") continue;
-    const r = e.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1)) continue;
-    const top = r.top + scrollY;
+    const cs = getComputedStyle(e)
+    if (
+      cs.display === 'none' ||
+      cs.opacity === '0' ||
+      cs.clip === 'rect(0px, 0px, 0px, 0px)' ||
+      /inset\(50%\)/.test(cs.clipPath)
+    )
+      mask |= 1
+    else if (cs.position === 'fixed') mask |= 2
+    else if (cs.position === 'absolute') mask |= 4
+    off.set(e, mask)
+    if (mask & 1 || cs.visibility === 'hidden') continue
+    const r = e.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1)) continue
+    const top = r.top + scrollY
     // a region frame may sit absolutely in its slot: only a fixed one (an overlay) is left out
-    if (tag === "IFRAME" && !(mask & 2)) frames.push({ index: iframes.indexOf(e as HTMLIFrameElement), x: r1(r.left), y: r1(top), width: r1(r.width), height: r1(r.height), path: pathOf(e), chain: chainOf(e) });
-    if (mask) continue;
-    if (top < start - 0.5 || top >= start + 2000) continue; // began behind the bar (a wrapper), or far below
-    if (r.right <= 0 || r.left >= vw) continue; // off the page sideways
-    const text = rgba(cs.color).a > 0 && [...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue ?? ""));
+    if (tag === 'IFRAME' && !(mask & 2))
+      frames.push({
+        index: iframes.indexOf(e as HTMLIFrameElement),
+        x: r1(r.left),
+        y: r1(top),
+        width: r1(r.width),
+        height: r1(r.height),
+        path: pathOf(e),
+        chain: chainOf(e),
+      })
+    if (mask) continue
+    if (top < start - 0.5 || top >= start + 2000) continue // began behind the bar (a wrapper), or far below
+    if (r.right <= 0 || r.left >= vw) continue // off the page sideways
+    const text =
+      rgba(cs.color).a > 0 &&
+      [...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue ?? ''))
     // An inline element's box is its glyph box; its line starts half the leading higher (where a block's own text line starts). Chromium
     // puts the whole px of the half-leading above the glyph box (15/20 Arial: box 17 high, 1 px above, not 1.5), hence the floor.
-    let y = top;
-    if (text && cs.display === "inline") {
-      const lh = parseFloat(cs.lineHeight);
-      const fr = e.getClientRects()[0];
-      if (fr && lh > fr.height) y = Math.max(start, fr.top + scrollY - Math.floor((lh - fr.height) / 2));
+    let y = top
+    if (text && cs.display === 'inline') {
+      const lh = parseFloat(cs.lineHeight)
+      const fr = e.getClientRects()[0]
+      if (fr && lh > fr.height)
+        y = Math.max(start, fr.top + scrollY - Math.floor((lh - fr.height) / 2))
     }
-    if (best && y >= best.y) continue;
-    let ink = text || REPLACED.test(tag);
-    if (!ink) ink = ["top", "right", "bottom", "left"].some((sd) => parseFloat(cs.getPropertyValue(`border-${sd}-width`)) > 0 && cs.getPropertyValue(`border-${sd}-style`) !== "none" && rgba(cs.getPropertyValue(`border-${sd}-color`)).a > 0);
-    if (!ink) ink = cs.boxShadow !== "none" && cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/\binset\b/.test(s));
+    if (best && y >= best.y) continue
+    let ink = text || REPLACED.test(tag)
+    if (!ink)
+      ink = ['top', 'right', 'bottom', 'left'].some(
+        (sd) =>
+          parseFloat(cs.getPropertyValue(`border-${sd}-width`)) > 0 &&
+          cs.getPropertyValue(`border-${sd}-style`) !== 'none' &&
+          rgba(cs.getPropertyValue(`border-${sd}-color`)).a > 0,
+      )
+    if (!ink)
+      ink =
+        cs.boxShadow !== 'none' &&
+        cs.boxShadow.split(/,(?![^(]*\))/).some((s) => !/\binset\b/.test(s))
     if (!ink) {
-      const bg = rgba(cs.backgroundColor);
+      const bg = rgba(cs.backgroundColor)
       if (bg.a > 0) {
-        const bh = inFrame ? { r: -999, g: -999, b: -999, a: 0 } : behind(e);
-        ink = Math.abs(bg.r - bh.r) > 1 || Math.abs(bg.g - bh.g) > 1 || Math.abs(bg.b - bh.b) > 1 || bg.a < 0.99;
+        const bh = inFrame ? { r: -999, g: -999, b: -999, a: 0 } : behind(e)
+        ink =
+          Math.abs(bg.r - bh.r) > 1 ||
+          Math.abs(bg.g - bh.g) > 1 ||
+          Math.abs(bg.b - bh.b) > 1 ||
+          bg.a < 0.99
       }
     }
-    if (ink) best = { y, el: e };
+    if (ink) best = { y, el: e }
   }
-  const first = best ? { y: r1(best.y), path: pathOf(best.el), chain: chainOf(best.el) } : null;
-  return { inFrame, vw, gap, narrow, bar: barInfo, first, frames };
+  const first = best ? { y: r1(best.y), path: pathOf(best.el), chain: chainOf(best.el) } : null
+  return { inFrame, vw, gap, narrow, bar: barInfo, first, frames }
 }
 
 /**
@@ -2122,27 +2847,35 @@ export function barProbe(): BarProbe {
  * the bar's bottom to a first ink, and reports a band larger than --page-top-gap (space-6, 24 px) plus 1 px; a narrow card page (main.narrow) is exempt, naming the element that ends it and the chain of
  * margins and paddings between (D-121).
  */
-export function barGapFindings(main: BarProbe, frames: { index: number; probe: BarProbe }[]): BasicsFinding[] {
-  if (!main.bar || main.narrow) return [];
-  let best = main.first ?? { y: Infinity, path: "", chain: [] as string[] };
+export function barGapFindings(
+  main: BarProbe,
+  frames: { index: number; probe: BarProbe }[],
+): BasicsFinding[] {
+  if (!main.bar || main.narrow) return []
+  let best = main.first ?? { y: Infinity, path: '', chain: [] as string[] }
   for (const f of frames) {
-    const box = main.frames.find((x) => x.index === f.index);
-    const c = f.probe.first;
-    if (!box || !c) continue;
-    const y = box.y + c.y;
-    if (y < best.y) best = { y, path: `${box.path} > ${c.path || "(frame)"}`, chain: [...box.chain, ...(c.chain.length ? ["(in the frame)", ...c.chain] : [])] };
+    const box = main.frames.find((x) => x.index === f.index)
+    const c = f.probe.first
+    if (!box || !c) continue
+    const y = box.y + c.y
+    if (y < best.y)
+      best = {
+        y,
+        path: `${box.path} > ${c.path || '(frame)'}`,
+        chain: [...box.chain, ...(c.chain.length ? ['(in the frame)', ...c.chain] : [])],
+      }
   }
-  if (!Number.isFinite(best.y)) return [];
-  const band = Math.round((best.y - main.bar.bottom) * 10) / 10;
-  if (band <= main.gap + 1) return [];
+  if (!Number.isFinite(best.y)) return []
+  const band = Math.round((best.y - main.bar.bottom) * 10) / 10
+  if (band <= main.gap + 1) return []
   return [
     {
-      rule: "bar-gap",
+      rule: 'bar-gap',
       selector: best.path,
-      message: `${band} px of empty page under the app bar before the first content (allowed: --page-top-gap = ${main.gap}): the first content is ${best.path}; the gap is made by ${best.chain.length ? best.chain.join(", ") : "no margin or padding on the way (check the bar's own height)"}`,
+      message: `${band} px of empty page under the app bar before the first content (allowed: --page-top-gap = ${main.gap}): the first content is ${best.path}; the gap is made by ${best.chain.length ? best.chain.join(', ') : "no margin or padding on the way (check the bar's own height)"}`,
       expected: `at most --page-top-gap (${main.gap} px) between the app bar and the first content`,
       note: "an app's own shell or flow spacing stacked under ui's bar reads as dead space (AppSpring 3 Dec: 24 shell padding + 24 flow margin); D-121",
       rect: { x: 0, y: main.bar.bottom, width: main.vw, height: band },
     },
-  ];
+  ]
 }

@@ -102,6 +102,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "name-guard": "node scripts/name-guard.ts",
     "test": "vitest run",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "lint:source": "node scripts/lint-source.ts",
     "demo": "node scripts/demo.ts",
     "audit": "node dist/audit/cli.js",
@@ -113,6 +115,7 @@
     "publish:demo": "bash scripts/publish-demo.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.14",
     "@resvg/resvg-js": "2.6.2",
     "@tanstack/oracles": "0.0.1",
     "@types/node": "24.19.1",

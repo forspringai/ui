@@ -8,11 +8,11 @@
 // Exit 0 when nothing is found (or every finding is allowlisted), 1 on a finding or a bad allowlist, 64 on a usage
 // error.
 
-import { mcpDiscoveryMain, USAGE as MCP_USAGE } from "./mcp-discovery.js";
-import { checkOrgLists } from "./org-lists.js";
-import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from "./overrides.js";
-import { pathProblem } from "./paths.js";
-import { checkTokens, TOKEN_RULES, type TokenResult } from "./tokens.js";
+import { USAGE as MCP_USAGE, mcpDiscoveryMain } from './mcp-discovery.js'
+import { checkOrgLists } from './org-lists.js'
+import { checkOverrides, OVERRIDE_RULES, type OverrideResult } from './overrides.js'
+import { pathProblem } from './paths.js'
+import { checkTokens, TOKEN_RULES, type TokenResult } from './tokens.js'
 
 export const USAGE = `forspring-ui-check <check> [options] <path>...
 
@@ -58,118 +58,160 @@ Finds the vars a product's CSS reads that nothing defines, and the colours it wr
 
 Rules: unknown-var (a var(--name) defined in neither ui's CSS nor a scanned file; a fallback does not excuse it),
 raw-colour (a hex, rgb()/hsl()/oklch()/color() or named colour on an ordinary property; a custom property's value,
-keywords, url(), and colours built from var()s are fine).`;
+keywords, url(), and colours built from var()s are fine).`
 
 function printOverrides(r: OverrideResult, report: boolean): void {
   if (report) {
-    console.log(`overrides: ${OVERRIDE_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(", ")} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`);
-    console.log(`  ${OVERRIDE_RULES.map((k) => k.padStart(9)).join(" ")} ${"allowed".padStart(9)}  file`);
-    const rows = Object.entries(r.counts.files).sort((a, b) => OVERRIDE_RULES.reduce((n, k) => n + b[1][k] - a[1][k], 0));
-    for (const [file, c] of rows) console.log(`  ${OVERRIDE_RULES.map((k) => String(c[k]).padStart(9)).join(" ")} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`);
-    return;
+    console.log(
+      `overrides: ${OVERRIDE_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(', ')} (scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'})`,
+    )
+    console.log(
+      `  ${OVERRIDE_RULES.map((k) => k.padStart(9)).join(' ')} ${'allowed'.padStart(9)}  file`,
+    )
+    const rows = Object.entries(r.counts.files).sort((a, b) =>
+      OVERRIDE_RULES.reduce((n, k) => n + b[1][k] - a[1][k], 0),
+    )
+    for (const [file, c] of rows)
+      console.log(
+        `  ${OVERRIDE_RULES.map((k) => String(c[k]).padStart(9)).join(' ')} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`,
+      )
+    return
   }
-  for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} !important }` : ""}`);
-  for (const p of r.problems) console.log(`allowlist: ${p}`);
-  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})${f.bySelector ? ` ${f.selector}` : ""}`))].join(", ")}`);
-  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ""}, tick ${e.tick}: remove it`);
+  for (const f of r.findings)
+    console.log(
+      `${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} !important }` : ''}`,
+    )
+  for (const p of r.problems) console.log(`allowlist: ${p}`)
+  if (r.allowed.length)
+    console.log(
+      `allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})${f.bySelector ? ` ${f.selector}` : ''}`))].join(', ')}`,
+    )
+  for (const e of r.unused)
+    console.log(
+      `allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ''}, tick ${e.tick}: remove it`,
+    )
   console.log(
     r.ok
-      ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
-      : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): ask for a ui option or move the rule into ui, or allowlist with a tick`,
-  );
+      ? `overrides: no rule reaches into a ui component (scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'})`
+      : `overrides: ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'} (scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'}): ask for a ui option or move the rule into ui, or allowlist with a tick`,
+  )
 }
 
 function printTokens(r: TokenResult, report: boolean): void {
-  const n = `scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}`;
+  const n = `scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'}`
   if (report) {
-    console.log(`tokens: ${TOKEN_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(", ")} (${n})`);
-    console.log(`  ${TOKEN_RULES.map((k) => k.padStart(11)).join(" ")} ${"allowed".padStart(9)}  file`);
-    const rows = Object.entries(r.counts.files).sort((a, b) => TOKEN_RULES.reduce((m, k) => m + b[1][k] - a[1][k], 0));
-    for (const [file, c] of rows) console.log(`  ${TOKEN_RULES.map((k) => String(c[k]).padStart(11)).join(" ")} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`);
-    return;
+    console.log(`tokens: ${TOKEN_RULES.map((k) => `${k} ${r.counts.rules[k]}`).join(', ')} (${n})`)
+    console.log(
+      `  ${TOKEN_RULES.map((k) => k.padStart(11)).join(' ')} ${'allowed'.padStart(9)}  file`,
+    )
+    const rows = Object.entries(r.counts.files).sort((a, b) =>
+      TOKEN_RULES.reduce((m, k) => m + b[1][k] - a[1][k], 0),
+    )
+    for (const [file, c] of rows)
+      console.log(
+        `  ${TOKEN_RULES.map((k) => String(c[k]).padStart(11)).join(' ')} ${String(r.counts.allowed[file] ?? 0).padStart(9)}  ${file}`,
+      )
+    return
   }
-  for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} }` : ""}: ${f.text}`);
-  for (const p of r.problems) console.log(`allowlist: ${p}`);
-  if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule}) ${f.selector}`))].join(", ")}`);
-  for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ""}, tick ${e.tick}: remove it`);
-  console.log(r.ok ? `tokens: every var is defined and no colour is written by hand (${n})` : `tokens: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (${n}): use ui's tokens, or allowlist with a tick`);
+  for (const f of r.findings)
+    console.log(
+      `${f.file}:${f.line}: ${f.rule}: ${f.selector}${f.property ? ` { ${f.property} }` : ''}: ${f.text}`,
+    )
+  for (const p of r.problems) console.log(`allowlist: ${p}`)
+  if (r.allowed.length)
+    console.log(
+      `allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule}) ${f.selector}`))].join(', ')}`,
+    )
+  for (const e of r.unused)
+    console.log(
+      `allowlist: unused entry ${e.file} (${e.rule})${e.selector ? ` ${e.selector}` : ''}, tick ${e.tick}: remove it`,
+    )
+  console.log(
+    r.ok
+      ? `tokens: every var is defined and no colour is written by hand (${n})`
+      : `tokens: ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'} (${n}): use ui's tokens, or allowlist with a tick`,
+  )
 }
 
 async function main(argv: string[]): Promise<number> {
-  const [check, ...rest] = argv;
-  if (check === "--help" || check === "-h") {
-    console.log(`${USAGE}\n\n${MCP_USAGE}`);
-    return 0;
+  const [check, ...rest] = argv
+  if (check === '--help' || check === '-h') {
+    console.log(`${USAGE}\n\n${MCP_USAGE}`)
+    return 0
   }
-  if (check === "mcp-discovery") return mcpDiscoveryMain(rest);
-  if (check !== "org-lists" && check !== "overrides" && check !== "tokens") {
-    console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? "")}\n\n${USAGE}`);
-    return 64;
+  if (check === 'mcp-discovery') return mcpDiscoveryMain(rest)
+  if (check !== 'org-lists' && check !== 'overrides' && check !== 'tokens') {
+    console.error(`forspring-ui-check: unknown check ${JSON.stringify(check ?? '')}\n\n${USAGE}`)
+    return 64
   }
-  let allow: string | undefined;
-  let json = false;
-  let report = false;
-  const roots: string[] = [];
+  let allow: string | undefined
+  let json = false
+  let report = false
+  const roots: string[] = []
   for (let i = 0; i < rest.length; i++) {
-    const a = rest[i]!;
-    if (a === "--allow") {
-      allow = rest[++i];
+    const a = rest[i]!
+    if (a === '--allow') {
+      allow = rest[++i]
       if (!allow) {
-        console.error(`forspring-ui-check: --allow needs a file\n\n${USAGE}`);
-        return 64;
+        console.error(`forspring-ui-check: --allow needs a file\n\n${USAGE}`)
+        return 64
       }
-    } else if (a === "--json") json = true;
-    else if (a === "--report" && check !== "org-lists") report = true;
-    else if (a.startsWith("-")) {
-      console.error(`forspring-ui-check: unknown option ${a}\n\n${USAGE}`);
-      return 64;
-    } else roots.push(a);
+    } else if (a === '--json') json = true
+    else if (a === '--report' && check !== 'org-lists') report = true
+    else if (a.startsWith('-')) {
+      console.error(`forspring-ui-check: unknown option ${a}\n\n${USAGE}`)
+      return 64
+    } else roots.push(a)
   }
   if (roots.length === 0) {
-    console.error(`forspring-ui-check: name the paths to read\n\n${USAGE}`);
-    return 64;
+    console.error(`forspring-ui-check: name the paths to read\n\n${USAGE}`)
+    return 64
   }
-  if (check === "tokens") {
-    const r = checkTokens(roots, { cwd: process.cwd(), allow });
-    const bad = pathProblem(roots, r);
+  if (check === 'tokens') {
+    const r = checkTokens(roots, { cwd: process.cwd(), allow })
+    const bad = pathProblem(roots, r)
     if (bad) {
-      console.error(`forspring-ui-check: ${bad}`);
-      return 64;
+      console.error(`forspring-ui-check: ${bad}`)
+      return 64
     }
-    if (json) console.log(JSON.stringify(r, null, 2));
-    else printTokens(r, report);
-    return report || r.ok ? 0 : 1;
+    if (json) console.log(JSON.stringify(r, null, 2))
+    else printTokens(r, report)
+    return report || r.ok ? 0 : 1
   }
-  if (check === "overrides") {
-    const r = checkOverrides(roots, { cwd: process.cwd(), allow });
-    const bad = pathProblem(roots, r);
+  if (check === 'overrides') {
+    const r = checkOverrides(roots, { cwd: process.cwd(), allow })
+    const bad = pathProblem(roots, r)
     if (bad) {
-      console.error(`forspring-ui-check: ${bad}`);
-      return 64;
+      console.error(`forspring-ui-check: ${bad}`)
+      return 64
     }
-    if (json) console.log(JSON.stringify(r, null, 2));
-    else printOverrides(r, report);
-    return report || r.ok ? 0 : 1;
+    if (json) console.log(JSON.stringify(r, null, 2))
+    else printOverrides(r, report)
+    return report || r.ok ? 0 : 1
   }
-  const r = checkOrgLists(roots, { cwd: process.cwd(), allow });
-  const bad = pathProblem(roots, r);
+  const r = checkOrgLists(roots, { cwd: process.cwd(), allow })
+  const bad = pathProblem(roots, r)
   if (bad) {
-    console.error(`forspring-ui-check: ${bad}`);
-    return 64;
+    console.error(`forspring-ui-check: ${bad}`)
+    return 64
   }
-  if (json) console.log(JSON.stringify(r, null, 2));
+  if (json) console.log(JSON.stringify(r, null, 2))
   else {
-    for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.text}`);
-    for (const p of r.problems) console.log(`allowlist: ${p}`);
-    if (r.allowed.length) console.log(`allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})`))].join(", ")}`);
-    for (const e of r.unused) console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`);
+    for (const f of r.findings) console.log(`${f.file}:${f.line}: ${f.rule}: ${f.text}`)
+    for (const p of r.problems) console.log(`allowlist: ${p}`)
+    if (r.allowed.length)
+      console.log(
+        `allowed (${r.allowed.length}): ${[...new Set(r.allowed.map((f) => `${f.file} (${f.rule})`))].join(', ')}`,
+      )
+    for (const e of r.unused)
+      console.log(`allowlist: unused entry ${e.file} (${e.rule}), tick ${e.tick}: remove it`)
     console.log(
       r.ok
-        ? `org-lists: no own org list (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"})`
-        : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? "" : "s"} (scanned ${r.scanned} file${r.scanned === 1 ? "" : "s"}): draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`,
-    );
+        ? `org-lists: no own org list (scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'})`
+        : `org-lists: ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'} (scanned ${r.scanned} file${r.scanned === 1 ? '' : 's'}): draw org lists with @forspring/ui's orgList() / orgPicker() / chooseOrgPage(), or allowlist with a tick`,
+    )
   }
-  return r.ok ? 0 : 1;
+  return r.ok ? 0 : 1
 }
 
-process.exitCode = await main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2))

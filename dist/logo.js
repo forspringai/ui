@@ -7,7 +7,7 @@ export function safeLogo(v) {
         return false;
     if (/^https:\/\//i.test(v)) {
         try {
-            return new URL(v).protocol === "https:" && !/["'<>\s\\]/.test(v);
+            return new URL(v).protocol === 'https:' && !/["'<>\s\\]/.test(v);
         }
         catch {
             return false;
@@ -15,5 +15,7 @@ export function safeLogo(v) {
     }
     if (/^data:/i.test(v))
         return /^data:image\/(png|jpeg|gif|webp|avif|svg\+xml)[;,][^"'<>\s\\]*$/i.test(v);
-    return /^(\.\/)?[A-Za-z0-9_][A-Za-z0-9._~\-/]*$/.test(v) && !v.split("/").includes("..") && !v.includes("//");
+    return (/^(\.\/)?[A-Za-z0-9_][A-Za-z0-9._~\-/]*$/.test(v) &&
+        !v.split('/').includes('..') &&
+        !v.includes('//'));
 }

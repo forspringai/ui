@@ -2,39 +2,40 @@
 // half (brand-visual.ts) each section opens with a picture, then the rule, then the detail, and every value comes from the
 // package: the sizes from tokens/geometry.json, the components from src/html.ts, the voice from brand/voice.md.
 
-import { MODES, type Mode } from "../src/emit.ts";
-import { button, field, html, notice, raw, tag, type Html } from "../src/html.ts";
-import { publicText } from "./brand-guide.ts";
-import { markdown } from "./markdown.ts";
+import { MODES, type Mode } from '../src/emit.ts'
+import { button, field, type Html, html, notice, raw, tag } from '../src/html.ts'
+import { publicText } from './brand-guide.ts'
+import { markdown } from './markdown.ts'
 
 type Geometry = {
-  text: Record<string, Record<string, { $value: { value: number } }>>;
-  leading: Record<string, Record<string, { $value: number }> | { $value: number }>;
-};
+  text: Record<string, Record<string, { $value: { value: number } }>>
+  leading: Record<string, Record<string, { $value: number }> | { $value: number }>
+}
 
 const between = (src: string, from: RegExp, to: RegExp) => {
-  const a = src.search(from);
-  const rest = src.slice(a);
-  const b = rest.slice(1).search(to);
-  return b < 0 ? rest : rest.slice(0, b + 1);
-};
+  const a = src.search(from)
+  const rest = src.slice(a)
+  const b = rest.slice(1).search(to)
+  return b < 0 ? rest : rest.slice(0, b + 1)
+}
 
 // --- Type -------------------------------------------------------------------------------------------------------------
 
 const CONTENT_STEPS: { step: string; name: string; display: boolean }[] = [
-  { step: "h1", name: "Page title", display: true },
-  { step: "h2", name: "Section", display: true },
-  { step: "h3", name: "Subsection", display: true },
-  { step: "lede", name: "Lede", display: false },
-  { step: "body", name: "Body", display: false },
-  { step: "small", name: "Small", display: false },
-];
+  { step: 'h1', name: 'Page title', display: true },
+  { step: 'h2', name: 'Section', display: true },
+  { step: 'h3', name: 'Subsection', display: true },
+  { step: 'lede', name: 'Lede', display: false },
+  { step: 'body', name: 'Body', display: false },
+  { step: 'small', name: 'Small', display: false },
+]
 
 export function typeSection(g: Geometry, voice: string): Html {
   // A Danish sample: the first approved Danish line in the voice (its "Danish" part), word for word.
-  const danish = /^\s*- "([^"]+)"/m.exec(between(voice, /^## 5\. Danish/m, /^## /m))?.[1] ?? "";
-  const size = (ladder: string, step: string) => g.text[ladder]![step]!.$value.value;
-  const lead = (ladder: string, step: string) => (g.leading[ladder] as Record<string, { $value: number }>)[step]!.$value;
+  const danish = /^\s*- "([^"]+)"/m.exec(between(voice, /^## 5\. Danish/m, /^## /m))?.[1] ?? ''
+  const size = (ladder: string, step: string) => g.text[ladder]![step]!.$value.value
+  const lead = (ladder: string, step: string) =>
+    (g.leading[ladder] as Record<string, { $value: number }>)[step]!.$value
   return html`<div class="bg-specimens">
 <figure class="bg-specimen bg-specimen-display"><p class="bg-specimen-big">Forspring</p><figcaption><strong>Archivo Condensed</strong> · 700 to 900 · headings and the wordmark</figcaption>
 <p class="bg-glyphs bg-display">ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ<br>abcdefghijklmnopqrstuvwxyzæøå 0123456789</p></figure>
@@ -48,34 +49,34 @@ Space Mono for what you look up.</p>
 
 <h3>The size ladder, at its real sizes</h3>
 <ol class="bg-ladder">${CONTENT_STEPS.map(({ step, name, display }) => {
-    const px = step === "h1" ? size("content", "h1") : size("content", step);
-    const lh = lead("content", step);
-    return html`<li><span class="bg-ladder-meta"><strong>${name}</strong> ${px} px / ${lh}</span><span class="${display ? "bg-display bg-ladder-sample" : "bg-ladder-sample"}" style="${raw(`font-size:${px}px;line-height:${lh}`)}" lang="da">${step === "body" || step === "small" ? danish : "Et sandt billede af forretningen"}</span></li>`;
+    const px = step === 'h1' ? size('content', 'h1') : size('content', step)
+    const lh = lead('content', step)
+    return html`<li><span class="bg-ladder-meta"><strong>${name}</strong> ${px} px / ${lh}</span><span class="${display ? 'bg-display bg-ladder-sample' : 'bg-ladder-sample'}" style="${raw(`font-size:${px}px;line-height:${lh}`)}" lang="da">${step === 'body' || step === 'small' ? danish : 'Et sandt billede af forretningen'}</span></li>`
   })}</ol>
-<p>Page titles grow from ${size("content", "h1-min")} px on a phone to ${size("content", "h1")} px on a wide screen. The interface uses a denser
-ladder of its own (${["label", "meta", "title", "body"].map((s) => `${size("chrome", s)}`).join(", ")} px), and landing pages a larger one (up to ${size("marketing", "h1")} px).</p>
+<p>Page titles grow from ${size('content', 'h1-min')} px on a phone to ${size('content', 'h1')} px on a wide screen. The interface uses a denser
+ladder of its own (${['label', 'meta', 'title', 'body'].map((s) => `${size('chrome', s)}`).join(', ')} px), and landing pages a larger one (up to ${size('marketing', 'h1')} px).</p>
 
 <h3>Weights</h3>
-<div class="bg-weights">${[700, 800, 900].map((w) => html`<span class="bg-display" style="${raw(`font-weight:${w}`)}">${w} Forspring</span>`)}${[400, 600, 700].map((w) => html`<span style="${raw(`font-weight:${w}`)}">${w} Archivo</span>`)}</div>`;
+<div class="bg-weights">${[700, 800, 900].map((w) => html`<span class="bg-display" style="${raw(`font-weight:${w}`)}">${w} Forspring</span>`)}${[400, 600, 700].map((w) => html`<span style="${raw(`font-weight:${w}`)}">${w} Archivo</span>`)}</div>`
 }
 
 // --- Components in context --------------------------------------------------------------------------------------------
 
 function screen(mode: Mode): Html {
-  const id = (n: string) => `bg-${n}-${mode}`;
+  const id = (n: string) => `bg-${n}-${mode}`
   return html`<div class="bg-screen" data-theme="${mode}">
-<div class="bg-screen-bar"><span class="bg-screen-title">Kunder</span>${tag("Kladde")}</div>
+<div class="bg-screen-bar"><span class="bg-screen-title">Kunder</span>${tag('Kladde')}</div>
 <div class="card">
 <h2>Ny kunde</h2>
-${notice({ tone: "success", text: "Kunden er gemt som kladde." })}
+${notice({ tone: 'success', text: 'Kunden er gemt som kladde.' })}
 <form class="form" action="#" onsubmit="return false">
-${field({ label: "Firmanavn", name: id("firma"), id: id("firma"), value: "Bager Holmen ApS" })}
-${field({ label: "Mail", name: id("mail"), id: id("mail"), type: "email", value: "kontakt@bagerholmen.example" })}
-<div class="actions">${button({ label: "Opret kunde", type: "submit" })}${button({ label: "Annuller", variant: "ghost", type: "button" })}</div>
+${field({ label: 'Firmanavn', name: id('firma'), id: id('firma'), value: 'Bager Holmen ApS' })}
+${field({ label: 'Mail', name: id('mail'), id: id('mail'), type: 'email', value: 'kontakt@bagerholmen.example' })}
+<div class="actions">${button({ label: 'Opret kunde', type: 'submit' })}${button({ label: 'Annuller', variant: 'ghost', type: 'button' })}</div>
 </form>
 </div>
-<p class="bg-screen-tags">${tag("Aktiv", "success")}${tag("Afventer", "warning")}${tag("Spærret", "danger")}</p>
-</div>`;
+<p class="bg-screen-tags">${tag('Aktiv', 'success')}${tag('Afventer', 'warning')}${tag('Spærret', 'danger')}</p>
+</div>`
 }
 
 export function componentsSection(): Html {
@@ -85,39 +86,59 @@ looks like this without a line of its own CSS.</p>
 
 <h3>Square is a button, a pill is a tag</h3>
 <div class="bg-shapes">
-<figure class="bg-shape"><div class="bg-shape-stage">${button({ label: "Gem ændringer", type: "button" })}</div><figcaption><strong>Button</strong>: square corners (3 px), 44 px tall. Something happens when you press it.</figcaption></figure>
-<figure class="bg-shape"><div class="bg-shape-stage">${tag("Aktiv", "success")}</div><figcaption><strong>Tag</strong>: a pill. It describes; it never does anything.</figcaption></figure>
+<figure class="bg-shape"><div class="bg-shape-stage">${button({ label: 'Gem ændringer', type: 'button' })}</div><figcaption><strong>Button</strong>: square corners (3 px), 44 px tall. Something happens when you press it.</figcaption></figure>
+<figure class="bg-shape"><div class="bg-shape-stage">${tag('Aktiv', 'success')}</div><figcaption><strong>Tag</strong>: a pill. It describes; it never does anything.</figcaption></figure>
 </div>
 <p>One look per role on a page: one primary action, one secondary look, one destructive look. Every component, with its
-measurements, is in <a href="https://ui.appspring.app/components">the component gallery</a>.</p>`;
+measurements, is in <a href="https://ui.appspring.app/components">the component gallery</a>.</p>`
 }
 
 // --- Voice ------------------------------------------------------------------------------------------------------------
 
 export function voiceSection(voice: string, readme: string): Html {
-  const who = between(voice, /^## 1\./m, /^## /m);
-  const traits = [...who.matchAll(/\*\*([^*]+?)\.\*\* Which means: ([\s\S]*?)\n\n((?:> .*\n)+)\nNot: "([^"]+)"/g)].map((m) => ({
+  const who = between(voice, /^## 1\./m, /^## /m)
+  const traits = [
+    ...who.matchAll(/\*\*([^*]+?)\.\*\* Which means: ([\s\S]*?)\n\n((?:> .*\n)+)\nNot: "([^"]+)"/g),
+  ].map((m) => ({
     name: m[1]!,
-    means: m[2]!.replace(/\s+/g, " ").trim().replace(/^./, (c) => c.toUpperCase()),
-    say: m[3]!.replace(/^> /gm, "").replace(/\s+/g, " ").trim(),
+    means: m[2]!
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^./, (c) => c.toUpperCase()),
+    say: m[3]!.replace(/^> /gm, '').replace(/\s+/g, ' ').trim(),
     not: m[4]!,
-  }));
-  if (traits.length !== 4) throw new Error(`brand guide: voice.md section 1 should give 4 traits, found ${traits.length}`);
+  }))
+  if (traits.length !== 4)
+    throw new Error(`brand guide: voice.md section 1 should give 4 traits, found ${traits.length}`)
 
   // The word rules: the bold lead of each rule for copy and for product chrome, with its first sentence, when it is public.
   const rules = [between(voice, /^## 3\./m, /^## /m), between(voice, /^## 6\./m, /^### |^## /m)]
     .flatMap((part) => [...publicText(part).matchAll(/^- \*\*(.+?)\*\*:? ?([^\n]*)/gm)])
-    .map((m) => ({ lead: m[1]!.replace(/[.:,]$/, ""), first: (/^[^.]*\./.exec(m[2]!.replace(/`/g, "").replace(/^Beyond the words table, a/, "A"))?.[0] ?? "").trim() }))
+    .map((m) => ({
+      lead: m[1]!.replace(/[.:,]$/, ''),
+      first: (
+        /^[^.]*\./.exec(m[2]!.replace(/`/g, '').replace(/^Beyond the words table, a/, 'A'))?.[0] ??
+        ''
+      ).trim(),
+    }))
     .filter((r) => !/words table|^Price$/i.test(r.lead))
     // a lead that runs on into its sentence ("Buttons say what happens, verb first") keeps the comma
-    .map((r) => ({ ...r, first: /^[.,;:]?$/.test(r.first) ? "" : r.first, join: /^[a-zæøå]/.test(r.first) ? ", " : ". " }));
+    .map((r) => ({
+      ...r,
+      first: /^[.,;:]?$/.test(r.first) ? '' : r.first,
+      join: /^[a-zæøå]/.test(r.first) ? ', ' : '. ',
+    }))
 
   // Before and after: what the voice replaced, as "we don't say / we say".
   // A retired price model is no example for a public page: pairs about prices, fees or levels are left out (cos, 4 Dec 2026).
-  const pairs = [...between(voice, /^## 4\./m, /^## /m).matchAll(/- Before: "([^"]+)"[^\n]*\n\s*- After: "([^"]+)"/g)]
+  const pairs = [
+    ...between(voice, /^## 4\./m, /^## /m).matchAll(
+      /- Before: "([^"]+)"[^\n]*\n\s*- After: "([^"]+)"/g,
+    ),
+  ]
     .filter((m) => !/\b(?:price|fee|level)s?\b/i.test(m[1]!))
     .slice(0, 4)
-    .map((m) => ({ before: m[1]!.replace(/\s*\(see [^)]*\)/g, ""), after: m[2]! }));
+    .map((m) => ({ before: m[1]!.replace(/\s*\(see [^)]*\)/g, ''), after: m[2]! }))
 
   return html`<ul class="bg-traits">${traits.map(
     (t) => html`<li class="bg-trait">
@@ -132,7 +153,8 @@ the product is brief.</p>
 
 <h3>Before and after</h3>
 <ul class="bg-pairs" data-slop-ok>${pairs.map(
-    (p) => html`<li class="bg-pair"><p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "${p.before}"</p><p class="bg-say"><span class="bg-verdict bg-yes">We say</span> "${p.after}"</p></li>`,
+    (p) =>
+      html`<li class="bg-pair"><p class="bg-say" data-slop-ok><span class="bg-verdict bg-no">We don't say</span> "${p.before}"</p><p class="bg-say"><span class="bg-verdict bg-yes">We say</span> "${p.after}"</p></li>`,
   )}</ul>
 
 <h3>Rules for words</h3>
@@ -141,23 +163,24 @@ the product is brief.</p>
 <details class="bg-full" data-slop-ok data-third-party-words>
 <summary>The voice and the brand rules in full</summary>
 <p class="bg-meta">The full texts quote the words they forbid.</p>
-<div class="bg-doc">${raw(markdown(publicText(voice.replace(/^# .*\n/, "")), { prefix: "voice", shift: 2 }))}</div>
-<div class="bg-doc">${raw(markdown(publicText(readme.replace(/^# .*\n/, "")), { prefix: "rules", shift: 2 }))}</div>
-</details>`;
+<div class="bg-doc">${raw(markdown(publicText(voice.replace(/^# .*\n/, '')), { prefix: 'voice', shift: 2 }))}</div>
+<div class="bg-doc">${raw(markdown(publicText(readme.replace(/^# .*\n/, '')), { prefix: 'rules', shift: 2 }))}</div>
+</details>`
 }
 
 // --- Downloads --------------------------------------------------------------------------------------------------------
 
 export function downloadsSection(): Html {
-  const card = (title: string, what: string, links: Html) => html`<li class="bg-download"><h4>${title}</h4><p>${what}</p><p class="bg-download-links">${links}</p></li>`;
+  const card = (title: string, what: string, links: Html) =>
+    html`<li class="bg-download"><h4>${title}</h4><p>${what}</p><p class="bg-download-links">${links}</p></li>`
   return html`<div class="bg-pack"><div><p class="bg-pack-title">The brand pack</p><p>Every product's doll, logo and icons, the fonts with their licences, and the tokens. One zip.</p></div><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></div>
 <ul class="bg-downloads">
-${card("Logos and dolls", "SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.", html`<a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a>`)}
-${card("Colour and type tokens", "CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).", html`<a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a>`)}
-${card("Fonts", "Archivo, Archivo Condensed and Space Mono, with their SIL Open Font Licences.", html`<a href="../../fonts.css">fonts.css</a> · <a href="forspring-brand.zip" download>Files in the pack</a>`)}
-${card("One-page summary", "The mark, the colours, the type and the voice on one A4 page, to print or attach to a brief.", html`<a href="forspring-brand.pdf" download>PDF</a> · <a href="one-page.html">As a page</a>`)}
-${card("Components", "The interface as HTML and CSS, the same in every product.", html`<a href="../../components.css">components.css</a> · <a href="https://ui.appspring.app/components">Gallery</a>`)}
-</ul>`;
+${card('Logos and dolls', 'SVG for screens and print, PNG at 512 px for avatars and app stores, for every product.', html`<a href="forspring-brand.zip" download>In the pack</a> · <a href="../../brand/forspring/logo.svg">Forspring logo SVG</a>`)}
+${card('Colour and type tokens', 'CSS custom properties, light and dark, and the same values as design-token JSON (DTCG).', html`<a href="../../tokens.css">tokens.css</a> · <a href="forspring-brand.zip" download>JSON in the pack</a>`)}
+${card('Fonts', 'Archivo, Archivo Condensed and Space Mono, with their SIL Open Font Licences.', html`<a href="../../fonts.css">fonts.css</a> · <a href="forspring-brand.zip" download>Files in the pack</a>`)}
+${card('One-page summary', 'The mark, the colours, the type and the voice on one A4 page, to print or attach to a brief.', html`<a href="forspring-brand.pdf" download>PDF</a> · <a href="one-page.html">As a page</a>`)}
+${card('Components', 'The interface as HTML and CSS, the same in every product.', html`<a href="../../components.css">components.css</a> · <a href="https://ui.appspring.app/components">Gallery</a>`)}
+</ul>`
 }
 
 export const SECTIONS_STYLE = `
@@ -210,4 +233,4 @@ export const SECTIONS_STYLE = `
 .bg-download p{margin:0 0 var(--space-3)}
 .bg-download-links{font-size:.9375rem}
 @media (max-width:720px){.bg-ladder li{grid-template-columns:1fr;gap:var(--space-1)}}
-`;
+`

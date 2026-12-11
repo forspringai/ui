@@ -1,8 +1,7 @@
-import { BUTTON_SCRIPT } from "./page-scripts.ts";
-import { ICON_NAMES, type IconName } from "./icons/lucide.ts";
+import { ICON_NAMES, type IconName } from './icons/lucide.ts';
+export { BODY_CLASS, BODY_CLASSES } from './body-classes.ts';
+export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.ts';
 export { ICON_NAMES, type IconName };
-export { consentHeaders, consentHeaderGaps, NO_FRAMES } from "./headers.ts";
-export { BODY_CLASS, BODY_CLASSES } from "./body-classes.ts";
 declare const BRAND: unique symbol;
 export declare class Html {
     readonly value: string;
@@ -19,14 +18,14 @@ export declare const raw: (s: string) => Html;
 /** A template whose interpolations are escaped unless they are Html. */
 export declare function html(strings: TemplateStringsArray, ...values: Content[]): Html;
 export declare function safeHref(href: string): string;
-export type Lang = "da" | "en";
+export type Lang = 'da' | 'en';
 /** The suite's products (hub D-90, D-101); the same list as tokens.js's products, checked by a test. */
-export type Product = "forspring" | "spring" | "sitespring" | "dataspring" | "appspring" | "pulsespring" | "flowspring";
+export type Product = 'forspring' | 'spring' | 'sitespring' | 'dataspring' | 'appspring' | 'pulsespring' | 'flowspring';
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export declare const PRODUCT_NAMES: Record<Product, string>;
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
 export declare const VERSION = "0.108.0";
-export type Theme = "light" | "dark";
+export type Theme = 'light' | 'dark';
 /**
  * The @font-face rules, with the font files under `base` ("/assets/fonts/" when a product serves the
  * package's fonts/ there, "../fonts/" for dist/fonts.css). `google: true` adds Roboto Medium for the
@@ -89,7 +88,7 @@ export type Link = {
 /** The suite's four access levels (hub D-96; Peter's access model, 2026-11-19, D-50): how much of the
  *  platform a person may run, set in the Forspring account. A ladder, one per person per org. Not a
  *  role: a role is a job in AppSpring (Chef, Bookkeeper), and the two never share a list. */
-export type AccessLevel = "owner" | "admin" | "member" | "viewer";
+export type AccessLevel = 'owner' | 'admin' | 'member' | 'viewer';
 export declare const ACCESS_LEVELS: readonly AccessLevel[];
 /** The levels as words inside a sentence or beside a name, as the account writes them: lowercase in
  *  running text, capitalised as a label (Ejer, Administrator, Medlem, Læser). The word for the ladder
@@ -152,7 +151,7 @@ export type BarNav = {
     /** `badge` is the menu item's count ("5"), the same look as in the sidebar and the fold (D-49). */
     items: (Link & {
         current?: boolean | undefined;
-        badge?: MenuItem["badge"];
+        badge?: MenuItem['badge'];
     })[];
 };
 /** The bar alone: for shell(), and for a rich app's own frame (the React Bar renders the same). */
@@ -306,10 +305,10 @@ export declare function orgList(o: OrgListOptions): Html;
  *  elements, so they open with no script. */
 export declare function bar(o: BarOptions): Html;
 /** A monitored thing's state, as a traffic light: up, late, down, or not being judged (D-13). */
-export type Signal = "ok" | "warn" | "down" | "off";
+export type Signal = 'ok' | 'warn' | 'down' | 'off';
 export type MenuItem = Link & {
     /** true: this page. "parent": the page is under this item (a check under its project). */
-    current?: boolean | "parent" | undefined;
+    current?: boolean | 'parent' | undefined;
     /** A short badge after the label ("2"), with a signal mark before it and words for a screen reader. */
     badge?: {
         text: string;
@@ -351,7 +350,7 @@ export declare function menuFrame(m: Menu, body: Content, narrow?: boolean): Htm
 export declare function shell(o: ShellOptions): Html;
 export type ButtonOptions = {
     label: Content;
-    variant?: "primary" | "ghost" | "danger" | "success" | "warning" | "critical";
+    variant?: 'primary' | 'ghost' | 'danger' | 'success' | 'warning' | 'critical';
     small?: boolean;
     wide?: boolean;
     /** A row's folded-actions trigger, the "..." of a table or list row (D-138): with `icon: "more-horizontal"`, an empty `label` and
@@ -369,7 +368,7 @@ export type ButtonOptions = {
     bar?: boolean;
     /** A link styled as a button; otherwise a <button>. */
     href?: string;
-    type?: "submit" | "button" | "reset";
+    type?: 'submit' | 'button' | 'reset';
     name?: string;
     value?: string;
     /** The accessible name, when the visible label alone is ambiguous ("Log ud" on which device). */
@@ -391,7 +390,7 @@ export type ButtonOptions = {
      *  sends `ui:button-done` when it is finished. Not for links. */
     progress?: {
         lang: Lang;
-        state?: "working" | "done";
+        state?: 'working' | 'done';
         working?: string;
         done?: string;
     };
@@ -434,7 +433,7 @@ export type FieldOptions = {
     autocomplete?: string;
     placeholder?: string;
     /** input (default), textarea, or select with options. */
-    control?: "input" | "textarea" | "select";
+    control?: 'input' | 'textarea' | 'select';
     options?: {
         value: string;
         label: string;
@@ -447,8 +446,8 @@ export type FieldOptions = {
     title?: string;
     /** "off" for a value that must be typed exactly (a name to confirm), so a phone neither
      *  capitalizes nor corrects it. */
-    autocapitalize?: "off" | "none" | "sentences" | "words" | "characters";
-    autocorrect?: "on" | "off";
+    autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+    autocorrect?: 'on' | 'off';
     spellcheck?: boolean;
     /** Beside the label, outside it: a tooltip() with more about the field (D-26). Not for what a
      *  person needs to fill it in; that is the hint, which is always shown. */
@@ -456,7 +455,7 @@ export type FieldOptions = {
 };
 /** A label, its control, a hint and an error, wired with aria-describedby and aria-invalid. */
 export declare function field(o: FieldOptions): Html;
-export type Tone = "info" | "success" | "warning" | "error";
+export type Tone = 'info' | 'success' | 'warning' | 'error';
 /**
  * A platform error's short `ref` (hub D-88: the first characters of the request's traceparent), in
  * monospace and selected whole by one click, with the hint to quote it to support (D-30). notice(),
@@ -535,10 +534,10 @@ export declare function errorSummary(o: ErrorSummaryOptions): Html;
 export declare function signal(text: Content, s: Signal): Html;
 /** Where the page sits: its parents as links, before the h1. The page itself is the h1, not a crumb. */
 export declare function crumbs(label: string, items: Link[]): Html;
-export declare function tag(text: Content, tone?: "primary" | "success" | "warning" | "danger"): Html;
+export declare function tag(text: Content, tone?: 'primary' | 'success' | 'warning' | 'danger'): Html;
 export type RemovableTagOptions = {
     text: Content;
-    tone?: "primary" | "success" | "warning" | "danger";
+    tone?: 'primary' | 'success' | 'warning' | 'danger';
     /** The remove button: a submit, so it works with no script. Put the tag in the form that removes it,
      *  or name that form with `form`. */
     remove: {
@@ -587,7 +586,7 @@ export type TaskRowOptions = {
      *  triangle: a shape and a word, never colour alone. */
     due?: {
         text: Content;
-        state?: "today" | "overdue";
+        state?: 'today' | 'overdue';
     };
     /** Priority "høj": a danger tag with the word. */
     high?: boolean;
@@ -693,7 +692,7 @@ export declare function segmented(o: SegmentedOptions): Html;
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */
 export type ColumnSort = {
     href: string;
-    dir?: "asc" | "desc" | undefined;
+    dir?: 'asc' | 'desc' | undefined;
 };
 export type Column = {
     label: Content;
@@ -772,7 +771,7 @@ export type TableControls = {
         label: Content;
     };
     /** The footer's range and Previous and Next: options for pagination(), or its result. */
-    paging?: Omit<PaginationOptions, "lang" | "order"> | Html;
+    paging?: Omit<PaginationOptions, 'lang' | 'order'> | Html;
     /** The other query parameters in force (the filter, the sort), as hidden inputs in the search
      *  form, so a search keeps them. Leave the page out: a new search starts on page 1. */
     keep?: Record<string, string>;
@@ -802,7 +801,7 @@ export type TableSelectable = {
      *  `fields` are hidden inputs (the CSRF token). */
     form: {
         action: string;
-        method?: "get" | "post";
+        method?: 'get' | 'post';
         fields?: Record<string, string>;
     };
     /** The buttons that act on the selection, in the bar under the table: button() submits, each
@@ -833,7 +832,7 @@ export type SwitchOptions = {
 /** A submit button[role=switch]; the server flips it and redraws the page (no script). */
 export declare function switchButton(o: SwitchOptions): Html;
 export type StateOptions = {
-    kind: "empty" | "loading" | "failed";
+    kind: 'empty' | 'loading' | 'failed';
     title: Content;
     text?: Content;
     action?: Content;
@@ -896,7 +895,7 @@ export type SheetOptions = {
     /** One POST (or GET) form around the body and the footer, so the fields in the body go with the footer's submit. */
     form?: {
         action: string;
-        method?: "get" | "post";
+        method?: 'get' | 'post';
         fields?: Record<string, string>;
     };
 };
@@ -913,7 +912,7 @@ export declare function dialogTrigger(o: {
     dialog: string;
     href: string;
     label: Content;
-    variant?: ButtonOptions["variant"];
+    variant?: ButtonOptions['variant'];
     small?: boolean;
 }): Html;
 /**
@@ -971,10 +970,10 @@ export type ConfirmDestructiveOptions = {
  */
 export declare function confirmDestructive(o: ConfirmDestructiveOptions): Html;
 /** The help panel's languages: the bar's two and Spanish. Only the help's own words have Spanish (D-136). */
-export type HelpLang = Lang | "es";
+export type HelpLang = Lang | 'es';
 /** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
  *  with a trace_id; not drawn by this release). */
-export type HelpKind = "help" | "error";
+export type HelpKind = 'help' | 'error';
 /**
  * What submit() is given to post as it is (the helpdesk intake's HelpBody, @forspring/helpdesk-intake): the product's own
  * backend adds who and where from the person's session, so org, product, name and email are never in it. Optional keys are
@@ -1010,7 +1009,7 @@ export type HelpResult = {
     retry_after_s?: number;
 };
 /** A case's status as the person sees it (the intake's customer_status). */
-export type HelpCaseStatus = "received" | "in_progress" | "answered" | "waiting_for_you" | "resolved" | "closed";
+export type HelpCaseStatus = 'received' | 'in_progress' | 'answered' | 'waiting_for_you' | 'resolved' | 'closed';
 /** One of the person's cases, as list() returns it (the intake's MyCase). `answer` is there only once support sent it;
  *  `href`, when the product has a page for the case, makes the title a link there. */
 export type HelpCase = {
@@ -1093,7 +1092,7 @@ export declare const HELP_SCRIPT = "(() => {\n  const w = window;\n  if (w.forsp
 export declare const helpScript: (nonce?: string) => Html;
 /** What a toast reports: done, a warning, a failure, or a fact. Not notice()'s Tone: a toast says
  *  danger, as tag() does, because it reports something that went wrong elsewhere, not a form's error. */
-export type ToastTone = "success" | "warning" | "danger" | "info";
+export type ToastTone = 'success' | 'warning' | 'danger' | 'info';
 export type ToastOptions = {
     lang: Lang;
     /** Default "info". A danger toast is an alert, read out at once; the rest are polite status. */
@@ -1183,7 +1182,7 @@ export type When = Date | string | {
 /** A decision that has been made: it replaces the buttons on every copy of the request (Spring's
  *  D-52: one decision closes them all), so nobody approves something already rejected. */
 export type ApprovalOutcome = {
-    status: "approved" | "rejected" | "expired";
+    status: 'approved' | 'rejected' | 'expired';
     /** Who decided: "Petra Example". Not for an expired request. */
     by?: Content;
     at?: When;
@@ -1206,7 +1205,7 @@ export type ApprovalOutcome = {
  *  a danger a diamond, in the status colour, beside words that say it. */
 export type ApprovalEffect = {
     text: Content;
-    tone?: "warning" | "danger";
+    tone?: 'warning' | 'danger';
 };
 /** One group of what an approval changes (D-148): "Nyt", "Ændret", one item per change. `line` is the whole sentence, and it
  *  already names the thing ("Nyt felt på Aftale: Forventet lukket (dato)."), so it is drawn alone; `name` ("Aftale") is only the
@@ -1312,7 +1311,7 @@ export type DiffField = {
 };
 /** A line of text, as the caller split it: unchanged context, added or removed. */
 export type DiffLine = {
-    kind: "same" | "added" | "removed";
+    kind: 'same' | 'added' | 'removed';
     text: Content;
 };
 export type DiffOptions = {
@@ -1368,7 +1367,7 @@ export declare function googleButton(label: Content): Html;
  * bubbling event on the button or its form when it knows. A page restored from the back-forward cache
  * resets every busy button. Without the script the server draws the state (`progress.state`).
  */
-export { BUTTON_SCRIPT };
+export declare const BUTTON_SCRIPT = "(() => {\n  const DONE_MS = 2000;\n  const saved = new WeakMap();\n  const timers = new WeakMap();\n  const find = (t) => (t instanceof Element ? (t.matches(\"button[data-working]\") ? t : t.querySelector(\"button[data-working]\")) : null);\n  const say = (b, text) => {\n    const s = b.parentElement && b.parentElement.querySelector('[role=\"status\"]');\n    if (s) s.textContent = text;\n  };\n  const reset = (b) => {\n    clearTimeout(timers.get(b));\n    if (saved.has(b)) b.innerHTML = saved.get(b);\n    saved.delete(b);\n    b.removeAttribute(\"aria-busy\");\n    b.removeAttribute(\"data-state\");\n    say(b, \"\");\n  };\n  const show = (b, state) => {\n    clearTimeout(timers.get(b));\n    if (!saved.has(b) && !b.hasAttribute(\"data-state\")) saved.set(b, b.innerHTML);\n    b.setAttribute(\"data-state\", state);\n    if (state === \"working\") {\n      b.setAttribute(\"aria-busy\", \"true\");\n      const spin = document.createElement(\"span\");\n      spin.className = \"spinner\";\n      spin.setAttribute(\"aria-hidden\", \"true\");\n      b.replaceChildren(spin, document.createTextNode(b.getAttribute(\"data-working\")));\n      say(b, b.getAttribute(\"data-working\"));\n    } else {\n      b.removeAttribute(\"aria-busy\");\n      const tpl = b.parentElement && b.parentElement.querySelector(\"template[data-done-icon]\");\n      b.replaceChildren(...(tpl ? [tpl.content.cloneNode(true)] : []), document.createTextNode(b.getAttribute(\"data-done\")));\n      say(b, b.getAttribute(\"data-done\"));\n      timers.set(b, setTimeout(() => reset(b), DONE_MS));\n    }\n  };\n  document.addEventListener(\"click\", (e) => {\n    const b = e.target instanceof Element ? e.target.closest(\"button[data-working]\") : null;\n    if (b && b.getAttribute(\"aria-busy\") === \"true\") e.preventDefault();\n  });\n  document.addEventListener(\"submit\", (e) => {\n    const b = e.submitter instanceof Element ? e.submitter.closest(\"button[data-working]\") : find(e.target);\n    if (!b) return;\n    if (b.getAttribute(\"aria-busy\") === \"true\") return e.preventDefault();\n    show(b, \"working\");\n  });\n  for (const [type, f] of [[\"ui:button-working\", (b) => show(b, \"working\")], [\"ui:button-done\", (b) => show(b, \"done\")], [\"ui:button-reset\", reset]]) {\n    document.addEventListener(type, (e) => {\n      const b = find(e.target);\n      if (b) f(b);\n    });\n  }\n  addEventListener(\"pageshow\", (e) => {\n    if (e.persisted) for (const b of document.querySelectorAll('button[data-working][aria-busy=\"true\"]')) reset(b);\n  });\n})();";
 /** BUTTON_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare const buttonScript: (nonce?: string) => Html;
 /**
