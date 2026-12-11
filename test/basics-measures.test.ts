@@ -30,6 +30,13 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'buttonGap',
     'controlRadius',
     'controlHeight',
+    'oversizedH1',
+    'gradientText',
+    'bounceEasing',
+    'tightLeading',
+    'skippedHeading',
+    'iconTileStack',
+    'kickerAboveHeading',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')

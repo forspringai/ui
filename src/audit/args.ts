@@ -14,6 +14,9 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
   --basics-error          the UI basics findings (check-shape, row-action-centre, control-padding, line-clip, kit-leak, control-wrap, bar-gap, viewport-spacing, radius-consistency, measure, row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control; bar-overlap and bar-one-look are always errors, D-142, and so are control-radius and control-height, D-155) are errors, not
                           warnings, so CI fails on them; turn it on once the pages are clean, never with findings
                           suppressed
+  --profile <app|site>    app (the default) is the kit's own screens. site is a marketing site on SiteSpring and adds
+                          icon-tile-stack (3 cards with an icon tile above the heading) and kicker-above-heading (a small
+                          label above the heading in 2 sections or more), always errors (D-164). Never for a product screen
   --palette-error         palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
@@ -123,6 +126,7 @@ export function parseArgs(
           'crawl-parallel',
           'format',
           'redlines',
+          'profile',
         ].includes(name)
       )
         return usage(`unknown option --${name}`)
@@ -289,6 +293,10 @@ export function parseArgs(
   if (waitFor !== undefined && !waitFor.trim())
     return invalid('invalid_wait_for', '--wait-for takes a CSS selector, such as main h1')
 
+  const profile = flags.get('profile')
+  if (profile !== undefined && profile !== 'app' && profile !== 'site')
+    return invalid('invalid_profile', `--profile is app or site, not ${profile}`)
+
   const redlines = flags.get('redlines')
   if (redlines !== undefined && !redlines.trim())
     return invalid('invalid_redlines', '--redlines takes a directory, such as alignment-report')
@@ -302,6 +310,7 @@ export function parseArgs(
       richApp,
       paletteError,
       basicsError,
+      ...(profile === 'site' ? { profile: 'site' as const } : {}),
       allowSpacing,
       allowStatus,
       cookie,

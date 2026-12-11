@@ -5354,3 +5354,212 @@ describe('control-radius and control-height (D-155)', () => {
     ).toEqual([])
   }, 120_000)
 })
+
+// D-163: five rules the rule catalogue of Impeccable inspired (see NOTICE), written in this engine. Always errors, with or without
+// --basics-error; each has a red page and a green twin in test/fixtures/.
+describe('oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+  const both = { widths: [1280, 380], themes: ['light' as const, 'dark' as const] }
+
+  test('oversized-h1: a 96 px h1 of 95 characters is an error naming its size, length and share of the screen', async () => {
+    const r = await audit(options([fx('oversized-h1')], desk), browser)
+    const f = of(r, 'oversized-h1')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error h1#title'])
+    expect(f[0]!.value).toMatch(
+      /^h1 is 96px, 9\d characters and fills (4[6-9]|[5-9]\d)% of the screen \(above the marketing ladder's 72px; taller than 45% of the screen; over 90 characters at 40px or more\)$/,
+    )
+    expect(f[0]!.expected).toBe(
+      'shorten it or set it on the marketing ladder (--text-marketing-h1)',
+    )
+    expect(r.ok).toBe(false)
+  }, 60_000)
+
+  test('oversized-h1: a short h1 at the marketing ladder, and a long h2, give nothing, at 1280 and 380, light and dark', async () => {
+    const r = await audit(options([fx('oversized-h1-green')], both), browser)
+    expect(of(r, 'oversized-h1')).toEqual([])
+  }, 60_000)
+
+  test('gradient-text: a clipped linear and a clipped radial gradient with a transparent fill are errors, once each', async () => {
+    const r = await audit(options([fx('gradient-text')], desk), browser)
+    const f = of(r, 'gradient-text')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error span#word',
+      'error p#wordmark',
+    ])
+    expect(f[1]!.value).toContain(
+      'paints its text with a gradient (background-clip: text over linear-gradient)',
+    )
+    expect(f[1]!.expected).toBe('use a solid colour (--foreground or a role)')
+  }, 60_000)
+
+  test('gradient-text: solid text, a gradient behind it, and a clip with a solid fill give nothing', async () => {
+    const r = await audit(options([fx('gradient-text-green')], both), browser)
+    expect(of(r, 'gradient-text')).toEqual([])
+  }, 60_000)
+
+  test('bounce-easing: an overshooting transition, an undershooting animation and a linear() curve are errors naming the curve', async () => {
+    const r = await audit(options([fx('bounce-easing')], desk), browser)
+    const f = of(r, 'bounce-easing')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector).sort()).toEqual(['div#card', 'p#pop', 'p#spring'])
+    const at = (sel: string) => f.find((x) => x.selector.endsWith(sel))!
+    expect(at('#card').value).toBe(
+      'easing overshoots (cubic-bezier(0.34, 1.6, 0.5, 1)) on transition transform',
+    )
+    expect(at('#pop').value).toBe(
+      'easing overshoots (cubic-bezier(0.3, -0.4, 0.6, 1)) on animation pop',
+    )
+    expect(at('#spring').value).toMatch(
+      /^easing overshoots \(linear\(.*1\.2.*\)\) on transition opacity$/,
+    )
+    expect(at('#card').expected).toBe("use the kit's --motion-ease-out")
+  }, 60_000)
+
+  test('bounce-easing: the kit ease-out, a plain ease, a rotating spinner on a bouncy curve and a curve with no duration give nothing', async () => {
+    const r = await audit(options([fx('bounce-easing-green')], both), browser)
+    expect(of(r, 'bounce-easing')).toEqual([])
+  }, 60_000)
+
+  test('tight-leading: a paragraph and a list item at 1.25 and a cell at 1.2 are errors naming the ratio and the lines', async () => {
+    const r = await audit(
+      options([fx('tight-leading')], { widths: [380], themes: ['light'] }),
+      browser,
+    )
+    const f = of(r, 'tight-leading')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error p#tight',
+      'error li#tight-li',
+      'error td#tight-td',
+    ])
+    expect(f[0]!.value).toMatch(
+      /^line-height 1\.25x on running text \(20px over 16px, \d+ lines\)$/,
+    )
+    expect(f[2]!.value).toMatch(/^line-height 1\.2x /)
+    expect(f[0]!.expected).toBe('use --leading-content-body (1.55) or at least 1.3')
+  }, 60_000)
+
+  test('tight-leading: the kit leading, exactly 1.3, one tight line and a tight big heading give nothing', async () => {
+    const r = await audit(
+      options([fx('tight-leading-green')], { widths: [380, 1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'tight-leading')).toEqual([])
+  }, 60_000)
+
+  test('skipped-heading: a first heading at h3, an h2 then h4 and an h3 then h6 are reported once each with both texts; hidden headings are not read', async () => {
+    const r = await audit(options([fx('skipped-heading')], desk), browser)
+    const f = of(r, 'skipped-heading')
+    expect(f.map((x) => `${x.severity} ${x.value}`)).toEqual([
+      'error the first heading is h3 "Lead in"',
+      'error h4 "Examples of the words" follows h2 "Voice and words": h3 is skipped',
+      'error h6 "A footnote title" follows h3 "A sub-part": h4 is skipped',
+    ])
+    expect(f[1]!.expected).toBe('go down one level at a time (h2, then h3)')
+  }, 60_000)
+
+  test('skipped-heading: one level at a time, a way back up and hidden headings give nothing', async () => {
+    const r = await audit(options([fx('skipped-heading-green')], both), browser)
+    expect(of(r, 'skipped-heading')).toEqual([])
+  }, 60_000)
+
+  test("the five are errors without --basics-error (no flag needed), and ui's demo gives none of them at 380 and 1280, light and dark", async () => {
+    const rules = [
+      'oversized-h1',
+      'gradient-text',
+      'bounce-easing',
+      'tight-leading',
+      'skipped-heading',
+    ]
+    const r = await audit(options([`${base}/dist/demo/index.html`], both), browser)
+    expect(
+      all(r)
+        .filter((f) => rules.includes(f.rule))
+        .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// D-164: the site profile (--profile site): two more rules for a marketing site on SiteSpring, not for the kit's own screens.
+describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('icon-tile-stack: three cards with a tile above the heading are one error; two cards and the kit .product-mark are not', async () => {
+    const r = await audit(options([fx('icon-tile-stack')], site), browser)
+    const f = of(r, 'icon-tile-stack')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error div#three > div.card'])
+    expect(f[0]!.value).toMatch(/^3 cards put an icon tile above the heading \(/)
+    expect(f[0]!.expected).toBe('put the icon beside the heading or drop it')
+  }, 60_000)
+
+  test('icon-tile-stack: the icon beside the heading, one tile, a bare icon and a round avatar give nothing', async () => {
+    const r = await audit(
+      options([fx('icon-tile-stack-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'icon-tile-stack')).toEqual([])
+  }, 60_000)
+
+  test('kicker-above-heading: a small tracked label over the heading of three sections is one error naming the count', async () => {
+    const r = await audit(options([fx('kicker-above-heading')], site), browser)
+    const f = of(r, 'kicker-above-heading')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error span#k1'])
+    expect(f[0]!.value).toMatch(/^a small label sits above the heading in 3 sections \(/)
+    expect(f[0]!.expected).toBe('let the heading carry it')
+  }, 60_000)
+
+  test('kicker-above-heading: one hero eyebrow, a kit notice label, plain paragraphs and a label beside its heading give nothing', async () => {
+    const r = await audit(
+      options([fx('kicker-above-heading-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'kicker-above-heading')).toEqual([])
+  }, 60_000)
+
+  test('both are off in the default profile (app): the same red pages give no finding', async () => {
+    const r = await audit(
+      options([fx('icon-tile-stack'), fx('kicker-above-heading')], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(of(r, 'icon-tile-stack')).toEqual([])
+    expect(of(r, 'kicker-above-heading')).toEqual([])
+  }, 60_000)
+
+  test("ui's demo has no icon-tile-stack or kicker-above-heading under the site profile, except what this test names", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`], {
+        ...site,
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'icon-tile-stack' || f.rule === 'kicker-above-heading')
+        .map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// D-164: --profile on the command line
+describe('--profile (D-164)', () => {
+  test('site and app parse; another value is a refusal; the default carries no profile', async () => {
+    const { parseArgs } = await import('../src/audit/args.ts')
+    const ok = (a: string[]) => parseArgs(['http://127.0.0.1:1/', ...a], ['forspring'])
+    expect(
+      'opts' in ok(['--profile', 'site']) &&
+        (ok(['--profile', 'site']) as { opts: AuditOptions }).opts.profile,
+    ).toBe('site')
+    expect((ok([]) as { opts: AuditOptions }).opts.profile).toBeUndefined()
+    expect((ok(['--profile=app']) as { opts: AuditOptions }).opts.profile).toBeUndefined()
+    const bad = ok(['--profile', 'shop'])
+    expect('refusal' in bad && bad.refusal.reason).toBe('invalid_profile')
+  })
+})

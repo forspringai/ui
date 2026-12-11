@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tight-leading: the same text at the kit's leading</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: the green twin of tight-leading.html. -->
+<style>
+  #exact { line-height: 1.3; }
+  #label { line-height: 1.1; }
+  h1 { line-height: 1.05; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Notes that set a long heading tight on purpose, as the kit does for big headings, over two lines or more at phone width</h1>
+  <p>Holm Snedkeri keeps its books in one plain ledger, written up each Friday afternoon, so that the monthly figures never need to be rebuilt from loose receipts and half-remembered phone calls.</p>
+  <p id="exact">Holm Snedkeri keeps its books in one plain ledger, written up each Friday afternoon, so that the monthly figures never need to be rebuilt from loose receipts and half-remembered phone calls.</p>
+  <p id="label">One tight line</p>
+  <ul>
+    <li>The workshop opens at seven, and the first delivery is checked against the order before anything is unpacked, signed for or put on a shelf, so that mistakes are caught at the door.</li>
+  </ul>
+</main>
+</body>
+</html>

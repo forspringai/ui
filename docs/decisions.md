@@ -4238,3 +4238,18 @@ Context: on Peter's sign-in page an e-mail field (the input radius, 8 px) sat ab
 ## D-156: control-radius and control-height are errors without --basics-error; an exemption is a decision (no version bump)
 
 Context: the UI basics are warnings until a product turns on `--basics-error` (D-110), and the look rules are errors on what the platform draws (D-144). Two controls with two corners or two heights in one form are a broken page in any product, like a bar that overlaps itself (D-142). Decision: `control-radius` and `control-height` set `error: true` on every finding, so `basicsFindings` makes them errors whatever `--basics-error` says, on an author's element and a platform part alike. control-radius has a named exemption slot in its source (`EXEMPT`), for a control whose corner a vendor's brand rules fix. It is empty: Google's button takes the control radius, as Google's guidelines allow. A selector goes in it only with a decision that names the vendor's rule.
+
+## D-163: five text and motion rules from the Impeccable trial, in our engine (no version bump)
+
+Context (lead-brand t4g, 11 Dec 2026): `impeccable@4.11.1` (Apache-2.0, 62 rules) was run beside ui-audit on five public pages and the kit demo; the table is `evidence/IMPECCABLE-TABLE.md`. The faults it found and we missed were about text shape and decoration, none about alignment or spacing. Decision: port the ideas of five rules, written from their descriptions and the trial's examples in our engine (a measure in `basics-measures.ts`, computed styles and boxes of one document, run in the page and each frame, our thresholds and words); no code was taken, and NOTICE credits the catalogue. All five set `error: true`: errors without `--basics-error`, as D-156.
+- `oversized-h1`: the h1's font size above 72 px (the marketing ladder's top), or its box over 45% of the window height, or over 90 characters at 40 px or more.
+- `gradient-text`: `background-clip: text` over a gradient with a transparent fill.
+- `bounce-easing`: a cubic-bezier with y1 or y2 outside 0 to 1, or a `linear()` stop outside it, on an element that runs an animation or transition; a rotate-only infinite spinner is exempt. Per-keyframe easing is not read.
+- `tight-leading`: p, li, dd, blockquote, figcaption or td of two lines or more under 1.3 times its size; `line-height: normal` is not read.
+- `skipped-heading`: a jump of more than one level, or a first heading below h2; presentation, hidden and closed-details headings do not count.
+- Not ported: cream-palette (it is our Paper, D-118), straggler and unbalanced-heading (text-wrap in the base CSS, D-162), and the rest of the 62.
+- Tests: red and green fixtures per rule (test/fixtures/<rule>*.html, test/audit.test.ts).
+
+## D-164: the site profile, `ui-audit --profile site` (no version bump)
+
+Context: two more rules of the trial are real tells on a marketing site and the kit's own pattern on a product screen (the demo's product cards, the notice label, D-44). Decision: a profile option, `app` (default, today's behaviour) or `site`. `site` adds `icon-tile-stack` (a 24 to 64 px rounded-square icon tile directly above a heading in three or more sibling cards; `.product-mark` exempt) and `kicker-above-heading` (a small tracked or upper-case label directly above an h1 to h3 in two sections or more; `.notice`, `.notice-label` and one hero `eyebrow` exempt). Both are always errors (D-163's rule). The profile is for sites on SiteSpring, never the kit's product screens; `--marketing` (the type ladder) is separate and may be combined. `iconTileStack` and `kickerAboveHeading` are exported from basics-measures but are not in `basicsMeasures()`, which stays the app profile.

@@ -57,6 +57,13 @@ type Rule =
   | 'one-sided-border'
   | 'control-radius'
   | 'control-height'
+  | 'oversized-h1'
+  | 'gradient-text'
+  | 'bounce-easing'
+  | 'tight-leading'
+  | 'skipped-heading'
+  | 'icon-tile-stack'
+  | 'kicker-above-heading'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
@@ -108,6 +115,8 @@ export type AuditOptions = {
   paletteError?: boolean
   /** The UI basics findings (check-shape, row-action-centre, control-padding, ... row-action-size, orphan-glyph, button-gap, hit-area, looks-like-control) are errors, not warnings (D-110, D-135, D-138). Off by default. bar-overlap and bar-one-look (D-142) are always errors, and so is any basics finding on a platform-drawn part (D-144). */
   basicsError?: boolean
+  /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
+  profile?: 'app' | 'site'
   /**
    * Accept the marketing ladder (text.marketing, D-22) as well as chrome and content, its fluid steps
    * anywhere between their two values (D-29). Off by default: consoles keep the two ladders.

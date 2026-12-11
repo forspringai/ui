@@ -86,6 +86,8 @@ type Scale = {
     paletteError?: boolean;
     /** UI basics findings are errors (--basics-error), not warnings (D-110). */
     basicsError?: boolean;
+    /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
+    profile?: 'app' | 'site';
     allowSpacing: number[];
     /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
     rich?: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>;
