@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skipped-heading: an h2 followed by an h4</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: red, the shape of the brand guide's "Voice and words" h2 followed by an h4. The outline starts at an h3, then jumps from h2
+     to h4, and again from h3 to h6. Hidden headings, one under role=presentation and one in a closed details do not count.
+     skipped-heading-green.html: one level at a time, a way back up, and the same hidden headings. Invented names. -->
+</head>
+<body>
+<main>
+  <h3 id="first">Lead in</h3>
+  <h2 id="voice">Voice and words</h2>
+  <h4 id="skip">Examples of the words</h4>
+  <h3>A sub-part</h3>
+  <h6 id="skip2">A footnote title</h6>
+  <div role="presentation"><h5>Not part of the outline</h5></div>
+  <details><summary>More</summary><h5>Hidden while closed</h5></details>
+  <h2 hidden>Never shown</h2>
+</main>
+</body>
+</html>

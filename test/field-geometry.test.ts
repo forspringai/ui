@@ -49,10 +49,14 @@ const source = readdirSync(join(root, 'src'))
   .join('\n')
 
 describe('the field and section lists (D-111)', () => {
-  test('every class ui puts on a field is in the field box list, except the visually hidden radios the connect panel and segmented() draw', () => {
+  test("every class ui puts on a field is in the field box list, except the visually hidden radios the connect panel and segmented() draw, and the input inside multiCombobox()'s box (D-154)", () => {
     expect(
       [...classesOn(['input', 'select', 'textarea'])].filter(
-        (c) => !fieldList.has(c) && c !== 'visually-hidden' && c !== 'segmented-input',
+        (c) =>
+          !fieldList.has(c) &&
+          c !== 'visually-hidden' &&
+          c !== 'segmented-input' &&
+          c !== 'mc-input',
       ),
     ).toEqual([])
   })

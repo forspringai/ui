@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -307,3 +307,52 @@ export declare function barGapFindings(main: BarProbe, frames: {
  * runs it in the page and in each frame.
  */
 export declare function cardFlat(root?: ParentNode): BasicsFinding[];
+/**
+ * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
+ * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of
+ * 95 characters filled 57% of the screen on a customer's site. The kit's own h1 (content ladder, up to 40 px; marketing, up to 72 px)
+ * never reaches any of the three. Each visible h1 is read.
+ */
+export declare function oversizedH1(root?: ParentNode): BasicsFinding[];
+/**
+ * gradient-text (D-163): text painted with a gradient. `background-clip: text` (or the -webkit- form) over a `background-image` that
+ * is a gradient of any type, with a transparent text fill. The text takes its colour from a gradient the audit cannot measure
+ * for contrast, and the look is a template's. An element inside one that is already reported is not reported again.
+ */
+export declare function gradientText(root?: ParentNode): BasicsFinding[];
+/**
+ * bounce-easing (D-163): a CSS animation or transition whose timing function overshoots. `cubic-bezier(x1, y1, x2, y2)` with y1 or
+ * y2 outside 0 to 1, or a `linear()` curve with a stop outside 0 to 1, read from the computed `animation-timing-function` and
+ * `transition-timing-function` of an element (and its ::before and ::after) that actually runs one (a duration above 0). Per-keyframe
+ * easing inside @keyframes is not read. A spinner, an infinite animation of keyframes that only rotate, is left alone.
+ */
+export declare function bounceEasing(root?: ParentNode): BasicsFinding[];
+/**
+ * tight-leading (D-163): running text of two lines or more (p, li, dd, blockquote, figcaption, td) whose computed line-height is
+ * below 1.3 times its font size. Headings and one-line chrome are left out (the kit sets 1.05 on big headings on purpose), and so
+ * is `line-height: normal`, which is the font's own and not a number to read. A box that holds other blocks (a list item with a
+ * sub-list) is not read; its blocks are.
+ */
+export declare function tightLeading(root?: ParentNode): BasicsFinding[];
+/**
+ * skipped-heading (D-163): going down the document a heading level jumps by more than one (an h2, then an h4), and the page's first
+ * heading is below level 2. Each jump is reported once, with both headings' texts. Left out: headings inside `[role=presentation]`,
+ * hidden ones (display none, the hidden attribute, aria-hidden) and those in a closed `details` (outside its summary). A level
+ * back up (h4 to h2) is fine. A region frame that starts at h3 is read as its own document and reported: give it its h2.
+ */
+export declare function skippedHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * icon-tile-stack (D-164, site profile): a small (24 to 64 px), rounded-square box that holds an icon and no words, with a fill or a
+ * border of its own, sitting directly above a heading (the heading starts within 48 px under it and overlaps it across), repeated in
+ * three or more sibling cards. One is a design; three is the template. Reported once per group of cards. Left out: the kit's own
+ * `.product-mark`, and anything in a nav, menu or tab list.
+ */
+export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
+/**
+ * kicker-above-heading (D-164, site profile): a small label in its own block directly above an h1 to h3, repeated over two sections
+ * or more. The label is short (at most 40 characters), small (at most 15 px, or under 0.65 of the heading's size), and tracked
+ * (letter-spacing of 0.06em or more) or upper-case, and the heading starts within 40 px under it. A section is the nearest section,
+ * article, header, footer, aside or region. Left out: the kit's notices (`.notice`, `.notice-label`), and one hero label in the
+ * marketing `eyebrow` class when it is the page's only one.
+ */
+export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];

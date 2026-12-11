@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>form-rhythm and control-gap on an unmarked composite (D-154)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- The red twin of form-rhythm-composite.html: the kit's multi-select markup with no data-control-box on .mc-field, so the audit
+     measures it by its parts, as any hand-built wrapper is (and as it measured the kit's own before D-154's fix): the label is 13px
+     from the input (8px to the box, then its border and 4px padding), and on a phone a chip's x (its 44px overhang, D-65) touches
+     the input beside it. -->
+<style>
+  .narrow { max-width: 16rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Approvers</h1>
+
+  <form id="unboxed" class="form" method="get" action="#">
+    <div class="multi-combobox" data-multi-combobox="" data-name="u-empty"><label class="mc-label" for="u-empty-input">Approvers</label><div class="mc-field"><ul class="mc-chips" aria-label="Approvers, selected"></ul><input class="mc-input" id="u-empty-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" placeholder="Type a name"></div></div>
+    <div class="multi-combobox narrow" data-multi-combobox="" data-name="u-many"><label class="mc-label" for="u-many-input">Participants</label><div class="mc-field"><ul class="mc-chips" aria-label="Participants, selected"><li class="mc-chip"><span class="mc-chip-label">Ines Andersen</span><button type="button" class="mc-chip-remove" aria-label="Remove Ines Andersen">×</button></li><li class="mc-chip"><span class="mc-chip-label">Mette Bak</span><button type="button" class="mc-chip-remove" aria-label="Remove Mette Bak">×</button></li><li class="mc-chip"><span class="mc-chip-label">Ole Christensen</span><button type="button" class="mc-chip-remove" aria-label="Remove Ole Christensen">×</button></li></ul><input class="mc-input" id="u-many-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" autocomplete="off"></div><input type="hidden" name="u-many" value="ines"><input type="hidden" name="u-many" value="mette"><input type="hidden" name="u-many" value="ole"></div>
+    <div class="actions"><button type="submit">Save</button></div>
+  </form>
+</main>
+</body>
+</html>

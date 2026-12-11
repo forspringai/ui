@@ -8,7 +8,7 @@
 // needs no React build step of its own.
 import { createElement, useEffect } from 'react';
 import { connectPanel } from './connect.js';
-import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, pagination, progress, revisions, segmented, table, toast, toastRegion, tooltip, } from './html.js';
+import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, multiCombobox, pagination, progress, revisions, segmented, table, toast, toastRegion, tooltip, } from './html.js';
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
 const UNESCAPE = {
     '&amp;': '&',
@@ -126,6 +126,10 @@ export const Approval = (props) => fromHtml(approval(props));
 /** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
  *  handlers; put it in a form with a submit. */
 export const Segmented = (props) => fromHtml(segmented(props));
+/** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
+ *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
+ *  chosen values from the form (its hidden inputs), not from React state. */
+export const MultiCombobox = (props) => fromHtml(multiCombobox(props));
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export const Revisions = (props) => fromHtml(revisions(props));
 /** A change to fields or text, as the caller computed it (diff()). */

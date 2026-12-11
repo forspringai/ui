@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gradient-text: solid text, a gradient behind it, a clip with a solid fill</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-163: the green twin of gradient-text.html. Text in a role colour; a gradient as the box's background with solid text over it; and
+     a text clip whose fill stays solid (the gradient is then clipped away, the text shows its own colour). -->
+<style>
+  #wordmark { font-size: 40px; color: var(--foreground); }
+  #band { background-image: linear-gradient(90deg, #fff, #eee); color: var(--foreground); padding: var(--space-4); }
+  #solid { background-image: linear-gradient(90deg, #444, #aaa); background-clip: text; -webkit-background-clip: text; color: var(--foreground); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plain tools for <span id="solid">small firms</span></h1>
+  <p id="band">Acme Energi on a quiet band.</p>
+</main>
+<footer>
+  <p id="wordmark">Acme <span>Energi</span></p>
+</footer>
+</body>
+</html>
