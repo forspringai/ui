@@ -203,3 +203,17 @@
     }
   }
 }
+
+/* Where a line breaks depends on the window, so the family sets it once (D-162), as components.css does for a kit page: a
+   heading balances, running text sets pretty. A rich app never loads components.css, so it takes both from here. In the base
+   layer, at zero specificity: a utility (text-wrap, text-balance) or an author's class still wins. Not on table cells, buttons,
+   labels, inputs, code or pre. */
+@layer base {
+  :where(h1, h2, h3, h4, h5, h6) {
+    text-wrap: balance;
+  }
+
+  :where(p, li, dd, figcaption, blockquote) {
+    text-wrap: pretty;
+  }
+}
