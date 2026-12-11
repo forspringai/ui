@@ -25,7 +25,7 @@
   }
   const reset = (b: Element): void => {
     clearTimeout(timers.get(b))
-    if (saved.has(b)) b.innerHTML = saved.get(b) ?? ''
+    if (saved.has(b)) b.innerHTML = saved.get(b)!
     saved.delete(b)
     b.removeAttribute('aria-busy')
     b.removeAttribute('data-state')
@@ -35,13 +35,13 @@
     clearTimeout(timers.get(b))
     if (!saved.has(b) && !b.hasAttribute('data-state')) saved.set(b, b.innerHTML)
     b.setAttribute('data-state', state)
-    // String(): a missing data-done reads "null", as the untyped script did; button() always writes it.
+    // The ! only silences the type: createTextNode(null) reads "null", exactly as the untyped script did.
     if (state === 'working') {
       b.setAttribute('aria-busy', 'true')
       const spin = document.createElement('span')
       spin.className = 'spinner'
       spin.setAttribute('aria-hidden', 'true')
-      b.replaceChildren(spin, document.createTextNode(String(b.getAttribute('data-working'))))
+      b.replaceChildren(spin, document.createTextNode(b.getAttribute('data-working')!))
       say(b, b.getAttribute('data-working'))
     } else {
       b.removeAttribute('aria-busy')
@@ -50,7 +50,7 @@
         b.parentElement.querySelector<HTMLTemplateElement>('template[data-done-icon]')
       b.replaceChildren(
         ...(tpl ? [tpl.content.cloneNode(true)] : []),
-        document.createTextNode(String(b.getAttribute('data-done'))),
+        document.createTextNode(b.getAttribute('data-done')!),
       )
       say(b, b.getAttribute('data-done'))
       timers.set(
@@ -72,12 +72,11 @@
     show(b, 'working')
   })
   // The product says when it knows: a bubbling event on the button or its form.
-  const events: [string, (b: Element) => void][] = [
+  for (const [type, f] of [
     ['ui:button-working', (b) => show(b, 'working')],
     ['ui:button-done', (b) => show(b, 'done')],
     ['ui:button-reset', reset],
-  ]
-  for (const [type, f] of events) {
+  ] as [string, (b: Element) => void][]) {
     document.addEventListener(type, (e) => {
       const b = find(e.target)
       if (b) f(b)

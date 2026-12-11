@@ -20,7 +20,7 @@ export const BUTTON_SCRIPT = `"use strict";
     const reset = (b) => {
         clearTimeout(timers.get(b));
         if (saved.has(b))
-            b.innerHTML = saved.get(b) ?? '';
+            b.innerHTML = saved.get(b);
         saved.delete(b);
         b.removeAttribute('aria-busy');
         b.removeAttribute('data-state');
@@ -36,14 +36,14 @@ export const BUTTON_SCRIPT = `"use strict";
             const spin = document.createElement('span');
             spin.className = 'spinner';
             spin.setAttribute('aria-hidden', 'true');
-            b.replaceChildren(spin, document.createTextNode(String(b.getAttribute('data-working'))));
+            b.replaceChildren(spin, document.createTextNode(b.getAttribute('data-working')));
             say(b, b.getAttribute('data-working'));
         }
         else {
             b.removeAttribute('aria-busy');
             const tpl = b.parentElement &&
                 b.parentElement.querySelector('template[data-done-icon]');
-            b.replaceChildren(...(tpl ? [tpl.content.cloneNode(true)] : []), document.createTextNode(String(b.getAttribute('data-done'))));
+            b.replaceChildren(...(tpl ? [tpl.content.cloneNode(true)] : []), document.createTextNode(b.getAttribute('data-done')));
             say(b, b.getAttribute('data-done'));
             timers.set(b, setTimeout(() => reset(b), DONE_MS));
         }
@@ -61,12 +61,11 @@ export const BUTTON_SCRIPT = `"use strict";
             return e.preventDefault();
         show(b, 'working');
     });
-    const events = [
+    for (const [type, f] of [
         ['ui:button-working', (b) => show(b, 'working')],
         ['ui:button-done', (b) => show(b, 'done')],
         ['ui:button-reset', reset],
-    ];
-    for (const [type, f] of events) {
+    ]) {
         document.addEventListener(type, (e) => {
             const b = find(e.target);
             if (b)
