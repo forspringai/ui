@@ -184,10 +184,10 @@ export const HoldToConfirm = (props) => fromHtml(holdToConfirm(props));
 export const Cutoff = (props) => fromHtml(cutoff(props));
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export const Progress = (props) => fromHtml(progress(props));
+// The controlled dialog for a single-page app (D-170): dialog()'s markup with open, onOpenChange and onConfirm, no page
+// script. In a file of its own, as react-button.ts.
+export { ActionDialog } from './react-dialog.js';
 // The stateful parts for a single-page app (D-165): a menu button and tabs, real components with handlers, in files of
 // their own that import only React.
 export { Menu, MenuItem, MenuSeparator, MenuTrigger, } from './react-menu.js';
 export { Tab, TabList, TabPanel, Tabs, } from './react-tabs.js';
-// The controlled dialog for a single-page app (D-170): dialog()'s markup with open, onOpenChange and onConfirm, no page
-// script. In a file of its own, as react-button.ts.
-export { ActionDialog } from './react-dialog.js';
