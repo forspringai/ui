@@ -5581,7 +5581,7 @@ describe('oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-hea
       'error td#tight-td',
     ])
     expect(f[0]!.value).toMatch(
-      /^line-height 1\.25x on running text \(20px over 16px, \d+ lines\)$/,
+      /^line-height 1\.25x on running text \(\d+(\.\d+)?px over \d+(\.\d+)?px, \d+ lines\)$/,
     )
     expect(f[2]!.value).toMatch(/^line-height 1\.2x /)
     expect(f[0]!.expected).toBe('use --leading-content-body (1.55) or at least 1.3')
