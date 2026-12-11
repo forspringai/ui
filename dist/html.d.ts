@@ -928,6 +928,12 @@ export declare function dialogTrigger(o: {
 export declare const DIALOG_SCRIPT = "(() => {\n  if (typeof HTMLDialogElement !== \"function\") return;\n  document.addEventListener(\"click\", (e) => {\n    const t = e.target instanceof Element ? e.target.closest(\"[data-dialog-open]\") : null;\n    if (!t || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n    const d = document.getElementById(t.getAttribute(\"data-dialog-open\"));\n    if (!(d instanceof HTMLDialogElement) || d.open) return;\n    e.preventDefault();\n    d.addEventListener(\"close\", () => {\n      d.querySelectorAll(\"form\").forEach((f) => f.reset());\n      t.focus();\n    }, { once: true });\n    d.showModal();\n  });\n})();";
 /** DIALOG_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare function dialogScript(nonce?: string): Html;
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export declare function dialogWords(lang: Lang): {
+    keep: string;
+    close: string;
+};
 export type ConfirmDestructiveOptions = {
     lang: Lang;
     /** The dialog's id, unique on the page; a dialogTrigger() names it. */

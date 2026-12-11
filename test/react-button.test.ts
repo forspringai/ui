@@ -1,4 +1,4 @@
-// ActionButton and LinkButton (D-161) draw the markup of button() in html.ts: the same classes and attributes for the
+// ActionButton and LinkButton (D-169) draw the markup of button() in html.ts: the same classes and attributes for the
 // same options. renderToStaticMarkup cannot click; test/react-button-browser.test.ts does.
 
 import { readFileSync } from 'node:fs'
@@ -135,9 +135,132 @@ describe('LinkButton draws button() with href', () => {
   })
 })
 
+describe('asChild: the child element is the button, with button()’s markup and no wrapper', () => {
+  const html = (C: typeof ActionButton | typeof LinkButton, p: Record<string, unknown>) =>
+    renderToStaticMarkup(createElement(C as never, p as never))
+  // A <button> child with no type of its own: ActionButton gives it type="button".
+  const BUTTON = 'button'
+  const UNTYPED = {}
+  // A router's Link: a component that draws an <a> from `to`, as react-router's does.
+  const Link = (p: Record<string, unknown>) => {
+    const { to, ...rest } = p
+    return createElement('a', { ...rest, href: String(to) })
+  }
+
+  for (const variant of VARIANTS)
+    for (const size of ['default', 'small'] as const)
+      test(`ActionButton asChild <a> ${variant} ${size} is button() with href`, () => {
+        const r = html(ActionButton, {
+          asChild: true,
+          variant,
+          size,
+          children: createElement('a', { href: '/x' }, 'Åbn'),
+        })
+        const k = String(button({ label: 'Åbn', href: '/x', variant, small: size === 'small' }))
+        expect(tag(r)).toEqual(tag(k))
+        // One element, the child: no wrapper of ours.
+        expect(r).toBe(`${/^<a [^>]*>/.exec(r)![0]}Åbn</a>`)
+      })
+
+  test('ActionButton asChild <button> keeps the <button> markup: no `button` class, type button', () => {
+    const r = html(ActionButton, {
+      asChild: true,
+      variant: 'ghost',
+      children: createElement(BUTTON, UNTYPED, 'Gem'),
+    })
+    expect(tag(r)).toEqual(kit({ variant: 'ghost' }))
+    expect(
+      tag(
+        html(ActionButton, {
+          asChild: true,
+          children: createElement('button', { type: 'submit' }, 'Gem'),
+        }),
+      ),
+    ).toEqual(kit({ type: 'submit' }))
+  })
+
+  test('a router Link takes the classes and draws one <a>, with its own href', () => {
+    for (const C of [ActionButton, LinkButton]) {
+      const r = html(C, {
+        asChild: true,
+        variant: 'ghost',
+        size: 'small',
+        'data-x': '1',
+        children: createElement(Link, { to: '/sites/acme' }, 'Åbn'),
+      })
+      expect(tag(r)).toEqual({
+        name: 'a',
+        attrs: { class: 'button ghost small', 'data-x': '1', href: '/sites/acme' },
+      })
+      expect(r).toMatch(/^<a [^>]*>Åbn<\/a>$/)
+    }
+  })
+
+  test("the child's className goes after the kit's and the component's; the child's props win", () => {
+    const r = html(LinkButton, {
+      asChild: true,
+      variant: 'danger',
+      className: 'mine',
+      id: 'outer',
+      children: createElement('a', { href: '/x', className: 'theirs', id: 'inner' }, 'Slet'),
+    })
+    expect(tag(r).attrs).toEqual({
+      class: 'button danger mine theirs',
+      href: '/x',
+      id: 'inner',
+    })
+  })
+
+  test('disabled on a link is aria-disabled (the CSS draws both), on a <button> the attribute', () => {
+    expect(
+      tag(
+        html(ActionButton, {
+          asChild: true,
+          disabled: true,
+          children: createElement('a', { href: '/x' }, 'Åbn'),
+        }),
+      ).attrs,
+    ).toEqual({ 'aria-disabled': 'true', class: 'button', href: '/x' })
+    expect(
+      tag(
+        html(ActionButton, {
+          asChild: true,
+          disabled: true,
+          children: createElement(BUTTON, UNTYPED, 'Gem'),
+        }),
+      ),
+    ).toEqual(kit({ disabled: true }))
+    const css = readFileSync(join(import.meta.dirname, '..', 'css', 'components.css'), 'utf8')
+    expect(css).toContain(':is(button, .button)[aria-disabled="true"]')
+  })
+
+  test('busy puts the spinner before the child’s own words, inside the child', () => {
+    const r = html(ActionButton, {
+      asChild: true,
+      busy: true,
+      children: createElement('a', { href: '/x' }, 'Åbn'),
+    })
+    expect(tag(r)).toEqual({
+      name: 'a',
+      attrs: { 'aria-busy': 'true', class: 'button', href: '/x' },
+    })
+    expect(r).toMatch(/^<a [^>]*><span class="spinner" aria-hidden="true"><\/span>Åbn<\/a>$/)
+  })
+
+  test('more than one child, or text, is refused', () => {
+    expect(() => html(ActionButton, { asChild: true, children: 'Gem' })).toThrow()
+    expect(() =>
+      html(LinkButton, {
+        asChild: true,
+        children: [createElement('a', { key: 1 }), createElement('a', { key: 2 })],
+      }),
+    ).toThrow()
+  })
+})
+
 describe('the new exports are in the docs', () => {
   const usage = readFileSync(join(import.meta.dirname, '..', 'docs', 'usage.md'), 'utf8')
-  test.each(['ActionButton', 'LinkButton'])('%s', (n) => {
+  test.each(['ActionButton', 'LinkButton', 'ActionDialog'])('%s', (n) => {
     expect(usage).toMatch(new RegExp('`' + n + '[`(<]'))
   })
 })

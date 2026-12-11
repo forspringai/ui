@@ -1,4 +1,4 @@
-// ActionButton in a real browser (D-161): onClick fires once on a click, never on a disabled button, never on a busy one
+// ActionButton in a real browser (D-169): onClick fires once on a click, never on a disabled button, never on a busy one
 // (a busy submit does not submit its form either), the ref reaches the <button>, and data-* and aria-* land on it.
 // renderToStaticMarkup cannot click, so test/react-button.test.ts only compares markup. Needs Chromium; excluded from
 // test:ci (package.json) and run on GitHub with the other browser tests.
@@ -63,7 +63,9 @@ beforeAll(async () => {
     const path = new URL(route.request().url()).pathname
     const js = (body: string) => route.fulfill({ contentType: 'text/javascript', body })
     if (path === '/react.js')
-      return js('export const createElement = window.__req("react").createElement')
+      return js(
+        'export const { Children, cloneElement, createElement, isValidElement, version } = window.__req("react")',
+      )
     if (path === '/react-button.js')
       return js(stripTypeScriptTypes(readFileSync(join(root, 'src', 'react-button.ts'), 'utf8')))
     return route.fulfill({ contentType: 'text/html', body: PAGE })

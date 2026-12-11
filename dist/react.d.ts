@@ -96,8 +96,6 @@ export declare const ErrorSummary: (props: ErrorSummaryOptions) => ReactElement 
  *  button when the work ends. */
 export declare const Button: (props: ButtonOptions) => ReactElement;
 export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
-    href: string;
-    children?: ReactNode;
     variant?: ButtonVariant;
     size?: 'default' | 'small';
 } & ({
@@ -105,9 +103,21 @@ export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'childre
     'aria-label': string;
 } | {
     iconOnly?: false;
+}) & ({
+    asChild?: false;
+    href: string;
+    children?: ReactNode;
+}
+/** The child is the link (a router's Link, an <a>): it takes `class="button ..."` and the props, and keeps its own
+ *  href, so a router's Link is still the router's. */
+ | {
+    asChild: true;
+    href?: undefined;
+    children?: ReactElement;
 });
-/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-161), for navigation in an app. The href
- *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). */
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-169), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
+ *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
 export declare function LinkButton(props: LinkButtonProps): ReactElement;
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export declare const ChangedValue: (props: ChangedValueOptions & {
@@ -119,3 +129,4 @@ export declare const HoldToConfirm: (props: HoldToConfirmOptions) => ReactElemen
 export declare const Cutoff: (props: CutoffOptions) => ReactElement;
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export declare const Progress: (props: ProgressOptions) => ReactElement;
+export { ActionDialog, type ActionDialogProps } from './react-dialog.ts';

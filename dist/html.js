@@ -1017,6 +1017,11 @@ const CONFIRM = {
         exactly: (name) => `Type ${name} exactly as it is written.`,
     },
 };
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export function dialogWords(lang) {
+    return { keep: CONFIRM[lang].keep, close: HELP[lang].close };
+}
 /**
  * A destructive action's confirm, on dialog(): it says what is lost, whether it can be undone, can
  * ask for the thing's name, and puts the safe action first and in focus. With `confirmName`, the

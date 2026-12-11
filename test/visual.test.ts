@@ -72,6 +72,7 @@ const SECTIONS: Record<string, string> = {
   'Forbind en agent': 'connect',
   'Sider omkring log ind': 'standard-pages',
   'Log ind': 'sign-in',
+  'React-knap og dialog': 'react-dialog',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }

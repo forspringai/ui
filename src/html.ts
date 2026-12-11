@@ -1866,6 +1866,12 @@ const CONFIRM: Record<Lang, ConfirmText> = {
   },
 }
 
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export function dialogWords(lang: Lang): { keep: string; close: string } {
+  return { keep: CONFIRM[lang].keep, close: HELP[lang].close }
+}
+
 export type ConfirmDestructiveOptions = {
   lang: Lang
   /** The dialog's id, unique on the page; a dialogTrigger() names it. */

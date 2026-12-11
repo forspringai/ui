@@ -400,12 +400,31 @@ markup React draws later works too.
   `ui:button-reset`) on the button or its form when the work ends. The button stays focusable, a
   second press is ignored, and the change is announced once through its status region. Use it for a
   save or a publish that takes more than a moment, not on every button.
-- **`ActionButton`** and **`LinkButton`** (`@forspring/ui/react`, D-161) are the button for a React app: real components with
+- **`ActionButton`** and **`LinkButton`** (`@forspring/ui/react`, D-169) are the button for a React app: real components with
   `onClick`, `children`, `ref` (a prop in React 19), `className` after the kit's classes, and `data-*` and `aria-*` passed to
   the element, drawing button()'s own classes. `<ActionButton variant="primary" | "ghost" | "secondary" | "danger" | "success" | "warning" | "critical" size="default" | "small" type="button" | "submit" | "reset" busy disabled iconOnly aria-label>`:
   `type` is "button" unless given, `busy` sets `aria-busy`, draws the spinner and ignores a press with no script (the button
   stays focusable), and `iconOnly` needs an `aria-label`. `secondary` is the kit's ghost (the only quiet bordered look it has).
   `<LinkButton href>` is the same for navigation, an `<a class="button">`. The old `Button` (button()'s markup, no handlers) stays.
+  **`asChild`** (both): the one child element is the button, with no element of ours around it (Radix Slot's way):
+  `<LinkButton asChild variant="ghost"><Link to="/sites">Åbn</Link></LinkButton>` draws the router's own `<a>` with
+  `class="button ghost"` and keeps its href and navigation. The child takes the kit's classes, then `className`, then its
+  own; its own props win; an `on*` handler runs the child's first, then ours unless the child prevented the default; both
+  refs get the element. A `<button>` child keeps button()'s markup (no `button` class, `type="button"` unless given);
+  anything else takes `class="button ..."`, and `disabled` on it is `aria-disabled="true"` with the press stopped (the
+  link does not navigate). `busy` puts the spinner inside the child, before its words (D-169).
+- **`ActionDialog`** (`@forspring/ui/react`, D-170) is the dialog for a React app: dialog()'s markup and rules as a
+  controlled component, with no page script. `<ActionDialog open onOpenChange title description lang onConfirm
+  confirmLabel cancelLabel destructive busy>{body}</ActionDialog>`: `open` opens it as a modal (`showModal()`, so the
+  page behind is inert, focus is trapped and the backdrop dims), the safe action first and focused, the confirm after it.
+  Escape and the safe action call `onOpenChange(false)`; the parent sets `open`. `onConfirm` is called on the confirm
+  and the dialog stays as `open` says: close it there, after the work (`busy` meanwhile) or at once. A press on the
+  backdrop does not close it. On close focus goes back to the element that opened it and the forms inside are reset.
+  `confirmLabel` is required with `onConfirm` and says what it does ("Slet tabellen"); the safe action is "Behold" /
+  "Keep" when `destructive`, else "Luk" / "Close", unless `cancelLabel` says better. `destructive` makes the confirm the
+  danger button and the dialog an alertdialog described by its body; `description` is a sentence under the title and the
+  dialog's description. A plain-text body is a paragraph. Other props (`id`, `className`, `data-*`) go on the `<dialog>`.
+  **`dialogWords(lang)`** (`@forspring/ui/html`) returns those two default words.
 - **`changedValue()`** wraps a value (a table cell's text, a stat) that has just changed, so it is
   tinted and the tint fades. **`changedScript()`** (**`CHANGED_SCRIPT`**) tints any node a product
   marks by sending `ui:changed` on it. A value that changes under the person's eyes (a live count),
