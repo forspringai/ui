@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.108.3
+pnpm add github:forspringai/ui#v0.109.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -953,6 +953,7 @@ finds one away from its trigger or past the window) and `surface-distinct` (a pa
 apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) is an error: a row or control
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
+**New in 0.109.0 (D-155, D-156, D-157):** one control radius and one control height. `--radius-control` is 3 px and every control takes it: buttons, fields, selects, textareas, the segmented control, pressable chips and Google's button, which is now 44 px tall like the controls beside it; `--radius-input` drops from 8 to 3 px (`--radius-button` and `--radius-input` are deprecated aliases for one release), and the product tile keeps 8 px as `--radius-tile`. `ui-audit` gets `control-radius` and `control-height`, and its basics findings are now errors by default: no flag turns them into warnings or drops a rule; a false alarm gets a waiver (a named entry in `.forspring-ui-allow.json` with a real reason, owner and tick), every run prints the waivers it applied and one headline `errors E, warnings W, for review R, waived V`, and the red-line report lists every finding, not only alignment. A product that bumps may see new errors: fix them or waive them with a reason.
 **New in 0.108.3 (D-153):** the ai-slop lint (`ui-audit`, `findSlop`) also finds a sentence that ends on a contrast after a comma in the forms ", ikke som ..." and ", not as ..." with a longer tail, and a block that ends without a full stop (a slide line). The rules are the same two ids, `x-ikke-y` and `x-not-y`. A page that was clean may now get a warning there; nothing else changes.
 **New in 0.108.2 (D-151):** no change in what a page looks like or does. The button script (`BUTTON_SCRIPT`) is now written as typed TypeScript in `src/scripts/button.ts` and compiled to the same code (same syntax tree; the text differs only in layout and a leading `"use strict"`). Nothing to change in a product that upgrades.
 **New in 0.108.1:** no change in what a page looks like or does; the code is now formatted and linted (biome) and checked for dead code (knip) in ui-ci (D-150), and unused exports and types that no one imported are no longer exported. Nothing to change in a product that upgrades.
@@ -1044,6 +1045,17 @@ a 2x crop of each finding outlined in red. The demo's is at https://ui.appspring
 fixed in components.css.
 It prints JSON (`--format text` for people) and exits 0 when there are no errors, 1 when there
 are, 2 on an invalid value, 5 when Playwright or its browser is missing, 64 on a usage error.
+
+Basics findings are errors, and waivers (D-156): every UI basics finding (`check-shape` ... `one-sided-border`; `kit-class`
+stays for review) is an error by default, on your own elements as on the kit's. `--basics-error` is accepted and changes
+nothing; no option makes a basics finding a warning or drops a basics rule (`--skip hit-area` is refused). A finding
+that is a false alarm gets a waiver in your repo's `.forspring-ui-allow.json` (the file forspring-ui-check reads;
+`--allow <file>` for another): `{ "rule": "hit-area", "page": "/settings", "selector": "main > button.dot", "reason":
+"...", "owner": "...", "tick": "..." }`. The run refuses a reason under 20 characters or one saying "kit noise", "false
+alarm" or "by design", and an entry with no owner or no tick (exit 2). A waived finding is listed with its reason and
+does not fail the run; a waiver that matches nothing is printed as stale. Every run ends with one headline, `errors E,
+warnings W, for review R, waived V` (`headline` and `counts` in the JSON; `0 findings` only when all four are 0), and
+the `--redlines` report lists every finding of the run, not only the alignment ones, waived ones greyed.
 
 Playwright is a peer dependency: the product installs it and the browser. axe-core comes with
 this package and is injected from `node_modules`, never a CDN.

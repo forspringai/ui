@@ -174,6 +174,7 @@ export function readAllow(path: string): { entries: AllowEntry[]; problems: stri
       ['reach-in', 'restyle', 'important', 'unknown-var', 'raw-colour'].includes(e.rule)
     )
       return // the overrides and tokens checks' entries
+    if (e && typeof e === 'object' && 'page' in e) return // ui-audit's waivers (D-157)
     if (e && typeof e === 'object' && 'selector' in e) {
       problems.push(
         `${path}[${i}] ${e.file} (${e.rule}): a selector is for the overrides rules (reach-in, restyle, important) only`,

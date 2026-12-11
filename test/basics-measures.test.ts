@@ -77,9 +77,9 @@ test('control-radius and control-height are always errors', async () => {
     rect: { x: 0, y: 0, width: 1, height: 1 },
     error: true,
   })
-  expect(
-    basicsFindings([f('control-radius'), f('control-height')], false).map((x) => x.severity),
-  ).toEqual(['error', 'error'])
+  expect(basicsFindings([f('control-radius'), f('control-height')]).map((x) => x.severity)).toEqual(
+    ['error', 'error'],
+  )
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   for (const rule of ['control-radius', 'control-height'])
     expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,800}?error: true,`))
@@ -97,7 +97,7 @@ test('text-wrap is always an error', async () => {
     rect: { x: 0, y: 0, width: 1, height: 1 },
     error: true,
   }
-  expect(basicsFindings([f], false).map((x) => x.severity)).toEqual(['error'])
+  expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
