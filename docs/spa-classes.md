@@ -11,6 +11,18 @@ should copy it, not invent a variant: the CSS and the audit read these exact cla
 If an app can use `@forspring/ui/react` (`Button`, `Actions`, `Table`, `Dialog`, `Toast` ...) it gets
 this markup without writing it. This file is for the app that keeps its own components.
 
+**Release status.** Parts of this file describe code that is not in the 0.109.0 package yet. Each is marked:
+
+| Part | Where it is | Release |
+| --- | --- | --- |
+| `Menu`, `Tabs` and their classes (sections 7, 10) | PR 186 (branch `kw141/menu-tabs`, D-165) | not in 0.109.0: marked "PR 186" |
+| `ActionButton`, `LinkButton`, `asChild` (section 1), `ActionDialog` (section 6) | PR 188 (branch `kw143/react-button-dialog`, D-169, D-170) | not in 0.109.0: marked "PR 188" |
+| `multiCombobox()` (section 4) | in `main` (D-154) | in main; check the released version before relying on it |
+| `.large`, `.link`, `.selected` ghost, `.mono`, the `table()` frame's aria label | branch `kw149/kit-button-classes` (D-172), not merged, no PR number yet | **coming in the next release, 0.110.0**: marked "0.110.0" |
+
+The classes (`.menu-panel`, `.tab-list` ...) and the React components of one PR ship together; an app that
+only copies classes by hand needs the PR's CSS too.
+
 ## 0. Setup, and the three things that decide whether a class works
 
 Load three style sheets, in this order: `@forspring/ui/tokens.css`, `@forspring/ui/fonts.css`,
@@ -48,6 +60,20 @@ Colours come only from roles: `--primary`, `--primary-foreground`, `--foreground
 `--muted-foreground`, `--muted`, `--card`, `--border`, `--input`, `--ring`, `--danger`, `--success`,
 `--warning`. A hex, `rgb()` or `hsl()` in the app's own CSS for a kit control is a dark-mode bug
 (`forspring-ui-check` reads an app's CSS for it).
+
+**The `.fs-ui` wrapper and the top layer** (decision of lead-ui, 11 Dec). The console scopes the kit's CSS
+to a `.fs-ui` wrapper around the app's root, so the kit's rules reach only what is inside it. What that
+means for an overlay:
+
+| Part | Where it renders | What to do |
+| --- | --- | --- |
+| native `<dialog>` opened with `showModal()` (`ActionDialog`, section 6) | the top layer, as a child of the wrapper | nothing: no portal; it stays inside `.fs-ui`, so the kit's rules still match |
+| native `popover` (the `Menu` panel, `tooltip()`) | the top layer, inside the wrapper | nothing: no portal |
+| a Radix portal (`Dialog.Portal`, `DropdownMenu.Portal`, `Popover.Portal`, `Tooltip.Portal`, `Select`'s content) | by default `document.body`, **outside** `.fs-ui`: the kit's CSS does not reach it | point its `container` prop at the wrapper element (`<Dialog.Portal container={wrapperEl}>`) |
+
+The top layer is not clipped by a table's scroll frame or a card's `overflow`, and it is not tied to
+the DOM parent's stacking, so a native part needs no portal for that either. A Radix part left on
+`document.body` is drawn without the kit's look, because the wrapper's rules do not match it.
 
 Every control gets the same focus ring from the kit (`:focus-visible`: a 2 px outline in `--ring`, 2 px
 out). Do not set `outline: none` on a kit control; do not draw a second ring with `box-shadow`.
@@ -96,12 +122,48 @@ and a toolbar button. A shadcn `variant="secondary"` (a filled grey) has no coun
 | `row-menu` | `bare` look for a row's "..." | `ghost small icon-only row-menu`, see Table |
 | `wide` | `width: 100%` | a sign-in or a phone form's submit |
 
-Link-style (a button that looks like text): **the kit has none.** A text link is a plain `<a>`
-(link colour from the base layer, underlined). A link that needs the button's shape is
-`<a className="button ghost">`. A button that must look like a link (inline "Resend code") has no
-class: put it as an `<a>` with an `href`, or as a `ghost small` button. Do not restyle a `<button>`
-to look like a link; the kit's `button` rule gives it a border and a fill that the app would fight.
-(See Gaps.)
+**Coming in 0.110.0 (branch `kw149`, D-172; not in 0.109.0)**: three more classes, on a `button` or an
+`a.button`:
+
+| Class | Look | Use |
+| --- | --- | --- |
+| `large` | 48 px (`--control-height-large`), 16 px type, the variant's colours unchanged | a page's one main call to action. Above the 44 px touch floor, so a phone does not shrink it |
+| `link` | a real button (or `a.button`) that reads as an inline link: link colour, underlined, no box; 24 px drawn, 44 px tap on a phone | an action inside running text ("Resend code"); never the main action |
+| `selected` | on a `ghost`: muted fill, `--foreground` border, a 2 px inset rule along the foot | the chosen one of a set |
+
+```jsx
+<button className="large" type="submit">Create site</button>
+<button className="link" type="button">Resend code</button>
+<button className="ghost" type="button" aria-pressed="true">Grid</button>     {/* a toggle */}
+<a className="button ghost" href="/sites" aria-current="true">Sites</a>       {/* a view or a page */}
+<button className="ghost selected" type="button">Grid</button>                {/* neither attribute available */}
+```
+
+Set the state on the element (`aria-pressed="true"` for a toggle, `aria-current="true"` for a view or
+a page, `.selected` for markup that has neither); never restyle it. Before 0.110.0 the kit has no
+link-style button: a text link is a plain `<a>`, and a button that must look like one is an `<a>` with
+an `href` or a `ghost small` button. Do not restyle a `<button>` to look like a link; the kit's
+`button` rule gives it a border and a fill that the app would fight.
+
+**React components (PR 188, D-169; not in 0.109.0)**: `ActionButton` and `LinkButton` from
+`@forspring/ui/react` draw the markup above with handlers, a `ref`, `className` (after the kit's
+classes) and `data-*` / `aria-*` passed on. `<ActionButton variant="primary" | "ghost" | "secondary" |
+"danger" | "success" | "warning" | "critical" size="default" | "small" type="button" | "submit" |
+"reset" busy disabled iconOnly aria-label>`:
+
+- `type` is `"button"` unless given; `secondary` is the kit's `ghost` (the only quiet bordered look);
+  `iconOnly` needs an `aria-label`.
+- `busy` sets `aria-busy`, draws the spinner and ignores a press; the button stays focusable.
+- `<LinkButton href>` is the same for navigation: an `<a class="button">`.
+- `asChild` (both): the one child is the button, with no element of ours around it (Radix Slot's way):
+  `<LinkButton asChild variant="ghost"><Link to="/sites">Åbn</Link></LinkButton>` draws the router's own
+  `<a>` with `class="button ghost"` and keeps its href and navigation. The child takes the kit's
+  classes, then `className`, then its own; its own props win; an `on*` handler runs the child's first,
+  then ours unless the child prevented the default; both refs get the element. A `<button>` child keeps
+  `button()`'s markup (no `button` class, `type="button"` unless given); anything else takes
+  `class="button ..."`, and `disabled` on it is `aria-disabled="true"` with the press stopped (the link
+  does not navigate). `busy` puts the spinner inside the child, before its words.
+- The old `Button` (button()'s markup, no handlers) stays.
 
 **States**
 
@@ -310,8 +372,19 @@ the primary accent colour); `aria-invalid` on a radio group's fieldset is the ap
 The kit's select is the native `<select>` with the browser's picker. Markup as in section 2 inside a
 `.field`; standalone it is `<select className="small">` in a toolbar. The kit draws its own chevron
 (two gradients, no image) and sets `appearance: none`, so keyboard, the phone's picker and the option
-list in the system's theme all stay native. No `role="combobox"` widget exists: a searchable
-combobox, a multi-select with chips and a "command" palette are gaps.
+list in the system's theme all stay native. There is no single-choice searchable
+combobox and no "command" palette (see Gaps).
+
+**Several choices from a searched list: `multiCombobox()`** (in `main`, D-154; see docs/usage.md). The
+person types to filter, picks with Enter or a tap, and each pick is a chip in the field with its own
+remove button (`.mc-chip-remove`); Backspace in the empty field takes the last one off. Options are
+`{ value, label, hint?, disabled? }`, `selected` the chosen values, `max` caps them (the rest are
+drawn disabled with the reason). The form gets one hidden input `name=value` per chosen value, in
+order of choice. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data.
+It is server markup plus **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**, once per page); an
+SPA copies the helper's output for the markup and either loads the script (it listens on the document,
+so markup React draws later works) or keeps the chosen set in state. One choice among a few is
+`segmented()` (section 3), one among many the native `select`.
 
 States: `aria-invalid="true"` danger border; `disabled` muted; `multiple` or `size > 1` draws a list
 box (no chevron). Sizes: 44 px, `.small` 32 px. Tokens: `--control-height`, `--control-height-small`,
@@ -351,7 +424,11 @@ and the bare `table`, `th` and `td` rules do the rest. `table()` writes:
 ```
 
 - The frame is a labelled `region` with `tabindex="0"`: a table wider than the page scrolls inside it
-  and a keyboard can reach it. Edge shadows show there is more. Radius `--radius-card`, 1 px
+  and a keyboard can reach it. All three attributes are needed together. From 0.110.0 (branch `kw149`,
+  D-172) `table({ label })` writes them and `label` is required; written by hand the frame is
+  `<div class="table-wrap" role="region" aria-label="..." tabindex="0">`, as above.
+- **`.mono`** (0.110.0, D-172): `className="mono"` on a `td` (or `Column.mono` in the helper) sets the
+  cell in the mono face with even figures and the cell's own size: ids, hashes, amounts. Edge shadows show there is more. Radius `--radius-card`, 1 px
   `--border`.
 - `th` is the muted-fill 13 px label, `scope="col"`; `td` has 12 / 16 px padding and a 1 px bottom rule.
   `className="num"` right-aligns a numeric column (on its `th` and every `td`); `className="phone-hide"`
@@ -387,7 +464,7 @@ its text's, not the button's:
   `aria-label="More about Bakery"`. `row-menu` has no border or fill at rest at any width (the dots are
   the control), a `--muted` wash on hover, a 32 px box, a 44 px tap area on touch, and is pulled outward
   by `--space-2` so the dots line up with the row's text inset. **The class styles the trigger only.
-  The menu it opens is not in the kit** (see section 7 and Gaps): the app draws the panel.
+  The menu it opens is `Menu` (PR 186, section 7).**
 - A destructive row verb is `danger small`, behind a confirm (section 6), not in the row's first
   position.
 - `td` buttons never wrap (`white-space: nowrap`), and `td .actions` does not wrap.
@@ -438,7 +515,36 @@ button; in React `ref.current.close()` does the same and is simpler. Both are na
 - `role="alertdialog"` with `aria-describedby` the body is for a choice that needs an answer (a
   destructive confirm); an ordinary dialog has `aria-labelledby` only.
 
-**What the kit's script does, and what an SPA does itself.** `dialogScript()` (the `DIALOG_SCRIPT`
+**`ActionDialog` (PR 188, D-170; not in 0.109.0)** is the above as a controlled React component from
+`@forspring/ui/react`, with no page script: the markup, the safe-action-first footer and the rules
+below are done for you.
+
+```jsx
+<ActionDialog open={open} onOpenChange={setOpen} lang="da" destructive
+              title="Slet tabellen?" description="Rækkerne forsvinder."
+              confirmLabel="Slet tabellen" onConfirm={doDelete} busy={deleting}>
+  <p>Det kan ikke fortrydes.</p>
+</ActionDialog>
+```
+
+- `open` opens it as a modal (`showModal()`: inert page, focus trap, backdrop). The safe action is first
+  and focused, the confirm after it. Escape and the safe action call `onOpenChange(false)`; the parent
+  sets `open`. A press on the backdrop does not close it.
+- `onConfirm` is called on the confirm and the dialog stays as `open` says: close it there, after the
+  work (`busy` meanwhile: `aria-busy`, spinner, a press does nothing) or at once. `confirmLabel` is
+  required with `onConfirm` and says what it does ("Slet tabellen"); the kit has no generic "Confirm".
+- The safe action is "Behold" / "Keep" when `destructive`, else "Luk" / "Close" (`lang`, `da` or `en`),
+  unless `cancelLabel` says better. `dialogWords(lang)` (`@forspring/ui/html`) returns the two words.
+- `destructive`: the confirm is the `danger` button and the dialog `role="alertdialog"` described by its
+  body. `description` is a sentence under the title and the dialog's description. A plain-text body is a
+  paragraph. `id`, `className` (after `dialog`) and `data-*` go on the `<dialog>`.
+- On close focus goes back to the element that opened it and the forms inside are reset.
+
+The portal note (section 0) applies: this is a native `<dialog>`, so it needs no portal and stays
+inside `.fs-ui`.
+
+**What the kit's script does, and what an SPA does itself** (for an app that draws its own dialog
+instead of `ActionDialog`). `dialogScript()` (the `DIALOG_SCRIPT`
 text) does four things, and only because the kit's trigger is a link: on a click on
 `[data-dialog-open="id"]` it calls `showModal()` on that dialog; on close it resets the dialog's forms;
 it returns focus to the trigger; it leaves a modified click (a new tab) to the link. It listens on the
@@ -472,28 +578,62 @@ elsewhere a warning; `menu-row-inset`; `ai-slop` on the title and body.
 
 ## 7. Menu and popover (an anchored menu)
 
-**Gap: the kit has no class for an anchored menu, a dropdown, or a context menu.** What exists:
+**The kit has an anchored menu from PR 186 (branch `kw141/menu-tabs`, D-165; not in 0.109.0).** Before
+that release the kit had only these, and they are still not an app's general menu:
 
 - `row-menu` and `bare` style a *trigger* button; they draw no panel.
 - `details.switcher` / `details.bar-menu` (the bar's org, product and user menus) and
   `details.menu-context` are the bar's and the shell's own menus. They are `<details><summary>` with a
-  `.bar-panel`, are scoped to `.bar-inner`, and are not meant as an app's general menu. The docs say:
-  a menu is the bar's or the shell's, never a panel positioned by hand
-  (docs/usage.md, "Overlays").
+  `.bar-panel`, are scoped to `.bar-inner`. The docs say: a menu is the bar's or the shell's, or `Menu`
+  below, never a panel positioned by hand (docs/usage.md, "Overlays").
 - `tooltip()` is a native `popover="auto"` (`.tooltip-wrap` > `button.tooltip-trigger[popovertarget]` +
   `span.tooltip[popover][role="tooltip"]`): a short text beside a label. It is an explanation, not a
   menu: no focusable items, no arrow-key navigation.
 
-So an SPA that needs a row menu, a "..." menu, a user menu or a select-like popover has to draw it.
-The way to make it pass: a native `popover` element (`popover="auto"`, light-dismiss and Escape for
-free) opened by the trigger's `popovertarget` and positioned with CSS anchor positioning or beside
-the trigger; its items `<button>`s (`role="menuitem"` only if you also implement the arrow keys), each
-`ghost`-looking, the panel `--card`, 1 px `--border`, `--radius-panel`, `--shadow-overlay`, panel
-padding the items add no more of (`menu-row-inset`: a menu's rows take the panel's padding and none of
-their own, so their hover surfaces line up). Audit rules that will read it: `popover-anchor` (an open
-popover within the anchor gap of its trigger, across its inline span, inside the window), `menu-row-inset`
-(error), `radius-consistency` (a menu takes a `--radius-*` token, never a literal), `surface-distinct`,
-`control-radius` on its buttons. Ask for a kit class (see Gaps) rather than inventing a look per app.
+**`Menu`** (`@forspring/ui/react`, PR 186) is a button's list of actions: a row's "...", a toolbar's
+"Eksporter", a user menu of the app's own. It is controlled: keep `open` in state, set it from
+`onOpenChange`; `onSelect(value)` is called when an item is chosen and the menu then closes.
+
+```jsx
+<Menu open={open} onOpenChange={setOpen} onSelect={(v) => act(v, row)}>
+  <MenuTrigger className="ghost small icon-only row-menu" aria-label="More about Bakery">
+    {/* icon more-horizontal */}
+  </MenuTrigger>
+  <MenuItem value="open" href="/sites/bakery">Open</MenuItem>
+  <MenuItem value="rename">Rename</MenuItem>
+  <MenuSeparator />
+  <MenuItem value="delete" destructive>Delete</MenuItem>
+</Menu>
+```
+
+One `MenuTrigger`, then `MenuItem`s and `MenuSeparator`s, all direct children of `Menu`.
+
+| Part | Draws | Props |
+| --- | --- | --- |
+| `Menu` | `div.menu-panel[role="menu"][popover="manual"]` after the trigger | `open`, `onOpenChange`, `onSelect`, `className` (after `menu-panel`) |
+| `MenuTrigger` | a real `<button type="button">`, class `ghost` unless `className` is given; `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` | any button prop except `type` |
+| `MenuItem` | `button.menu-item[role="menuitem"][tabindex="-1"]`; with `href`, an `a.menu-item` | `value` (what `onSelect` gets), `href`, `destructive` (adds `menu-item-danger`), `disabled` (`aria-disabled`, reachable with the arrows, does nothing) |
+| `MenuSeparator` | `div.menu-separator[role="separator"]` | none |
+
+- Keys: opening focuses the first item (ArrowUp on the trigger: the last); ArrowUp and ArrowDown move
+  and wrap, Home and End go to the ends, a letter goes to the next item that starts with it. Escape and
+  a choice put focus back on the trigger; Tab closes and moves on; a press outside closes.
+- The panel is a `popover="manual"` in the top layer: a table's scroll frame or a card's `overflow`
+  never cuts it. The component places it under the trigger and flips it above when there is no room
+  (CSS anchor positioning is not used). It needs **no portal** and stays inside `.fs-ui` (section 0).
+- Put the destructive item last, after a separator. Leave an item out rather than show it `disabled`;
+  if shown, say why in its words. A `MenuItem` with `href` always closes the menu; a client router
+  prevents the link's default to route the page itself.
+- For an app that draws its own menu, the classes are the kit's: `.menu-panel`, `.menu-item`,
+  `.menu-item-danger`, `.menu-separator`. Do not give the panel a look of its own.
+
+**Radix `DropdownMenu` / `Popover` instead:** keep their markup, put the kit's classes on the parts, and
+point the `Portal`'s `container` at the `.fs-ui` wrapper (section 0).
+
+Audit rules that read it: `popover-anchor` (an open popover within the anchor gap of its trigger,
+across its inline span, inside the window), `menu-row-inset` (error: a menu's rows take the panel's
+padding and none of their own, so their hover surfaces line up), `radius-consistency` (a menu takes a
+`--radius-*` token, never a literal), `surface-distinct`, `control-radius` on its buttons.
 
 ## 8. Card and section
 
@@ -582,24 +722,48 @@ pill (`control-radius` knows the difference).
 
 ## 10. Tabs
 
-**Gap: the kit has no tabs component.** There is no `.tabs`, `.tab` or `[role="tablist"]` rule. The
-nearest things:
+**The kit has tabs from PR 186 (branch `kw141/menu-tabs`, D-165; not in 0.109.0).** Tabs switch between
+views of one thing on one page (a customer's overview, contacts, invoices): never between pages (that
+is the nav, or links in a `.chip-filter`) and never a setting (that is `segmented()`, section 3).
 
-- `segmented()` (section 3): a radio group drawn as a segmented bar: one choice among two to four
-  short options that posts a value. Use it for a *setting* or a filter mode, and a form around it
-  submits. It is not a `tablist`: no `aria-controls`, no panels.
-- `.chip-filter` (section 9): links to the same page with a filter; for a filter, not a view switch.
-- The connect-an-agent panel has a tab row of its own (`.connect-choose`, radios and labels with an
-  accent edge under the chosen one), scoped to `.connect-panel`; its look is the one the kit would
-  use for tabs (muted words, ink and a 2 px `--primary` edge rule on the chosen, 32 px high, the
-  kit's focus ring), but the class is for that panel only. A 1 px neutral underline on a tab is fine
-  for `one-sided-border`; a 2 px or coloured accent bar on a *box* is not.
+`Tabs` from `@forspring/ui/react` is controlled: keep the chosen `value` in state.
 
-If the console has real tabs (a view switch with panels), it either routes them as pages (a nav in the
-kit's `menu`, or in the bar with `nav`, or links in a `.chip-filter`) or hand-draws a tablist and asks
-for a kit class (see Gaps). Hand-drawn tabs must be buttons or links 32 px or taller with the kit's
-`--control-touch` tap area under 560 px (`hit-area`), no `border-radius` literal, and colours from
-roles only.
+```jsx
+<Tabs value={tab} onValueChange={setTab}>
+  <TabList aria-label="Customer">
+    <Tab value="overview">Overview</Tab>
+    <Tab value="contacts">Contacts</Tab>
+    <Tab value="invoices">Invoices</Tab>
+  </TabList>
+  <TabPanel value="overview">…</TabPanel>
+  <TabPanel value="contacts">…</TabPanel>
+  <TabPanel value="invoices">…</TabPanel>
+</Tabs>
+```
+
+| Part | Draws | Notes |
+| --- | --- | --- |
+| `Tabs` (`value`, `onValueChange`) | `div.tabs` | `className` goes after `tabs` |
+| `TabList` | `div.tab-list[role="tablist"][aria-orientation="horizontal"]` | needs `aria-label` or `aria-labelledby` |
+| `Tab` (`value`) | `button.tab[role="tab"][aria-selected][aria-controls]`, `tabindex` 0 on the chosen and -1 on the rest | a real `<button type="button">` |
+| `TabPanel` (`value`) | `div.tab-panel[role="tabpanel"][aria-labelledby][tabindex="0"]`, `hidden` unless chosen | `Tab` and `TabPanel` are paired by `value` |
+
+- Keys: the arrows move to the previous or next tab and choose it at once (automatic activation),
+  wrapping and following the page's direction; Home and End go to the first and last. Only the chosen
+  tab is in the Tab order.
+- Every panel is drawn, hidden but the chosen, so each `aria-controls` names an element and a
+  half-filled form keeps its text when another tab is chosen. A costly panel draws its children on its
+  own condition.
+- The chosen tab is ink with a 2 px `--primary` rule under it (never colour alone). The row never
+  wraps: on a phone it scrolls sideways and the focused tab scrolls into view; each tab is the touch
+  floor tall under 560 px.
+- Not tabs: `segmented()` (a radio *setting*, posts a value, no panels) and `.chip-filter` (links to the
+  same page with a filter). The connect-an-agent panel's `.connect-choose` is that panel's own row.
+- A hand-drawn tablist (Radix `Tabs` or the app's own) uses the same classes (`.tabs`, `.tab-list`,
+  `.tab`, `.tab-panel`), buttons 32 px or taller with the `--control-touch` tap area under 560 px
+  (`hit-area`), no `border-radius` literal, colours from roles only. A 1 px neutral underline on a tab
+  is fine for `one-sided-border`; a 2 px or coloured accent bar on a *box* is not. Tabs draw no portal,
+  so section 0's container note does not apply.
 
 ## 11. Toast and notice
 
@@ -684,20 +848,29 @@ the dismiss and action controls have the kit's ring. **Tokens**: `--success`, `-
 ## Gaps
 
 What an SPA needs that the kit has no class for, so the console either hand-makes it from the tokens
-or asks for a kit class:
+or asks for a kit class. Which release carries what the earlier version of this list called a gap:
 
-1. **Anchored menu and popover** (a row's "..." panel, a user menu, a select-like popover): only the
-   trigger (`row-menu`, `bare`) and the bar's own `details.switcher` exist. No `.menu-panel`, no
-   `.menu-item`. (Section 7.)
-2. **Tabs** (a `tablist` with panels): none. `segmented()` is a radio setting, not tabs. (Section 10.)
-3. **Link-style button** (an inline text action that is a `<button>`): none; a plain `<a>` is the link.
-   (Section 1.)
+| Was gap | Now | Carried by | Released |
+| --- | --- | --- | --- |
+| 1. Anchored menu and popover | covered: `Menu`, `.menu-panel`, `.menu-item`, `.menu-item-danger`, `.menu-separator` (section 7) | PR 186 (D-165) | not in 0.109.0 |
+| 2. Tabs | covered: `Tabs`, `.tabs`, `.tab-list`, `.tab`, `.tab-panel` (section 10) | PR 186 (D-165) | not in 0.109.0 |
+| 3. Link-style button | covered: `.link` (section 1) | branch `kw149` (D-172), no PR number yet | **0.110.0** |
+| React button with handlers, `asChild` | covered: `ActionButton`, `LinkButton` (section 1) | PR 188 (D-169) | not in 0.109.0 |
+| React dialog | covered: `ActionDialog` (section 6) | PR 188 (D-170) | not in 0.109.0 |
+| Several choices from a list | covered: `multiCombobox()` (section 4) | in `main` (D-154) | in main |
+| Large button, chosen ghost, mono cell, table frame's aria label | covered: `.large`, `.selected` (or `aria-pressed` / `aria-current`), `.mono`, `table({ label })` | branch `kw149` (D-172) | **0.110.0** |
+
+PR 186 and PR 188 are not in a release yet; the 0.109.0 package has none of the rows marked "not in
+0.109.0" (and a link-style button only from 0.110.0: until then a plain `<a>` is the link). Still
+open, numbered as before:
+
 4. **Secondary filled button** (a grey filled shadcn `secondary`): none; `ghost` is the one non-primary
    look. A button with no border at rest is `bare`, for an icon.
 5. **A lone checkbox or radio row**: `label.check` is in the CSS but no helper writes it; the markup is
    a bare input in a label. **A tri-state / indeterminate** checkbox: native only, no class.
-6. **Combobox, multi-select with chips, date picker, command palette**: only the native `select`, and
-   `removableTag` for a chip with an x.
+6. **Single-choice searchable combobox, date picker, command palette**: only the native `select`. A
+   multi-select with chips is `multiCombobox()` (in `main`, section 4); `removableTag` is a chip with
+   an x.
 7. **Dropdown button (split button)**, **toggle group of icon buttons**, **pagination as buttons**:
    `pagination()` draws links (a `nav` of previous, next and a range); no button variant.
 8. **Table column resize, row expansion, sticky header, compact density, row hover fill, selected-row
