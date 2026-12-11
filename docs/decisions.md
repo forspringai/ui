@@ -4362,3 +4362,10 @@ Context: a picture of the kit dialog showed the dim stopping halfway down a tall
 - **Fix.** `.dialog::backdrop` and `.sheet::backdrop` are now `light-dark(color-mix(in srgb, var(--foreground) 45%, transparent), color-mix(in srgb, black 55%, transparent))`. The light value is unchanged (foreground at 45%); dark dims towards black at 55%.
 - **Measured, dark, after.** Page luma 30 becomes 13 at every point and every scroll at 1280x800 and at 390x844 (12 at the phone's mid edges): 17 to 18 levels darker, well over the 8 asked. The former `test.fails` is now a plain test: every point more than 8 levels darker than the page, in the same four cases as the geometry.
 - **Baselines that move.** Every dark visual screenshot with an open dialog or sheet. Today that is four: `dialog-open-{forspring,sitespring}-{1280,380}-dark` (82% of pixels differ at 1280, 52% at 380). Light shots and every shot without an open dialog or sheet do not change; the confirm and approval pages use `.dialog-page` (in the flow, no dim) and no demo page opens a sheet. Baselines are regenerated in the GitHub runner, not here.
+
+## D-219: a decision number is used once; the log's numbering is a test (no version bump)
+
+Context: parallel lanes used the same number twice (D-169, D-170, D-174 and D-175), and the log had six inversions from lanes that landed out of order.
+- **Rule.** Every `## D-n` heading in this file is unique (`D-152a` is its own id). A `### D-n, <version>` follow-up refers to a `## D-n` above it. A new `## D-n` heading has a higher number than the heading above it: take the next number above the last one (`rg '^## D-' docs/decisions.md | tail -1`).
+- **Frozen.** The six inversions already on main (118 after 119, 122 after 123, 121 after 124, 126 after 127, 163 after 166, 169 after 173) are a frozen list in the test, not reordered: open lane PRs append near the end and a reorder would conflict with each.
+- **Test** (`test/decisions-log.test.ts`, Node, in test:ci). The messages name the number and both lines: "D-174 is used twice: lines 4400 and 4512; take the next free number".
