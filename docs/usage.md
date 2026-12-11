@@ -512,6 +512,50 @@ markup React draws later works too.
   don't use `shell()` (a React app's `index.html`). **`DEFAULT_BRAND_BASE`** is where `shell()` expects
   the brand files, under the package's version.
 
+### React components (D-206)
+
+The names `@forspring/ui/react` exports are a recorded list (`REACT_EXPORTS` in test/react-exports.test.ts): add, never
+rename, so an import by name survives a kit bump. One line each: the name, what it draws, its decision.
+
+| Name | What it draws | Decision |
+| --- | --- | --- |
+| `Bar` | the bar: wordmark, switchers, help, user menu | D-136, D-143 |
+| `Help` | the help button and its panel alone | D-136 |
+| `ChooseOrg` | choose an organisation page | D-5 |
+| `OrgPicker` | the sign-in org list, one POST form per org | D-5 |
+| `NoOrg` | no organisation yet | D-5 |
+| `Refused` | a refusal by its reason | D-5 |
+| `AccountUnavailable` | the account not answering | D-5 |
+| `ConnectAgent` | connect an agent panel | D-19 |
+| `Actions` | an action row: primary first, destructive apart | D-41 |
+| `Dialog` | a native dialog, closed, opened by the page script | D-23 |
+| `ActionDialog` | the controlled dialog with `open`, `onOpenChange`, `onConfirm` | D-170 |
+| `ConfirmDestructive` | the destructive-action confirm | D-23 |
+| `Approval` | an agent's request for approval | D-24 |
+| `Diff` | a change to fields or text | D-24 |
+| `Explain` | "why Spring did this", in a details element | D-24 |
+| `Segmented` | one choice among a few, real radios | D-148 |
+| `MultiCombobox` | several choices from a searchable list | D-154 |
+| `Revisions` | a history of versions | D-148 |
+| `Table` | a table in its frame, with search, filters, paging | D-25 |
+| `Pagination` | "1–6 af 248" with Previous and Next | D-25 |
+| `Toast` | the message after a POST | D-26 |
+| `ToastRegion` | several toasts stacked at the bottom | D-26 |
+| `Tooltip` | a button and a native popover | D-26 |
+| `Icon` | one of the package's icons, inline SVG | D-26 |
+| `ErrorSummary` | a failed submit's summary, focused on mount | D-30 |
+| `Button` | button()'s markup, no handlers | D-53 |
+| `ActionButton` | the button for an app: `onClick`, `busy`, `asChild` | D-169 |
+| `LinkButton` | a link that looks like a button, `asChild` | D-169 |
+| `ChangedValue` | a value that just changed, tinted | D-53 |
+| `HoldToConfirm` | a danger action held for a second on a phone | D-53 |
+| `Cutoff` | a cut-off chip | D-53 |
+| `Progress` | an honest progress bar | D-53 |
+| `Menu`, `MenuTrigger`, `MenuItem`, `MenuSeparator` | a button's list of actions | D-165 |
+| `Tabs`, `TabList`, `Tab`, `TabPanel` | tabs over views of one thing | D-165 |
+| `fromHtml` | any helper's Html (one outer element) as a React element | D-17 |
+| `helpConfigOf` | the `configure()` argument for a Help's callbacks | D-136 |
+
 ## 3. Spacing and surfaces
 
 The defaults carry the rhythm, so markup with no class comes out right (D-41). Don't add margins of
