@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-lockup: one lockup per surface</title>
+<!-- D-175, green. The bar's lockup, one lockup in the body, a footer with its own lockup and a suite row of product tiles (names, not
+     lockups), and a sample pair marked data-lockup-sample (the brand guide's light and dark). Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 40rem; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+  .brand .mark { width: 28px; height: 28px; }
+  .word { font-weight: 900; }
+  .product-mark { display: inline-grid; place-items: center; width: 24px; height: 24px; }
+  .product-mark .mark { width: 16px; height: 16px; }
+  ul.suite { display: flex; gap: 16px; list-style: none; padding: 0; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-inner">
+  <a class="brand" href="/"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg><span class="word">Holm Snedkeri</span></a>
+</div></header>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <p><img src="../../brand/forspring/logo.svg" alt="Holm Snedkeri" width="240" height="60"></p>
+  <ul class="suite">
+    <li><span class="product-mark" data-product="spring" aria-hidden="true"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg></span> Spring</li>
+    <li><span class="product-mark" data-product="sitespring" aria-hidden="true"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg></span> SiteSpring</li>
+  </ul>
+  <figure data-lockup-sample>
+    <img src="../../brand/forspring/logo.svg" alt="The lockup on paper" width="240" height="60">
+    <img src="../../brand/forspring/logo.svg" alt="The lockup on graphite" width="240" height="60">
+  </figure>
+</main>
+<footer>
+  <a class="brand" href="/"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg><span class="word">Holm Snedkeri</span></a>
+</footer>
+</body>
+</html>

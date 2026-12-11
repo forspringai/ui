@@ -36,6 +36,8 @@ export type BasicsRule =
   | 'kicker-above-heading'
   | 'card-flat'
   | 'text-wrap'
+  | 'doll-min-size'
+  | 'one-lockup'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -2852,6 +2854,8 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...skippedHeading(root),
     ...cardFlat(root),
     ...textWrap(root),
+    ...dollMinSize(root),
+    ...oneLockup(root),
   ]
 }
 
@@ -3908,6 +3912,150 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
         .join(', ')}${counted.length > 3 ? ', ...' : ''})`,
       expected: 'let the heading carry it',
       note: 'one small label over a hero heading is a design; the same label over every section is the template (D-164, site profile)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    },
+  ]
+}
+
+/**
+ * doll-min-size (D-175): the smallest doll is 16 px tall on a screen (brand/README.md section 2, marketing.md section 5). A rendered
+ * doll or product mark under 16 px (0.5 px tolerance) is a finding. A mark is: an inline `svg.mark` (the kit's `mark()`), a
+ * `.product-mark` tile (measured as the tile, so the doll inside it is not read twice), anything marked `[data-forspring-mark]`, an
+ * `img` whose file is one of the kit's brand files (`/brand/<product>/mark|logo|icon-512`) or has "doll" in its name, and an element
+ * whose background image is one. Not a mark: a favicon `<link>`, an app's own logo (`.app-logo`, the customer's picture), an element
+ * that is not rendered (display none, no box), or one inside `defs`, `symbol`, `mask`, `clipPath` or `pattern`. Always an error.
+ * Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export function dollMinSize(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const MIN = 16
+  const TOLERANCE = 0.5
+  // the kit's brand files (dist/brand/<product>/mark.svg, logo.svg, icon-512.png) wherever a product serves them, or a file named doll
+  const BRAND_FILE = /\/brand\/[^/]+\/(?:mark|logo|icon-512)[^/]*$|doll/i
+  const isBrandUrl = (v: string) => BRAND_FILE.test(v.split(/[?#]/)[0] ?? '')
+  const out: BasicsFinding[] = []
+  const seen = new Set<Element>()
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (el.closest('defs, symbol, mask, clipPath, pattern')) continue
+    // a region's own kit draws its own marks (D-112)
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    // a tile that holds a doll is read as the tile (the product mark), not as the doll inside it
+    if (el.matches('svg.mark') && el.closest('.product-mark')) continue
+    if (el.matches('.app-logo')) continue
+    let kind = ''
+    if (el.matches('.product-mark')) kind = 'product mark'
+    else if (el.matches('svg.mark, [data-forspring-mark]')) kind = 'doll'
+    else if (el.tagName === 'IMG') {
+      if (isBrandUrl(el.getAttribute('src') ?? '')) kind = 'doll'
+    } else {
+      const bg = getComputedStyle(el).backgroundImage
+      if (bg.includes('url(') && isBrandUrl(bg.replace(/^.*?url\(["']?/, '').replace(/["']?\).*$/, '')))
+        kind = 'doll'
+    }
+    if (!kind || seen.has(el)) continue
+    seen.add(el)
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 && r.height <= 0) continue
+    if (r.height >= MIN - TOLERANCE) continue
+    out.push({
+      rule: 'doll-min-size',
+      selector: path(el),
+      message: `the ${kind === 'doll' ? 'doll' : 'product mark'} is ${r1(r.height)} px tall; the smallest is ${MIN} px`,
+      expected: `at least ${MIN} px tall (--space-4): the doll is never drawn smaller`,
+      note: 'below 16 px the head, the eyes and the coil run together and the doll stops reading as one (brand/README.md section 2, D-175)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * one-lockup (D-175): one lockup per surface (brand/marketing.md section 5). A lockup is the doll plus the wordmark, or the wordmark
+ * alone: a `.brand` link, an `img` of the kit's `logo` file (`/brand/<product>/logo.svg` or `-1200x300.png`), `[data-forspring-lockup]`,
+ * `.lockup`, `svg.lockup`, or a bare `.word` outside all of those. More than one in the page body is a finding naming the count and
+ * where they are. NOT counted: the bar's own (`.bar`, one by construction), the footer's (`footer`, `[role=contentinfo]`, whose suite row is
+ * a list of product names), a lockup shown as a sample (`[data-lockup-sample]`, the brand guide's light and dark pair), a region's own
+ * kit (`[data-kit]` outside a `[data-forspring-ui]` island), and the product marks of a suite grid (`.product-mark`, a tile with a
+ * doll and no wordmark: it is never a lockup here). A doll alone is not a lockup either, so only marks with a wordmark are counted.
+ * Hidden ones are not counted. Always an error. Runs in one document, so a region frame is its own surface.
+ */
+export function oneLockup(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const LOGO_FILE = /\/brand\/[^/]+\/logo[^/]*$|lockup/i
+  const SKIP =
+    '.bar, footer, [role="contentinfo"], [data-lockup-sample], .product-mark, defs, symbol, mask, clipPath, pattern'
+  const units = [
+    ...root.querySelectorAll(
+      '.brand, [data-forspring-lockup], .lockup, svg.lockup, img, .word',
+    ),
+  ].filter((el) => {
+    if (el.tagName === 'IMG')
+      return LOGO_FILE.test((el.getAttribute('src') ?? '').split(/[?#]/)[0] ?? '')
+    return true
+  })
+  const lockups = units.filter((el) => {
+    // the outermost one only: a .word inside a .brand is that lockup's own wordmark
+    if (units.some((o) => o !== el && o.contains(el))) return false
+    if (el.closest(SKIP)) return false
+    if (el.closest('[data-kit]') && !el.closest('[data-forspring-ui]')) return false
+    if (!el.checkVisibility({ visibilityProperty: true })) return false
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0
+  })
+  if (lockups.length < 2) return []
+  const first = lockups[0]!
+  const r = first.getBoundingClientRect()
+  return [
+    {
+      rule: 'one-lockup',
+      selector: path(first),
+      message: `${lockups.length} lockups in the page body, outside the bar and the footer (${lockups
+        .slice(0, 3)
+        .map(path)
+        .join(', ')}${lockups.length > 3 ? ', ...' : ''}); one per surface`,
+      expected:
+        "one lockup per surface: the bar's own, or one in the body; say the rest in words (a product's page says it is part of Forspring, it does not add Forspring's lockup)",
+      note: 'two lockups on one surface say the brand twice and compete for the first look (brand/marketing.md section 5, D-175)',
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
       error: true,
     },

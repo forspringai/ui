@@ -59,6 +59,8 @@ type Rule =
   | 'control-height'
   | 'card-flat'
   | 'text-wrap'
+  | 'doll-min-size'
+  | 'one-lockup'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'

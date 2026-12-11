@@ -28,6 +28,8 @@ export const BASICS_RULES = [
     'one-sided-border',
     'text-wrap',
     'card-flat',
+    'doll-min-size',
+    'one-lockup',
     'oversized-h1',
     'gradient-text',
     'bounce-easing',
