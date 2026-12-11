@@ -5537,10 +5537,13 @@ describe('focus-ring and accent-heading (D-169)', () => {
       'a#faint-link',
       'a#thin-link',
       'button#bare-button',
+      'button#flush-button',
       'input#bare-field',
     ])
     const link = f.find((x) => x.selector.endsWith('a#bare-link'))!
-    expect(link.value).toMatch(/^<a> "Pris" shows no focus ring: draw it with --ring \(outline: 2px solid var\(--ring\)\)/)
+    expect(link.value).toMatch(
+      /^<a> "Pris" shows no focus ring: draw it with --ring \(outline: 2px solid var\(--ring\)\)/,
+    )
   }, 60_000)
 
   test('focus-ring: --ring outlines, a box-shadow ring, a 3:1 outline, a wrapper that draws the ring and a skip link that shows have no finding', async () => {

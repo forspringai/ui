@@ -2861,32 +2861,47 @@ export function focusRing(root: ParentNode = document): BasicsFinding[] {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number]
     return (hi + 0.05) / (lo + 0.05)
   }
-  // the token, resolved to a colour through a probe, so light-dark() and var() chains come out as the colour in this theme
-  const tokenProbe = document.createElement('span')
-  tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)'
-  document.body.append(tokenProbe)
-  const ring = rgba(getComputedStyle(tokenProbe).color)
-  tokenProbe.remove()
-  // the surface: the nearest opaque background up the tree, else white
-  const surface = (el: Element): [number, number, number] => {
-    for (let n: Element | null = el; n; n = n.parentElement) {
+  // the token as the element sees it, resolved to a colour through a probe beside it, so light-dark() and var() chains come out as
+  // the colour in this theme, and a dark or light island (a section that sets its own --ring) gives its own ring, not the page's
+  const ringFor = (el: Element) => {
+    const host = el.parentElement ?? document.body
+    const tokenProbe = document.createElement('span')
+    tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)'
+    host.append(tokenProbe)
+    const c = rgba(getComputedStyle(tokenProbe).color)
+    tokenProbe.remove()
+    return c
+  }
+  // the surface the indicator is drawn on: the nearest opaque background up the tree, else white. An outline with a positive
+  // outline-offset is drawn on the ground AROUND the element (start at its parent); an offset of 0 or less, or a box-shadow ring,
+  // is read against the element's own fill.
+  const surface = (el: Element, around: boolean): [number, number, number] => {
+    for (let n: Element | null = around ? el.parentElement : el; n; n = n.parentElement) {
       const c = rgba(getComputedStyle(n).backgroundColor)
       if (c && c[3] >= 0.99) return [c[0], c[1], c[2]]
     }
     return [255, 255, 255]
   }
   // the focus indicator the element draws now: { colour, what } or null
-  const indicator = (el: Element): { colour: [number, number, number, number]; what: string } | null => {
+  const indicator = (
+    el: Element,
+  ): { colour: [number, number, number, number]; what: string; around: boolean } | null => {
     const cs = getComputedStyle(el)
     if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) {
       const c = rgba(cs.outlineColor)
-      if (c && c[3] > 0) return { colour: c, what: `outline ${cs.outlineWidth}` }
+      if (c && c[3] > 0)
+        return {
+          colour: c,
+          what: `outline ${cs.outlineWidth}`,
+          around: parseFloat(cs.outlineOffset) > 0,
+        }
     }
     // a computed box-shadow is a comma list; commas inside a colour function do not split it
     for (const layer of cs.boxShadow.split(/,(?![^(]*\))/)) {
       const s = layer.trim()
       if (s === '' || s === 'none' || /\binset\b/.test(s)) continue
-      const colourText = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i.exec(s)?.[0] ?? ''
+      const colourText =
+        /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i.exec(s)?.[0] ?? ''
       const [, , , spread = 0] = s
         .replace(colourText, ' ')
         .trim()
@@ -2894,7 +2909,8 @@ export function focusRing(root: ParentNode = document): BasicsFinding[] {
         .map((t) => parseFloat(t))
         .filter((v) => !Number.isNaN(v))
       const c = rgba(colourText)
-      if (c && c[3] > 0 && spread >= 2) return { colour: c, what: `box-shadow spread ${spread}px` }
+      if (c && c[3] > 0 && spread >= 2)
+        return { colour: c, what: `box-shadow spread ${spread}px`, around: false }
     }
     return null
   }
@@ -2925,11 +2941,13 @@ export function focusRing(root: ParentNode = document): BasicsFinding[] {
     let ok = false
     let reason = ''
     if (own) {
-      const bg = surface(el)
-      const near = ring ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i]!))) : 255
+      const bg = surface(el, own.around)
+      const ring = ringFor(el)
+      const near = ring
+        ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i]!)))
+        : 255
       if (near <= 10 || ratio(own.colour, bg) >= 3) ok = true
-      else
-        reason = `its ${own.what} is not the --ring colour and has under 3:1 against the surface`
+      else reason = `its ${own.what} is not the --ring colour and has under 3:1 against the surface`
     } else {
       reason = 'it has no outline of 2px or more and no box-shadow ring'
       // a field whose wrapper draws the ring: an ancestor in :focus-within with a ring of its own
@@ -2953,7 +2971,8 @@ export function focusRing(root: ParentNode = document): BasicsFinding[] {
       rule: 'focus-ring',
       selector,
       message: `<${tag}>${name ? ` "${name}"` : ''} shows no focus ring: draw it with --ring (outline: 2px solid var(--ring)); ${reason}`,
-      expected: 'on :focus-visible, outline: 2px solid var(--ring) (or a box-shadow ring of 2px or more)',
+      expected:
+        'on :focus-visible, outline: 2px solid var(--ring) (or a box-shadow ring of 2px or more)',
       note: 'a keyboard user cannot see where they are without it (brand/README.md section 7, D-169)',
       rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
       error: true,
@@ -3019,9 +3038,7 @@ export function accentHeading(root: ParentNode = document): BasicsFinding[] {
     const walk = (list: CSSRuleList) => {
       for (const rule of list) {
         const style = (rule as CSSStyleRule).style
-        if (style)
-          for (const p of style)
-            if (/^--accent-(?!foreground$)/.test(p)) names.add(p)
+        if (style) for (const p of style) if (/^--accent-(?!foreground$)/.test(p)) names.add(p)
         const inner = (rule as CSSGroupingRule).cssRules
         if (inner) walk(inner)
       }
@@ -3064,7 +3081,8 @@ export function accentHeading(root: ParentNode = document): BasicsFinding[] {
       rule: 'accent-heading',
       selector,
       message: `heading "${text.slice(0, 40)}" is wholly in the accent colour (${token}); use one accent word, never a whole heading`,
-      expected: 'the heading in --foreground, with at most one key word in the accent (a span, em or mark)',
+      expected:
+        'the heading in --foreground, with at most one key word in the accent (a span, em or mark)',
       note: 'the accent is for the action or one key word, never decoration (brand/README.md section 4, D-169)',
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
       error: true,

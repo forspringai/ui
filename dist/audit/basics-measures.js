@@ -2766,15 +2766,22 @@ export function focusRing(root = document) {
         const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
         return (hi + 0.05) / (lo + 0.05);
     };
-    // the token, resolved to a colour through a probe, so light-dark() and var() chains come out as the colour in this theme
-    const tokenProbe = document.createElement('span');
-    tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)';
-    document.body.append(tokenProbe);
-    const ring = rgba(getComputedStyle(tokenProbe).color);
-    tokenProbe.remove();
-    // the surface: the nearest opaque background up the tree, else white
-    const surface = (el) => {
-        for (let n = el; n; n = n.parentElement) {
+    // the token as the element sees it, resolved to a colour through a probe beside it, so light-dark() and var() chains come out as
+    // the colour in this theme, and a dark or light island (a section that sets its own --ring) gives its own ring, not the page's
+    const ringFor = (el) => {
+        const host = el.parentElement ?? document.body;
+        const tokenProbe = document.createElement('span');
+        tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)';
+        host.append(tokenProbe);
+        const c = rgba(getComputedStyle(tokenProbe).color);
+        tokenProbe.remove();
+        return c;
+    };
+    // the surface the indicator is drawn on: the nearest opaque background up the tree, else white. An outline with a positive
+    // outline-offset is drawn on the ground AROUND the element (start at its parent); an offset of 0 or less, or a box-shadow ring,
+    // is read against the element's own fill.
+    const surface = (el, around) => {
+        for (let n = around ? el.parentElement : el; n; n = n.parentElement) {
             const c = rgba(getComputedStyle(n).backgroundColor);
             if (c && c[3] >= 0.99)
                 return [c[0], c[1], c[2]];
@@ -2787,7 +2794,11 @@ export function focusRing(root = document) {
         if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) {
             const c = rgba(cs.outlineColor);
             if (c && c[3] > 0)
-                return { colour: c, what: `outline ${cs.outlineWidth}` };
+                return {
+                    colour: c,
+                    what: `outline ${cs.outlineWidth}`,
+                    around: parseFloat(cs.outlineOffset) > 0,
+                };
         }
         // a computed box-shadow is a comma list; commas inside a colour function do not split it
         for (const layer of cs.boxShadow.split(/,(?![^(]*\))/)) {
@@ -2803,7 +2814,7 @@ export function focusRing(root = document) {
                 .filter((v) => !Number.isNaN(v));
             const c = rgba(colourText);
             if (c && c[3] > 0 && spread >= 2)
-                return { colour: c, what: `box-shadow spread ${spread}px` };
+                return { colour: c, what: `box-shadow spread ${spread}px`, around: false };
         }
         return null;
     };
@@ -2838,8 +2849,11 @@ export function focusRing(root = document) {
         let ok = false;
         let reason = '';
         if (own) {
-            const bg = surface(el);
-            const near = ring ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i]))) : 255;
+            const bg = surface(el, own.around);
+            const ring = ringFor(el);
+            const near = ring
+                ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i])))
+                : 255;
             if (near <= 10 || ratio(own.colour, bg) >= 3)
                 ok = true;
             else

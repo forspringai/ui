@@ -18,6 +18,11 @@
   .field input { border: 0; outline: none; }
   .skip { position: absolute; left: -9999px; top: 0; }
   .skip:focus { left: 8px; }
+  /* a blue-filled button with a blue ring 2px OFF it: the ring is on the paper around the button, not on its fill (not --ring, 3:1 on paper) */
+  #filled-button { background: #2f45c0; color: #fff; border: 0; }
+  #filled-button:focus-visible { outline: 2px solid #2f45c0; outline-offset: 2px; }
+  /* an island that sets its own --ring: the ring in force there is that one, not the page's */
+  .island { background: #1f1e1c; padding: 8px; --ring: #7e9aff; }
 </style>
 </head>
 <body>
@@ -26,6 +31,8 @@
   <h1>Holm Snedkeri</h1>
   <p><a id="ring-link" href="/pris">Pris</a> <a id="dark-link" href="/om">Om os</a></p>
   <p><button id="shadow-button" type="button">Gem</button> <button id="ring-button" type="button">Send</button></p>
+  <p><button id="filled-button" type="button">Opret</button></p>
+  <p class="island"><button id="island-button" type="button">Hent</button></p>
   <p><span class="field"><input id="wrapped-field" aria-label="Navn" placeholder="Navn"></span></p>
 </main>
 </body>

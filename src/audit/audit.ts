@@ -31,6 +31,7 @@ import {
   symbolFindings,
 } from './alignment.js'
 import {
+  accentHeading,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
@@ -43,6 +44,7 @@ import {
   controlPadding,
   controlRadius,
   controlWrap,
+  focusRing,
   hitArea,
   kitLeak,
   lineClip,
@@ -54,8 +56,6 @@ import {
   rowActionSize,
   measure as textMeasure,
   textWrap,
-  focusRing,
-  accentHeading,
   viewportSpacing,
 } from './basics-measures.js'
 import {
