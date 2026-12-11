@@ -39,6 +39,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'skipped-heading',
   'icon-tile-stack',
   'kicker-above-heading',
+  'marketing-motion',
   'product-name',
   'chrome-tone',
 ]

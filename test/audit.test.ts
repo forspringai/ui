@@ -5856,3 +5856,72 @@ describe('--profile (D-164)', () => {
     expect('refusal' in bad && bad.refusal.reason).toBe('invalid_profile')
   })
 })
+
+// D-209: marketing-motion, the site profile with --marketing: animation duration, easing and off-screen infinite loops
+describe('marketing-motion (D-209)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'marketing-motion')
+  const both = {
+    widths: [1280],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    marketing: true,
+  }
+
+  test('D-209 red: four check-1 faults, the loop at 2600 px, and nothing for the spinner, the button or the ok heading', async () => {
+    const r = await audit(options([fx('marketing-motion-red')], both), browser)
+    const f = of(r).map((x) => `${x.severity} ${x.selector.split(' > ').pop()}: ${x.value}`)
+    expect(f).toContain(
+      'error h2.f1-short: h2.f1-short animates 200 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
+    expect(f).toContain(
+      'error h2.f1-long: h2.f1-long animates 2000 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
+    expect(f).toContain(
+      'error h2.f1-linear: h2.f1-linear eases linear; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-easein: h2.f1-easein eases ease-in; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    // div#f2: 3000 ms linear (check 1, twice) and an infinite loop far down (check 2, review)
+    const f2 = of(r).filter((x) => x.selector.endsWith('div#f2'))
+    expect(f2.map((x) => x.severity).sort()).toEqual(['error', 'error', 'review'])
+    expect(f2.find((x) => x.severity === 'review')!.value).toMatch(
+      /^div#f2 loops forever 2\d{3} px down the page \(more than one screen below the fold\); stop a loop that is off screen or run it once$/,
+    )
+    expect(of(r)).toHaveLength(7)
+    expect(of(r).filter((x) => /spinner|button|\.ok|h1/.test(x.selector))).toEqual([])
+  }, 60_000)
+
+  test('D-209 green: one ease-out heading and the chrome give nothing', async () => {
+    const r = await audit(options([fx('marketing-motion-green')], both), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('D-209 off without both flags: the red page gives nothing under --profile site alone, or --marketing alone, or the default', async () => {
+    for (const o of [
+      { ...both, marketing: undefined },
+      { ...both, profile: undefined },
+      { widths: [1280], themes: ['light' as const] },
+    ]) {
+      const r = await audit(options([fx('marketing-motion-red')], o), browser)
+      expect(of(r)).toEqual([])
+    }
+  }, 120_000)
+
+  test("D-209 the kit's demo, buttons, org-picker and the marketing fixture give no marketing-motion finding", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/pages/org-picker.da.html`,
+          fx('marketing'),
+        ],
+        both,
+      ),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})

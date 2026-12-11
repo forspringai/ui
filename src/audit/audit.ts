@@ -48,6 +48,7 @@ import {
   gradientText,
   hitArea,
   iconTileStack,
+  marketingMotion,
   kickerAboveHeading,
   kitLeak,
   lineClip,
@@ -2044,6 +2045,9 @@ async function auditPage(
         note: 'measured anyway; give --wait-for the element that shows the page is drawn',
       })
     if (opts.settle) await page.waitForTimeout(opts.settle)
+    // marketing-motion (D-209) reads document.getAnimations() in one synchronous pass: let the animations start (the settle above
+    // is 300 ms of quiet, and a running animation is no DOM change)
+    if (opts.profile === 'site' && opts.marketing) await page.waitForTimeout(1000)
     // --crawl: the links this page, as drawn, leads to (D-87).
     if (links)
       for (const h of await page.evaluate(() =>
@@ -2149,6 +2153,8 @@ async function auditPage(
       tightLeading,
       skippedHeading,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      // marketing-motion (D-209): the site profile with --marketing only
+      ...(sc.profile === 'site' && sc.marketing ? [marketingMotion] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
