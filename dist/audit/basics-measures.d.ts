@@ -15,13 +15,13 @@ export type BasicsFinding = {
         width: number;
         height: number;
     };
-    /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-159). */
+    /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
     /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
-     * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-159) and marks these `platform: true`.
+     * mark, or has only the kit's own classes. ui-audit makes every basics finding an error (D-157) and marks these `platform: true`.
      */
     platform?: boolean;
 };
