@@ -18,11 +18,28 @@
 // Exceptions live in .forspring-ui-allow.json beside the run: [{ file, rule, reason, tick }]. An entry without a
 // tick fails the run, so every exception has an owner and a way out. The overrides check reads the same file; each
 // check ignores the other's rule names.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { collect, display } from "./paths.js";
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { collect, display } from './paths.js';
 const EXTENSIONS = /\.(ts|tsx|js|jsx|mjs|cjs|astro|svelte|vue|py|html)$/;
-const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".git", ".wrangler", ".turbo", "coverage", "__pycache__", ".venv", "venv", "worktrees", "__tests__", "test", "tests", "fixtures", "__fixtures__"]);
+const SKIP_DIRS = new Set([
+    'node_modules',
+    'dist',
+    'build',
+    '.git',
+    '.wrangler',
+    '.turbo',
+    'coverage',
+    '__pycache__',
+    '.venv',
+    'venv',
+    'worktrees',
+    '__tests__',
+    'test',
+    'tests',
+    'fixtures',
+    '__fixtures__',
+]);
 const SKIP_FILES = /\.(test|spec|browser|stories)\.[a-z]+$|\.d\.ts$|\.gen\.[a-z]+$|\.min\.js$/;
 // A heading or label that IS the phrase: an imperative one starts its string or tag, a question ends in "?".
 const PHRASE = /(?:^|["'`>{]\s*)(?:(?:choose|select|pick|switch)(?: an?)? organi[sz]ations?|(?:vælg|skift)(?: en)? organisation)\s*[.:]?\s*(?=["'`<]|\$\{|$)|\b(?:which|hvilken) organi[sz]ation\?/i;
@@ -45,7 +62,7 @@ function* files(dir) {
         return;
     }
     for (const n of names.sort()) {
-        if (n.startsWith(".") && n !== ".")
+        if (n.startsWith('.') && n !== '.')
             continue;
         const p = join(dir, n);
         let s;
@@ -63,30 +80,34 @@ function* files(dir) {
             yield p;
     }
 }
-const lineOf = (src, at) => src.slice(0, at).split("\n").length;
-const snippet = (src, at) => src.slice(src.lastIndexOf("\n", at - 1) + 1, src.indexOf("\n", at) === -1 ? undefined : src.indexOf("\n", at)).trim().slice(0, 160);
+const lineOf = (src, at) => src.slice(0, at).split('\n').length;
+const snippet = (src, at) => src
+    .slice(src.lastIndexOf('\n', at - 1) + 1, src.indexOf('\n', at) === -1 ? undefined : src.indexOf('\n', at))
+    .trim()
+    .slice(0, 160);
 /** Every finding in one file's text (`file` is how it is reported). */
 export function scanText(file, src) {
     const out = [];
-    const lines = src.split("\n");
+    const lines = src.split('\n');
     // A file that draws the package's own picker (it imports @forspring/ui and calls orgPicker, orgPickerPage,
     // chooseOrgPage, orgList or <OrgPicker>) names that picker's page: its "Vælg organisation" is the title of ui's
     // list, not a list of its own (the account's sign-in org choice, lead-ui 2026-11-27, D-82). The words rule stands
     // down there; control and class still look at the file, so a second, hand-drawn list in it is still found.
-    const drawsUiPicker = /@forspring\/ui\b/.test(src) && /\b(?:orgPicker|orgPickerPage|chooseOrgPage|orgList)\s*\(|<OrgPicker[\s/>]/.test(src);
+    const drawsUiPicker = /@forspring\/ui\b/.test(src) &&
+        /\b(?:orgPicker|orgPickerPage|chooseOrgPage|orgList)\s*\(|<OrgPicker[\s/>]/.test(src);
     lines.forEach((l, i) => {
         if (COMMENT.test(l))
             return;
         if (PHRASE.test(l) && !drawsUiPicker)
-            out.push({ file, line: i + 1, rule: "words", text: l.trim().slice(0, 160) });
+            out.push({ file, line: i + 1, rule: 'words', text: l.trim().slice(0, 160) });
         if (CLASS.test(l))
-            out.push({ file, line: i + 1, rule: "class", text: l.trim().slice(0, 160) });
+            out.push({ file, line: i + 1, rule: 'class', text: l.trim().slice(0, 160) });
     });
     const seen = new Set();
     const control = (at) => {
         const line = lineOf(src, at);
         if (!seen.has(line))
-            out.push({ file, line, rule: "control", text: snippet(src, at) });
+            out.push({ file, line, rule: 'control', text: snippet(src, at) });
         seen.add(line);
     };
     // A .map over orgs whose mapped row is a choice control; any .map whose row carries an org field (name="org");
@@ -103,11 +124,12 @@ export function scanText(file, src) {
         control(m.index);
     // Python: a comprehension over orgs that builds a choice control ("<li>...".format(...) for o in orgs).
     for (const m of src.matchAll(/\bfor\s+\w+\s+in\s+(\w+)\b/g)) {
-        if (!file.endsWith(".py"))
+        if (!file.endsWith('.py'))
             break;
         const around = src.slice(Math.max(0, m.index - 400), m.index);
-        if (/["']<(li|a|button|input|option)[\s>]/.test(around) && /\b(org|orgs|organi[sz]ation)\b/.test(around + m[1]))
-            out.push({ file, line: lineOf(src, m.index), rule: "control", text: snippet(src, m.index) });
+        if (/["']<(li|a|button|input|option)[\s>]/.test(around) &&
+            /\b(org|orgs|organi[sz]ation)\b/.test(around + m[1]))
+            out.push({ file, line: lineOf(src, m.index), rule: 'control', text: snippet(src, m.index) });
     }
     return out.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
 }
@@ -117,7 +139,7 @@ export function readAllow(path) {
         return { entries: [], problems: [] };
     let raw;
     try {
-        raw = JSON.parse(readFileSync(path, "utf8"));
+        raw = JSON.parse(readFileSync(path, 'utf8'));
     }
     catch (e) {
         return { entries: [], problems: [`${path}: not JSON (${e.message})`] };
@@ -127,16 +149,23 @@ export function readAllow(path) {
     const entries = [];
     const problems = [];
     raw.forEach((e, i) => {
-        if (e && typeof e === "object" && ["reach-in", "restyle", "important", "unknown-var", "raw-colour"].includes(e.rule))
+        if (e &&
+            typeof e === 'object' &&
+            ['reach-in', 'restyle', 'important', 'unknown-var', 'raw-colour'].includes(e.rule))
             return; // the overrides and tokens checks' entries
-        if (e && typeof e === "object" && "selector" in e) {
+        if (e && typeof e === 'object' && 'selector' in e) {
             problems.push(`${path}[${i}] ${e.file} (${e.rule}): a selector is for the overrides rules (reach-in, restyle, important) only`);
             return;
         }
-        const ok = e && typeof e === "object" && typeof e.file === "string" && ["words", "control", "class"].includes(e.rule) && typeof e.reason === "string" && e.reason.trim();
+        const ok = e &&
+            typeof e === 'object' &&
+            typeof e.file === 'string' &&
+            ['words', 'control', 'class'].includes(e.rule) &&
+            typeof e.reason === 'string' &&
+            e.reason.trim();
         if (!ok)
             problems.push(`${path}[${i}]: needs file, rule (words|control|class) and reason`);
-        else if (typeof e.tick !== "string" || !e.tick.trim())
+        else if (typeof e.tick !== 'string' || !e.tick.trim())
             problems.push(`${path}[${i}] ${e.file} (${e.rule}): no tick; every exception names the tick that removes it`);
         else
             entries.push(e);
@@ -145,11 +174,11 @@ export function readAllow(path) {
 }
 /** Scans `roots` (paths relative to `cwd`) and applies the allowlist. */
 export function checkOrgLists(roots, o) {
-    const { entries, problems } = readAllow(resolve(o.cwd, o.allow ?? ".forspring-ui-allow.json"));
+    const { entries, problems } = readAllow(resolve(o.cwd, o.allow ?? '.forspring-ui-allow.json'));
     const all = [];
     const { files: read, missing } = collect(roots, o.cwd, files);
     for (const f of read)
-        all.push(...scanText(display(o.cwd, f), readFileSync(f, "utf8")));
+        all.push(...scanText(display(o.cwd, f), readFileSync(f, 'utf8')));
     const used = new Set();
     const findings = [];
     const allowed = [];
@@ -162,5 +191,13 @@ export function checkOrgLists(roots, o) {
         else
             findings.push(f);
     }
-    return { ok: findings.length === 0 && problems.length === 0, findings, allowed, problems, unused: entries.filter((e) => !used.has(e)), scanned: read.length, missing };
+    return {
+        ok: findings.length === 0 && problems.length === 0,
+        findings,
+        allowed,
+        problems,
+        unused: entries.filter((e) => !used.has(e)),
+        scanned: read.length,
+        missing,
+    };
 }

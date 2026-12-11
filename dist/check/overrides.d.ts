@@ -1,4 +1,4 @@
-export type OverrideRule = "reach-in" | "restyle" | "important";
+export type OverrideRule = 'reach-in' | 'restyle' | 'important';
 export declare const OVERRIDE_RULES: readonly OverrideRule[];
 export type OverrideFinding = {
     file: string;

@@ -1,4 +1,4 @@
-import type { Finding } from "./types.js";
+import type { Finding } from './types.js';
 /** One finding as measure.js returns it. */
 export type RawAlignment = {
     id: number;
@@ -15,7 +15,7 @@ export type RawAlignment = {
 };
 /** An alignment finding keeps its box (document px), so a red-line report can draw on it. */
 export type AlignmentFinding = Finding & {
-    box: RawAlignment["rect"];
+    box: RawAlignment['rect'];
     measured: Record<string, unknown>;
 };
 export declare function measureSource(): string;
@@ -74,7 +74,7 @@ export declare function setDetails({ i, open }: {
  * given, open or not) whose content holds an element with that box, or -1. The summary is outside:
  * it shows when the details is closed.
  */
-export declare function boxesInDetails({ boxes, only }: {
+export declare function boxesInDetails({ boxes, only, }: {
     boxes: {
         x: number;
         y: number;
@@ -90,7 +90,7 @@ export declare function boxesInDetails({ boxes, only }: {
  * text against the divider and the panel's edge, which measure.js does not see (12 findings on the
  * 0.50.0 demo, none a fault); wrapped text is weighed by its first line (the diff's lines).
  */
-export declare function inkBoxes(boxes: RawAlignment["rect"][]): boolean[];
+export declare function inkBoxes(boxes: RawAlignment['rect'][]): boolean[];
 /** The report: one self-contained page and the crops beside it (index.html, 1.png, 2.png, ...). */
 /** A page as audited (D-79): the whole page at one width, light, for the findings that have no crop of their own. */
 export type PageShot = {
@@ -117,7 +117,7 @@ export declare function redlineReport(shots: readonly Redline[], when: string, p
  * - children on different flex lines of a wrapping row: they are not one row. Children are grouped by the line they sit
  *   on (their boxes overlap vertically), each line is measured on its own, and the widest spread of any line is returned.
  */
-export declare function plainBaselineSpread(box: RawAlignment["rect"]): number | null;
+export declare function plainBaselineSpread(box: RawAlignment['rect']): number | null;
 /** A symbol beside text whose centre misses the text's first line (D-69). */
 export type SymbolObservation = {
     selector: string;

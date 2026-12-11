@@ -9,5 +9,12 @@
     "removeComments": false
   },
   "include": [],
-  "files": ["src/audit/cli.ts", "src/audit/audit.ts", "src/check/cli.ts", "src/check/org-lists.ts", "src/check/overrides.ts", "src/check/tokens.ts"]
+  "files": [
+    "src/audit/cli.ts",
+    "src/audit/audit.ts",
+    "src/check/cli.ts",
+    "src/check/org-lists.ts",
+    "src/check/overrides.ts",
+    "src/check/tokens.ts"
+  ]
 }

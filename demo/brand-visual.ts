@@ -3,40 +3,40 @@
 // of it is drawn from the package: the doll from src/html.ts, every colour from the tokens (as CSS variables, so a light and
 // a dark panel side by side are the same markup under data-theme), every contrast figure computed by src/color.ts.
 
-import { contrast } from "../src/color.ts";
-import { MODES, type Mode, type model } from "../src/emit.ts";
-import { html, mark, productMark, raw, type Html, type Product } from "../src/html.ts";
+import { contrast } from '../src/color.ts'
+import { MODES, type Mode, type model } from '../src/emit.ts'
+import { type Html, html, mark, type Product, productMark, raw } from '../src/html.ts'
 
-type Model = ReturnType<typeof model>;
+type Model = ReturnType<typeof model>
 
 export const PRODUCT_NAME: Record<string, string> = {
-  forspring: "Forspring",
-  spring: "Spring",
-  sitespring: "SiteSpring",
-  dataspring: "DataSpring",
-  appspring: "AppSpring",
-  flowspring: "FlowSpring",
-  pulsespring: "PulseSpring",
-};
+  forspring: 'Forspring',
+  spring: 'Spring',
+  sitespring: 'SiteSpring',
+  dataspring: 'DataSpring',
+  appspring: 'AppSpring',
+  flowspring: 'FlowSpring',
+  pulsespring: 'PulseSpring',
+}
 
-const ratio = (r: number) => `${r.toFixed(1)}:1`;
+const ratio = (r: number) => `${r.toFixed(1)}:1`
 
 /** WCAG's grade for text of normal size: AAA from 7, AA from 4.5, "large" from 3 (headings, a mark), else none. */
-function grade(r: number): { label: string; tone: "pass" | "large" | "fail" } {
-  if (r >= 7) return { label: "AAA", tone: "pass" };
-  if (r >= 4.5) return { label: "AA", tone: "pass" };
-  if (r >= 3) return { label: "AA large", tone: "large" };
-  return { label: "Fails", tone: "fail" };
+function grade(r: number): { label: string; tone: 'pass' | 'large' | 'fail' } {
+  if (r >= 7) return { label: 'AAA', tone: 'pass' }
+  if (r >= 4.5) return { label: 'AA', tone: 'pass' }
+  if (r >= 3) return { label: 'AA large', tone: 'large' }
+  return { label: 'Fails', tone: 'fail' }
 }
 
 const badge = (r: number) => {
-  const g = grade(r);
-  return html`<span class="bg-badge" data-tone="${g.tone}"><b>${g.label}</b> ${ratio(r)}</span>`;
-};
+  const g = grade(r)
+  return html`<span class="bg-badge" data-tone="${g.tone}"><b>${g.label}</b> ${ratio(r)}</span>`
+}
 
 /** A colour value that copies itself when pressed (the page's one script does it, and says so to a screen reader). */
 const hex = (value: string, label?: string) =>
-  html`<button type="button" class="bg-hex" data-copy="${value}" aria-label="${`${value}, ${label ? `${label}, ` : ""}copy`}">${value}</button>`;
+  html`<button type="button" class="bg-hex" data-copy="${value}" aria-label="${`${value}, ${label ? `${label}, ` : ''}copy`}">${value}</button>`
 
 // --- The hero ---------------------------------------------------------------------------------------------------------
 
@@ -49,18 +49,18 @@ export function hero(idea: string, version: string): Html {
 <p class="bg-hero-actions"><a class="button" href="forspring-brand.zip" download>Download the brand pack</a></p>
 </div>
 <div class="bg-hero-doll">${mark()}</div>
-</section>`;
+</section>`
 }
 
 // --- The mark ---------------------------------------------------------------------------------------------------------
 
-const doll = (p: string, theme: Mode, cls = "") =>
-  html`<span class="${["bg-doll", cls].filter(Boolean).join(" ")}" data-product="${p}" data-theme="${theme}">${mark()}</span>`;
+const doll = (p: string, theme: Mode, cls = '') =>
+  html`<span class="${['bg-doll', cls].filter(Boolean).join(' ')}" data-product="${p}" data-theme="${theme}">${mark()}</span>`
 
 export function markSection(): Html {
-  const products = Object.keys(PRODUCT_NAME);
+  const products = Object.keys(PRODUCT_NAME)
   const files = (p: string) =>
-    html`<a href="../../brand/${p}/logo.svg">Logo SVG</a> · <a href="../../brand/${p}/mark.svg">Doll SVG</a> · <a href="../../brand/${p}/icon-512.png">Icon PNG</a>`;
+    html`<a href="../../brand/${p}/logo.svg">Logo SVG</a> · <a href="../../brand/${p}/mark.svg">Doll SVG</a> · <a href="../../brand/${p}/icon-512.png">Icon PNG</a>`
   return html`<div class="bg-stage">
 <figure class="bg-lockups">
 <div class="bg-lockup" data-theme="light"><img src="../../brand/forspring/logo.svg" alt="The Forspring lockup on Paper" width="480" height="120"></div>
@@ -73,7 +73,7 @@ Paper and Paper on Graphite.</p>
 <h3>Every product</h3>
 <ul class="bg-products">${products.map(
     (p) => html`<li class="bg-product">
-<div class="bg-product-tiles">${doll(p, "light", "bg-tile")}${doll(p, "dark", "bg-tile")}</div>
+<div class="bg-product-tiles">${doll(p, 'light', 'bg-tile')}${doll(p, 'dark', 'bg-tile')}</div>
 <p><strong>${PRODUCT_NAME[p]}</strong><br><span class="bg-files">${files(p)}</span></p>
 </li>`,
   )}</ul>
@@ -99,83 +99,99 @@ Paper and Paper on Graphite.</p>
 
 <h3>Do and don't</h3>
 <ul class="bg-dos">
-<li><figure class="bg-do" data-verdict="do"><div class="bg-do-stage" data-theme="light">${doll("spring", "light")}</div><figcaption><span class="bg-verdict">Do</span> Use the doll as it is, in its product's colour.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="do"><div class="bg-do-stage" data-theme="dark">${doll("forspring", "dark")}</div><figcaption><span class="bg-verdict">Do</span> Put it on Paper or Graphite, with its clear space.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll("spring", "light", "bg-stretched")}</div><figcaption><span class="bg-verdict">Don't</span> Stretch or squash it.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll("spring", "light", "bg-recoloured")}</div><figcaption><span class="bg-verdict">Don't</span> Give it a colour that is not a product's.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll("spring", "light", "bg-outlined")}</div><figcaption><span class="bg-verdict">Don't</span> Outline it, rotate it or add to it.</figcaption></figure></li>
-<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage bg-busy" data-theme="light">${doll("spring", "light")}</div><figcaption><span class="bg-verdict">Don't</span> Put it on a busy picture.</figcaption></figure></li>
-</ul>`;
+<li><figure class="bg-do" data-verdict="do"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light')}</div><figcaption><span class="bg-verdict">Do</span> Use the doll as it is, in its product's colour.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="do"><div class="bg-do-stage" data-theme="dark">${doll('forspring', 'dark')}</div><figcaption><span class="bg-verdict">Do</span> Put it on Paper or Graphite, with its clear space.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-stretched')}</div><figcaption><span class="bg-verdict">Don't</span> Stretch or squash it.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-recoloured')}</div><figcaption><span class="bg-verdict">Don't</span> Give it a colour that is not a product's.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage" data-theme="light">${doll('spring', 'light', 'bg-outlined')}</div><figcaption><span class="bg-verdict">Don't</span> Outline it, rotate it or add to it.</figcaption></figure></li>
+<li><figure class="bg-do" data-verdict="dont"><div class="bg-do-stage bg-busy" data-theme="light">${doll('spring', 'light')}</div><figcaption><span class="bg-verdict">Don't</span> Put it on a busy picture.</figcaption></figure></li>
+</ul>`
 }
 
 // The doll's inner paths, for the clear-space drawing (one svg inside another keeps the doll's own viewBox).
-const MARK_INNER = String(mark()).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+const MARK_INNER = String(mark())
+  .replace(/^<svg[^>]*>/, '')
+  .replace(/<\/svg>$/, '')
 
 // --- Colour -----------------------------------------------------------------------------------------------------------
 
-type RampStep = { $value?: { hex: string } };
-type Ramps = Record<string, Record<string, RampStep> & { $description?: string }>;
+type RampStep = { $value?: { hex: string } }
+type Ramps = Record<string, Record<string, RampStep> & { $description?: string }>
 
 const ROLES: { role: string; name: string; use: string; text: boolean }[] = [
-  { role: "background", name: "Paper", use: "The page", text: false },
-  { role: "card", name: "Card", use: "Panes on the page: cards, the bar, dialogs, fields", text: false },
-  { role: "muted", name: "Soft", use: "A quiet surface: table heads, hover rows", text: false },
-  { role: "border", name: "Line", use: "Hairlines and the edge of a pane", text: false },
-  { role: "input", name: "Line strong", use: "Field borders, ghost buttons, tags", text: false },
-  { role: "foreground", name: "Ink", use: "Headings, strong text, the wordmark", text: true },
-  { role: "body-foreground", name: "Body", use: "Running text", text: true },
-  { role: "muted-foreground", name: "Muted", use: "Secondary text", text: true },
-  { role: "primary", name: "Indigo", use: "Forspring's one accent: the primary action, links, focus", text: true },
-  { role: "success", name: "Success", use: "An outcome went well", text: true },
-  { role: "warning", name: "Warning", use: "Something needs care", text: true },
-  { role: "danger", name: "Danger", use: "An error, a destructive action", text: true },
-  { role: "info", name: "Info", use: "Neutral information", text: true },
-];
+  { role: 'background', name: 'Paper', use: 'The page', text: false },
+  {
+    role: 'card',
+    name: 'Card',
+    use: 'Panes on the page: cards, the bar, dialogs, fields',
+    text: false,
+  },
+  { role: 'muted', name: 'Soft', use: 'A quiet surface: table heads, hover rows', text: false },
+  { role: 'border', name: 'Line', use: 'Hairlines and the edge of a pane', text: false },
+  { role: 'input', name: 'Line strong', use: 'Field borders, ghost buttons, tags', text: false },
+  { role: 'foreground', name: 'Ink', use: 'Headings, strong text, the wordmark', text: true },
+  { role: 'body-foreground', name: 'Body', use: 'Running text', text: true },
+  { role: 'muted-foreground', name: 'Muted', use: 'Secondary text', text: true },
+  {
+    role: 'primary',
+    name: 'Indigo',
+    use: "Forspring's one accent: the primary action, links, focus",
+    text: true,
+  },
+  { role: 'success', name: 'Success', use: 'An outcome went well', text: true },
+  { role: 'warning', name: 'Warning', use: 'Something needs care', text: true },
+  { role: 'danger', name: 'Danger', use: 'An error, a destructive action', text: true },
+  { role: 'info', name: 'Info', use: 'Neutral information', text: true },
+]
 
 export function colourSection(m: Model, ramps: Ramps): Html {
-  const c = (r: string, mode: Mode) => m.colors[r]![mode];
-  const names = Object.keys(ramps).filter((k) => !k.startsWith("$"));
+  const c = (r: string, mode: Mode) => m.colors[r]![mode]
+  const names = Object.keys(ramps).filter((k) => !k.startsWith('$'))
 
   const grounds = html`<div class="bg-stage bg-grounds">${(
     [
-      ["Paper", "background", "light"],
-      ["Graphite", "background", "dark"],
-      ["Indigo", "primary", "light"],
+      ['Paper', 'background', 'light'],
+      ['Graphite', 'background', 'dark'],
+      ['Indigo', 'primary', 'light'],
     ] as const
   ).map(([name, role, mode]) => {
     // the words on a ground: ink or Paper, whichever stands off it (the page's theme does not decide it)
-    const bg = c(role, mode);
-    const ink = [c("foreground", "light"), c("foreground", "dark")].sort((a, b) => contrast(bg, b) - contrast(bg, a))[0]!;
-    return html`<div class="bg-ground" style="${raw(`background:${bg};color:${ink}`)}"><span class="bg-ground-name">${name}</span>${hex(bg, name)}</div>`;
-  })}</div>`;
+    const bg = c(role, mode)
+    const ink = [c('foreground', 'light'), c('foreground', 'dark')].sort(
+      (a, b) => contrast(bg, b) - contrast(bg, a),
+    )[0]!
+    return html`<div class="bg-ground" style="${raw(`background:${bg};color:${ink}`)}"><span class="bg-ground-name">${name}</span>${hex(bg, name)}</div>`
+  })}</div>`
 
   const strips = html`<div class="bg-ramps">${names.map((n) => {
-    const steps = Object.keys(ramps[n]!).filter((k) => !k.startsWith("$"));
-    const title = n[0]!.toUpperCase() + n.slice(1);
-    return html`<div class="bg-ramp"><p class="bg-ramp-name">${title}</p><ol class="bg-strip" aria-label="${`${title}, 50 to 900`}">${steps.map((s) => {
-      const v = ramps[n]![s]!.$value!.hex;
-      return html`<li class="bg-step" style="${raw(`background:${v}`)}" title="${`${title} ${s} ${v}`}"><span class="visually-hidden">${s} ${v}</span></li>`;
-    })}</ol><p class="bg-steps" aria-hidden="true">${steps.map((s) => html`<span>${s}</span>`)}</p></div>`;
-  })}</div>`;
+    const steps = Object.keys(ramps[n]!).filter((k) => !k.startsWith('$'))
+    const title = n[0]!.toUpperCase() + n.slice(1)
+    return html`<div class="bg-ramp"><p class="bg-ramp-name">${title}</p><ol class="bg-strip" aria-label="${`${title}, 50 to 900`}">${steps.map(
+      (s) => {
+        const v = ramps[n]![s]!.$value!.hex
+        return html`<li class="bg-step" style="${raw(`background:${v}`)}" title="${`${title} ${s} ${v}`}"><span class="visually-hidden">${s} ${v}</span></li>`
+      },
+    )}</ol><p class="bg-steps" aria-hidden="true">${steps.map((s) => html`<span>${s}</span>`)}</p></div>`
+  })}</div>`
 
   const roleCards = html`<ul class="bg-roles">${ROLES.filter((r) => m.colors[r.role]).map(
     (r) => html`<li class="bg-role">
 <div class="bg-role-pair">${MODES.map((mode) => {
-      const v = c(r.role, mode);
-      const on = c("background", mode);
-      return html`<div class="bg-role-half" data-theme="${mode}">${r.text ? html`<span class="bg-aa" style="${raw(`color:${v}`)}">Aa</span>` : html`<span class="bg-chip" style="${raw(`background:${v}`)}"></span>`}${hex(v, `${r.name} ${mode}`)}${r.text ? badge(contrast(v, on)) : ""}</div>`;
+      const v = c(r.role, mode)
+      const on = c('background', mode)
+      return html`<div class="bg-role-half" data-theme="${mode}">${r.text ? html`<span class="bg-aa" style="${raw(`color:${v}`)}">Aa</span>` : html`<span class="bg-chip" style="${raw(`background:${v}`)}"></span>`}${hex(v, `${r.name} ${mode}`)}${r.text ? badge(contrast(v, on)) : ''}</div>`
     })}</div>
 <p><strong>${r.name}</strong> <code>--${r.role}</code><br>${r.use}</p>
 </li>`,
-  )}</ul>`;
+  )}</ul>`
 
   const accents = html`<ul class="bg-accents">${m.products.map((p) => {
-    const a = m.product[p]!.primary;
+    const a = m.product[p]!.primary
     return html`<li class="bg-accent-card">
 <div class="bg-accent-head">${productMark(p as Product)}<strong>${PRODUCT_NAME[p] ?? p}</strong></div>
-<div class="bg-role-pair">${MODES.map((mode) => html`<div class="bg-role-half" data-theme="${mode}"><span class="bg-chip" style="${raw(`background:${a[mode]}`)}"></span>${hex(a[mode], `${PRODUCT_NAME[p]} ${mode}`)}${badge(contrast(a[mode], c("background", mode)))}</div>`)}</div>
-</li>`;
-  })}</ul>`;
+<div class="bg-role-pair">${MODES.map((mode) => html`<div class="bg-role-half" data-theme="${mode}"><span class="bg-chip" style="${raw(`background:${a[mode]}`)}"></span>${hex(a[mode], `${PRODUCT_NAME[p]} ${mode}`)}${badge(contrast(a[mode], c('background', mode)))}</div>`)}</div>
+</li>`
+  })}</ul>`
 
   return html`${grounds}
 <p class="bg-rule">Paper and Graphite carry every page, light and dark. Indigo marks the one thing to do. Each product adds one accent
@@ -195,12 +211,12 @@ ${accents}
 
 <h3>Charts</h3>
 <p>Eight slots, assigned in order and never cycled; a ninth series folds into "Other". A status never wears a chart slot.</p>
-<div class="bg-charts">${MODES.map((mode) => chart(m, mode))}</div>`;
+<div class="bg-charts">${MODES.map((mode) => chart(m, mode))}</div>`
 }
 
 /** A small real chart in the eight slots: eight series over six months, stacked, on a panel of the theme. */
 function chart(m: Model, mode: Mode): Html {
-  const months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   // fixed, invented values: a chart that looks like data and builds the same every time
   const series = [
     [22, 24, 23, 27, 30, 33],
@@ -211,30 +227,36 @@ function chart(m: Model, mode: Mode): Html {
     [5, 5, 6, 6, 7, 7],
     [4, 4, 4, 5, 5, 6],
     [3, 3, 4, 3, 4, 4],
-  ];
-  const W = 300, H = 160, pad = 24, bw = 28;
-  const totals = months.map((_, i) => series.reduce((s, row) => s + row[i]!, 0));
-  const max = Math.max(...totals);
-  const step = (W - pad * 2) / months.length;
+  ]
+  const W = 300,
+    H = 160,
+    pad = 24,
+    bw = 28
+  const totals = months.map((_, i) => series.reduce((s, row) => s + row[i]!, 0))
+  const max = Math.max(...totals)
+  const step = (W - pad * 2) / months.length
   const bars = months.map((mo, i) => {
-    let y = H - pad;
-    const x = pad + i * step + (step - bw) / 2;
+    let y = H - pad
+    const x = pad + i * step + (step - bw) / 2
     const parts = series.map((row, k) => {
-      const h = (row[i]! / max) * (H - pad * 2);
-      y -= h;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="${m.colors[`chart-${k + 1}`]![mode]}"/>`;
-    });
-    return parts.join("") + `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="bg-chart-label">${mo}</text>`;
-  });
+      const h = (row[i]! / max) * (H - pad * 2)
+      y -= h
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="${m.colors[`chart-${k + 1}`]![mode]}"/>`
+    })
+    return (
+      parts.join('') +
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="bg-chart-label">${mo}</text>`
+    )
+  })
   const legend = series.map((_, k) => {
-    const v = m.colors[`chart-${k + 1}`]![mode];
-    return html`<li><span class="bg-key" style="${raw(`background:${v}`)}"></span>${k + 1} ${hex(v, `chart ${k + 1} ${mode}`)}</li>`;
-  });
+    const v = m.colors[`chart-${k + 1}`]![mode]
+    return html`<li><span class="bg-key" style="${raw(`background:${v}`)}"></span>${k + 1} ${hex(v, `chart ${k + 1} ${mode}`)}</li>`
+  })
   return html`<figure class="bg-chart" data-theme="${mode}">
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${`A stacked bar chart in the eight chart slots, ${mode} theme`}">${raw(bars.join(""))}</svg>
-<figcaption>${mode === "light" ? "Light" : "Dark"}</figcaption>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${`A stacked bar chart in the eight chart slots, ${mode} theme`}">${raw(bars.join(''))}</svg>
+<figcaption>${mode === 'light' ? 'Light' : 'Dark'}</figcaption>
 <ul class="bg-legend">${legend}</ul>
-</figure>`;
+</figure>`
 }
 
 /** The page's one script: a colour value copies itself, and a live region says so. */
@@ -250,7 +272,7 @@ document.addEventListener("click", function (e) {
     setTimeout(function () { b.removeAttribute("data-copied"); }, 1200);
   });
 });
-</script>`;
+</script>`
 
 export const VISUAL_STYLE = `
 .bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-12) var(--space-10);margin-block-end:var(--space-16)}
@@ -348,4 +370,4 @@ export const VISUAL_STYLE = `
 .bg-lockups{grid-template-columns:1fr}
 .bg-grounds{grid-template-columns:1fr 1fr}.bg-grounds .bg-ground:last-child{grid-column:1/-1}
 }
-`;
+`
