@@ -247,6 +247,42 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
   // Chromium's canvas behind a page that paints no background of its own.
   const canvasColour: [number, number, number] = dark ? [18, 18, 18] : [255, 255, 255]
 
+  // Background images that are an edge cue (a scrolling table's shadows, D-214): every layer no-repeat, and a px
+  // width narrower than the box with a height of 100% or less. Text is measured on the background colour then.
+  const edgeCue = (n: Element, s: CSSStyleDeclaration): boolean => {
+    const split = (v: string): string[] => {
+      const out: string[] = []
+      let depth = 0
+      let cur = ''
+      for (const ch of v) {
+        if (ch === '(') depth++
+        if (ch === ')') depth--
+        if (ch === ',' && depth === 0) {
+          out.push(cur.trim())
+          cur = ''
+        } else cur += ch
+      }
+      out.push(cur.trim())
+      return out
+    }
+    const images = split(s.backgroundImage)
+    const repeats = split(s.backgroundRepeat)
+    const sizes = split(s.backgroundSize)
+    if (!images.length || repeats.length !== images.length || sizes.length !== images.length)
+      return false
+    const box = n.getBoundingClientRect()
+    return images.every((img, i) => {
+      if (img === 'none') return true
+      if (repeats[i] !== 'no-repeat') return false
+      const [w, h = 'auto'] = sizes[i]!.split(/\s+/)
+      if (!w!.endsWith('px')) return false
+      if (!(parseFloat(w!) < box.width)) return false
+      if (h === 'auto') return true
+      if (h.endsWith('px')) return parseFloat(h) <= box.height + 0.5
+      return h.endsWith('%') && parseFloat(h) <= 100
+    })
+  }
+
   const background = (el: Element): { bg: [number, number, number] | null; imageOn?: string } => {
     const layers: Rgba[] = []
     for (let n: Element | null = el; n; n = n.parentElement) {
@@ -257,7 +293,8 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
         n === el &&
         n instanceof HTMLSelectElement &&
         /^(linear-gradient\([^]*\)(, )?)+$/.test(s.backgroundImage)
-      if (s.backgroundImage !== 'none' && !chevron) return { bg: null, imageOn: selector(n) }
+      if (s.backgroundImage !== 'none' && !chevron && !edgeCue(n, s))
+        return { bg: null, imageOn: selector(n) }
       const c = parse(s.backgroundColor)
       if (c[3] > 0) {
         layers.push(c)
@@ -1576,6 +1613,28 @@ export function collectLayout(): LayoutObservations {
     for (let i = 0; i + 1 < found.length; i++) {
       const [x, y] = [found[i]!, found[i + 1]!]
       const [from, to] = [x.item.box.y + x.item.box.h, y.item.box.y]
+      // Two fields in different lines of one wrapping flex row (a filter row at a narrow width) are not stacked
+      // fields: the gap between the lines is the row's wrap gap, not --rhythm-stack (D-215).
+      // The nearest ancestor holding both fields is the row; the fields sit in different items of it.
+      let parent = x.el.parentElement
+      while (parent && !parent.contains(y.el)) parent = parent.parentElement
+      if (parent && !x.el.contains(y.el) && to >= from) {
+        const ps = getComputedStyle(parent)
+        const itemOf = (e: Element): Element => {
+          let n = e
+          while (n.parentElement && n.parentElement !== parent) n = n.parentElement
+          return n
+        }
+        if (
+          /flex/.test(ps.display) &&
+          ps.flexWrap.startsWith('wrap') &&
+          ps.flexDirection.startsWith('row') &&
+          itemOf(x.el) !== itemOf(y.el)
+        ) {
+          x.item.breakAfter = true
+          continue
+        }
+      }
       if (to - from < 1) continue
       x.item.breakAfter = everything.some((e) => {
         if (x.el.contains(e) || y.el.contains(e)) return false

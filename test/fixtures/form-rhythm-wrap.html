@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>form-rhythm wrapped filter row (D-215)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- #filters is a wrapping flex row of three label+select pairs (the shape of theme-preview's #tp-controls): at 380 px
+     the pairs wrap to lines of their own and the row gap is not "between fields". #stacked is a plain stack with a
+     12px gap between fields: that stays a finding. -->
+<style>
+  #filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+  #filters p { display: grid; gap: var(--rhythm-field); margin: 0; flex: 1 1 14rem; }
+  #stacked { display: grid; gap: 12px; margin-top: var(--space-8); }
+  #stacked .field { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Filters</h1>
+  <form id="filters" aria-label="Filters">
+    <p><label for="f-mode">Mode</label><select id="f-mode"><option>One</option><option>Two</option></select></p>
+    <p><label for="f-screen">Screen</label><select id="f-screen"><option>One</option><option>Two</option></select></p>
+    <p><label for="f-theme">Theme</label><select id="f-theme"><option>One</option><option>Two</option></select></p>
+  </form>
+
+  <form id="stacked">
+    <div class="field"><label for="s-a">Name</label><input id="s-a" type="text"></div>
+    <div class="field"><label for="s-b">Email</label><input id="s-b" type="text"></div>
+    <div class="actions"><button type="submit" class="small">Save</button></div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>contrast edge shadow (D-214)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- #edge copies .table-wrap: four no-repeat gradients, each narrower than the box, over a solid card: measured on the
+     card, no finding. #full is one gradient the size of the box behind its text, and #pattern is a repeating stripe
+     pattern: both stay "needs review". -->
+<style>
+  .box { padding: var(--space-4); margin: 0 0 var(--space-4); border: 1px solid var(--border); }
+  #edge {
+    overflow-x: auto;
+    background:
+      linear-gradient(to right, var(--card) 30%, transparent) left / var(--space-10) 100% no-repeat local,
+      linear-gradient(to left, var(--card) 30%, transparent) right / var(--space-10) 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--_shadow, rgb(0 0 0 / 0.2)), transparent) left / var(--space-3) 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--_shadow, rgb(0 0 0 / 0.2)), transparent) right / var(--space-3) 100% no-repeat scroll,
+      var(--card);
+  }
+  #full { background: linear-gradient(to right, var(--card), var(--muted, #ddd)) center / 100% 100% no-repeat, var(--card); }
+  #pattern { background: repeating-linear-gradient(45deg, var(--card) 0 8px, var(--muted, #ddd) 8px 16px), var(--card); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Edge shadows</h1>
+  <div id="edge" class="box"><p>Text over a table's edge shadows, on the card.</p></div>
+  <div id="full" class="box"><p>Text over a gradient the size of its box.</p></div>
+  <div id="pattern" class="box"><p>Text over a repeating pattern.</p></div>
+</main>
+</body>
+</html>

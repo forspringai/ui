@@ -204,8 +204,8 @@ describe('the demo page', () => {
     // No warnings either: every colour on the demo is a token or a shade components.css mixes.
     expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
     expect(r.ok).toBe(true)
-    // The tables' edge shadows are a background image: their text is reported for review, not failed.
-    expect(all(r).every((f) => f.rule === 'contrast' && f.value === 'background-image')).toBe(true)
+    // The tables' edge shadows are no-repeat images narrower than the table: measured on the card, no review (D-214).
+    expect(all(r)).toEqual([])
   }, 120_000)
 
   test.each(PRODUCTS)(
@@ -286,8 +286,8 @@ describe('the demo page', () => {
       browser,
     )
     expect(r.pages).toHaveLength(8)
-    // As on the demo test: only the tables' edge shadows, for review. No layout finding, popover-anchor included.
-    expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
+    // As on the demo test: no finding, the tables' edge shadows included (D-214). No layout finding, popover-anchor included.
+    expect(all(r)).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
 
@@ -336,6 +336,20 @@ describe('the demo page', () => {
     ).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
+})
+
+describe('contrast: edge-cue background images (D-214)', () => {
+  test('D-214: no-repeat images narrower than the box are measured on the colour; a full-size or repeating image stays for review', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/contrast-edge-shadow.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    const review = all(r).filter((f) => f.rule === 'contrast' && f.value === 'background-image')
+    expect(review.map((f) => f.selector).sort()).toEqual(['div#full', 'div#pattern'])
+  }, 60_000)
 })
 
 describe('signed-in and refusal pages', () => {
@@ -1346,6 +1360,21 @@ describe('form-rhythm', () => {
       "a form with a class gets ui's form rhythm only as .form or .stack (D-87)",
     )
     expect(r.ok).toBe(false)
+  }, 60_000)
+
+  test('D-215: fields in different lines of one wrapping flex row are not measured as stacked; a plain stack still is', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/form-rhythm-wrap.html`], {
+        widths: [380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    const f = rhythm(r)
+    expect(f.filter((x) => x.selector === 'form#filters').map((x) => x.value)).toEqual([])
+    expect(
+      f.filter((x) => x.selector === 'form#stacked' && x.expected.includes('between fields')),
+    ).toHaveLength(1)
   }, 60_000)
 
   test('a heading or a note between fields, or before the actions, is not measured across (D-87)', async () => {

@@ -4362,3 +4362,15 @@ Context: a picture of the kit dialog showed the dim stopping halfway down a tall
 - **Fix.** `.dialog::backdrop` and `.sheet::backdrop` are now `light-dark(color-mix(in srgb, var(--foreground) 45%, transparent), color-mix(in srgb, black 55%, transparent))`. The light value is unchanged (foreground at 45%); dark dims towards black at 55%.
 - **Measured, dark, after.** Page luma 30 becomes 13 at every point and every scroll at 1280x800 and at 390x844 (12 at the phone's mid edges): 17 to 18 levels darker, well over the 8 asked. The former `test.fails` is now a plain test: every point more than 8 levels darker than the page, in the same four cases as the geometry.
 - **Baselines that move.** Every dark visual screenshot with an open dialog or sheet. Today that is four: `dialog-open-{forspring,sitespring}-{1280,380}-dark` (82% of pixels differ at 1280, 52% at 380). Light shots and every shot without an open dialog or sheet do not change; the confirm and approval pages use `.dialog-page` (in the flow, no dim) and no demo page opens a sheet. Baselines are regenerated in the GitHub runner, not here.
+
+## D-214: contrast measures text on the background colour under an edge-cue image (no version bump)
+
+Context: every table's `.table-wrap` paints four no-repeat gradients (scroll shadows) over a solid `--card`; `contrast` read any background image as "text over a background image or gradient" and reported 20 reviews per product, all false.
+- **Rule.** When every background-image layer is `no-repeat` and has a px width narrower than the box (height `auto`, or 100% or less), the images are an edge cue and the text is measured on the background colour, as a select's chevron already is. `auto`, `cover`, `contain`, a full-width size or any repeat keeps the "for review" finding.
+- **Tests.** `test/fixtures/contrast-edge-shadow.html` (edge shadows: no finding; a full-box gradient and a repeating pattern: kept), browser test D-214 in test/audit.test.ts; the demo tests now expect no finding at all.
+
+## D-215: form-rhythm skips the gap between fields in different flex lines (no version bump)
+
+Context: `theme-preview`'s `form#tp-controls` is `display: flex; flex-wrap: wrap`; at 380 px its pairs wrap and the row gap was read as "between fields".
+- **Rule.** Two consecutive fields whose nearest common ancestor is a `display: flex; flex-wrap: wrap` row, in different items of it, with the second's top at or below the first's bottom, are in different flex lines: the between-fields gap is not measured for that pair. Label-to-control, the actions gap and stacked forms are unchanged. Thresholds stay the tokens (D-87).
+- **Tests.** `test/fixtures/form-rhythm-wrap.html` (a wrapping filter row at 380 px: no between-fields finding; a plain stack with 12 px between fields: kept), browser test D-215 in test/audit.test.ts.

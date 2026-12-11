@@ -567,7 +567,9 @@ The site profile (D-164, `ui-audit --profile site`; the default is `app`, the ki
 
 `ui-audit`'s `label-in-name` (warning, D-106, WCAG 2.5.3) checks that a control's accessible name holds the words it shows, and starts with them: an `aria-label` that replaces a visible label must begin with that label ("Gem, send formularen" for a button that shows "Gem"). A control that shows only an icon is not checked.
 
-A form with a class gets ui's form rhythm only as `.form` or `.stack` (D-87): `ui-audit`'s `form-rhythm` (error) measures the gaps between stacked fields, to the actions, and from a label to its control; a grid of label-beside-control rows needs equal gaps between its rows.
+A form with a class gets ui's form rhythm only as `.form` or `.stack` (D-87): `ui-audit`'s `form-rhythm` (error) measures the gaps between stacked fields (not between two fields in different lines of one wrapping flex row, D-215), to the actions, and from a label to its control; a grid of label-beside-control rows needs equal gaps between its rows.
+
+`ui-audit`'s `contrast` reports text over a background image or gradient "for review", as it cannot measure it; background images that are an edge cue (every layer `no-repeat` and a px width narrower than the box, such as `.table-wrap`'s scroll shadows) are measured on the background colour instead, and a full-box or repeating image stays for review (D-214).
 Run every `ui-audit`, and every `--crawl`, through your host's heavy-job wrapper: each page opens Chromium pages at two widths and two themes. A crawl visits two pages at a time (`--crawl-parallel <n>`, 1 to 4).
 `ui-audit --crawl <depth>` also audits the same-host pages a page links to; it never opens a path whose last segment matches `ACTION_SEGMENT` (sign-out, delete, approve, export, ...), exported from `@forspring/ui/audit`, or a link with an `action` parameter.
 
