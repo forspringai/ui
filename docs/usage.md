@@ -542,6 +542,7 @@ rename, so an import by name survives a kit bump. One line each: the name, what 
 | `Explain` | "why Spring did this", in a details element | D-24 |
 | `Segmented` | one choice among a few, real radios | D-148 |
 | `MultiCombobox` | several choices from a searchable list | D-154 |
+| `ControlledMultiCombobox` | the same list with the chosen values in the app's state (`value`, `onValueChange`) | D-220 |
 | `Revisions` | a history of versions | D-148 |
 | `Table` | a table in its frame, with search, filters, paging | D-25 |
 | `Pagination` | "1–6 af 248" with Previous and Next | D-25 |
