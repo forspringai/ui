@@ -899,7 +899,7 @@ export function radiusConsistency(root = document) {
     // the package's radius tokens (tokens/geometry.json radius.*, px; test/basics-measures.test.ts holds them equal): a page or a
     // region frame need not load tokens.css for the nearest token to be named
     // control first and the deprecated aliases (D-155: button and input, both the control's 3 px) last, so a tie names control
-    const TOKENS = { control: 3, card: 6, panel: 10, button: 3, input: 3 };
+    const TOKENS = { control: 3, tile: 8, card: 6, panel: 10, button: 3, input: 3 };
     const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
     // a corner's logical longhand, for a horizontal, left-to-right box
     const LOGICAL = {

@@ -9,6 +9,14 @@
       },
       "$description": "Every control (D-155): buttons of every variant, inputs, selects, textareas, the segmented control, pressable chips, Google's button. One radius, so a field above a button shows one corner. Read-only tags, badges and avatars stay pills."
     },
+    "tile": {
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "A mark's tile (the product mark, D-123): a mark, not a control, so it keeps the 8 px it had before D-155 made every control 3 px."
+    },
     "button": {
       "$type": "dimension",
       "$value": "{radius.control}",

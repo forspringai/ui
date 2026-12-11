@@ -1544,8 +1544,8 @@
 
   /* A product's mark on a tile (D-123, productMark()): the doll in the product's --mark on the same colour at 14% alpha (a token at
      an alpha, as the palette rule asks; over a card it is a 14% tint), so
-     each product reads by its colour at a glance (the account's Overblik). The tile is the card's radius, softer than a
-     control's, as it is not a control (it was the input's 8 px until D-155 made every control 3 px). The doll keeps half the
+     each product reads by its colour at a glance (the account's Overblik). The tile has its own radius (--radius-tile, 8 px), softer than a
+     control's, as it is a mark and not a control (it was the input's 8 px until D-155 made every control 3 px). The doll keeps half the
      tile, as the brand's clear space asks. `off` greys tile and doll: a product the org has not switched on. */
   .product-mark {
     display: inline-grid;
@@ -1553,7 +1553,7 @@
     flex: none;
     width: var(--space-10);
     height: var(--space-10);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-tile);
     background: color-mix(in srgb, var(--mark) 14%, transparent);
   }
 

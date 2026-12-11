@@ -49,6 +49,7 @@
   --chart-7-tint: light-dark(#eaddf5, #3d324a);
   --chart-8-tint: light-dark(#d6eaf0, #243a40);
   --radius-control: 3px;
+  --radius-tile: 8px;
   --radius-button: 3px;
   --radius-card: 6px;
   --radius-input: 3px;
