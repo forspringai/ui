@@ -5,6 +5,7 @@
 # rendering count) and uploads them as an artifact; there is no write token here: a person or agent downloads the PNGs,
 # looks at each one, and commits them in a PR (D-32).
 # Actions are pinned by commit SHA (public repo): checkout v4, pnpm/action-setup v4, setup-node v4, upload-artifact v4.
+# Runner pinned to ubuntu-24.04 (11 Dec): ubuntu-latest moved to 26.04, where `playwright install --with-deps` fails (fonts-* apt packages missing). 24.04 is also what the baselines were made on.
 name: browser
 on:
   pull_request:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   browser:
     if: ${{ !inputs.update_baselines }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -46,7 +47,7 @@ jobs:
           if-no-files-found: ignore
   update-baselines:
     if: ${{ inputs.update_baselines }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
