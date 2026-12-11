@@ -31,6 +31,8 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
   --profile <app|site>    app (the default) is the kit's own screens. site is a marketing site on SiteSpring and adds
                           icon-tile-stack (3 cards with an icon tile above the heading) and kicker-above-heading (a small
                           label above the heading in 2 sections or more), always errors (D-164). Never for a product screen
+  --signin-url <url>      the product's sign-in, an http(s) URL or a path such as /login: the page must link it from the
+                          header and from the footer, always an error (D-202). Without the flag the rule is silent
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
@@ -147,6 +149,7 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
                 'format',
                 'redlines',
                 'profile',
+                'signin-url',
                 'allow',
             ].includes(name))
                 return usage(`unknown option --${name}`);
@@ -279,6 +282,9 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
     const profile = flags.get('profile');
     if (profile !== undefined && profile !== 'app' && profile !== 'site')
         return invalid('invalid_profile', `--profile is app or site, not ${profile}`);
+    const signinUrl = flags.get('signin-url');
+    if (signinUrl !== undefined && !/^(https?:\/\/[^\s/]+|\/(?!\/))\S*$/i.test(signinUrl))
+        return invalid('invalid_signin_url', `--signin-url is an http(s) URL or a path on the site, not ${signinUrl}`);
     const redlines = flags.get('redlines');
     if (redlines !== undefined && !redlines.trim())
         return invalid('invalid_redlines', '--redlines takes a directory, such as alignment-report');
@@ -299,6 +305,7 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
             paletteError,
             basicsError,
             ...(profile === 'site' ? { profile: 'site' } : {}),
+            ...(signinUrl !== undefined ? { signinUrl } : {}),
             allowSpacing,
             allowStatus,
             cookie,

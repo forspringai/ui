@@ -5872,9 +5872,10 @@ describe('signin-link (D-202)', () => {
       browser,
     )
     const f = of(r, 'signin-link')
-    expect(f.map((x) => `${x.severity} ${x.selector.split(' > ')[0]}`)).toEqual([
-      'error header.bar',
-      'error footer',
+    // the selector is the element's path from body, as the other basics rules write it
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error body > header.bar.bar-one-row',
+      'error body > footer',
     ])
     expect(f[0]!.value).toMatch(/^header has no link to the sign-in \(\/login\)/)
     expect(f[1]!.value).toMatch(/^footer has no link to the sign-in \(\/login\)/)
@@ -5910,7 +5911,12 @@ describe('signin-link (D-202)', () => {
         .signinUrl,
     ).toBe('https://app.example.com/login')
     expect((ok([]) as { opts: AuditOptions }).opts.signinUrl).toBeUndefined()
-    for (const v of ['javascript:alert(1)', 'ftp://example.com/login', 'login', '//evil.example/x']) {
+    for (const v of [
+      'javascript:alert(1)',
+      'ftp://example.com/login',
+      'login',
+      '//evil.example/x',
+    ]) {
       const bad = ok(['--signin-url', v])
       expect('refusal' in bad && bad.refusal.reason).toBe('invalid_signin_url')
     }
