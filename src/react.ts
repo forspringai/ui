@@ -42,6 +42,8 @@ import {
   type IconName,
   icon,
   type Lang,
+  type MultiComboboxOptions,
+  multiCombobox,
   type PaginationOptions,
   type ProgressOptions,
   pagination,
@@ -210,6 +212,12 @@ export const Approval = (props: ApprovalOptions): ReactElement => fromHtml(appro
 /** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
  *  handlers; put it in a form with a submit. */
 export const Segmented = (props: SegmentedOptions): ReactElement => fromHtml(segmented(props))
+
+/** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
+ *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
+ *  chosen values from the form (its hidden inputs), not from React state. */
+export const MultiCombobox = (props: MultiComboboxOptions): ReactElement =>
+  fromHtml(multiCombobox(props))
 
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export const Revisions = (props: RevisionsOptions): ReactElement => fromHtml(revisions(props))

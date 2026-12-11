@@ -1,0 +1,6 @@
+@forspring/ui
+
+The rule catalogue of Impeccable (https://github.com/pbakaus/impeccable, Apache-2.0, Paul Bakaus) inspired these audit rules:
+oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading, icon-tile-stack and kicker-above-heading
+(src/audit/basics-measures.ts, decisions D-163 and D-164). No code was taken: each rule is written from the idea of the
+rule, in this package's own engine, with its own thresholds and texts.

@@ -64,6 +64,7 @@ const SECTIONS: Record<string, string> = {
   Tabeller: 'tables',
   'Tabel med mange rækker': 'table-at-scale',
   Formular: 'form',
+  'Flervalg med søgning': 'multi-combobox',
   'Tomt, henter og fejl': 'states',
   'Dialog og bekræftelse før sletning': 'dialog',
   'Små bevægelser': 'micro',

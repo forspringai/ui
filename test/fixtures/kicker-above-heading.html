@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kicker-above-heading: a small tracked label over three section headings</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-164: red (--profile site). A tracked upper-case label over the h2 of three sections. kicker-above-heading-green.html: one hero
+     eyebrow only, a kit notice label, a label beside (not above) a heading, and ordinary paragraphs above headings. Invented names. -->
+<style>
+  .kicker { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; margin-block-end: var(--space-2); }
+</style>
+</head>
+<body>
+<main>
+  <section id="one"><span class="kicker" id="k1">Features</span><h2>Plain tools</h2><p>Text.</p></section>
+  <section id="two"><p class="kicker" id="k2">How it works</p><h2>Three steps</h2><p>Text.</p></section>
+  <section id="three"><div class="kicker" id="k3">Prices</div><h2>One price</h2><p>Text.</p></section>
+</main>
+</body>
+</html>

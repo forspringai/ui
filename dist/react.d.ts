@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 import { type ConnectPanelOptions } from './connect.ts';
-import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
+import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type MultiComboboxOptions, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
 import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from './pages.ts';
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export declare function fromHtml(h: Html, key?: string): ReactElement;
@@ -56,6 +56,10 @@ export declare const Approval: (props: ApprovalOptions) => ReactElement;
 /** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
  *  handlers; put it in a form with a submit. */
 export declare const Segmented: (props: SegmentedOptions) => ReactElement;
+/** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
+ *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
+ *  chosen values from the form (its hidden inputs), not from React state. */
+export declare const MultiCombobox: (props: MultiComboboxOptions) => ReactElement;
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export declare const Revisions: (props: RevisionsOptions) => ReactElement;
 /** A change to fields or text, as the caller computed it (diff()). */

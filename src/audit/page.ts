@@ -1029,6 +1029,9 @@ export function collectLayout(): LayoutObservations {
     return new DOMRect(l, t, rt - l, b - t)
   }
 
+  // A composite control's drawn box: the controls inside it are its parts, one control (control-gap), and the box is the
+  // control a field's label is measured to (form-rhythm). The kit's multi-select marks its .mc-field so (D-154).
+  const CONTROL_BOX = '[data-control-box]'
   // Controls. A checkbox or radio with its own label is one control, measured by its label.
   const CONTROL =
     'button, a[href].button, a[href][role="button"], input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="combobox"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"]'
@@ -1105,7 +1108,20 @@ export function collectLayout(): LayoutObservations {
         b.matches('.org-picker-row') &&
         orgList !== null &&
         orgList === b.closest('.org-picker-list')
-      if (la.contains(lb) || lb.contains(la) || tabs || radios || within || group || orgRows)
+      // Controls drawn in one box that says so ([data-control-box]: the multi-select's field, its chips' x
+      // buttons and its input, D-154): one control, however its parts wrap or overhang inside it.
+      const boxed =
+        la.closest(CONTROL_BOX) !== null && la.closest(CONTROL_BOX) === lb.closest(CONTROL_BOX)
+      if (
+        la.contains(lb) ||
+        lb.contains(la) ||
+        tabs ||
+        radios ||
+        within ||
+        group ||
+        orgRows ||
+        boxed
+      )
         composite.push([i, j])
     }
 
@@ -1478,11 +1494,15 @@ export function collectLayout(): LayoutObservations {
     }
     const claimed: Element[] = []
     const found: { el: Element; item: FormItem }[] = []
-    for (const f of form.querySelectorAll('.field')) {
+    // A field: a .field, or the element that holds a composite control's box with its label and help (the multi-select).
+    for (const f of form.querySelectorAll(`.field, :has(> ${CONTROL_BOX})`)) {
       if (!visible(f) || claimed.some((c) => c.contains(f))) continue
       claimed.push(f)
       const label = [...f.querySelectorAll('label')].find((l) => visible(l)) ?? null
-      const control = [...f.querySelectorAll(FIELD_CONTROL)].find((c) => visible(c)) ?? null
+      const part = [...f.querySelectorAll(FIELD_CONTROL)].find((c) => visible(c)) ?? null
+      // A composite's input is a part: its box is the control (the input sits in it, after chips that wrap).
+      const box = part?.closest(CONTROL_BOX)
+      const control = box && f.contains(box) ? box : part
       // A label in a head beside a tooltip button (ui's .field-head) is as tall as the head.
       const head =
         label?.closest('.field-head') && f.contains(label.closest('.field-head'))
@@ -1507,8 +1527,9 @@ export function collectLayout(): LayoutObservations {
       if (!visible(lab) || claimed.some((c) => c.contains(lab))) continue
       const forId = lab.getAttribute('for')
       const wraps = lab.querySelector(FIELD_CONTROL)
-      const control = wraps ?? (forId ? form.querySelector(`#${CSS.escape(forId)}`) : null)
-      if (!control || !control.matches(FIELD_CONTROL) || !visible(control)) continue
+      const own = wraps ?? (forId ? form.querySelector(`#${CSS.escape(forId)}`) : null)
+      if (!own || !own.matches(FIELD_CONTROL) || !visible(own)) continue
+      const control = own.closest(CONTROL_BOX) ?? own
       const next = control.nextElementSibling
       const hint = next && next.matches('.hint, .field-error') && visible(next) ? next : null
       claimed.push(lab)

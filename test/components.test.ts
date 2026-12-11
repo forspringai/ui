@@ -57,6 +57,7 @@ test('every control rule takes --radius-control (D-155)', () => {
     /\n {2}\.segmented-options/,
     /\n {2}\.switcher > summary/,
     /\n {2}\.strip-action/,
+    /\n {2}\.mc-field/,
   ])
     expect(radiusOf(s), s.source).toBe('var(--radius-control)')
   expect(code).toContain('--lang-switch-radius: var(--radius-control);')

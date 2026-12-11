@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>icon-tile-stack: the icon beside the heading</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-164: the green twin of icon-tile-stack.html. Three cards with the icon beside the heading, one card with a tile above (one is a
+     design), a bare icon (no tile) above the heading in three cards, and a round avatar above a name in three cards. -->
+<style>
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); margin-block: var(--space-6); }
+  .tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--muted); }
+  .head { display: flex; align-items: center; gap: var(--space-3); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--muted); }
+  svg { width: 20px; height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What Acme Energi does</h1>
+  <div class="row">
+    <div class="card"><div class="head"><div class="tile"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg></div><h3>Meters</h3></div><p>Read them once a month.</p></div>
+    <div class="card"><div class="head"><div class="tile"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg></div><h3>Invoices</h3></div><p>Send them on the first.</p></div>
+    <div class="card"><div class="head"><div class="tile"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg></div><h3>Reports</h3></div><p>Kept for ten years.</p></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="tile"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg></div><h3>Support</h3></div>
+    <div class="card"><h3>Training</h3></div>
+    <div class="card"><h3>Updates</h3></div>
+  </div>
+  <div class="row">
+    <div class="card"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg><h3>One</h3></div>
+    <div class="card"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg><h3>Two</h3></div>
+    <div class="card"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg><h3>Three</h3></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/></svg></div><h3>Anna</h3></div>
+    <div class="card"><div class="avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/></svg></div><h3>Bo</h3></div>
+    <div class="card"><div class="avatar"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/></svg></div><h3>Carl</h3></div>
+  </div>
+</main>
+</body>
+</html>
