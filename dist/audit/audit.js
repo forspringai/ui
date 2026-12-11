@@ -1746,7 +1746,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             cardFlat,
             // text-wrap (D-162): always an error too
             textWrap,
-            // product-name and chrome-tone (D-170): always errors
+            // product-name and chrome-tone (D-173): always errors
             productName,
             chromeTone,
         ]) {

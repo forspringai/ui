@@ -5520,9 +5520,9 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
-// product-name and chrome-tone (D-170): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
+// product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
-describe('product-name and chrome-tone (D-170)', () => {
+describe('product-name and chrome-tone (D-173)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
   const desk = { widths: [1280], themes: ['light' as const] }

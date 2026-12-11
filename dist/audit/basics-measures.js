@@ -2714,7 +2714,7 @@ export function textWrap(root = document) {
     return out;
 }
 /**
- * product-name (D-170): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
+ * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
  * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
@@ -2813,7 +2813,7 @@ export function productName(root = document) {
                 selector: path(parent),
                 message: `text says "${found}"; write ${right}`,
                 expected: `${right}: one word, a capital S in the middle (the suite's product names)`,
-                note: 'a product name is written the same way everywhere, never lower case, upper case or split in two (brand/README.md section 2, D-170); an address, a command or a link to the lower-case form is not read',
+                note: 'a product name is written the same way everywhere, never lower case, upper case or split in two (brand/README.md section 2, D-173); an address, a command or a link to the lower-case form is not read',
                 rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
                 error: true,
             });
@@ -2822,7 +2822,7 @@ export function productName(root = document) {
     return out;
 }
 /**
- * chrome-tone (D-170): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
+ * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
  * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
  * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
  * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
@@ -2914,7 +2914,7 @@ export function chromeTone(root = document) {
             selector,
             message: `${kind} "${label}" has ${bang ? 'an exclamation mark' : 'an emoji'}; product text has none (brand/README.md section 7)`,
             expected: 'plain words in product chrome: no exclamation mark, no emoji',
-            note: 'the product speaks calmly and plainly; a customer’s own text (data-user-content) and marketing copy are not read (D-170)',
+            note: 'the product speaks calmly and plainly; a customer’s own text (data-user-content) and marketing copy are not read (D-173)',
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
             error: true,
         });

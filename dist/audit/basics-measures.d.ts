@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-170). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -227,7 +227,7 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /**
- * product-name (D-170): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
+ * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
  * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
@@ -242,7 +242,7 @@ export declare function textWrap(root?: ParentNode): BasicsFinding[];
  */
 export declare function productName(root?: ParentNode): BasicsFinding[];
 /**
- * chrome-tone (D-170): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
+ * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
  * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
  * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
  * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and

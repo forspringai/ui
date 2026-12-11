@@ -104,7 +104,7 @@ test('text-wrap is always an error', async () => {
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
 
-// product-name and chrome-tone (D-170) are errors without --basics-error, and chrome-tone skips what the slop lint skips
+// product-name and chrome-tone (D-173) are errors without --basics-error, and chrome-tone skips what the slop lint skips
 test('product-name and chrome-tone are always errors', async () => {
   const { basicsFindings } = await import('../src/audit/audit.ts')
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
@@ -124,7 +124,7 @@ test('product-name and chrome-tone are always errors', async () => {
 })
 
 // the measure runs in a page and cannot import slop.ts, so it carries SLOP_SKIP_SELECTOR as a value: it must be slop.ts's own,
-// plus the one mark of a customer's own words (D-170)
+// plus the one mark of a customer's own words (D-173)
 test("chrome-tone's skip list is the slop lint's, plus [data-user-content]", async () => {
   const { SLOP_SKIP_SELECTOR } = await import('../src/audit/slop.ts')
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
