@@ -120,7 +120,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   run after a deploy or against a local server, with no browser:
   `forspring-ui-check mcp-discovery --url https://acme.example --name acme [--mcp-path /mcp] [--json]` (exit 0 ok, 1 a
   finding or a network error, 64 usage). It reads the metadata, follows `resource_documentation` to the file, and reports
-  every failing rule (`metadata`, `resource-documentation`, `llms-fetch`, `section`, `url`, `add-line`, `sign-in`). The URL
+  every failing rule (`metadata`, `resource-documentation`, `llms-fetch`, `section`, `url`, `add-line`, `sign-in`, `suite`: the last `## ` heading of `llms.txt` must be "The Forspring suite", D-181). The URL
   in the section is the metadata's `resource`, or the same with its org written `<org>`, with or without one trailing slash;
   nothing looser. `--llms <file> --resource <url> --name <name>` is the offline form of the file rules. There is no allowlist.
 - **One org list, suite wide (D-59):** every list of organisations to choose from is `orgList()` (the

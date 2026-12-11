@@ -53,6 +53,10 @@ const llmsFor = (url: string, name = 'acme') => `# Acme
 ## Other surfaces
 
 - CLI
+
+## The Forspring suite
+
+- Acme is one product of the suite.
 `
 const rules = (findings: { rule: string }[]) => findings.map((f) => f.rule)
 
@@ -248,7 +252,7 @@ describe('mcp-discovery: each rule red', () => {
     }))
     const r = await checkMcpDiscovery({ url: moved, name: 'acme' })
     expect(r.llms).toBe(`${moved}/docs/llms.txt`)
-    expect(rules(r.findings)).toEqual(['section', 'url', 'add-line', 'sign-in'])
+    expect(rules(r.findings)).toEqual(['section', 'url', 'add-line', 'sign-in', 'suite'])
   })
 
   const resource = 'https://acme.example/mcp'
@@ -323,8 +327,27 @@ describe('mcp-discovery: each rule red', () => {
   })
 
   test("SiteSpring's live shape: list markers, labels and backticks around the exact strings", () => {
-    const live = `# Acme\n\n## Connect over MCP\n\n- MCP server: https://acme.example/mcp\n- Claude Code: \`claude mcp add --transport http --scope user acme https://acme.example/mcp\`\n- ${SIGN_IN}\n\n## Pages\n`
+    const live = `# Acme\n\n## Connect over MCP\n\n- MCP server: https://acme.example/mcp\n- Claude Code: \`claude mcp add --transport http --scope user acme https://acme.example/mcp\`\n- ${SIGN_IN}\n\n## Pages\n\n## The Forspring suite\n`
     expect(checkLlms(live, 'https://acme.example/mcp', 'acme')).toEqual([])
+  })
+
+  test('suite: the last ## heading must be "The Forspring suite", the finding names the last one found', () => {
+    expect(checkLlms(good, resource, 'acme')).toEqual([])
+    const without = good.replace(/\n## The Forspring suite[\s\S]*$/, '\n')
+    const r = checkLlms(without, resource, 'acme')
+    expect(rules(r)).toEqual(['suite'])
+    expect(r[0]!.reason).toContain('"Other surfaces"')
+    // not last: the suite section is followed by another ## heading
+    const n = checkLlms(`${good}\n## Legal\n\n- Terms\n`, resource, 'acme')
+    expect(rules(n)).toEqual(['suite'])
+    expect(n[0]!.reason).toContain('"Legal"')
+    // a ### heading is not a ## heading; trailing blanks on the heading are fine
+    expect(checkLlms(`${good}\n### Notes\n`, resource, 'acme')).toEqual([])
+    const blanks = good.replace('The Forspring suite', 'The Forspring suite  ')
+    expect(checkLlms(blanks, resource, 'acme')).toEqual([])
+    // a lookalike is not the heading
+    const look = good.replace('The Forspring suite', 'The Forspring Suite')
+    expect(rules(checkLlms(look, resource, 'acme'))).toEqual(['suite'])
   })
 
   test('nothing looser: a longer URL does not count as the URL, and only the section counts', () => {
@@ -336,7 +359,7 @@ describe('mcp-discovery: each rule red', () => {
         checkLlms(good.replaceAll(resource, 'https://acme.example/mcp/other'), resource, 'acme'),
       ),
     ).toEqual(['url', 'add-line'])
-    const outside = `# Acme\n\n- MCP URL: ${resource}\n- \`claude mcp add --transport http --scope user acme ${resource}\`\n- ${SIGN_IN}\n\n## Connect over MCP\n\nSee above.\n`
+    const outside = `# Acme\n\n- MCP URL: ${resource}\n- \`claude mcp add --transport http --scope user acme ${resource}\`\n- ${SIGN_IN}\n\n## Connect over MCP\n\nSee above.\n\n## The Forspring suite\n`
     expect(rules(checkLlms(outside, resource, 'acme'))).toEqual(['url', 'add-line', 'sign-in'])
     const after = good.replace('## Other surfaces', `## Other surfaces\n\n- ${SIGN_IN}`)
     expect(checkLlms(after, resource, 'acme')).toEqual([])
