@@ -260,7 +260,8 @@ Where this section and the letter disagree, the letter wins.
   for what to say and what to avoid (product names, retired names, "AI colleague" for Spring only).
 
 The full voice and messaging guide, with the message, copy rules, before-and-after examples and Danish, is
-[voice.md](voice.md).
+[voice.md](voice.md). The audit rules that hold the voice: `chrome-tone` (D-173), `product-name` (D-173)
+and `ai-slop` (D-100).
 
 ## 8. Components and patterns
 
