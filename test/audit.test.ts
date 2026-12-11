@@ -5841,6 +5841,44 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
   }, 120_000)
 })
 
+// D-207: heading-colour, site profile, review severity
+describe('heading-colour (D-207)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280],
+    themes: ['light' as const, 'dark' as const],
+    profile: 'site' as const,
+  }
+
+  test('red: muted, body, no role and a muted heading in a card are four findings; --primary and the dark section are not', async () => {
+    const r = await audit(options([fx('heading-colour-red')], site), browser)
+    const f = of(r, 'heading-colour').filter((x) => x.theme === 'light')
+    expect(f.map((x) => x.selector).sort()).toEqual(
+      ['h2#muted', 'h3#body', 'h4#norole', 'h4#incard'].sort(),
+    )
+    expect(f.every((x) => x.severity === 'review')).toBe(true)
+    expect(f.find((x) => x.selector.endsWith('#muted'))!.value).toBe(
+      '<h2> "Det får I" is muted-foreground; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)',
+    )
+    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(/is rgb\(120, 40, 40\) \(no role\)/)
+    expect(f[0]!.expected).toBe('color: var(--foreground) (inherit it: the kit sets no heading colour)')
+  }, 60_000)
+
+  test('green: plain headings, a dark section heading and a heading inside a link give nothing', async () => {
+    const r = await audit(options([fx('heading-colour-green')], site), browser)
+    expect(of(r, 'heading-colour')).toEqual([])
+  }, 60_000)
+
+  test("the kit demo and the marketing fixture give no heading-colour under the site profile", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, fx('marketing')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'heading-colour').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {

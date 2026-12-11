@@ -34,6 +34,7 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'heading-colour'
   | 'card-flat'
   | 'text-wrap'
   | 'product-name'
@@ -4130,4 +4131,96 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
       error: true,
     },
   ]
+}
+
+/**
+ * heading-colour (D-207, site profile, review): every visible h1 to h6 and [role=heading] has the colour of `--foreground` resolved on
+ * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
+ * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
+ * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked: the probe resolves the dark foreground there.
+ * One finding per distinct selector path, always advisory.
+ */
+export function headingColour(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const ROLES = [
+    ['muted-foreground', '--muted-foreground'],
+    ['body-foreground', '--body-foreground'],
+    ['accent-foreground', '--accent-foreground'],
+    ['card-foreground', '--card-foreground'],
+  ] as const
+  const channels = (c: string): number[] | null => {
+    const m = c.match(/-?\d*\.?\d+/g)
+    return m && m.length >= 3 ? m.slice(0, 3).map(Number) : null
+  }
+  const same = (a: string, b: string): boolean => {
+    const x = channels(a)
+    const y = channels(b)
+    if (!x || !y) return a === b
+    return x.every((v, i) => Math.abs(v - y[i]!) <= 2)
+  }
+  const probe = (el: Element, token: string): string => {
+    const s = document.createElement('span')
+    s.hidden = true
+    s.style.color = `var(${token})`
+    el.appendChild(s)
+    // a hidden element still resolves its colour
+    const c = getComputedStyle(s).color
+    s.remove()
+    return c
+  }
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+    if (out.length >= 20) break
+    if (!h.checkVisibility({ visibilityProperty: true })) continue
+    if (h.closest('a, summary, button')) continue
+    if (h.closest('details:not([open]), [hidden]')) continue
+    if (h.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    const r = h.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    if (!getComputedStyle(h).getPropertyValue('--foreground').trim()) continue
+    const own = getComputedStyle(h).color
+    if (same(own, probe(h, '--foreground'))) continue
+    if (same(own, probe(h, '--primary'))) continue
+    const sel = path(h)
+    if (seen.has(sel)) continue
+    seen.add(sel)
+    let role = ''
+    for (const [name, token] of ROLES) {
+      if (same(own, probe(h, token))) {
+        role = name
+        break
+      }
+    }
+    const text = (h.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+    out.push({
+      rule: 'heading-colour',
+      selector: sel,
+      message: `<${h.tagName.toLowerCase()}> "${text}" is ${role || `${own} (no role)`}; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)`,
+      expected: 'color: var(--foreground) (inherit it: the kit sets no heading colour)',
+      note: 'colour is not hierarchy; a grey or tinted heading reads as secondary text (D-207)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      advisory: true,
+    })
+  }
+  return out
 }

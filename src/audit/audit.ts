@@ -49,6 +49,7 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
+  headingColour,
   kitLeak,
   lineClip,
   looksLikeControl,
@@ -2148,7 +2149,7 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, headingColour] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
