@@ -61,6 +61,7 @@ import {
   measure as textMeasure,
   textWrap,
   tightLeading,
+  vagueLinkText,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -2140,6 +2141,8 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // vague-link-text (D-174): always an error
+      vagueLinkText,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,

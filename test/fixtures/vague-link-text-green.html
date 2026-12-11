@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vague-link-text: green</title>
+<!-- D-174, green twin of vague-link-text.html. Each name says where it goes, or a vague visible text is fixed by a visually hidden suffix,
+     an aria-label, aria-labelledby, aria-describedby, a card's own heading (aria-labelledby on the ancestor), or [data-slop-ok]. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 40rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <p>Vi bygger køkkener og skabe i massivt træ. <a id="a1" href="/priser">Læs om priserne →</a></p>
+  <p>Booking af værkstedet: <a id="a2" href="/book">Book en tid i værkstedet</a></p>
+  <p><a id="a3" href="/en/prices">Read more <span class="sr-only">about our prices</span></a></p>
+  <p><button id="b1" type="button" aria-label="Vis detaljer om tilbuddet">Details</button></p>
+  <p><span id="lbl">Om snedkeriet</span> <a id="a4" href="/om" aria-labelledby="lbl a4">Læs mere</a></p>
+  <p><a id="a5" href="/garanti" aria-describedby="why">Læs mere</a> <span id="why">Garantien på vores skabe løber i ti år</span></p>
+  <p><a id="a6" href="/x" data-slop-ok>Læs mere</a></p>
+  <article aria-labelledby="k-h"><h2 id="k-h">Køkkener</h2><p>Massivt eg.</p><a href="/koekkener">Læs mere</a></article>
+  <p><a id="a7" href="/hvad">Læs mere om hvad vi laver</a> og <a id="a8" href="/mere">Mere om os</a></p>
+  <p><button id="kebab" type="button" class="row-menu" aria-label="More">…</button> <button id="menu-btn" type="button" aria-haspopup="menu">Mere</button></p>
+  <div data-kit><a id="kit-link" href="/kit">Læs mere</a></div>
+</main>
+</body>
+</html>

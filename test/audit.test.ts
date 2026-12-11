@@ -5553,6 +5553,58 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
+// vague-link-text (D-174): a link or button named "Læs mere", "Click here" and the like says nothing out of context (WCAG 2.4.4).
+// Always an error; the accessible name is computed, so a hidden suffix, an aria-label or aria-labelledby fixes it.
+describe('vague-link-text (D-174)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('vague names are errors naming the element and the text, one per selector path and text', async () => {
+    const r = await audit(options([fx('vague-link-text')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'vague-link-text')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#here-da',
+      'a#label-vague',
+      'a#more-da',
+      'a#more-en',
+      'a.more.card-a',
+      'a.more.card-b',
+      'button#details-btn',
+    ])
+    const d = f.find((x) => x.selector.endsWith('a#more-da'))!
+    expect(d.value).toBe(
+      '<a> "Læs mere →" says nothing out of context: name where it goes ("Læs om priserne")',
+    )
+    expect(f.find((x) => x.selector.endsWith('button#details-btn'))!.value).toMatch(/^<button> "Details"/)
+    // the aria-label that is vague wins over the longer visible text
+    expect(f.find((x) => x.selector.endsWith('a#label-vague'))!.value).toMatch(/^<a> "Læs mere"/)
+  }, 60_000)
+
+  test('a name that says where it goes, a hidden suffix, aria-label, labelledby, describedby, a card heading, data-slop-ok and a region kit are fine', async () => {
+    const r = await audit(
+      options([fx('vague-link-text-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'vague-link-text')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no vague-link-text finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'vague-link-text').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
 // D-163: five rules the rule catalogue of Impeccable inspired (see NOTICE), written in this engine. Always errors, with or without
 // --basics-error; each has a red page and a green twin in test/fixtures/.
 describe('oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163)', () => {

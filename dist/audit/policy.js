@@ -27,6 +27,7 @@ export const BASICS_RULES = [
     'bar-one-look',
     'one-sided-border',
     'text-wrap',
+    'vague-link-text',
     'card-flat',
     'oversized-h1',
     'gradient-text',

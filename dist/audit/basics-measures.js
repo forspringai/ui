@@ -2728,6 +2728,174 @@ export function textWrap(root = document) {
     }
     return out;
 }
+/**
+ * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
+ * reader's list of links reads them one after the other, and WCAG 2.4.4 asks for a purpose a reader can tell (brand/README.md: never
+ * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
+ * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
+ * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,
+ * Danish and English: klik her, læs mere, læs mere her, se mere, mere, her, link, tryk her, kom i gang her, click here, read more, learn
+ * more, more, here, this link, details. So `<a>Læs mere <span class="sr-only">om priser</span></a>` is fine, and so is an aria-label or
+ * aria-labelledby that names the target. Left out: the kit's `.row-menu` kebab and any control with aria-haspopup (a menu button named
+ * "More" is the convention, and it says what it is); a control whose aria-describedby text is longer than its name and not vague itself, one
+ * inside an ancestor that points at its heading with aria-labelledby (a card), [data-slop-ok], a hidden one, and anything in a region's own
+ * kit ([data-kit] outside a [data-forspring-ui] island). One finding per distinct selector path and text on a page. Always an error.
+ */
+export function vagueLinkText(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const VAGUE = new Set([
+        'klik her',
+        'læs mere',
+        'læs mere her',
+        'se mere',
+        'mere',
+        'her',
+        'link',
+        'tryk her',
+        'kom i gang her',
+        'click here',
+        'read more',
+        'learn more',
+        'more',
+        'here',
+        'this link',
+        'details',
+    ]);
+    const norm = (s) => s
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s→←↗↘↦➜➔➝⟶›»>.…:]+$/u, '');
+    // the text a node gives a name: text nodes, an image's alt, a nested aria-label; not what is hidden (a hidden referenced element is
+    // read when it is the target of aria-labelledby, as the spec says)
+    const textOf = (node, force) => {
+        if (node.nodeType === 3)
+            return node.textContent ?? '';
+        if (node.nodeType !== 1)
+            return '';
+        const el = node;
+        if (!force) {
+            if (el.getAttribute('aria-hidden') === 'true')
+                return '';
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden')
+                return '';
+        }
+        if (el.tagName === 'IMG')
+            return el.getAttribute('alt') ?? '';
+        if (el.tagName === 'svg' || el.tagName === 'SVG') {
+            return el.getAttribute('aria-label') ?? el.querySelector('title')?.textContent ?? '';
+        }
+        const own = force ? '' : (el.getAttribute('aria-label') ?? '');
+        if (own.trim())
+            return ` ${own} `;
+        let text = '';
+        for (const c of el.childNodes)
+            text += textOf(c, false);
+        return text;
+    };
+    const byIds = (ids) => {
+        if (!ids)
+            return '';
+        return ids
+            .split(/\s+/)
+            .map((id) => {
+            const t = id ? document.getElementById(id) : null;
+            if (!t)
+                return '';
+            return (t.getAttribute('aria-label') ?? '').trim() || textOf(t, true);
+        })
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    };
+    const nameOf = (el) => {
+        const by = byIds(el.getAttribute('aria-labelledby'));
+        if (by)
+            return by;
+        const label = (el.getAttribute('aria-label') ?? '').trim();
+        if (label)
+            return label;
+        if (el.tagName === 'INPUT') {
+            const v = el.value.trim();
+            if (v)
+                return v;
+        }
+        else {
+            const t = textOf(el, true).replace(/\s+/g, ' ').trim();
+            if (t)
+                return t;
+        }
+        return (el.getAttribute('title') ?? '').trim();
+    };
+    const SELECTOR = 'a[href], [role="link"], button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]';
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll(SELECTOR)) {
+        if (out.length >= 20)
+            break;
+        if (el.closest('[data-slop-ok]'))
+            continue;
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        // a row's folded-actions trigger, the "..." named "More" (the kit's `.row-menu`, D-138), or any button that opens a menu: the
+        // kebab's name is its role, and the menu it opens says what is in it
+        if (el.matches('.row-menu, [aria-haspopup]:not([aria-haspopup="false"])'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const name = nameOf(el);
+        if (!VAGUE.has(norm(name)))
+            continue;
+        // a longer, specific description, or a card whose heading the control sits under (aria-labelledby on an ancestor)
+        const desc = byIds(el.getAttribute('aria-describedby'));
+        if (desc && desc.length > name.length && !VAGUE.has(norm(desc)))
+            continue;
+        let card = el.parentElement;
+        let carded = false;
+        while (card) {
+            if (byIds(card.getAttribute('aria-labelledby'))) {
+                carded = true;
+                break;
+            }
+            card = card.parentElement;
+        }
+        if (carded)
+            continue;
+        const selector = path(el);
+        const key = `${selector} ${norm(name)}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        const r = el.getBoundingClientRect();
+        const kind = el.tagName === 'A' ? '<a>' : el.tagName === 'BUTTON' ? '<button>' : `<${el.tagName.toLowerCase()}>`;
+        out.push({
+            rule: 'vague-link-text',
+            selector,
+            message: `${kind} "${name}" says nothing out of context: name where it goes ("Læs om priserne")`,
+            expected: 'say where it goes or what it does in the link itself, or add a visually hidden suffix, aria-label or aria-labelledby that does',
+            note: 'a list of links read by a screen reader, or a person scanning the page, hears only the link text (WCAG 2.4.4; brand/README.md: never "Klik her" or "Læs mere", D-174)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
     return [
@@ -2756,6 +2924,7 @@ export function basicsMeasures(root = document) {
         ...skippedHeading(root),
         ...cardFlat(root),
         ...textWrap(root),
+        ...vagueLinkText(root),
     ];
 }
 /**

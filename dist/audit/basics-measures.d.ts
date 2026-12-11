@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'vague-link-text';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -226,6 +226,20 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
+/**
+ * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
+ * reader's list of links reads them one after the other, and WCAG 2.4.4 asks for a purpose a reader can tell (brand/README.md: never
+ * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
+ * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
+ * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,
+ * Danish and English: klik her, læs mere, læs mere her, se mere, mere, her, link, tryk her, kom i gang her, click here, read more, learn
+ * more, more, here, this link, details. So `<a>Læs mere <span class="sr-only">om priser</span></a>` is fine, and so is an aria-label or
+ * aria-labelledby that names the target. Left out: the kit's `.row-menu` kebab and any control with aria-haspopup (a menu button named
+ * "More" is the convention, and it says what it is); a control whose aria-describedby text is longer than its name and not vague itself, one
+ * inside an ancestor that points at its heading with aria-labelledby (a card), [data-slop-ok], a hidden one, and anything in a region's own
+ * kit ([data-kit] outside a [data-forspring-ui] island). One finding per distinct selector path and text on a page. Always an error.
+ */
+export declare function vagueLinkText(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
