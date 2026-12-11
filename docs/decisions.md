@@ -4189,3 +4189,10 @@ buttons).
   with `--basics-error`: no finding.
 - **Words:** Danish and English, in the existing `AGENT` table (`details`, `undo`) and a new `REVISIONS` table.
 - **Order:** this release follows 0.107.5 (#158, D-144) and the theme tint (#157, D-147); it merges after both.
+
+## D-149: ai-slop is measured: a labelled corpus, precision and recall with floors (no version bump)
+
+Context: the slop oracle (test/slop.oracle.test.ts) proves every listed form is found and nothing else is; it cannot say whether the list catches the slop a reviewer sees, or how often it flags clean copy. Decision: `test/evals/slop-corpus.json` holds 93 blocks of invented copy (Acme, Globex), 46 English and 47 Danish, each labelled slop or clean by a reviewer reading it against brand/voice.md, with the reason. `test/evals/slop.eval.test.ts` runs `findSlop` on each (flagged = at least one hit), prints precision and recall overall and per language with the missed slop and the false alarms by id, and fails below its floors. It runs in ui-ci with the rest of vitest.
+- **First figures:** all precision 90.2%, recall 77.1%; en 90.0% / 75.0%; da 90.5% / 79.2%. Misses: stock mission and service sentences ("passionate about delivering exceptional experiences", "dedicated team of experts", "one-stop shop", "to new heights", "streamline your workflow", "brænder for", "helhedsorienteret", "kunden i centrum") and `in-todays` with two adjectives ("fast-paced digital landscape"). False alarms: `x-not-y`/`x-ikke-y` on a real limit ("free on Danish orders, not on orders abroad"), `ai-word` on finance "leverage", `selve` where it separates ("Selve huset er fra 1920").
+- **Floors:** all 85% / 72%, each language 80% / 70%. A miss added to the corpus is a reason for a rule; lowering a floor is a decision. Labels come from reading, never from running the rules.
+- **Not done:** no rule was changed in this decision; the misses and false alarms above are the next rules' work list.
