@@ -811,6 +811,7 @@ export function multiCombobox(o) {
     const fromName = o.name.replace(/[^A-Za-z0-9_-]/g, '-');
     const id = o.id ?? (/^[A-Za-z]/.test(fromName) ? fromName : `mc-${fromName}`);
     const helpId = o.help ? `${id}-help` : undefined;
+    const errorId = o.error ? `${id}-error` : undefined;
     const statusId = `${id}-status`;
     const required = o.required && chosen.length === 0;
     const word = o.required ? FORM[o.lang ?? 'da'].required : undefined;
@@ -842,7 +843,8 @@ export function multiCombobox(o) {
         'aria-expanded': 'false',
         'aria-controls': `${id}-list`,
         'aria-haspopup': 'listbox',
-        'aria-describedby': [helpId, statusId].filter(Boolean).join(' '),
+        'aria-describedby': [helpId, errorId, statusId].filter(Boolean).join(' '),
+        'aria-invalid': o.error ? 'true' : undefined,
         autocomplete: 'off',
         placeholder: o.placeholder,
         disabled: o.disabled,
@@ -857,7 +859,7 @@ export function multiCombobox(o) {
         'data-disabled': o.disabled,
         'data-words': words,
     });
-    return html `<div${raw(root)}><label class="mc-label" for="${`${id}-input`}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label><div class="mc-field" data-control-box><ul class="mc-chips" aria-label="${fillWords(t.chips, { label: o.label })}">${chosen.map(chip)}</ul>${input}</div><ul${raw(attrs({ class: 'mc-listbox', id: `${id}-list`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': o.label }))} hidden><li${raw(attrs({ class: 'mc-limit', role: 'presentation', hidden: !full }))}>${max === undefined ? '' : fillWords(t.atMost, { max })}</li>${options.map(option)}<li${raw(attrs({ class: 'mc-more', role: 'presentation', hidden: more === 0 }))}>${fillWords(t.more, { n: more })}</li><li${raw(attrs({ class: 'mc-empty', role: 'presentation', hidden: options.length > 0 }))}>${t.noMatches}</li></ul>${o.help ? html `<p class="mc-help" id="${helpId}">${o.help}</p>` : ''}<p class="mc-status visually-hidden" id="${statusId}" role="status" aria-live="polite"></p><template>${chip({ value: '', label: '' })}</template>${chosen.map((op) => html `<input${raw(attrs({ type: 'hidden', name: o.name, value: op.value, disabled: o.disabled }))}>`)}</div>`;
+    return html `<div${raw(root)}><label class="mc-label" for="${`${id}-input`}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label><div class="mc-field" data-control-box${o.error ? raw(' data-invalid') : ''}><ul class="mc-chips" aria-label="${fillWords(t.chips, { label: o.label })}">${chosen.map(chip)}</ul>${input}</div><ul${raw(attrs({ class: 'mc-listbox', id: `${id}-list`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': o.label }))} hidden><li${raw(attrs({ class: 'mc-limit', role: 'presentation', hidden: !full }))}>${max === undefined ? '' : fillWords(t.atMost, { max })}</li>${options.map(option)}<li${raw(attrs({ class: 'mc-more', role: 'presentation', hidden: more === 0 }))}>${fillWords(t.more, { n: more })}</li><li${raw(attrs({ class: 'mc-empty', role: 'presentation', hidden: options.length > 0 }))}>${t.noMatches}</li></ul>${o.help ? html `<p class="mc-help" id="${helpId}">${o.help}</p>` : ''}${o.error ? html `<p class="field-error" id="${errorId}">${o.error}</p>` : ''}<p class="mc-status visually-hidden" id="${statusId}" role="status" aria-live="polite"></p><template>${chip({ value: '', label: '' })}</template>${chosen.map((op) => html `<input${raw(attrs({ type: 'hidden', name: o.name, value: op.value, disabled: o.disabled }))}>`)}</div>`;
 }
 const TABLE = {
     da: {

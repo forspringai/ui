@@ -828,3 +828,23 @@ describe('the wiring on a stand-in page', () => {
     expect(p.status()).toBe('x-1 selected, 1 selected')
   })
 })
+
+describe('multiCombobox(): error (D-176)', () => {
+  const base = { name: 'people', label: 'People', lang: 'en', options: PEOPLE } as const
+  test('error given: aria-invalid, p.field-error, described by help, error, status; box marked', () => {
+    const h = String(multiCombobox({ ...base, help: 'Who', error: 'Pick at least one' }))
+    expect(h).toContain('aria-describedby="people-help people-error people-status"')
+    expect(h).toContain('aria-invalid="true"')
+    expect(h).toContain('<p class="field-error" id="people-error">Pick at least one</p>')
+    expect(h).toContain('<div class="mc-field" data-control-box data-invalid>')
+    expect(h.indexOf('people-help"')).toBeLessThan(h.indexOf('id="people-error"'))
+    expect(h.indexOf('id="people-error"')).toBeLessThan(h.indexOf('id="people-status"'))
+  })
+  test('no error: no aria-invalid, no field-error, no data-invalid', () => {
+    const h = String(multiCombobox({ ...base, help: 'Who' }))
+    expect(h).not.toContain('aria-invalid')
+    expect(h).not.toContain('field-error')
+    expect(h).not.toContain('data-invalid')
+    expect(h).toContain('aria-describedby="people-help people-status"')
+  })
+})

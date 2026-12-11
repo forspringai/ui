@@ -710,6 +710,10 @@ export type MultiComboboxOptions = {
     placeholder?: string;
     /** A line under the field, the input's description. */
     help?: string;
+    /** What is wrong, in the caller's words (D-176), like field()'s: a `p.field-error` after the help line, `${id}-error`, in the
+     *  input's aria-describedby (help, error, status); the input is aria-invalid and the box drawn in the danger colour. The script
+     *  does not clear it: the server redraws. */
+    error?: Content;
     /** The control's words; Danish by default. */
     lang?: Lang;
     disabled?: boolean;
