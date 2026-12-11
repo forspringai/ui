@@ -78,10 +78,11 @@ import {
   type Rgba,
   type SlotObservation,
 } from './page.js'
+import { conclude, waiverLines } from './policy.js'
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js'
 import type { AuditOptions, AuditResult, Finding, PageResult, Theme } from './types.js'
 
-export type { AuditOptions, AuditResult, Finding, PageResult } from './types.js'
+export type { AuditOptions, AuditResult, Finding, PageResult, Tally, Waiver } from './types.js'
 
 export const DEFAULT_WIDTHS = [1280, 380]
 export const DEFAULT_THEMES: Theme[] = ['light', 'dark']
@@ -275,8 +276,6 @@ type Scale = {
   suitePalettes?: Record<Theme, [number, number, number][]>
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean
-  /** UI basics findings are errors (--basics-error), not warnings (D-110). */
-  basicsError?: boolean
   /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
   profile?: 'app' | 'site'
   allowSpacing: number[]
@@ -480,7 +479,6 @@ export async function scale(
       return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite }
     })()),
     ...(opts.paletteError ? { paletteError: true } : {}),
-    ...(opts.basicsError ? { basicsError: true } : {}),
     ...(opts.profile === 'site' ? { profile: 'site' as const } : {}),
     allowSpacing: opts.allowSpacing,
     rich: opts.richApp
@@ -506,12 +504,14 @@ const near = (a: number, b: number, tol = 0.05) => Math.abs(a - b) < tol
 const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '')
 
-/** The UI basics measures as findings: warnings, or errors with --basics-error (D-110); errors always on a platform-drawn part (D-144). */
-export function basicsFindings(list: readonly BasicsFinding[], asErrors: boolean): Finding[] {
-  // D-144: a finding on a part the platform drew is an error whatever asErrors says; on an author's element it is a warning
+/**
+ * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ */
+export function basicsFindings(list: readonly BasicsFinding[]): Finding[] {
   return list.map((b) => ({
     rule: b.rule,
-    severity: b.advisory ? 'review' : asErrors || b.error || b.platform ? 'error' : 'warning',
+    severity: b.advisory ? 'review' : 'error',
     selector: b.selector,
     value: b.message,
     expected: b.expected,
@@ -1648,19 +1648,24 @@ export function dedupe(list: Finding[]): Finding[] {
   return [...seen.values()].sort((a, b) => order[a.severity] - order[b.severity])
 }
 
-/** --format text: one line per page, one per finding. */
+/**
+ * --format text: one line per page, one per finding (a waived one says so, with its reason), the waivers applied and the
+ * stale ones, the headline (D-157), then ok or failed.
+ */
 export function formatText(result: AuditResult): string {
   const lines: string[] = []
   for (const p of result.pages) {
-    const errors = p.findings.filter((f) => f.severity === 'error').length
+    const errors = p.findings.filter((f) => f.severity === 'error' && !f.waived).length
     lines.push(
       `${p.url}  ${p.width}px ${p.theme}  ${errors ? `${errors} error${errors === 1 ? '' : 's'}` : 'ok'}`,
     )
     for (const f of p.findings)
       lines.push(
-        `  ${f.severity.padEnd(7)} ${f.rule.padEnd(14)} ${f.selector}  ${f.value}  (expected ${f.expected})${f.count ? ` x${f.count}` : ''}${f.note ? `  ${f.note}` : ''}`,
+        `  ${(f.waived ? 'waived' : f.severity).padEnd(7)} ${f.rule.padEnd(14)} ${f.selector}  ${f.value}  (expected ${f.expected})${f.count ? ` x${f.count}` : ''}${f.note ? `  ${f.note}` : ''}${f.waived ? `  [was ${f.severity}; waived: ${f.waived.reason} (owner ${f.waived.owner}, tick ${f.waived.tick})]` : ''}`,
       )
   }
+  lines.push(...waiverLines(result))
+  lines.push(result.headline)
   lines.push(result.ok ? 'ok: no errors' : 'failed: see the errors above')
   return lines.join('\n')
 }
@@ -2151,7 +2156,7 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
-    found.push(...basicsFindings(basics, sc.basicsError === true))
+    found.push(...basicsFindings(basics))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
     await page.addScriptTag({ content: axe })
@@ -2429,15 +2434,18 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           }
     })
   }
+  // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
+  const result = conclude(pages, opts.waivers)
   if (opts.redlines) {
     const { html, files } = redlineReport(
       redlines,
       new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
       pageShots,
+      result,
     )
     mkdirSync(opts.redlines, { recursive: true })
     writeFileSync(join(opts.redlines, 'index.html'), html)
     for (const [name, png] of files) writeFileSync(join(opts.redlines, name), png)
   }
-  return { ok: pages.every((p) => p.findings.every((f) => f.severity !== 'error')), pages }
+  return result
 }
