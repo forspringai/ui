@@ -29,7 +29,7 @@
   .text-primary-foreground { color: var(--primary-foreground); } .text-muted-foreground { color: var(--muted-foreground); }
   /* The edits: Tailwind writes an important utility with !important. */
   .\!rounded-lg { border-radius: 8px !important; }
-  .\!rounded-sm { border-radius: 3px !important; }
+  .\!rounded-md { border-radius: 6px !important; }
   .\!min-h-9 { min-height: 36px !important; }
   .\!text-sm { font-size: 14px !important; }
   .\!text-xs { font-size: 12px !important; }
@@ -48,7 +48,7 @@
 <div data-slot="card" class="bg-card grid gap-4 border p-6">
   <form class="flex flex-wrap items-center gap-2">
     <label for="q">Search</label>
-    <input data-slot="input" id="q" type="search" class="w-full border border-input bg-card px-3 !rounded-sm">
+    <input data-slot="input" id="q" type="search" class="w-full border border-input bg-card px-3 !rounded-md">
     <button data-slot="button" data-size="default" type="submit" class="inline-flex items-center justify-center bg-primary text-primary-foreground px-4 !rounded-lg !min-h-9 !text-sm">Search</button>
   </form>
   <table data-slot="table" class="w-full">

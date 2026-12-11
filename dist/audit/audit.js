@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlPadding, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, buttonGap, checkShape, controlHeight, controlPadding, controlRadius, controlWrap, hitArea, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, radiusConsistency, rowActionCentre, rowActionSize, measure as textMeasure, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
 export const DEFAULT_WIDTHS = [1280, 380];
@@ -112,15 +112,15 @@ export const SMALL_SIZES = ['sm', 'xs', 'icon-sm', 'icon-xs'];
  * (layout parts, headers, footers) is the app's own.
  */
 export const RICH_SLOTS = {
-    button: { radius: 'button', height: 'control', text: 'content.body', small: 'content.small' },
-    input: { radius: 'input', height: 'control', text: 'content.body' },
+    button: { radius: 'control', height: 'control', text: 'content.body', small: 'content.small' },
+    input: { radius: 'control', height: 'control', text: 'content.body' },
     'select-trigger': {
-        radius: 'input',
+        radius: 'control',
         height: 'control',
         text: 'content.body',
         small: 'content.small',
     },
-    textarea: { radius: 'input', text: 'content.body' },
+    textarea: { radius: 'control', text: 'content.body' },
     label: { text: 'chrome.body' },
     card: { radius: 'card' },
     'card-title': { text: 'chrome.title' },
@@ -1123,7 +1123,8 @@ export function fieldScale(t) {
         control: need(t.control['height'], 'control.height'),
         small: need(t.control['height-small'], 'control.height-small'),
         touch: need(t.control['touch'], 'control.touch'),
-        radius: need(t.radius['input'], 'radius.input'),
+        // one control radius for fields and buttons (D-155; radius.input is its deprecated alias)
+        radius: need(t.radius['control'], 'radius.control'),
         // The 1px hairline is a literal in components.css (not a token), like button-shape's.
         border: 1,
         padX: need(t.space['3'], 'space.3'),
@@ -1160,7 +1161,7 @@ export function fieldShapes(list, t, phone) {
                 add('height', `${f.height}px`, `${[...new Set(heights)].join(' or ')}px (--control-height${phone ? '/--control-touch' : ', --control-height-small'})`);
         }
         if (off(f.radius, t.radius))
-            add('radius', `${f.radius}px`, `${t.radius}px (--radius-input)`);
+            add('radius', `${f.radius}px`, `${t.radius}px (--radius-control)`);
         if (off(f.border, t.border))
             add('border', `${f.border}px`, `${t.border}px`);
         if (off(f.font, t.body) && off(f.font, t.smallText))
@@ -1732,6 +1733,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             barOverlap,
             barOneLook,
             oneSidedBorder,
+            // control-radius, control-height (D-155): always errors, like bar-overlap
+            controlRadius,
+            controlHeight,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {

@@ -719,9 +719,9 @@ utilities, so the copies stay as shadcn wrote them and still look like the famil
 
 | Slot | Radius | Height | Type |
 |---|---|---|---|
-| `button` | 3 | 44, 32 at `data-size="sm"`/`icon-sm`; 44 under 560 px | content body 15 (small 13) |
-| `input`, `select-trigger` | 8 | 44, select's `sm` 32; 44 under 560 px | content body 15 (small 13) |
-| `textarea` | 8 | the app's | content body 15 |
+| `button` | 3 (`--radius-control`, D-155) | 44, 32 at `data-size="sm"`/`icon-sm`; 44 under 560 px | content body 15 (small 13) |
+| `input`, `select-trigger` | 3 (`--radius-control`, D-155) | 44, select's `sm` 32; 44 under 560 px | content body 15 (small 13) |
+| `textarea` | 3 (`--radius-control`, D-155) | the app's | content body 15 |
 | `card` / `card-title`, `card-description` | 6 | | chrome title 13 / content small 13 |
 | `dialog-content`, `alert-dialog-content` / their title, description | 10 | | content h2 21, Archivo Condensed 800 / content small 13 |
 | `popover-content`, `dropdown-menu-content`, `select-content`, `tooltip-content` | 6 (tooltip 3) | | chrome body 14 |

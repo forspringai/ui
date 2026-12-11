@@ -3606,10 +3606,10 @@ describe("a rich app's primitives (--rich-app)", () => {
   test('restyled copies fail on every off-family radius, height and size, naming the slot; without the flag they pass', async () => {
     const desk = { widths: [1280], themes: ['light' as const] }
     const without = await audit(options([`${base}/test/fixtures/shadcn-drift.html`], desk), browser)
-    // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them
-    expect(
-      all(without).filter((f) => f.severity !== 'review' && f.rule !== 'radius-consistency'),
-    ).toEqual([])
+    // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them, and
+    // the restyled field and button disagree in radius and height, which control-radius and control-height (D-155) rightly flag
+    const own = ['radius-consistency', 'control-radius', 'control-height']
+    expect(all(without).filter((f) => f.severity !== 'review' && !own.includes(f.rule))).toEqual([])
 
     const r = await audit(
       options([`${base}/test/fixtures/shadcn-drift.html`], { ...desk, richApp: true }),
@@ -3617,17 +3617,17 @@ describe("a rich app's primitives (--rich-app)", () => {
     )
     expect(r.ok).toBe(false)
     // the same literal radii also draw radius-consistency warnings (D-130); this test is about the primitive errors
-    const found = all(r).filter((f) => f.rule !== 'radius-consistency')
+    const found = all(r).filter((f) => !own.includes(f.rule))
     expect(found.every((f) => f.rule === 'primitive' && f.severity === 'error')).toBe(true)
     expect(found.map((f) => `${slotOf(f)}: ${f.value} (expected ${f.expected})`).sort()).toEqual([
       'badge: border-radius 6px (expected a pill (999px))',
-      'button: border-radius 8px (expected 3px (--radius-button))',
+      'button: border-radius 8px (expected 3px (--radius-control))',
       'button: font-size 14px (expected 15px (--text-content-body))',
       'button: min-height 36px, 36px tall (expected min-height 44px (--control-height))',
       'card: border-radius 10px (expected 6px (--radius-card))',
       'dialog-content: border-radius 6px (expected 10px (--radius-panel))',
       'dialog-title: font-size 18px (expected 21px (--text-content-h2))',
-      'input: border-radius 3px (expected 8px (--radius-input))',
+      'input: border-radius 6px (expected 3px (--radius-control))',
       'table-cell: font-size 12px (expected 14px (--text-chrome-body))',
     ])
   }, 120_000)
@@ -3758,7 +3758,7 @@ describe('rules on measurements', () => {
     expect(check({})).toEqual([])
     // A 6px radius is a token, so the generic rule passes it; on a button it is the card's.
     expect(check({ radii: ['6px', '6px', '6px', '6px'] })).toEqual([
-      'border-radius 6px / 3px (--radius-button)',
+      'border-radius 6px / 3px (--radius-control)',
     ])
     expect(check({ size: 'sm', minHeight: 32, height: 32, fontSize: 13 })).toEqual([])
     expect(check({ size: 'icon-sm', minHeight: 32, height: 32, fontSize: 13 })).toEqual([])
@@ -4448,12 +4448,12 @@ describe('radius-consistency (D-130)', () => {
       [
         'warning',
         'div#inline',
-        `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-input (8px)`,
+        `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-card (6px)`,
       ],
       [
         'warning',
         'div#kit',
-        `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-button (3px)`,
+        `border-radius is 4px, declared "var(--kit-radius)" = "4px" (rule ".kit-pane"); the nearest token is --radius-control (3px)`,
       ],
       [
         'warning',
@@ -5287,5 +5287,69 @@ describe('one-sided-border (D-144)', () => {
       browser,
     )
     expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
+// control-radius and control-height (D-155): the sign-in page's shape. A field above a button showed two corners, and Google's 40 px
+// button sat beside 44 px controls. Always errors, with or without --basics-error.
+describe('control-radius and control-height (D-155)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280, 380], themes: ['light' as const] }
+
+  test('the e-mail field at 8 px and Google’s button at 4 px beside the 3 px submit are errors naming both radii and both elements', async () => {
+    const r = await audit(options([fx('control-radius')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'control-radius')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect([...new Set(f.map((x) => x.selector.split(' > ').pop()))].sort()).toEqual([
+      'button#google',
+      'input#email',
+    ])
+    const email = f.find((x) => x.selector.endsWith('input#email'))!
+    expect(email.value).toMatch(/^border-radius 8px beside .*button#submit at 3px/)
+    const google = f.find((x) => x.selector.endsWith('button#google'))!
+    expect(google.value).toMatch(/^border-radius 4px beside .*button#submit at 3px/)
+  }, 60_000)
+
+  test('the fixed sign-in page, every control at 3 px and a pill tag beside them, has no control-radius finding', async () => {
+    const r = await audit(
+      options([fx('control-radius-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'control-radius')).toEqual([])
+    expect(of(r, 'control-height')).toEqual([])
+  }, 60_000)
+
+  test("Google's 40 px button beside the 44 px field and submit is an error naming the 40 and the 44", async () => {
+    const r = await audit(options([fx('control-height')], desk), browser)
+    const f = of(r, 'control-height')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect([...new Set(f.map((x) => x.selector.split(' > ').pop()))]).toEqual(['button#google'])
+    expect(f[0]!.value).toMatch(/^40px tall beside .*(input#email|button#submit) at 44px/)
+  }, 60_000)
+
+  test('all three at 44 px with a small (32 px) button beside them: no control-height finding', async () => {
+    const r = await audit(
+      options([fx('control-height-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'control-height')).toEqual([])
+    expect(of(r, 'control-radius')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no control-radius or control-height finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'control-radius' || f.rule === 'control-height')
+        .map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
   }, 120_000)
 })

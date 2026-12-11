@@ -28,6 +28,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'rowActionSize',
     'orphanGlyph',
     'buttonGap',
+    'controlRadius',
+    'controlHeight',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -46,6 +48,40 @@ test("radiusConsistency's radius tokens are tokens/geometry.json's", async () =>
   const m = /const TOKENS = (\{[^}]*\})/.exec(String(mod.radiusConsistency))
   expect(m).not.toBeNull()
   expect(JSON.parse(m![1]!.replace(/(\w+):/g, '"$1":'))).toEqual(radius)
+})
+
+// D-155: the table names --radius-control first, so a tie (the deprecated button and input aliases are 3 px too) names it
+test('radiusConsistency names --radius-control before its deprecated aliases', async () => {
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const m = /const TOKENS = (\{[^}]*\})/.exec(String(mod.radiusConsistency))
+  const keys = Object.keys(JSON.parse(m![1]!.replace(/(\w+):/g, '"$1":')))
+  expect(keys[0]).toBe('control')
+  expect(keys.indexOf('button')).toBeGreaterThan(keys.indexOf('panel'))
+  expect(keys.indexOf('input')).toBeGreaterThan(keys.indexOf('panel'))
+})
+
+// control-radius and control-height (D-155) are errors without --basics-error, as bar-overlap is (D-142): every finding carries
+// error: true, which basicsFindings turns into an error whatever asErrors says.
+test('control-radius and control-height are always errors', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = (rule: 'control-radius' | 'control-height') => ({
+    rule,
+    selector: 'button',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  })
+  expect(
+    basicsFindings([f('control-radius'), f('control-height')], false).map((x) => x.severity),
+  ).toEqual(['error', 'error'])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  for (const rule of ['control-radius', 'control-height'])
+    expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,800}?error: true,`))
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

@@ -769,7 +769,7 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     space3: tokenPx('--space-3', 12),
     space5: tokenPx('--space-5', 20),
     space6: tokenPx('--space-6', 24),
-    radius: tokenPx('--radius-button', 3),
+    radius: tokenPx('--radius-control', 3),
     body: tokenPx('--text-chrome-body', 14),
     small: tokenPx('--text-content-small', 13),
   }
