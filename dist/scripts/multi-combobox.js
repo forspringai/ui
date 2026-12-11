@@ -1,0 +1,455 @@
+// MULTI_COMBOBOX_SCRIPT's source (D-154, multiCombobox() in src/html.ts). Two halves in one file:
+//
+// - The model: pure, typed functions (filter, toggle, remove-last, the active option, the status
+//   words) that take a state and give the next one. Tests import them from here.
+// - The wiring: thin. It reads a drawn control into the model, sends each key, tap and keystroke
+//   through reduce(), and paints the result back onto the markup.
+//
+// It is a module, so tests can import the model, but pages get it as a script: pnpm build
+// (scripts/page-scripts.ts) drops the `export` words and wraps the output in one IIFE. So nothing
+// here may import anything, and the only globals the wiring touches are document, Element,
+// setTimeout and clearTimeout, which test/multi-combobox.test.ts hands in as stand-ins.
+/** English, for a control drawn without its words (src/html.ts draws them for its lang). */
+export const DEFAULT_WORDS = {
+    noMatches: 'No matches',
+    remove: 'Remove {label}',
+    count: '{n} selected',
+    selected: '{label} selected',
+    removed: '{label} removed',
+    results: '{n} results',
+    result: '1 result',
+    atMost: 'At most {max}',
+    more: '{n} more: type to narrow',
+};
+/** At most this many matches are shown; the rest are counted ("{n} more: type to narrow"). */
+export const SHOWN_MAX = 100;
+export const fill = (template, vars) => template.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+/** Case- and accent-free text for matching: "Ærø Øst" and "aero ost" match. */
+export const fold = (s) => s
+    .toLowerCase()
+    .replace(/æ/g, 'ae')
+    .replace(/[øœ]/g, (c) => (c === 'ø' ? 'o' : 'oe'))
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+/** An option with an empty or blank label is never drawn blank: its value stands in (the platform fixes the data). */
+export const isUnnamed = (o) => o.label.trim() === '';
+export const textOf = (o) => (isUnnamed(o) ? o.value : o.label);
+/** Later duplicates of a value are dropped; the first one stands. */
+export function uniqueOptions(options) {
+    const seen = new Set();
+    return options.filter((o) => {
+        if (seen.has(o.value))
+            return false;
+        seen.add(o.value);
+        return true;
+    });
+}
+/** A prefix of the text or of one of its words, both folded. An empty query matches everything. */
+export function matches(text, query) {
+    const q = fold(query).trim();
+    if (q === '')
+        return true;
+    const t = fold(text);
+    return t.startsWith(q) || t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q));
+}
+export function createModel(options, max, words = DEFAULT_WORDS) {
+    const m = max !== undefined && Number.isFinite(max) && max >= 0 ? Math.floor(max) : undefined;
+    return { options: uniqueOptions(options), max: m, words };
+}
+/** Known values only, each once, at most max, in the order given. */
+export function cleanSelection(model, selected) {
+    const known = new Set(model.options.map((o) => o.value));
+    const out = [];
+    for (const v of selected) {
+        if (model.max !== undefined && out.length >= model.max)
+            break;
+        if (known.has(v) && !out.includes(v))
+            out.push(v);
+    }
+    return out;
+}
+export function initState(model, selected = []) {
+    return { chosen: cleanSelection(model, selected), query: '', active: -1, open: false, said: '' };
+}
+/** The options the list shows for the query (chosen ones stay, marked), and how many more match. */
+export function view(model, query) {
+    const all = model.options.filter((o) => matches(textOf(o), query));
+    return { shown: all.slice(0, SHOWN_MAX), more: Math.max(0, all.length - SHOWN_MAX) };
+}
+/** Disabled, or the limit is reached and it is not one of the chosen. */
+export function blocked(model, chosen, o) {
+    if (o.disabled)
+        return true;
+    return model.max !== undefined && chosen.length >= model.max && !chosen.includes(o.value);
+}
+const countText = (model, n) => fill(model.words.count, { n });
+function resultsText(model, query) {
+    const { shown, more } = view(model, query);
+    const n = shown.length + more;
+    return n === 0
+        ? model.words.noMatches
+        : n === 1
+            ? model.words.result
+            : fill(model.words.results, { n });
+}
+// The active index stays inside what is shown, or is -1.
+function settle(model, s) {
+    const n = view(model, s.query).shown.length;
+    const active = s.open && n > 0 ? Math.min(Math.max(s.active, -1), n - 1) : -1;
+    return active === s.active ? s : { ...s, active };
+}
+function toggleValue(model, s, value) {
+    const o = model.options.find((x) => x.value === value);
+    if (!o)
+        return s;
+    const name = textOf(o);
+    if (s.chosen.includes(value)) {
+        const chosen = s.chosen.filter((v) => v !== value);
+        return {
+            ...s,
+            chosen,
+            said: `${fill(model.words.removed, { label: name })}, ${countText(model, chosen.length)}`,
+        };
+    }
+    if (o.disabled)
+        return s;
+    const atMost = fill(model.words.atMost, { max: model.max ?? '' });
+    if (blocked(model, s.chosen, o))
+        return { ...s, said: atMost };
+    const chosen = [...s.chosen, value];
+    const full = model.max !== undefined && chosen.length >= model.max;
+    return {
+        ...s,
+        chosen,
+        said: `${fill(model.words.selected, { label: name })}, ${countText(model, chosen.length)}${full ? `. ${atMost}` : ''}`,
+    };
+}
+// After a pick the text is cleared, and the active option is the one just picked, wherever it now is.
+function pick(model, s, value) {
+    const t = toggleValue(model, s, value);
+    if (t === s)
+        return s;
+    const shown = view(model, '').shown;
+    return { ...t, query: '', open: true, active: shown.findIndex((o) => o.value === value) };
+}
+export function reduce(model, s0, a) {
+    const s = s0.said === '' ? s0 : { ...s0, said: '' };
+    const n = view(model, s.query).shown.length;
+    switch (a.type) {
+        case 'type':
+            return { ...s, query: a.text, open: true, active: -1, said: resultsText(model, a.text) };
+        case 'open':
+            return s.open ? s : { ...s, open: true, active: -1 };
+        case 'close':
+            return s.open ? { ...s, open: false, active: -1 } : s;
+        case 'next':
+            if (!s.open)
+                return settle(model, { ...s, open: true, active: 0 });
+            return { ...s, active: n === 0 ? -1 : (s.active + 1) % n };
+        case 'prev':
+            if (!s.open)
+                return settle(model, { ...s, open: true, active: n - 1 });
+            return { ...s, active: n === 0 ? -1 : s.active <= 0 ? n - 1 : s.active - 1 };
+        case 'first':
+            return s.open ? { ...s, active: n === 0 ? -1 : 0 } : s;
+        case 'last':
+            return s.open ? { ...s, active: n - 1 } : s;
+        case 'enter': {
+            const o = s.open ? view(model, s.query).shown[s.active] : undefined;
+            return o ? pick(model, s, o.value) : s;
+        }
+        case 'backspace': {
+            const last = s.chosen[s.chosen.length - 1];
+            return s.query === '' && last !== undefined ? settle(model, toggleValue(model, s, last)) : s;
+        }
+        case 'escape':
+            if (s.open)
+                return { ...s, open: false, active: -1 };
+            return s.query === '' ? s : { ...s, query: '' };
+        case 'toggle':
+            return pick(model, s, a.value);
+        case 'remove':
+            return s.chosen.includes(a.value) ? settle(model, toggleValue(model, s, a.value)) : s;
+    }
+}
+const ROOT = '[data-multi-combobox]';
+// The chosen values, the control's only hidden inputs (the chip template's content is not in the tree).
+const VALUES = 'input[type="hidden"]';
+// Results are counted once typing pauses; a pick or a removal is said at once.
+const SAY_MS = 500;
+function wire() {
+    const lives = new WeakMap();
+    const el = (t) => (t instanceof Element ? t : null);
+    const rootOf = (t) => el(t)?.closest(ROOT) ?? null;
+    const all = (root, sel) => [...root.querySelectorAll(sel)];
+    const inputOf = (root) => root.querySelector('.mc-input');
+    const read = (root) => {
+        let words = DEFAULT_WORDS;
+        try {
+            words = { ...DEFAULT_WORDS, ...JSON.parse(root.getAttribute('data-words') ?? '{}') };
+        }
+        catch {
+            // Words that do not parse leave the English ones: the control still works.
+        }
+        const options = all(root, '.mc-option').map((li) => ({
+            value: li.getAttribute('data-value') ?? '',
+            label: li.classList.contains('mc-option-unnamed')
+                ? ''
+                : (li.querySelector('.mc-option-label')?.textContent ?? ''),
+            hint: li.querySelector('.mc-option-hint')?.textContent ?? undefined,
+            disabled: li.hasAttribute('data-disabled'),
+        }));
+        const max = root.getAttribute('data-max');
+        const model = createModel(options, max === null ? undefined : Number(max), words);
+        const chosen = all(root, VALUES).map((i) => i.getAttribute('value') ?? '');
+        return { model, state: initState(model, chosen), timer: undefined };
+    };
+    const live = (root) => {
+        const had = lives.get(root);
+        if (had)
+            return had;
+        const l = read(root);
+        lives.set(root, l);
+        return l;
+    };
+    const chipFor = (root, o, existing) => {
+        if (existing)
+            return existing;
+        const tpl = root.querySelector('template');
+        const li = tpl?.content.firstElementChild?.cloneNode(true);
+        if (!(li instanceof Element))
+            return null;
+        li.setAttribute('data-value', o.value);
+        li.classList.toggle('mc-chip-unnamed', isUnnamed(o));
+        const label = li.querySelector('.mc-chip-label');
+        if (label)
+            label.textContent = textOf(o);
+        li.querySelector('.mc-chip-remove')?.setAttribute('aria-label', fill(live(root).model.words.remove, { label: textOf(o) }));
+        return li;
+    };
+    const paint = (root, l) => {
+        const { model, state } = l;
+        const input = inputOf(root);
+        const list = root.querySelector('.mc-listbox');
+        if (!input || !list)
+            return;
+        const { shown, more } = view(model, state.query);
+        const inView = new Set(shown.map((o) => o.value));
+        const activeValue = shown[state.active]?.value;
+        let activeId = null;
+        for (const li of all(root, '.mc-option')) {
+            const v = li.getAttribute('data-value') ?? '';
+            const o = model.options.find((x) => x.value === v);
+            li.toggleAttribute('hidden', !inView.has(v));
+            li.setAttribute('aria-selected', String(state.chosen.includes(v)));
+            if (o && blocked(model, state.chosen, o))
+                li.setAttribute('aria-disabled', 'true');
+            else
+                li.removeAttribute('aria-disabled');
+            const on = v === activeValue;
+            li.classList.toggle('mc-option-active', on);
+            if (on)
+                activeId = li.getAttribute('id');
+        }
+        const empty = root.querySelector('.mc-empty');
+        if (empty) {
+            empty.textContent = model.words.noMatches;
+            empty.toggleAttribute('hidden', shown.length > 0);
+        }
+        const moreLine = root.querySelector('.mc-more');
+        if (moreLine) {
+            moreLine.textContent = fill(model.words.more, { n: more });
+            moreLine.toggleAttribute('hidden', more === 0);
+        }
+        const limit = root.querySelector('.mc-limit');
+        limit?.toggleAttribute('hidden', model.max === undefined || state.chosen.length < model.max);
+        list.toggleAttribute('hidden', !state.open);
+        input.setAttribute('aria-expanded', String(state.open));
+        if (activeId)
+            input.setAttribute('aria-activedescendant', activeId);
+        else
+            input.removeAttribute('aria-activedescendant');
+        if (input.value !== state.query)
+            input.value = state.query;
+        if (root.hasAttribute('data-required'))
+            input.toggleAttribute('required', state.chosen.length === 0);
+        // Chips and hidden inputs follow the chosen values, in order; a chip already drawn is kept (its focus too).
+        const chips = root.querySelector('.mc-chips');
+        if (chips) {
+            const had = all(chips, '.mc-chip');
+            const next = [];
+            for (const v of state.chosen) {
+                const o = model.options.find((x) => x.value === v);
+                const c = o &&
+                    chipFor(root, o, had.find((h) => h.getAttribute('data-value') === v));
+                if (c)
+                    next.push(c);
+            }
+            if (next.length !== had.length || next.some((c, i) => c !== had[i]))
+                chips.replaceChildren(...next);
+        }
+        const values = all(root, VALUES);
+        const name = root.getAttribute('data-name') ?? '';
+        if (values.map((i) => i.getAttribute('value')).join('\n') !== state.chosen.join('\n') ||
+            values.length !== state.chosen.length) {
+            for (const i of values)
+                i.remove();
+            const disabled = root.hasAttribute('data-disabled');
+            for (const v of state.chosen) {
+                const i = document.createElement('input');
+                i.setAttribute('type', 'hidden');
+                i.setAttribute('name', name);
+                i.setAttribute('value', v);
+                if (disabled)
+                    i.setAttribute('disabled', '');
+                root.append(i);
+            }
+        }
+        if (state.open) {
+            place(root, list);
+            const a = activeId ? root.querySelector('.mc-option-active') : null;
+            a?.scrollIntoView({ block: 'nearest' });
+        }
+    };
+    // Open upward when the room below the field is short and there is more above (never over the field).
+    const place = (root, list) => {
+        const field = root.querySelector('.mc-field');
+        if (!field)
+            return;
+        const r = field.getBoundingClientRect();
+        const below = document.documentElement.clientHeight - r.bottom;
+        const up = below < list.getBoundingClientRect().height && r.top > below;
+        root.toggleAttribute('data-up', up);
+        root.style?.setProperty('--mc-up', `${field.offsetTop}px`);
+    };
+    const say = (root, l, text, later) => {
+        clearTimeout(l.timer);
+        l.timer = undefined;
+        const status = root.querySelector('.mc-status');
+        if (!status || text === '')
+            return;
+        const put = () => {
+            // Emptied first, so the same words said twice are announced twice.
+            status.textContent = '';
+            status.textContent = text;
+        };
+        if (later)
+            l.timer = setTimeout(put, SAY_MS);
+        else
+            put();
+    };
+    const send = (root, a) => {
+        const l = live(root);
+        const next = reduce(l.model, l.state, a);
+        if (next === l.state)
+            return next;
+        l.state = next;
+        paint(root, l);
+        say(root, l, next.said, a.type === 'type');
+        return next;
+    };
+    const disabled = (root) => root.hasAttribute('data-disabled');
+    document.addEventListener('input', (e) => {
+        const t = el(e.target);
+        const root = rootOf(t);
+        if (!root || !t?.classList.contains('mc-input') || disabled(root))
+            return;
+        send(root, { type: 'type', text: t.value });
+    });
+    document.addEventListener('keydown', (e) => {
+        const t = el(e.target);
+        const root = rootOf(t);
+        if (!root || !t || disabled(root) || e.altKey || e.ctrlKey || e.metaKey)
+            return;
+        if (t.classList.contains('mc-chip-remove'))
+            return;
+        if (!t.classList.contains('mc-input'))
+            return;
+        const input = t;
+        const s = live(root).state;
+        const atStart = input.selectionStart === 0 && input.selectionEnd === 0;
+        const atEnd = input.selectionStart === input.value.length;
+        let a = null;
+        switch (e.key) {
+            case 'ArrowDown':
+                a = { type: 'next' };
+                break;
+            case 'ArrowUp':
+                a = { type: 'prev' };
+                break;
+            // Home and End move in the list only when it is open and the caret is already at that end.
+            case 'Home':
+                if (s.open && atStart)
+                    a = { type: 'first' };
+                break;
+            case 'End':
+                if (s.open && atEnd)
+                    a = { type: 'last' };
+                break;
+            case 'Enter':
+                // An open list takes Enter, so it never submits the form under it.
+                if (s.open)
+                    a = { type: 'enter' };
+                break;
+            case 'Escape':
+                if (s.open || s.query !== '')
+                    a = { type: 'escape' };
+                break;
+            case 'Backspace':
+                if (input.value === '' && s.chosen.length > 0)
+                    a = { type: 'backspace' };
+                break;
+            case 'Tab':
+                send(root, { type: 'close' });
+                return;
+        }
+        if (!a)
+            return;
+        e.preventDefault();
+        send(root, a);
+    });
+    // A press in the list keeps the focus (and a phone's keyboard) in the input.
+    document.addEventListener('mousedown', (e) => {
+        const t = el(e.target);
+        if (t?.closest('.mc-listbox') && rootOf(t))
+            e.preventDefault();
+    });
+    document.addEventListener('click', (e) => {
+        const t = el(e.target);
+        const root = rootOf(t);
+        if (!root || !t || disabled(root))
+            return;
+        const remove = t.closest('.mc-chip-remove');
+        if (remove) {
+            const chip = remove.closest('.mc-chip');
+            const value = chip?.getAttribute('data-value');
+            if (!chip || value == null)
+                return;
+            // The focus goes to the next chip's button, or the input: never lost to the page.
+            const after = chip.nextElementSibling?.querySelector('.mc-chip-remove');
+            send(root, { type: 'remove', value });
+            (after ?? inputOf(root))?.focus();
+            return;
+        }
+        const option = t.closest('.mc-option');
+        if (option) {
+            if (!option.hasAttribute('hidden'))
+                send(root, { type: 'toggle', value: option.getAttribute('data-value') ?? '' });
+            inputOf(root)?.focus();
+            return;
+        }
+        if (t.closest('.mc-field')) {
+            send(root, { type: 'open' });
+            inputOf(root)?.focus();
+        }
+    });
+    // Focus leaving the control closes the list: Tab away, or a press anywhere else.
+    document.addEventListener('focusout', (e) => {
+        const root = rootOf(e.target);
+        if (root && !root.contains(el(e.relatedTarget)) && lives.has(root))
+            send(root, { type: 'close' });
+    });
+}
+if (typeof document !== 'undefined')
+    wire();

@@ -718,6 +718,22 @@ export type MultiComboboxOptions = {
     /** At most this many chosen: the others are drawn disabled, and the list says why. */
     max?: number;
 };
+export declare const idPart: (v: string) => string;
+/** The multi-select combobox's words for a language, and its "required" mark: what the React ControlledMultiCombobox
+ *  (src/react-multi-combobox.ts) draws the same as multiCombobox() does. */
+export declare const multiComboboxText: (lang: Lang) => {
+    noMatches: string;
+    remove: string;
+    count: string;
+    selected: string;
+    removed: string;
+    results: string;
+    result: string;
+    atMost: string;
+    more: string;
+    chips: string;
+    requiredWord: string;
+};
 /**
  * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
  * chip inside the field with its own remove button. The chosen values are hidden inputs, so the form works with no script for
