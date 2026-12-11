@@ -312,7 +312,10 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   `error` (D-184) is what is wrong, in your words, like `field()`'s: a `p.field-error` after the help, the input `aria-invalid` and
   described by it, the box in the danger colour. The script never clears it; the server redraws.
   Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
-  drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
+  drawn chosen. Each change of the chosen set (a pick, a chip's remove button, Backspace; never a refused pick or typing) dispatches a
+  bubbling **`ui:multi-combobox-change`** on the control, `detail: { name, values }`, the whole set in order (replace, not patch; no
+  duplicates, never above `max`); a page can listen on `document`. The React **`MultiCombobox`** takes `onValuesChange(values: string[])`
+  for the same arrays (add-only, it stays uncontrolled: no `value` prop). One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
   every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
   not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data
