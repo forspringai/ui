@@ -7,6 +7,7 @@
   // dist/ is committed build output, so it is ignored, not an entry.
   "entry": [
     "src/html.ts",
+    "src/scripts/*.ts",
     "src/headers.ts",
     "src/icons.ts",
     "src/pages.ts",

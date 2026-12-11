@@ -19,5 +19,10 @@
   "include": ["src", "scripts", "test", "demo", "dist", "vitest.config.ts"],
   // Source-shaped fixtures for forspring-ui-check: read as text by the tests, never compiled.
   // src/scripts/ runs in the browser: tsconfig.scripts.json checks it against the DOM (pnpm typecheck runs both).
-  "exclude": ["test/fixtures/org-lists", "test/fixtures/overrides", "test/fixtures/tokens", "src/scripts"]
+  "exclude": [
+    "test/fixtures/org-lists",
+    "test/fixtures/overrides",
+    "test/fixtures/tokens",
+    "src/scripts"
+  ]
 }
