@@ -5863,7 +5863,7 @@ describe('suite-row (D-201)', () => {
   test('a footer with links and no row is one error', async () => {
     const r = await audit(options([fx('suite-row-missing.da')], site), browser)
     const f = of(r, 'suite-row')
-    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error footer'])
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error body > footer'])
     expect(f[0]!.value).toMatch(/^footer has no suite row \("En del af Forspring: DataSpring · /)
     expect(f[0]!.expected).toBe('add suiteRow() from @forspring/ui/suite')
   }, 60_000)
