@@ -37,7 +37,7 @@ test.each(sheets)('%s: type sizes come from the two ladders', (_file, code) => {
 
 test.each(sheets)('%s: radii come from the tokens, or are a pill', (_file, code) => {
   for (const m of code.matchAll(/border-radius:\s*([^;]+);/g))
-    expect(m[1]).toMatch(/^(var\(--radius-(control|button|card|input|panel)\)|999px)$/)
+    expect(m[1]).toMatch(/^(var\(--radius-(control|button|card|input|panel|tile)\)|999px)$/)
 })
 
 // D-155: one control radius. The control rules take --radius-control, never the deprecated aliases (--radius-button and

@@ -4449,7 +4449,7 @@ describe('radius-consistency (D-130)', () => {
       [
         'warning',
         'div#inline',
-        `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-card (6px)`,
+        `border-radius is 8px, declared "0.5rem" (style attribute); the nearest token is --radius-tile (8px)`,
       ],
       [
         'warning',

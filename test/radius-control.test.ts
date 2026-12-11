@@ -27,7 +27,7 @@ test("dist/theme.css (Tailwind's rounded-control) and tokens.js carry the same",
   const { radius } = (await import('../dist/tokens.js')) as unknown as {
     radius: Record<string, number>
   }
-  expect(radius).toEqual({ control: 3, button: 3, input: 3, card: 6, panel: 10 })
+  expect(radius).toEqual({ control: 3, tile: 8, button: 3, input: 3, card: 6, panel: 10 })
 })
 
 test('tokens/geometry.json: radius.button and radius.input are aliases of radius.control, marked deprecated', () => {
