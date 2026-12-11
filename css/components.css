@@ -2995,11 +2995,15 @@
     box-shadow: var(--shadow-overlay);
   }
 
-  /* The page behind dims towards ink in light and towards the ground in dark, as --_shadow does, so
-     the dialog stands out in both themes. ::backdrop inherits from the dialog in current browsers;
-     an older one that does not resolves no roles and shows no dim, and the dialog still works. */
+  /* The page behind dims towards ink in light (foreground at 45%) and towards black in dark (black at
+     55%): the dark page's ground IS --background, so dimming towards it would change nothing (D-183).
+     ::backdrop inherits from the dialog in current browsers; an older one that does not resolves no
+     roles and shows no dim, and the dialog still works. */
   .dialog::backdrop {
-    background: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 45%, transparent);
+    background: light-dark(
+      color-mix(in srgb, var(--foreground) 45%, transparent),
+      color-mix(in srgb, black 55%, transparent)
+    );
   }
 
   .dialog-title {
@@ -4719,7 +4723,10 @@
   }
 
   .sheet::backdrop {
-    background: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 45%, transparent);
+    background: light-dark(
+      color-mix(in srgb, var(--foreground) 45%, transparent),
+      color-mix(in srgb, black 55%, transparent)
+    );
   }
 
   .sheet-form {
