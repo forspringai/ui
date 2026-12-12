@@ -758,3 +758,62 @@ tilbage hertil." (voice §6).
 - [ ] `ui-audit` exits 0 at 1280 and 380 px, light and dark, with axe finding nothing (brand §9): no
       `control-text-centre`, `off-scale`, `clip` (D-42) or `menu-row-inset` (D-76), and no `control-gap`, `stack-rhythm`,
       `popover-anchor` or `surface-distinct` warnings.
+
+## Before done: the design check in an agent's Stop hook (D-190)
+
+`forspring-ui-before-done` is a bin of this package. An agent that edits a product's UI gets the audit at the moment it says
+it is done, without anyone remembering to ask. Paste what `pnpm exec forspring-ui-before-done settings` prints into the
+product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if it has them):
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/.forspring-ui-allow.json)",
+      "Write(**/.forspring-ui-allow.json)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm exec forspring-ui-before-done note"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm exec forspring-ui-before-done run",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `note` (after every Edit, Write or MultiEdit) adds the edited file to `.forspring-ui-check.pending` in the repo root when it
+  is a UI file (a stylesheet, template or component; not tests, docs, `node_modules`, `dist`), once per path. It opens no
+  browser, takes a few milliseconds, never blocks, and tells the agent on stdout that the file was noted. Add
+  `.forspring-ui-check.pending` to `.gitignore`.
+- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and exits 2 to block the agent while
+  something is wrong; exit 0 means pass or nothing noted. It exits 2, never 1 (exit 1 does not block in Claude Code), also
+  when the audit itself could not run: `audit could not run (...). This is not a pass.` An unreadable pending file blocks too.
+- `run` refuses on a host whose short name is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`): `before-done: not on
+  <host>; run this agent on a worker box` (the host that matched). The audit is heavy, so it runs on the worker box, not through a wrapper.
+- The pages and how to get a server for them are in `.forspring-ui-check.json` in the repo root: base, start, ready, pages,
+  profile, cookieEnv, allowOrigins, waitFor, globs, budgetJs, product, marketing, richApp, allowStatus, observeUntil. The
+  shape is `schema/forspring-ui-check.schema.json` (D-191). No key drops, demotes or loosens a rule (D-157).
+- **Waivers (D-192):** the hook never writes, appends, formats or deletes `.forspring-ui-allow.json`, and the settings above
+  put Edit and Write on that file under `permissions.deny` (`deny` holds in every permission mode; `ask` does not in
+  bypassPermissions). This guards against an agent's slip, not against intent: a shell write such as `echo ... >
+  .forspring-ui-allow.json` is not covered. The real check is the weekly review of waivers added in the last 7 days. An agent
+  never adds a waiver: it pastes the printed entry into its report, and lead-brand or cos adds it.

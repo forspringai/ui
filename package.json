@@ -10,6 +10,7 @@
   },
   "bin": {
     "ui-audit": "./dist/audit/cli.js",
+    "forspring-ui-before-done": "./dist/check/before-done.js",
     "forspring-ui-check": "./dist/check/cli.js"
   },
   "files": [

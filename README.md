@@ -22,6 +22,10 @@ Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing 
 ("Cannot read properties of null (reading 'edgesOut')"), with this package and others; PulseSpring hit
 it in CI and moved to Node 24.
 
+## Using it in a product
+
+An agent working on a product's UI runs the design check when it stops: `pnpm exec forspring-ui-before-done settings` prints the hooks to paste into `.claude/settings.json` (docs/usage.md, "Before done", D-190).
+
 
 ## Server-rendered pages (plain CSS, no script)
 
