@@ -3254,9 +3254,9 @@ export function cardFlat(root = document) {
     return out;
 }
 /**
- * stretched-image (D-179): an image is drawn at its own proportions. A rendered `img` (a bitmap or an svg file) whose content box
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered raster `img` (not an svg file, which keeps its own proportions) whose content box
  * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
- * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` with a viewBox and
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` that is content (role img or a title, not aria-hidden) with a viewBox and
  * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
  * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
  * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
@@ -3287,18 +3287,32 @@ export function stretchedImage(root = document) {
             break;
         let nw = 0;
         let nh = 0;
-        if (el instanceof HTMLImageElement) {
-            if (!el.complete)
+        if (el.tagName === 'IMG') {
+            const img = el;
+            if (!img.complete)
                 continue;
-            nw = el.naturalWidth;
-            nh = el.naturalHeight;
+            // An svg file keeps its own proportions in any box (preserveAspectRatio defaults to meet) unless the file says none, which the
+            // page cannot read without a fetch: not read.
+            if (/\.svg([?#]|$)|^data:image\/svg\+xml/i.test(img.currentSrc || img.src))
+                continue;
+            nw = img.naturalWidth;
+            nh = img.naturalHeight;
         }
         else {
-            if (el.closest('svg') !== el)
+            if (el.tagName.toLowerCase() !== 'svg' || el.closest('svg') !== el)
+                continue;
+            // preserveAspectRatio none is a deliberate stretch; only an svg that is content (a role of img, or a title) is read, never an
+            // aria-hidden decoration such as a wave divider.
+            if (el.getAttribute('aria-hidden') === 'true')
+                continue;
+            if (el.getAttribute('role') !== 'img' && !el.querySelector(':scope > title'))
                 continue;
             if (!/^none\b/.test(el.getAttribute('preserveAspectRatio')?.trim() ?? ''))
                 continue;
-            const vb = (el.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(parseFloat);
+            const vb = (el.getAttribute('viewBox') ?? '')
+                .trim()
+                .split(/[\s,]+/)
+                .map(parseFloat);
             if (vb.length !== 4)
                 continue;
             nw = vb[2];

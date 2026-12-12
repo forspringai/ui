@@ -308,9 +308,9 @@ export declare function barGapFindings(main: BarProbe, frames: {
  */
 export declare function cardFlat(root?: ParentNode): BasicsFinding[];
 /**
- * stretched-image (D-179): an image is drawn at its own proportions. A rendered `img` (a bitmap or an svg file) whose content box
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered raster `img` (not an svg file, which keeps its own proportions) whose content box
  * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
- * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` with a viewBox and
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` that is content (role img or a title, not aria-hidden) with a viewBox and
  * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
  * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
  * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.

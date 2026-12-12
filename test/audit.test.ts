@@ -4632,7 +4632,7 @@ describe('card-flat (D-158)', () => {
 describe('stretched-image (D-179)', () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'stretched-image')
 
-  test('a doll at 200 x 100, a squeezed logo and a stretched inline svg are errors naming both ratios', async () => {
+  test('a raster doll at 200 x 100, a squeezed logo and a stretched content svg are errors naming both ratios', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/stretched-image-red.html`], {
         widths: [1280],
@@ -4659,7 +4659,7 @@ describe('stretched-image (D-179)', () => {
     ])
   }, 60_000)
 
-  test('the same images at their own proportions, within 2 percent, or with object-fit cover, contain or scale-down give nothing, at 1280 and 380', async () => {
+  test('the same images at their own proportions, within 2 percent, or with object-fit cover, contain or scale-down, an svg file with a viewBox off-ratio and an aria-hidden svg none divider give nothing, at 1280 and 380', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/stretched-image-green.html`], {
         widths: [1280, 380],
