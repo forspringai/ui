@@ -548,6 +548,8 @@ const DOM_RULES = [
   'faceByRole',
   'rowControlBaseline',
   'statusNeedsWord',
+  'dollMinSize',
+  'oneLockup',
   'basicsMeasures',
 ]
 

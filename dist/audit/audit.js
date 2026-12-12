@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1748,6 +1748,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             cardFlat,
             // text-wrap (D-162): always an error too
             textWrap,
+            // doll-min-size, one-lockup (D-175): always errors
+            dollMinSize,
+            oneLockup,
             // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
             oversizedH1,
             gradientText,

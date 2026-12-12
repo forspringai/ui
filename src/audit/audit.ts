@@ -48,6 +48,7 @@ import {
   controlRadius,
   controlWrap,
   faceByRole,
+  dollMinSize,
   gradientText,
   hitArea,
   iconTileStack,
@@ -55,6 +56,7 @@ import {
   kitLeak,
   lineClip,
   looksLikeControl,
+  oneLockup,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
@@ -2148,6 +2150,9 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // doll-min-size, one-lockup (D-175): always errors
+      dollMinSize,
+      oneLockup,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,
