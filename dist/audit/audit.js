@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, marketingMotion, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, marketingMotion, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1525,6 +1525,36 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             await context.routeWebSocket((u) => !hosts.has(u.host), (ws) => ws.close());
         }
         const page = await context.newPage();
+        // marketing-motion (D-209): record each CSS animation as it starts, so a short one without fill-mode forwards (gone from
+        // document.getAnimations() by the time the rule reads) is still seen
+        if (opts.profile === 'site' && opts.marketing)
+            await page.addInitScript(() => {
+                const w = window;
+                w.__fsAnimations = [];
+                document.addEventListener('animationstart', (e) => {
+                    const t = e.target;
+                    if (!t || !t.getAnimations)
+                        return;
+                    for (const a of t.getAnimations()) {
+                        if (a.animationName !== e.animationName)
+                            continue;
+                        const fx = a.effect;
+                        if (!fx)
+                            continue;
+                        const d = fx.getTiming().duration;
+                        w.__fsAnimations.push({
+                            el: t,
+                            name: a.animationName,
+                            duration: typeof d === 'number' ? d : 0,
+                            iterations: fx.getTiming().iterations,
+                            easings: fx
+                                .getKeyframes()
+                                .slice(0, -1)
+                                .map((k) => String(k.easing)),
+                        });
+                    }
+                }, true);
+            });
         // Open requests and the time of the last network event, for settled().
         const open = new Set();
         let lastNet = Date.now();

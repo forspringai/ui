@@ -4050,7 +4050,7 @@ export function kickerAboveHeading(root = document) {
 /**
  * marketing-motion (D-209, site profile with --marketing): the page's running animations, read with `document.getAnimations()`.
  * Check 1 (error): an animation that is not chrome lasts 400 to 1200 ms inclusive and eases out (`ease-out`, the motion.ease.out
- * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with x1 < x2 and y2 within 0.05 of 1). The easing is read from
+ * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with y1 >= x1, x2 < 1 and y2 >= 0.95). The easing is read from
  * `getKeyframes()[].easing`, never `getTiming().easing` (always 'linear' for a CSS animation); the last keyframe is left out, as no
  * interval follows it. `steps()` easings and zero-duration animations are skipped. Check 2 (advisory, review): an infinite animation
  * on a target whose top is more than 2 x innerHeight down the page. Chrome is left out by two tests, either one enough: an animation
@@ -4084,7 +4084,7 @@ export function marketingMotion(root = document) {
             seg += '.' + classes.join('.');
         return seg;
     };
-    const CHROME = 'button, a, [role="button"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="status"], [role="switch"], [role="tab"], input, select, textarea, label, summary, nav, dialog, .toast, .spinner, .skeleton';
+    const CHROME = 'button, a:not(:has(h1, h2, h3, h4, p, img)), [role="button"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="status"], [role="switch"], [role="tab"], input, select, textarea, label, summary, nav, dialog, .toast, .spinner, .skeleton';
     const easesOut = (e) => {
         const s = e.trim().toLowerCase();
         if (s === 'ease-out')
@@ -4092,8 +4092,19 @@ export function marketingMotion(root = document) {
         const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(s);
         if (!m)
             return false;
-        const [x1, , x2, y2] = [m[1], m[2], m[3], m[4]].map((v) => parseFloat(v));
-        return x1 < x2 && Math.abs(y2 - 1) <= 0.05;
+        const [x1, y1, x2, y2] = [m[1], m[2], m[3], m[4]].map((v) => parseFloat(v));
+        // an ease-out starts no slower than linear and lands flat; ease-in, ease-in-out, linear and `ease` fail
+        return y1 >= x1 && x2 < 1 && y2 >= 0.95;
+    };
+    // a curve with y outside [0, 1] overshoots: bounce-easing's (D-163), not reported here
+    const overshoots = (e) => {
+        const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(e.trim().toLowerCase());
+        if (!m)
+            return false;
+        return [m[2], m[4]].some((v) => {
+            const n = parseFloat(v);
+            return n < 0 || n > 1;
+        });
     };
     const out = [];
     const seen = new Set();
@@ -4111,16 +4122,34 @@ export function marketingMotion(root = document) {
             ...f,
         });
     };
+    const recs = [];
     for (const a of document.getAnimations()) {
         const effect = a.effect;
         const el = effect?.target;
-        if (!effect || !el || !root.contains(el))
+        if (!effect || !el)
             continue;
-        const name = a.animationName ?? '';
+        const t = effect.getTiming();
+        recs.push({
+            el,
+            name: a.animationName ?? '',
+            duration: typeof t.duration === 'number' ? t.duration : 0,
+            iterations: t.iterations ?? 1,
+            easings: effect
+                .getKeyframes()
+                .slice(0, -1)
+                .map((k) => String(k.easing)),
+        });
+    }
+    // animations recorded as they started (audit.ts's init script), deduped by target and name
+    const started = window.__fsAnimations ?? [];
+    for (const r of started)
+        if (!recs.some((x) => x.el === r.el && x.name === r.name))
+            recs.push(r);
+    for (const { el, name, duration, iterations, easings: all } of recs) {
+        if (!root.contains(el) || !el.isConnected)
+            continue;
         if (name.startsWith('forspring-') || el.closest(CHROME))
             continue;
-        const timing = effect.getTiming();
-        const duration = typeof timing.duration === 'number' ? timing.duration : 0;
         if (duration > 0) {
             if (duration < 400 || duration > 1200)
                 add(el, 'duration', {
@@ -4129,11 +4158,7 @@ export function marketingMotion(root = document) {
                     note: 'marketing motion is slow enough to read and short enough not to wait for (D-209)',
                     error: true,
                 });
-            const easings = effect
-                .getKeyframes()
-                .slice(0, -1)
-                .map((k) => String(k.easing))
-                .filter((e) => !/^steps\(|^step-(start|end)$/.test(e));
+            const easings = all.filter((e) => !/^steps\(|^step-(start|end)$/.test(e) && !overshoots(e));
             const bad = easings.find((e) => !easesOut(e));
             if (bad !== undefined)
                 add(el, 'easing', {
@@ -4143,7 +4168,7 @@ export function marketingMotion(root = document) {
                     error: true,
                 });
         }
-        if (timing.iterations === Infinity && top(el) > 2 * window.innerHeight)
+        if (iterations === Infinity && top(el) > 2 * window.innerHeight)
             add(el, 'loop', {
                 message: `${own(el)} loops forever ${Math.round(top(el))} px down the page (more than one screen below the fold); stop a loop that is off screen or run it once`,
                 expected: 'a loop that is on screen, or one that runs once',

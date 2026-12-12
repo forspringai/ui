@@ -5883,13 +5883,28 @@ describe('marketing-motion (D-209)', () => {
     expect(f).toContain(
       'error h2.f1-easein: h2.f1-easein eases ease-in; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
     )
+    expect(f).toContain(
+      'error h2.f1-easein-bz: h2.f1-easein-bz eases cubic-bezier(0.42, 0, 1, 1); marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-inout-bz: h2.f1-inout-bz eases cubic-bezier(0.42, 0, 0.58, 1); marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-nofill: h2.f1-nofill animates 200 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
     // div#f2: 3000 ms linear (check 1, twice) and an infinite loop far down (check 2, review)
     const f2 = of(r).filter((x) => x.selector.endsWith('div#f2'))
     expect(f2.map((x) => x.severity).sort()).toEqual(['error', 'error', 'review'])
     expect(f2.find((x) => x.severity === 'review')!.value).toMatch(
       /^div#f2 loops forever 2\d{3} px down the page \(more than one screen below the fold\); stop a loop that is off screen or run it once$/,
     )
-    expect(of(r)).toHaveLength(7)
+    expect(of(r)).toHaveLength(12)
+    // a card wrapped in a link is not chrome (2 findings); a bounce curve is bounce-easing's (none here)
+    expect(of(r).filter((x) => x.selector.endsWith('div#inlink'))).toHaveLength(2)
+    expect(of(r).filter((x) => /bounce/.test(x.selector))).toEqual([])
+    // a card wrapped in a link is not chrome (2 findings); a bounce curve is bounce-easing's (none here)
+    expect(of(r).filter((x) => x.selector.endsWith('div#inlink'))).toHaveLength(2)
+    expect(of(r).filter((x) => /bounce/.test(x.selector))).toEqual([])
     expect(of(r).filter((x) => /spinner|button|\.ok|h1/.test(x.selector))).toEqual([])
   }, 60_000)
 

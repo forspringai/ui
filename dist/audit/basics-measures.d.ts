@@ -387,7 +387,7 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
 /**
  * marketing-motion (D-209, site profile with --marketing): the page's running animations, read with `document.getAnimations()`.
  * Check 1 (error): an animation that is not chrome lasts 400 to 1200 ms inclusive and eases out (`ease-out`, the motion.ease.out
- * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with x1 < x2 and y2 within 0.05 of 1). The easing is read from
+ * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with y1 >= x1, x2 < 1 and y2 >= 0.95). The easing is read from
  * `getKeyframes()[].easing`, never `getTiming().easing` (always 'linear' for a CSS animation); the last keyframe is left out, as no
  * interval follows it. `steps()` easings and zero-duration animations are skipped. Check 2 (advisory, review): an infinite animation
  * on a target whose top is more than 2 x innerHeight down the page. Chrome is left out by two tests, either one enough: an animation

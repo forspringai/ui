@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marketing motion, planted faults</title>
-<!-- marketing-motion (D-209), run with --profile site --marketing. Planted: f1-short (200 ms), f1-long (2000 ms), f1-linear,
+<!-- marketing-motion (D-209), run with --profile site --marketing. Planted: f1-easein-bz, f1-inout-bz, f1-nofill (200 ms, no fill-mode), f1-short (200 ms), f1-long (2000 ms), f1-linear,
      f1-easein, and div#f2: an infinite 3000 ms linear loop 2600 px down the page (it trips check 1 as well as check 2).
      Not findings: the spinner (a forspring- name, inside .spinner), the button's transition, h1.ok (600 ms, the ease-out token).
      fill-mode forwards keeps a finished animation in document.getAnimations() when the audit reads it. -->
@@ -16,6 +16,11 @@ h1, h2 { margin: 8px 0; font: 700 20px/1.2 sans-serif; }
 .f1-long { animation: fade 2000ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .f1-linear { animation: fade 600ms linear forwards; }
 .f1-easein { animation: fade 600ms ease-in forwards; }
+.f1-easein-bz { animation: fade 600ms cubic-bezier(0.42, 0, 1, 1) forwards; }
+.f1-inout-bz { animation: fade 600ms cubic-bezier(0.42, 0, 0.58, 1) forwards; }
+.f1-nofill { animation: fade 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.card-link { animation: fade 3000ms linear forwards; }
+.bounce { animation: fade 600ms cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards; }
 .ok { animation: fade 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .spinner { display: inline-block; width: 16px; height: 16px; animation: forspring-test 1400ms linear infinite; }
 button { transition: opacity 150ms ease-out; }
@@ -30,6 +35,11 @@ button { transition: opacity 150ms ease-out; }
 <h2 class="f1-long">Long</h2>
 <h2 class="f1-linear">Linear</h2>
 <h2 class="f1-easein">Ease in</h2>
+<h2 class="f1-easein-bz">Ease in bezier</h2>
+<h2 class="f1-inout-bz">In out bezier</h2>
+<h2 class="f1-nofill">Short, no fill</h2>
+<a href="#"><div class="card-link" id="inlink"><h3>Card in a link</h3></div></a>
+<h2 class="bounce">Bounce (bounce-easing's, not this rule's)</h2>
 <p><span class="spinner"></span> <button type="button">Save</button></p>
 <div class="spacer"></div>
 <div id="f2">A loop far down the page</div>

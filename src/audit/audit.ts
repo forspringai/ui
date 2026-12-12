@@ -48,11 +48,11 @@ import {
   gradientText,
   hitArea,
   iconTileStack,
-  marketingMotion,
   kickerAboveHeading,
   kitLeak,
   lineClip,
   looksLikeControl,
+  marketingMotion,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
@@ -1924,6 +1924,38 @@ async function auditPage(
       )
     }
     const page = await context.newPage()
+    // marketing-motion (D-209): record each CSS animation as it starts, so a short one without fill-mode forwards (gone from
+    // document.getAnimations() by the time the rule reads) is still seen
+    if (opts.profile === 'site' && opts.marketing)
+      await page.addInitScript(() => {
+        const w = window as unknown as { __fsAnimations?: unknown[] }
+        w.__fsAnimations = []
+        document.addEventListener(
+          'animationstart',
+          (e) => {
+            const t = e.target as Element | null
+            if (!t || !t.getAnimations) return
+            for (const a of t.getAnimations()) {
+              if ((a as CSSAnimation).animationName !== (e as AnimationEvent).animationName)
+                continue
+              const fx = a.effect as KeyframeEffect | null
+              if (!fx) continue
+              const d = fx.getTiming().duration
+              w.__fsAnimations!.push({
+                el: t,
+                name: (a as CSSAnimation).animationName,
+                duration: typeof d === 'number' ? d : 0,
+                iterations: fx.getTiming().iterations,
+                easings: fx
+                  .getKeyframes()
+                  .slice(0, -1)
+                  .map((k) => String(k.easing)),
+              })
+            }
+          },
+          true,
+        )
+      })
     // Open requests and the time of the last network event, for settled().
     const open = new Set<Request>()
     let lastNet = Date.now()
