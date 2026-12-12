@@ -187,6 +187,25 @@ test('B1: a stack on one rhythm token (each gap within 1 px of it) never produce
   )
 })
 
+// the fast-check counterexample of B1 (a token plus float noise at the 1 px edge), kept as a deterministic case:
+// the drawn gap is 49.00000000000003 after the positions are summed, which is "1 px from 48" and must stay clean
+test('B1 regression: a token plus float noise at the 1 px edge is not a finding', () => {
+  for (const [token, jitter] of [
+    [48, [-1.78e-14, 0.99999999999998, 0]], // the counterexample as fast-check printed it
+    [48, [0.99999999999998, 1, 0]], // the same edge, found by probing: the summed positions read 49.00000000000003
+    [48, [0.99999999999998, 1, -1]],
+    [16, [1, 1, 1]],
+  ] as const) {
+    expect(run(stack(jitter.map((j) => token + j)))).toEqual([])
+    afterEachReset()
+  }
+})
+
+test('a gap 1.5 px off its token is still a finding', () => {
+  expect(run(stack([49.5])).length).toBe(1)
+  expect(run(stack([22.5])).length).toBe(1)
+})
+
 // a gap more than 1 px from every token (and over 1 px, so it is a gap at all)
 const offToken = fc
   .double({ min: 2, max: 120, noNaN: true })

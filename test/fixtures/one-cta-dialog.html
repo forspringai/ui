@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="da" data-product="sitespring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-cta: a dialog's own primary</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-203: the red page. Four filled primary links, three distinct keys: "Book et møde" to /kontakt twice, "Book en demo" to /kontakt,
+     and "Book et møde" to /demo. Invented names. -->
+<style>
+  section { padding-block: var(--space-5); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme Energi</h1>
+  <section id="hero"><p>Energi uden bøvl.</p><a class="button" href="/kontakt">Book et møde</a></section>
+</main>
+<div role="dialog" aria-label="Cookies" style="position:static"><p>Cookies?</p><button class="button" type="button">Accepter alle</button></div>
+<dialog open><p>Sikker?</p><a class="button" href="/ok">Ja, fortsæt</a></dialog>
+</body>
+</html>

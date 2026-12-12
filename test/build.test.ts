@@ -3,7 +3,7 @@
 // fails here. Run pnpm build after changing tokens.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -15,8 +15,40 @@ import { build, familyTs, model } from '../src/emit.ts'
 const root = join(import.meta.dirname, '..')
 const files = { ...build(join(root, 'tokens')), ...assets(root) }
 
+// One tsc compile of tsconfig.html.json into a temp folder, shared by the tests that compare against it.
+let htmlOut: string | undefined
+function htmlCompile(): string {
+  if (htmlOut) return htmlOut
+  const out = mkdtempSync(join(tmpdir(), 'forspring-ui-html-'))
+  execFileSync(join(root, 'node_modules/.bin/tsc'), [
+    '-p',
+    join(root, 'tsconfig.html.json'),
+    '--outDir',
+    out,
+  ])
+  htmlOut = out
+  return out
+}
+
+// dist/demo/ is written by the build from the files map (assets.ts): the committed folder holds
+// exactly those files, no more (an orphan) and no fewer (a missing one).
+test('dist/demo/ holds exactly the demo files a build writes (tick 6tl)', () => {
+  const written = Object.keys(files)
+    .filter((n) => n.startsWith('demo/'))
+    .map((n) => n.slice('demo/'.length))
+    .sort()
+  const committed = (readdirSync(join(root, 'dist/demo'), { recursive: true }) as string[])
+    .filter((n) => statSync(join(root, 'dist/demo', n)).isFile())
+    .sort()
+  expect(committed).toEqual(written)
+})
+
 describe.each(Object.keys(files))('dist/%s', (name) => {
   test('matches a fresh build', async () => {
+    // toMatchFileSnapshot writes a missing file instead of failing: a missing one must fail.
+    expect(existsSync(join(root, 'dist', name)), `dist/${name} is missing: run pnpm build`).toBe(
+      true,
+    )
     await expect(files[name]).toMatchFileSnapshot(join(root, 'dist', name))
   })
 })
@@ -35,13 +67,7 @@ test("src/page-scripts.ts, the browser scripts' text, matches a fresh compile of
 })
 
 test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family, color and page-scripts (.js, .d.ts) match a fresh compile of src/', () => {
-  const out = mkdtempSync(join(tmpdir(), 'forspring-ui-html-'))
-  execFileSync(join(root, 'node_modules/.bin/tsc'), [
-    '-p',
-    join(root, 'tsconfig.html.json'),
-    '--outDir',
-    out,
-  ])
+  const out = htmlCompile()
   for (const f of [
     'html',
     'icons/lucide',
@@ -55,6 +81,18 @@ test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family, c
     'page-scripts',
   ].flatMap((n) => [`${n}.js`, `${n}.d.ts`]))
     expect(readFileSync(join(out, f), 'utf8')).toBe(readFileSync(join(root, 'dist', f), 'utf8'))
+})
+
+// The per-script files (.js, .d.ts) the demo and the products load come from the same tsc compile
+// as html.js (tsconfig.html.json pulls src/scripts/ in through src/html.ts), so this reuses it.
+test('dist/scripts/ holds exactly the files a fresh compile writes, each equal (tick 6tl)', () => {
+  const out = join(htmlCompile(), 'scripts')
+  const built = readdirSync(out).sort()
+  expect(readdirSync(join(root, 'dist/scripts')).sort()).toEqual(built)
+  for (const f of built)
+    expect(readFileSync(join(root, 'dist/scripts', f), 'utf8'), `dist/scripts/${f}`).toBe(
+      readFileSync(join(out, f), 'utf8'),
+    )
 })
 
 test('dist/audit/ matches a fresh compile of src/audit/', () => {

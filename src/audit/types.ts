@@ -59,6 +59,10 @@ type Rule =
   | 'control-height'
   | 'card-flat'
   | 'text-wrap'
+  | 'doll-min-size'
+  | 'one-lockup'
+  | 'vague-link-text'
+  | 'stretched-image'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'
@@ -66,17 +70,30 @@ type Rule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'one-cta'
+  | 'suite-row'
+  | 'signin-link'
   | 'product-name'
   | 'chrome-tone'
   | 'block-gap'
   | 'face-by-role'
   | 'row-control-baseline'
+  | 'status-needs-word'
+  | 'focus-ring'
+  | 'accent-heading'
+  | 'alt-says-nothing'
+  | 'page-head'
+  | 'asset-format'
+  | 'skip-link'
+  | 'content-width'
+  | 'one-h1'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
   | 'alignment-padding-over-gap'
   | 'alignment-even-gaps'
   | 'alignment-symbol-line'
+  | 'head-unique'
 
 export type Finding = {
   rule: Rule
@@ -151,8 +168,10 @@ export type AuditOptions = {
   paletteError?: boolean
   /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
   basicsError?: boolean
-  /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
+  /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack, kicker-above-heading and one-cta. */
   profile?: 'app' | 'site'
+  /** The product's sign-in (D-202), an http(s) URL or a path: the page links it from the header and the footer. Without it the rule is silent. */
+  signinUrl?: string
   /** Audit waivers read from the repo's .forspring-ui-allow.json (D-157): each turns the one finding it names into a waived one. */
   waivers?: Waiver[]
   /**
