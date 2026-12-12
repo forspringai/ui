@@ -6103,3 +6103,147 @@ export function suiteRowCheck(expected) {
     }
     return [];
 }
+/**
+ * skip-link (D-200): a page with a header or nav starts its tab order with a working, visible skip link (brand/README.md section 9:
+ * "A skip link on every page"). Read only on a page that has a visible `header`, `nav`, `[role=banner]`, `[role=navigation]` or the
+ * kit's `.bar` outside `main`; a page with none (a single sign-in card) gets nothing. The tab order is the browser's: positive
+ * tabindex first (ascending), then document order of a[href], button, input (not hidden), select, textarea, summary,
+ * [tabindex="0"] and [contenteditable]; a disabled element, one under an `[inert]` ancestor, and one that is `display: none` or
+ * `visibility: hidden` are not tab stops. An element off the window is one (the kit's `.skip` waits at left: -9999px until
+ * :focus). Three findings, each an error: (A) the first tab stop is not an `a` whose href is `#` plus an id; (B) that id names no
+ * element; (C) focused, the link's box is outside the window or under 24 px wide or tall (it is focused for the reading and the
+ * previous focus is restored, and the scroll position too: it is read with the page at the top, where the kit's `.skip:focus`
+ * sits). Runs in the page only: a frame has its own tab order and no skip link is expected there. It reads the top document
+ * (getElementById, activeElement, innerWidth) and moves focus, so it is its own export, not part of `basicsMeasures()`.
+ */
+export function skipLink(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const visible = (el) => el.checkVisibility({ visibilityProperty: true });
+    // An open modal dialog makes the rest of the page inert: Tab cycles inside it and the skip link behind it cannot take focus, so
+    // its off-window position is not a finding. The same page without the dialog is read by its own run.
+    if (root.querySelector('dialog:modal'))
+        return [];
+    const landmark = [
+        ...root.querySelectorAll('header, nav, [role="banner"], [role="navigation"], .bar'),
+    ].some((el) => !el.closest('main') && visible(el));
+    if (!landmark)
+        return [];
+    const TABBABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
+    const stops = [];
+    let order = 0;
+    for (const el of root.querySelectorAll(TABBABLE)) {
+        order++;
+        const attr = el.getAttribute('tabindex');
+        const n = attr === null || attr.trim() === '' ? NaN : parseInt(attr, 10);
+        if (n < 0)
+            continue;
+        // a bare [tabindex] or [contenteditable] is a stop only where it says so; the rest are natively focusable
+        const native = el.matches('a[href], button, input:not([type="hidden"]), select, textarea, summary');
+        if (!native && !(n >= 0) && !el.matches('[contenteditable]:not([contenteditable="false"])'))
+            continue;
+        if (el.matches(':disabled') || el.closest('[inert]'))
+            continue;
+        if (!visible(el))
+            continue;
+        stops.push({ el, index: n > 0 ? n : 0, order });
+    }
+    stops.sort((a, b) => a.index > 0 && b.index > 0
+        ? a.index - b.index || a.order - b.order
+        : a.index > 0
+            ? -1
+            : b.index > 0
+                ? 1
+                : a.order - b.order);
+    const first = stops[0]?.el;
+    if (!first)
+        return [];
+    const name = (first.getAttribute('aria-label') || first.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 40);
+    const tag = first.tagName.toLowerCase();
+    const href = first.tagName === 'A' ? (first.getAttribute('href') ?? '') : '';
+    const box = (r) => ({ x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) });
+    const expected = 'a skip link as the first tab stop (page() draws one)';
+    const note = 'a keyboard user tabs through the whole header before the page starts; a skip link as the first stop is the way past it (brand/README.md section 9, D-200)';
+    if (!/^#.+/.test(href)) {
+        return [
+            {
+                rule: 'skip-link',
+                selector: path(first),
+                message: `the first tab stop is <${tag}>${name ? ` "${name}"` : ''}, not a skip link: put <a class="skip" href="#main">Spring til indhold</a> first in body`,
+                expected,
+                note,
+                rect: box(first.getBoundingClientRect()),
+                error: true,
+            },
+        ];
+    }
+    const id = href.slice(1);
+    let target = null;
+    try {
+        target = document.getElementById(decodeURIComponent(id));
+    }
+    catch {
+        target = null;
+    }
+    if (!target) {
+        return [
+            {
+                rule: 'skip-link',
+                selector: path(first),
+                message: `skip link "${name}" points at #${id}, which is not on the page`,
+                expected: 'a skip link whose #id is an element on the page (the main landmark)',
+                note,
+                rect: box(first.getBoundingClientRect()),
+                error: true,
+            },
+        ];
+    }
+    // focus it for the reading, then give focus back
+    // The kit's .skip:focus sits at the top of the document, so read it with the page at the top (a #fragment URL or scroll
+    // restoration would otherwise put it above the window); a real Tab would scroll it into view. Scroll is restored after.
+    const before = document.activeElement;
+    const { scrollX, scrollY } = window;
+    window.scrollTo(0, 0);
+    first.focus({ focusVisible: true, preventScroll: true });
+    const r = first.getBoundingClientRect();
+    if (before && before !== document.body && before !== first)
+        before.focus({ preventScroll: true });
+    else
+        first.blur();
+    window.scrollTo(scrollX, scrollY);
+    const off = r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight;
+    const small = r.width < 24 || r.height < 24;
+    if (!off && !small)
+        return [];
+    const where = r.right <= 0 || r.left >= window.innerWidth ? `x ${Math.round(r.x)}` : `y ${Math.round(r.y)}`;
+    return [
+        {
+            rule: 'skip-link',
+            selector: path(first),
+            message: off
+                ? `skip link "${name}" stays off the window when focused (${where}): show it on :focus`
+                : `skip link "${name}" is only ${Math.round(r.width)} x ${Math.round(r.height)} px when focused (24 px at least): show it at full size on :focus`,
+            expected: 'a skip link that is inside the window and at least 24 px wide and tall on :focus',
+            note: 'a skip link nobody can see is a trap for the keyboard user who tabs onto it (D-169 leaves this case to this rule, D-200)',
+            rect: box(r),
+            error: true,
+        },
+    ];
+}

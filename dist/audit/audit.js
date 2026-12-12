@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1889,6 +1889,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                 suite: SUITE,
                 current: SUITE.find((p) => p.key === opts.product)?.key,
             })));
+        // skip-link (D-200): the page's tab order only, a frame has its own and no skip link is expected there; always an error
+        basics.push(...(await inPage(skipLink)));
         found.push(...basicsFindings(basics));
         // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
         // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

@@ -83,6 +83,7 @@ type Rule =
   | 'alt-says-nothing'
   | 'page-head'
   | 'asset-format'
+  | 'skip-link'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

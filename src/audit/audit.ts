@@ -72,6 +72,7 @@ import {
   rowActionCentre,
   rowActionSize,
   rowControlBaseline,
+  skipLink,
   skippedHeading,
   statusNeedsWord,
   stretchedImage,
@@ -2299,6 +2300,8 @@ async function auditPage(
           current: SUITE.find((p) => p.key === opts.product)?.key,
         })),
       )
+    // skip-link (D-200): the page's tab order only, a frame has its own and no skip link is expected there; always an error
+    basics.push(...(await inPage(skipLink)))
     found.push(...basicsFindings(basics))
     // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
     // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

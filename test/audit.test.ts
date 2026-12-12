@@ -4776,6 +4776,76 @@ describe('stretched-image (D-179)', () => {
   }, 60_000)
 })
 
+// D-200: a page with a header or nav starts its tab order with a working, visible skip link (brand/README.md section 9).
+describe('skip-link (D-200)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'skip-link')
+  const run = (name: string, widths = [1280]) =>
+    audit(options([`${base}/test/fixtures/${name}.html`], { widths, themes: ['light'] }), browser)
+
+  test('a header and nav with no skip link: the first tab stop is the logo', async () => {
+    const f = found(await run('skip-link-missing'))
+    expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
+      [
+        'error',
+        'header.bar.bar-one-row > div.wrap.bar-inner > a.brand',
+        'the first tab stop is <a> "Forspring", not a skip link: put <a class="skip" href="#main">Spring til indhold</a> first in body',
+        'a skip link as the first tab stop (page() draws one)',
+      ],
+    ])
+  }, 60_000)
+
+  test('a skip link whose fragment names no element', async () => {
+    const f = found(await run('skip-link-target'))
+    expect(f.map((x) => [x.severity, x.value])).toEqual([
+      ['error', 'skip link "Spring til indhold" points at #indhold, which is not on the page'],
+    ])
+  }, 60_000)
+
+  test('a skip link parked off the window with no :focus rule', async () => {
+    const f = found(await run('skip-link-hidden'))
+    expect(f.map((x) => [x.severity, x.value])).toEqual([
+      [
+        'error',
+        'skip link "Spring til indhold" stays off the window when focused (x -9999): show it on :focus',
+      ],
+    ])
+  }, 60_000)
+
+  test('a skip link that shows on focus but is only about 16 px tall gives the size message', async () => {
+    const f = found(await run('skip-link-small'))
+    expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
+      [
+        'error',
+        'body > a.skip',
+        expect.stringMatching(
+          /^skip link "Spring til indhold" is only \d+ x \d+ px when focused \(24 px at least\): show it at full size on :focus$/,
+        ),
+        'a skip link that is inside the window and at least 24 px wide and tall on :focus',
+      ],
+    ])
+  }, 60_000)
+
+  test("the kit's skip link on a page audited at #end, scrolled to the bottom: nothing", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/skip-link-scrolled-green.html#end`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test('a modal dialog open over a page whose skip link is hidden: nothing, the page behind is inert', async () => {
+    expect(found(await run('skip-link-modal-green'))).toEqual([])
+  }, 60_000)
+
+  test("the kit's skip link, and a page with no header or nav, give nothing, at 1280 and 380", async () => {
+    for (const name of ['skip-link-green', 'skip-link-nonav-green'])
+      expect(found(await run(name, [1280, 380]))).toEqual([])
+  }, 60_000)
+})
+
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
 // lines (one Range rect per character), so it holds whatever the font, the size or the column.
 describe('measure (D-134)', () => {

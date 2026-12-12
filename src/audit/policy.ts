@@ -55,6 +55,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'alt-says-nothing',
   'page-head',
   'asset-format',
+  'skip-link',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'
