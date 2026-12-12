@@ -34,6 +34,7 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'one-cta'
   | 'card-flat'
   | 'text-wrap'
   | 'product-name'
@@ -5967,4 +5968,122 @@ export function assetFormat(root: ParentNode = document): BasicsFinding[] {
     }
   }
   return out
+}
+
+/**
+ * one-cta (D-203, site profile): a page's primary-filled actions are one call to action, said one way. A call to action is a visible
+ * `a[href]`, `button` or `[role=button]` whose background is the element's own `--primary` (resolved by a hidden probe, channels
+ * within 2) and not transparent. Its key is its name (aria-label, else text; lower-cased, spaces collapsed, a trailing arrow, chevron or
+ * full stop removed) plus its destination (origin + path of the href, no trailing slash; '' for a button). Two or more distinct keys
+ * are one finding on the first call to action. The same one repeated (hero, middle, footer) is fine. Left out: the kit's
+ * `a.sign-in`, a submit button in a form (the form's own action), `[role=tab]`, `[aria-pressed]`, `[aria-current]`, `.lang-switch`,
+ * anything in a `[data-kit]` outside a `[data-forspring-ui]` island (D-112), and anything inside a dialog, `[role=dialog]`,
+ * `[role=alertdialog]` or `[aria-modal=true]`. A colour in any space compares as its computed string. The probe is appended to the
+ * element's parent and removed at once; a MutationObserver on the audited page sees that one insertion and removal.
+ */
+export function oneCta(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const channels = (c: string): number[] | null => {
+    const m = /^rgba?\(([^)]*)\)$/.exec(c.trim())
+    if (!m) return null
+    const n = m[1]!
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(parseFloat)
+    return n.length >= 3 && n.every((v) => !Number.isNaN(v)) ? n : null
+  }
+  // Equal colours serialise alike (both strings come from getComputedStyle), in rgb, oklch or color(srgb ...) alike; the channel
+  // tolerance applies only when both parse as rgb.
+  const same = (a: string, b: string): boolean => {
+    if (a === b) return true
+    const x = channels(a)
+    const y = channels(b)
+    return !!x && !!y && [0, 1, 2].every((i) => Math.abs(x[i]! - y[i]!) <= 2)
+  }
+  const ctas: { el: Element; key: string; name: string; dest: string }[] = []
+  for (const el of root.querySelectorAll(
+    'a[href], button, [role="button"], input[type="submit"], input[type="button"]',
+  )) {
+    if (el.matches('a.sign-in, [role="tab"], [aria-pressed], [aria-current]')) continue
+    if (el.closest('.lang-switch')) continue
+    // a site's own cookie banner or an open dialog has its own primary action: not the page's call to action
+    if (el.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) continue
+    if (
+      el.closest('form') &&
+      el.matches('button[type="submit"], button:not([type]), input[type="submit"]')
+    )
+      continue
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const bg = getComputedStyle(el).backgroundColor
+    if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') continue
+    const host = el.parentElement ?? el
+    const probe = document.createElement('span')
+    probe.style.cssText = 'display:none;background-color:var(--primary)'
+    host.appendChild(probe)
+    const primary = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    if (!same(bg, primary)) continue
+    const name = (el.getAttribute('aria-label') ?? el.textContent ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/[\s→›»>❯.]+$/u, '')
+    let dest = ''
+    if (el.matches('a[href]')) {
+      try {
+        const u = new URL((el as HTMLAnchorElement).href)
+        dest = (u.origin + u.pathname).replace(/\/+$/, '')
+      } catch {
+        dest = el.getAttribute('href') ?? ''
+      }
+    }
+    ctas.push({ el, key: `${name.toLowerCase()}\n${dest}`, name, dest })
+  }
+  const groups = new Map<string, { name: string; dest: string; count: number }>()
+  for (const c of ctas) {
+    const g = groups.get(c.key)
+    if (g) g.count++
+    else groups.set(c.key, { name: c.name, dest: c.dest, count: 1 })
+  }
+  if (groups.size < 2) return []
+  const shown = [...groups.values()].map((g) => {
+    let where = g.dest
+    try {
+      if (g.dest) where = new URL(g.dest).pathname || '/'
+    } catch {
+      /* keep the raw destination */
+    }
+    return `"${g.name}" (${where || 'button'})${g.count > 1 ? ` x${g.count}` : ''}`
+  })
+  const first = ctas[0]!.el
+  const r = first.getBoundingClientRect()
+  return [
+    {
+      rule: 'one-cta',
+      selector: path(first),
+      message: `${groups.size} calls to action on the page: ${shown.join(', ')}: one call to action, the same words and destination wherever it appears`,
+      expected: 'one primary-filled action, said the same way',
+      note: 'one call to action per page, said the same way everywhere it appears: the same verb, the same words, the same destination (marketing.md section 9; D-203, site profile)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    },
+  ]
 }

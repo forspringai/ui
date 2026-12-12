@@ -61,6 +61,7 @@ import {
   lineClip,
   looksLikeControl,
   oneLockup,
+  oneCta,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
@@ -294,7 +295,7 @@ type Scale = {
   suitePalettes?: Record<Theme, [number, number, number][]>
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean
-  /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
+  /** The site profile (--profile site, D-164): adds icon-tile-stack, kicker-above-heading and one-cta (D-203). */
   profile?: 'app' | 'site'
   allowSpacing: number[]
   /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
@@ -2181,7 +2182,7 @@ async function auditPage(
       rowControlBaseline,
       // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
       accentHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat] : []),
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat, oneCta] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

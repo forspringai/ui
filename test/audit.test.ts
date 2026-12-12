@@ -6389,6 +6389,54 @@ describe('asset-format, the site profile (D-180)', () => {
   }, 120_000)
 })
 
+// D-203: one-cta, the site profile
+describe('one-cta (D-203)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280, 380],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    product: 'sitespring' as const,
+  }
+
+  test('three distinct calls to action are one error on the first, naming each', async () => {
+    const r = await audit(options([fx('one-cta-red')], site), browser)
+    const f = of(r, 'one-cta')
+    expect(f.filter((x) => x.width === 1280)).toHaveLength(1)
+    expect(f.filter((x) => x.width === 380)).toHaveLength(1)
+    expect(f).toHaveLength(2)
+    expect(f.every((x) => x.severity === 'error')).toBe(true)
+    expect(f[0]!.value).toBe(
+      '3 calls to action on the page: "Book et møde" (/kontakt) x2, "Book en demo" (/kontakt), "Book et møde" (/demo): one call to action, the same words and destination wherever it appears',
+    )
+    expect(f[0]!.expected).toBe('one primary-filled action, said the same way')
+  }, 60_000)
+
+  test('the same call to action three times, a ghost link, a form submit and the sign-in give nothing', async () => {
+    const r = await audit(options([fx('one-cta-green')], site), browser)
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+
+  test('a --primary in oklch() still counts: two keys are one error', async () => {
+    const r = await audit(options([fx('one-cta-oklch')], site), browser)
+    expect(of(r, 'one-cta')).toHaveLength(2)
+  }, 60_000)
+
+  test('a primary action in a dialog or a cookie banner is not a second call to action', async () => {
+    const r = await audit(options([fx('one-cta-dialog')], site), browser)
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+
+  test('the red page gives nothing under the app profile', async () => {
+    const r = await audit(
+      options([fx('one-cta-red')], { widths: [1280], themes: ['light'], product: 'sitespring' }),
+      browser,
+    )
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {
