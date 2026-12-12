@@ -1,0 +1,11 @@
+[
+  { "file": "src/styles/orbit.css", "rule": "important", "reason": "the vendor widget sets its own inline sizes" },
+  { "file": "src/styles/orbit.css", "rule": "reach-in", "reason": "the card header needs a tighter title row", "tick": "ob12" },
+  { "file": "src/styles/lantern.css", "rule": "restyle", "reason": "the legacy tile grid keeps its old width", "tick": "ob13", "selector": ".tile-grid .card" },
+  { "file": "src/styles/lantern.css", "rule": "raw-colour", "reason": "brand gradient from the print stylesheet", "tick": "ob14", "selector": ".print-banner" },
+  { "file": "src/views/members.tsx", "rule": "words", "reason": "the heading says Organisations on purpose" },
+  { "file": "src/views/switch.tsx", "rule": "control", "reason": "operator switcher, moves to orgList()", "tick": "ob15" },
+  { "file": "src/views/odd.tsx", "rule": "frobnicate", "reason": "a rule the check does not know about", "tick": "ob16", "owner": "mira", "expiry": "2027-02-01" },
+  { "rule": "card-flat", "reason": "flat card" },
+  { "rule": "hit-area", "page": "/demo/members", "selector": "main > button.dot", "reason": "the dot is small by design", "owner": "mira" }
+]
