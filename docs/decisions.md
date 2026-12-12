@@ -4218,7 +4218,7 @@ Context: ui-ci failed on fast-check seed 1367575834 (`test/audit-rules.property.
 
 ## D-153: the slop contrast rule also finds ", ikke som ..." / ", not as ..." (no version bump)
 
-Context: Peter, on the Freetrailer deck (11 Dec), asked for the lint to catch "Software bygget til den måde, I arbejder på, ikke et standardsystem" and "Det kører i hverdagen, ikke som et projekt ved siden af". `x-ikke-y` and `x-not-y` (D-100, D-127) took a tail of at most three words after an optional article, so "ikke som et projekt ved siden af" (six words after "ikke") was missed.
+Context: Peter, reviewing a prospect deck (11 Dec), asked for the lint to catch "Software bygget til den måde, I arbejder på, ikke et standardsystem" and "Det kører i hverdagen, ikke som et projekt ved siden af". `x-ikke-y` and `x-not-y` (D-100, D-127) took a tail of at most three words after an optional article, so "ikke som et projekt ved siden af" (six words after "ikke") was missed.
 - `x-ikke-y` and `x-not-y` take a second form after the comma: `ikke som` / `not as`, an optional article and up to five more words, then the sentence end. The first form is unchanged. No new rule id.
 - Tests: both of Peter's sentences and an English form in `test/slop.test.ts` (hits), plain negations that must stay quiet ("Vi sender ikke noget, før du har sagt ja.", "Vi sender det ikke som pakke.", "We did not send it as a parcel."), and a sentence that goes on after the contrast ("..., ikke som gæst, så vi bad hende vente."), which is not the trailing cadence. The oracle catalog has one more listed form per language, at the end of the list (its histories pick entries by index).
 - A sentence that ends on a full stop is needed, as before; the comma before "ikke"/"not" must follow one word.
