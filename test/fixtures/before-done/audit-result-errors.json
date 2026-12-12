@@ -1,0 +1,256 @@
+{
+  "ok": false,
+  "headline": "errors 15, warnings 7, for review 1, waived 1",
+  "counts": {
+    "errors": 15,
+    "warnings": 7,
+    "review": 1,
+    "waived": 1
+  },
+  "waivers": {
+    "applied": [
+      {
+        "rule": "palette",
+        "page": "/",
+        "selector": "header .logo",
+        "reason": "the logo is a customer mark",
+        "owner": "lead-brand",
+        "tick": "t4g",
+        "matched": 1
+      }
+    ],
+    "stale": [
+      {
+        "rule": "contrast",
+        "page": "/gone",
+        "selector": ".old",
+        "reason": "this page was removed in spring",
+        "owner": "lead-brand",
+        "tick": "t1a"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4321/",
+      "width": 1280,
+      "theme": "light",
+      "findings": [
+        {
+          "rule": "contrast",
+          "severity": "error",
+          "selector": "main > .c0",
+          "value": "v0",
+          "expected": "e0",
+          "note": "note 0"
+        },
+        {
+          "rule": "text-min",
+          "severity": "error",
+          "selector": "main > .c1",
+          "value": "v1",
+          "expected": "e1",
+          "note": "note 1"
+        },
+        {
+          "rule": "font-size",
+          "severity": "error",
+          "selector": "main > .c2",
+          "value": "v2",
+          "expected": "e2",
+          "note": "note 2"
+        },
+        {
+          "rule": "radius",
+          "severity": "error",
+          "selector": "main > .c3",
+          "value": "v3",
+          "expected": "e3",
+          "note": ""
+        },
+        {
+          "rule": "spacing",
+          "severity": "error",
+          "selector": "main > .c4",
+          "value": "v4",
+          "expected": "e4",
+          "note": "note 4"
+        },
+        {
+          "rule": "target-size",
+          "severity": "error",
+          "selector": "main > .c5",
+          "value": "v5",
+          "expected": "e5",
+          "note": "note 5"
+        },
+        {
+          "rule": "control-gap",
+          "severity": "error",
+          "selector": "main > .c6",
+          "value": "v6",
+          "expected": "e6",
+          "note": "note 6"
+        },
+        {
+          "rule": "clip",
+          "severity": "error",
+          "selector": "main > .c7",
+          "value": "v7",
+          "expected": "e7",
+          "note": "note 7"
+        },
+        {
+          "rule": "off-scale",
+          "severity": "error",
+          "selector": "main > .c8",
+          "value": "v8",
+          "expected": "e8",
+          "note": "note 8"
+        },
+        {
+          "rule": "stack-rhythm",
+          "severity": "error",
+          "selector": "main > .c9",
+          "value": "v9",
+          "expected": "e9",
+          "note": "note 9"
+        },
+        {
+          "rule": "button-gap",
+          "severity": "error",
+          "selector": "main > .c10",
+          "value": "v10",
+          "expected": "e10",
+          "note": "note 10"
+        },
+        {
+          "rule": "hit-area",
+          "severity": "error",
+          "selector": "main > .c11",
+          "value": "v11",
+          "expected": "e11",
+          "note": "note 11"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w0",
+          "value": "#000000",
+          "expected": "a token colour",
+          "note": "warning 0"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w1",
+          "value": "#000001",
+          "expected": "a token colour",
+          "note": "warning 1"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w2",
+          "value": "#000002",
+          "expected": "a token colour",
+          "note": "warning 2"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w3",
+          "value": "#000003",
+          "expected": "a token colour",
+          "note": "warning 3"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w4",
+          "value": "#000004",
+          "expected": "a token colour",
+          "note": "warning 4"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w5",
+          "value": "#000005",
+          "expected": "a token colour",
+          "note": "warning 5"
+        },
+        {
+          "rule": "palette",
+          "severity": "warning",
+          "selector": "p.w6",
+          "value": "#000006",
+          "expected": "a token colour",
+          "note": "warning 6"
+        },
+        {
+          "rule": "palette",
+          "severity": "error",
+          "selector": "header .logo",
+          "value": "#123456",
+          "expected": "a token colour",
+          "note": "not a token",
+          "waived": {
+            "reason": "the logo is a customer mark",
+            "owner": "lead-brand",
+            "tick": "t4g"
+          }
+        },
+        {
+          "rule": "kit-class",
+          "severity": "review",
+          "selector": "div.x",
+          "value": "x",
+          "expected": "y",
+          "note": "look"
+        }
+      ],
+      "settleMs": 300
+    },
+    {
+      "url": "http://127.0.0.1:4321/",
+      "width": 380,
+      "theme": "light",
+      "findings": [
+        {
+          "rule": "contrast",
+          "severity": "error",
+          "selector": "main > .c0",
+          "value": "v0",
+          "expected": "e0",
+          "note": "note 0"
+        },
+        {
+          "rule": "text-min",
+          "severity": "error",
+          "selector": "main > .c1",
+          "value": "v1",
+          "expected": "e1",
+          "note": "note 1"
+        }
+      ],
+      "settleMs": 300
+    },
+    {
+      "url": "http://127.0.0.1:4321/priser",
+      "width": 1280,
+      "theme": "dark",
+      "findings": [
+        {
+          "rule": "contrast",
+          "severity": "error",
+          "selector": "main > .c0",
+          "value": "v0",
+          "expected": "e0",
+          "note": "note 0"
+        }
+      ],
+      "settleMs": 300
+    }
+  ]
+}

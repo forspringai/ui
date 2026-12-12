@@ -4422,3 +4422,36 @@ Context: the React `MultiCombobox` (D-154) draws the server markup once; an app 
 - **Test.** `test/react-multi-combobox.test.ts`: happy-dom, and `renderToStaticMarkup` equal to `multiCombobox()` for the same inputs.
 - **Known gap.** `multiComboboxText(lang)` returns a new object on each call, so the words and the model are rebuilt on every render; memoising on `lang` is tick-sized and does not change output.
 - Number: D-220, lead-ui's range for new entries after D-206 (D-207 to D-219 are lead-brand's).
+
+## D-193: before-done observe: one ui-audit per page, 20 lines, a log line per run (no version bump)
+
+Context: cos decision 2 (t49): OBSERVE for one week in the ui repo (report, never block), then BLOCK (tick bd-block).
+- **One `ui-audit` per page**, `process.execPath <package>/dist/audit/cli.js <url> --format json` plus the file's options, so a cut knows which pages ran. A page is killed at 60 s (less when the run's 90 s are nearly used); no page starts after 90 s by the hook's own clock. A cut prints `before-done: skipped, over 90 s (audited N of M pages: ...). Not a pass.`
+- **ui-audit exits:** 0 and 1 are results; 2 passes its JSON `note` on (a refused waiver is `invalid_waiver`); 5 prints `pnpm exec playwright install chromium`; 64, anything else, or JSON that does not parse is `audit could not run ... This is not a pass.` The first such page ends the run.
+- **The report** (`src/check/before-done-report.ts`, pure): findings merged by page, rule and selector across widths and themes (first kept, the rest counted as `(+N)`); at most 20 lines, errors cut first with `... N more errors`; warnings at most 5; review counted in the headline, never printed; the paste-ready waiver entry for the first error only, owner and tick `<fill>` (D-192). Every line passes the audit's redactor with the cookie value (D-10).
+- **The log:** one JSON line per run, appended to `<git common dir>/forspring-ui-check.log` (all worktrees share it), `UI_CHECK_LOG` overrides. It has no cookie.
+- **Observe:** every audit outcome exits 0. The host refusal, an unreadable pending file and the top-level guard keep exit 2 (D-190): they are not audit outcomes. After a clean run `.pending` is emptied; after anything else it stays.
+
+## D-191: the page list file `.forspring-ui-check.json`, read by the before-done check (no version bump)
+
+Context: the before-done check is a new bin in the kit (one source, not a copied script); this is its first piece, `src/check/before-done-config.ts`, with no CLI of its own (the bin is tick bd-bin).
+- **A fixed key set:** base, start, ready, pages, profile, cookieEnv, allowOrigins, waitFor, globs, budgetJs, product, marketing, richApp, allowStatus, observeUntil (`$schema` is allowed for an editor). Any other key is refused (exit 2, naming the key). allowSpacing, skip, rules, only, exclude, ignore, disable, except, severity and mode are refused with the note "no key drops, demotes or loosens a rule (D-157): waive the one finding". The shape is `schema/forspring-ui-check.schema.json` (exported); a test holds the schema and the reader to the same key list.
+- **Values:** base is http(s) only (`file://` is `invalid_url`, as in ui-audit); cookieEnv is an environment variable NAME, never a value (D-10); allowStatus is 400 to 599; budgetJs is a size as `--budget-js` takes. `globs.include` and `globs.exclude` are added to the defaults and never remove one.
+- **`observeUntil` is the only mode switch** (tick bd-block) and is refused when it is more than 14 days after today, so observe mode cannot be stretched quietly.
+- **The page source, first hit wins.** With `start`, the hook always starts its OWN server on a free 127.0.0.1 port (`PORT` in the environment, `{port}` replaced in base and start; a loopback base with no `{port}` has its port replaced), in its own process group that `stop()` ends, because several worktrees on one box share ports and a server already on base may be another worktree's code. Without `start`, a server already answering on base is used; else `dist/` is served by a small node:http server (a path outside dist/ is a 404); else the run is refused with what to add. A page answering 4xx or 5xx that allowStatus does not list is refused with its status and URL.
+- **Pages:** at most the first 5 listed (a route file is not yet mapped to its path), the rest counted as skipped; none listed means the ready path.
+- The glob matcher is our own (the shapes the default lists use: `**`, `*`, `?`, `{a,b}`), because `path.matchesGlob` is experimental on Node 22 and prints a warning. No new dependency.
+
+## D-190: the bin `forspring-ui-before-done` (note, run, settings), a public export (next minor version, tick release-0110)
+
+Context: an agent's Stop hook should run the design audit; one source in the kit, not a script copied into each product.
+- **The bin:** `forspring-ui-before-done` of @forspring/ui (`dist/check/before-done.js`), subcommands note, run, settings (stats comes later). It runs the audit as `process.execPath <its own package>/dist/audit/cli.js`, the same package version's ui-audit, never through bin/heavy or any wrapper: the box is the heavy place.
+- **Host refusal:** on a host whose short hostname (lowercased, cut at the first dot) is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`), `run` exits 2 with `before-done: not on ralph; run this agent on a worker box`.
+- **Exit codes:** `run` exits 2 on any failure, including an exception (`audit could not run (...). This is not a pass.`), never 1, which does not block in Claude Code. `note` never blocks: an error is one stderr line and exit 0.
+- **note** reads `tool_input.file_path` and `cwd` from the hook JSON, finds the repo root with git, and appends a UI file (D-191 globs) to `.forspring-ui-check.pending`, and answers with `hookSpecificOutput.additionalContext` for PostToolUse.
+- Test hook: `BEFORE_DONE_TEST_THROW=1` forces the top-level guard (tests only).
+- This tick is the bin, note, settings and the shell of run; the audit run is tick bd-observe.
+
+## D-192: the hook never touches `.forspring-ui-allow.json`
+
+- The hook never writes, appends, formats or deletes `.forspring-ui-allow.json`. The settings snippet puts Edit and Write on that file under `permissions.ask`. A waiver is added only by lead-brand or cos (cos decision 3); a worker proposes one in its report.

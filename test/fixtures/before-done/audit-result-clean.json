@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "headline": "0 findings",
+  "counts": {
+    "errors": 0,
+    "warnings": 0,
+    "review": 0,
+    "waived": 0
+  },
+  "waivers": {
+    "applied": [],
+    "stale": []
+  },
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4321/",
+      "width": 1280,
+      "theme": "light",
+      "findings": [],
+      "settleMs": 300
+    },
+    {
+      "url": "http://127.0.0.1:4321/",
+      "width": 380,
+      "theme": "dark",
+      "findings": [],
+      "settleMs": 300
+    }
+  ]
+}
