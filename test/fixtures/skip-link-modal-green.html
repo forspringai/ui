@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skip-link: modal open</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-200: the same hidden skip link, but a modal dialog is open: the page behind it is inert, so the rule reads nothing. -->
+<style>
+  .skip-own { position: absolute; left: -9999px; top: 0; padding: var(--space-2) var(--space-3); }
+</style>
+</head>
+<body>
+<a class="skip-own" href="#main">Spring til indhold</a>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/">Forspring</a><nav aria-label="Main"><a href="/a">Oversigt</a></nav></div></header>
+<main id="main">
+  <h1>Oversigt</h1>
+  <p>Content of the page.</p>
+</main>
+<dialog id="d"><p>Confirm</p><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script>document.getElementById("d").showModal()</script>
+</body>
+</html>

@@ -25,7 +25,7 @@ const PEOPLE: McOption[] = [
   { value: 'ines', label: 'Ines Holm' },
   { value: 'mette', label: 'Mette Bak' },
   { value: 'ole', label: 'Ole Ærø' },
-  { value: 'anna', label: 'Anna Fjordbo', hint: 'Acme' },
+  { value: 'anna', label: 'Anna Holm', hint: 'Acme' },
   { value: 'gone', label: 'Gone Person', disabled: true },
   { value: 'x-1', label: '  ' },
 ]
@@ -317,7 +317,7 @@ describe('multiCombobox(): the markup contract', () => {
   test('a blank label is drawn as its value and marked unnamed, in the list and the chip', () => {
     expect(h).toContain('<li class="mc-option mc-option-unnamed" id="people-opt-x-1"')
     expect(h).toContain(
-      '<li class="mc-chip mc-chip-unnamed" data-value="x-1"><span class="mc-chip-label">x-1</span>',
+      '<li class="mc-chip mc-chip-unnamed" data-value="x-1"><span class="mc-chip-label" data-mono>x-1</span>',
     )
   })
   test('labels are escaped, values with quotes and spaces are safe, ids hold no space', () => {
@@ -430,7 +430,28 @@ const unent = (s: string) =>
     (_, e) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' })[e as string]!,
   )
 
-type Doc = { activeElement: FakeEl | null }
+type Sent = {
+  type: string
+  bubbles: boolean
+  detail: { name: string; values: string[] }
+  on: FakeEl
+}
+type Doc = { activeElement: FakeEl | null; sent: Sent[] }
+
+/** The stand-in's CustomEvent: the page script builds one and the root's dispatchEvent records it. */
+class FakeCustomEvent {
+  type: string
+  bubbles: boolean
+  detail: Sent['detail']
+  constructor(type: string, init: { bubbles?: boolean; detail: Sent['detail'] }) {
+    this.type = type
+    this.bubbles = init.bubbles ?? false
+    this.detail = init.detail
+  }
+}
+
+// A selector's parse, kept: the 5000-option test asks for the same few selectors thousands of times.
+const PARSED = new Map<string, RegExpMatchArray>()
 
 class FakeEl {
   tag: string
@@ -446,6 +467,10 @@ class FakeEl {
     this.tag = tag
     this.doc = doc
     if (tag === 'template') this.content = new FakeEl('#fragment', doc)
+  }
+  dispatchEvent(e: FakeCustomEvent) {
+    this.doc.sent.push({ type: e.type, bubbles: e.bubbles, detail: e.detail, on: this })
+    return true
   }
   getAttribute(a: string) {
     return this.attrs.get(a) ?? null
@@ -497,8 +522,13 @@ class FakeEl {
   }
   // One compound selector: tag, #id, .class, [attr] and [attr="v"], in any mix.
   matches(sel: string): boolean {
-    const m = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
-    if (!m) throw new Error(`stand-in: selector not supported: ${sel}`)
+    let m = PARSED.get(sel)
+    if (!m) {
+      const parsed = sel.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/)
+      if (!parsed) throw new Error(`stand-in: selector not supported: ${sel}`)
+      m = parsed
+      PARSED.set(sel, m)
+    }
     if (m[1] && m[1] !== this.tag) return false
     if (m[2] && this.getAttribute('id') !== m[2]) return false
     for (const c of (m[3] ?? '').split('.').filter(Boolean))
@@ -517,8 +547,10 @@ class FakeEl {
   querySelectorAll(sel: string) {
     return [...this.descendants()].filter((e) => e.matches(sel))
   }
+  // The first match only: stops walking at it (the real one does too).
   querySelector(sel: string) {
-    return this.querySelectorAll(sel)[0] ?? null
+    for (const e of this.descendants()) if (e.matches(sel)) return e
+    return null
   }
   closest(sel: string) {
     for (let e: FakeEl | null = this; e; e = e.parent)
@@ -601,7 +633,7 @@ function parse(markup: string, doc: Doc): FakeEl {
 }
 
 function page(markup: string) {
-  const doc: Doc = { activeElement: null }
+  const doc: Doc = { activeElement: null, sent: [] }
   const listeners: Record<string, ((e: unknown) => void)[]> = {}
   let next = 1
   let now = 0
@@ -614,9 +646,17 @@ function page(markup: string) {
     addEventListener: (type: string, f: (e: unknown) => void) => (listeners[type] ??= []).push(f),
     documentElement: { clientHeight: 800 },
   }
-  new Function('document', 'Element', 'setTimeout', 'clearTimeout', MULTI_COMBOBOX_SCRIPT)(
+  new Function(
+    'document',
+    'Element',
+    'CustomEvent',
+    'setTimeout',
+    'clearTimeout',
+    MULTI_COMBOBOX_SCRIPT,
+  )(
     document,
     FakeEl,
+    FakeCustomEvent,
     (f: () => void, ms = 0) => {
       timers.set(next, { at: now + ms, f })
       return next++
@@ -826,5 +866,91 @@ describe('the wiring on a stand-in page', () => {
     expect(chip.classList.contains('mc-chip-unnamed')).toBe(true)
     expect(chip.querySelector('.mc-chip-label')!.textContent).toBe('x-1')
     expect(p.status()).toBe('x-1 selected, 1 selected')
+  })
+  test('5000 options: 30 type actions and 10 picks stay fast, with no Array.find over the options', () => {
+    const N = 5000
+    const options = Array.from({ length: N }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }))
+    const p = page(drawn({ options }))
+    const realFind = Array.prototype.find
+    let bigFinds = 0
+    Array.prototype.find = function (this: unknown[], ...args: Parameters<typeof realFind>) {
+      if (this.length >= N) bigFinds++
+      return realFind.apply(this, args)
+    } as typeof realFind
+    const t0 = performance.now()
+    try {
+      for (let i = 0; i < 30; i++) p.type(i % 2 === 0 ? `Item ${i * 7}` : 'Ite')
+      for (let i = 0; i < 10; i++) {
+        p.type(`Item ${i * 11 + 1}`)
+        p.key('ArrowDown')
+        p.key('Enter')
+      }
+    } finally {
+      Array.prototype.find = realFind
+    }
+    const ms = performance.now() - t0
+    expect(bigFinds).toBe(0)
+    expect(p.chips()).toHaveLength(10)
+    expect(p.values()).toHaveLength(10)
+    // About 0.3 s alone, 1.7 s under a loaded full run; the O(n^2) code took 8 s.
+    expect(ms).toBeLessThan(4000)
+  })
+})
+
+describe('multiCombobox(): error (D-184)', () => {
+  const base = { name: 'people', label: 'People', lang: 'en', options: PEOPLE } as const
+  test('error given: aria-invalid, p.field-error, described by help, error, status; box marked', () => {
+    const h = String(multiCombobox({ ...base, help: 'Who', error: 'Pick at least one' }))
+    expect(h).toContain('aria-describedby="people-help people-error people-status"')
+    expect(h).toContain('aria-invalid="true"')
+    expect(h).toContain('<p class="field-error" id="people-error">Pick at least one</p>')
+    expect(h).toContain('<div class="mc-field" data-control-box data-invalid>')
+    expect(h.indexOf('people-help"')).toBeLessThan(h.indexOf('id="people-error"'))
+    expect(h.indexOf('id="people-error"')).toBeLessThan(h.indexOf('id="people-status"'))
+  })
+  test('no error: no aria-invalid, no field-error, no data-invalid', () => {
+    const h = String(multiCombobox({ ...base, help: 'Who' }))
+    expect(h).not.toContain('aria-invalid')
+    expect(h).not.toContain('field-error')
+    expect(h).not.toContain('data-invalid')
+    expect(h).toContain('aria-describedby="people-help people-status"')
+  })
+})
+
+describe('ui:multi-combobox-change', () => {
+  test('every change of the chosen set sends one bubbling event with the whole set, equal to the hidden inputs', () => {
+    const p = page(drawn({ selected: ['ines'] }))
+    const root = p.$('[data-multi-combobox]')
+    const check = (n: number) => {
+      expect(p.doc.sent).toHaveLength(n)
+      const e = p.doc.sent[n - 1]!
+      expect(e.type).toBe('ui:multi-combobox-change')
+      expect(e.bubbles).toBe(true)
+      expect(e.on).toBe(root)
+      expect(e.detail).toEqual({ name: 'people', values: p.values() })
+    }
+    p.type('mett')
+    p.key('ArrowDown')
+    p.key('Enter')
+    check(1)
+    expect(p.doc.sent[0]!.detail.values).toEqual(['ines', 'mette'])
+    p.fire('click', p.$$('.mc-chip-remove')[0]!)
+    check(2)
+    expect(p.doc.sent[1]!.detail.values).toEqual(['mette'])
+    p.key('Backspace')
+    check(3)
+    expect(p.doc.sent[2]!.detail.values).toEqual([])
+  })
+  test('a step that leaves the set alone sends nothing: typing, a refusal by max, a disabled option', () => {
+    const p = page(drawn({ selected: ['ines', 'ole'], max: 2 }))
+    p.type('mett')
+    p.key('ArrowDown')
+    p.key('Enter')
+    expect(p.values()).toEqual(['ines', 'ole'])
+    p.fire('click', p.$('#people-opt-mette'))
+    p.type('gone')
+    p.fire('click', p.$('#people-opt-gone'))
+    p.key('Escape')
+    expect(p.doc.sent).toEqual([])
   })
 })

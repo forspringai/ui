@@ -1,5 +1,6 @@
 // The suite (D-73, hub tick q2v): the list once, the footer row and llms.txt's section from it, the same as
 // the five sites served by hand before.
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { FORSPRING, LANG_NAMES, langSwitch, SUITE, suiteLlms, suiteRow } from '../src/suite.ts'
 
@@ -18,6 +19,18 @@ test("the products with a site, in vision.md's order, each with both languages' 
   }
   expect(FORSPRING.url).toBe('https://forspring.ai')
 })
+
+// D-201: the suite-row audit fixtures hold suiteRow()'s output verbatim; a change in SUITE fails here until they are regenerated
+test.each(['da', 'en'] as const)(
+  'the suite-row-green.%s fixture holds suiteRow() verbatim',
+  (lang) => {
+    const html = readFileSync(
+      new URL(`./fixtures/suite-row-green.${lang}.html`, import.meta.url),
+      'utf8',
+    )
+    expect(html).toContain(suiteRow({ lang, current: 'sitespring' }))
+  },
+)
 
 test("the footer row: what pulsespring.app/en/ served, and the Danish one with the page's own product plain", () => {
   expect(suiteRow({ lang: 'en', current: 'pulsespring' })).toBe(

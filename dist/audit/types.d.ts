@@ -1,5 +1,5 @@
 type Severity = 'error' | 'warning' | 'review';
-type Rule = 'page-load' | 'contrast' | 'text-min' | 'font-size' | 'font-family' | 'radius' | 'spacing' | 'target-size' | 'target-primary' | 'palette' | 'primitive' | 'axe' | 'third-party' | 'js-budget' | 'control-gap' | 'control-text-centre' | 'stack-rhythm' | 'form-rhythm' | 'popover-anchor' | 'menu-row-inset' | 'surface-distinct' | 'off-scale' | 'clip' | 'own-org-list' | 'lang-switch' | 'consent-headers' | 'button-shape' | 'field-shape' | 'customer-words' | 'label-in-name' | 'grid-orphan' | 'ai-slop' | 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'bar-gap' | 'control-wrap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'alignment-shared-edge' | 'alignment-shared-baseline' | 'alignment-ink-centre' | 'alignment-padding-over-gap' | 'alignment-even-gaps' | 'alignment-symbol-line';
+type Rule = 'page-load' | 'contrast' | 'text-min' | 'font-size' | 'font-family' | 'radius' | 'spacing' | 'target-size' | 'target-primary' | 'palette' | 'primitive' | 'axe' | 'third-party' | 'js-budget' | 'control-gap' | 'control-text-centre' | 'stack-rhythm' | 'form-rhythm' | 'popover-anchor' | 'menu-row-inset' | 'surface-distinct' | 'off-scale' | 'clip' | 'own-org-list' | 'lang-switch' | 'consent-headers' | 'button-shape' | 'field-shape' | 'customer-words' | 'label-in-name' | 'grid-orphan' | 'ai-slop' | 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'bar-gap' | 'control-wrap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'stretched-image' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'signin-link' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'skip-link' | 'content-width' | 'one-h1' | 'alignment-shared-edge' | 'alignment-shared-baseline' | 'alignment-ink-centre' | 'alignment-padding-over-gap' | 'alignment-even-gaps' | 'alignment-symbol-line' | 'head-unique';
 export type Finding = {
     rule: Rule;
     severity: Severity;
@@ -16,6 +16,7 @@ export type Finding = {
         reason: string;
         owner: string;
         tick: string;
+        expiry?: string;
     };
 };
 /** One audit waiver in .forspring-ui-allow.json (D-157): one finding (rule, page, selector) with why it stands, who owns it and the tick that removes it. */
@@ -28,6 +29,8 @@ export type Waiver = {
     reason: string;
     owner: string;
     tick: string;
+    /** YYYY-MM-DD (D-194): from the next day on the waiver is not applied. Absent: it applies, with a warning line. */
+    expiry?: string;
 };
 /** The run's counts (D-157): every finding by severity, the waived ones on their own. */
 export type Tally = {
@@ -56,6 +59,8 @@ export type AuditResult = {
             matched: number;
         })[];
         stale: Waiver[];
+        /** Waivers whose expiry is before today (D-194): not applied, their findings count again. */
+        expired?: Waiver[];
     };
     pages: PageResult[];
 };
@@ -77,8 +82,10 @@ export type AuditOptions = {
     paletteError?: boolean;
     /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
     basicsError?: boolean;
-    /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack and kicker-above-heading. */
+    /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack, kicker-above-heading and one-cta. */
     profile?: 'app' | 'site';
+    /** The product's sign-in (D-202), an http(s) URL or a path: the page links it from the header and the footer. Without it the rule is silent. */
+    signinUrl?: string;
     /** Audit waivers read from the repo's .forspring-ui-allow.json (D-157): each turns the one finding it names into a waived one. */
     waivers?: Waiver[];
     /**

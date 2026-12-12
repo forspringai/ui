@@ -22,6 +22,10 @@ Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing 
 ("Cannot read properties of null (reading 'edgesOut')"), with this package and others; PulseSpring hit
 it in CI and moved to Node 24.
 
+## Using it in a product
+
+An agent working on a product's UI runs the design check when it stops: `pnpm exec forspring-ui-before-done settings` prints the hooks to paste into `.claude/settings.json` (docs/usage.md, "Before done", D-190).
+
 
 ## Server-rendered pages (plain CSS, no script)
 
@@ -1056,6 +1060,13 @@ alarm" or "by design", and an entry with no owner or no tick (exit 2). A waived 
 does not fail the run; a waiver that matches nothing is printed as stale. Every run ends with one headline, `errors E,
 warnings W, for review R, waived V` (`headline` and `counts` in the JSON; `0 findings` only when all four are 0), and
 the `--redlines` report lists every finding of the run, not only the alignment ones, waived ones greyed.
+
+Waivers carry an `expiry` (D-194): `YYYY-MM-DD`, with `owner` and `tick`. A waiver without one still applies and prints
+`waiver without expiry: <rule> <page> <selector>: add one (D-194)`; one past its expiry is not applied, its finding counts
+again and the run says `expired waiver ...: fix the cause or ask lead-brand to renew it` (`waivers.expired` in the JSON).
+`forspring-ui-check waivers [--json] [--review] [<dir>...]` (D-195) reads each `<dir>/.forspring-ui-allow.json`, sorts its
+entries into named audit waivers, named check entries and legacy ones, and prints the gaps and a proposal with `"<fill>"`
+where a person decides. It never writes the file. `--review` is the weekly review as markdown.
 
 Playwright is a peer dependency: the product installs it and the browser. axe-core comes with
 this package and is injected from `node_modules`, never a CDN.

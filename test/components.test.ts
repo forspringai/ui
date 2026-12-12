@@ -506,3 +506,81 @@ describe('the touch floor is the hit area (D-138)', () => {
     )
   })
 })
+
+// D-197: the single-choice listbox for an app that draws its own Select. The trigger takes the native select's field look, the
+// panel the menu's surface, the rows the menu's row box; the chosen row is never colour alone.
+describe('the select trigger and listbox (D-197)', () => {
+  const block = (sel: string) => {
+    const i = code.indexOf(`  ${sel} {`)
+    expect(i, sel).toBeGreaterThan(-1)
+    return code.slice(i, code.indexOf('\n  }', i))
+  }
+
+  test('the trigger has the field box, the chevron and the control corner', () => {
+    const t = block('button.select-trigger')
+    expect(t).toContain('min-height: var(--control-height);')
+    expect(t).toContain('border: 1px solid var(--input);')
+    expect(t).toContain('border-radius: var(--radius-control);')
+    expect(t).toMatch(/linear-gradient\([^;]*var\(--muted-foreground\)/)
+    expect(block('button.select-trigger.small')).toContain(
+      'min-height: var(--control-height-small);',
+    )
+  })
+
+  test('invalid is the danger border, disabled and the placeholder are muted', () => {
+    expect(code).toMatch(
+      /button\.select-trigger\[aria-invalid="true"\][^{]*\{\s*border-color: var\(--danger\);/,
+    )
+    expect(block('button.select-trigger:disabled')).toContain('color: var(--muted-foreground);')
+    expect(code).toMatch(
+      /button\.select-trigger\[data-placeholder\][^{]*\{\s*color: var\(--muted-foreground\);/,
+    )
+  })
+
+  test('the listbox is the menu panel surface and scrolls past eight rows', () => {
+    const p = block('.select-listbox')
+    for (const d of [
+      'background: var(--popover);',
+      'border-radius: var(--radius-card);',
+      'box-shadow: var(--shadow-overlay);',
+      'padding: var(--space-1);',
+      'overflow-y: auto;',
+    ])
+      expect(p, d).toContain(d)
+    expect(p).toContain('max-block-size: calc(8 * var(--control-height-small)')
+    expect(code).toMatch(/\.select-listbox \{\s*max-block-size: calc\(8 \* var\(--control-touch\)/)
+  })
+
+  test('a row has the menu row box; chosen is a check mark and weight, disabled is muted, active is the wash', () => {
+    const o = block('.select-option')
+    expect(o).toContain('min-height: var(--control-height-small);')
+    expect(o).toContain('border-radius: var(--radius-control);')
+    expect(code).toMatch(/\.select-option\[aria-selected="true"\]::before \{\s*content: "✓";/)
+    expect(code).toMatch(/\.select-option\[aria-selected="true"\] \{\s*font-weight: 600;/)
+    expect(code).toMatch(
+      /\.select-option\[aria-disabled="true"\] \{\s*color: var\(--muted-foreground\);/,
+    )
+    expect(code).toMatch(/\.select-option\[data-active\],[^{]*\{\s*background: var\(--muted\);/)
+    expect(code).toMatch(
+      /\.menu-item:is\(:hover, :focus-visible\) \{\s*background: var\(--muted\);/,
+    )
+  })
+
+  test('the demo draws every state, and its section is the last one', () => {
+    const page = demoPage()
+    for (const s of [
+      'class="select-trigger"',
+      'class="select-trigger small"',
+      'aria-expanded="true"',
+      'aria-invalid="true"',
+      'role="listbox"',
+      'role="option"',
+      'aria-selected="true"',
+      'aria-disabled="true"',
+      'data-active',
+    ])
+      expect(page, s).toContain(s)
+    const heads = [...page.matchAll(/<section id="([^"]+)"><h2>/g)].map((m) => m[1])
+    expect(heads.at(-1)).toBe('select-listbox')
+  })
+})

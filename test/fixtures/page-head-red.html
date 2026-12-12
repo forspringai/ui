@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>page-head: four faults in one head</title>
+<meta name="description" content="Hjemmeside for Bakeriet Nordlys: brød, boller og kager bagt hver morgen i Aarhus, med friske rundstykker, rugbrød af surdej, kanelsnegle, wienerbrød og lagkager til fødselsdage og andre store dage hele året.">
+<link rel="canonical" href="/test/fixtures/page-head-red.html">
+<meta property="og:url" content="__ORIGIN__/bakeriet-nordlys">
+<meta property="og:image" content="__ORIGIN__/test/fixtures/og-800x400.png">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-177: one finding per fault. The description is over 160 characters, the canonical path ends in .html, og:url is not the canonical,
+     and the og:image is 800 x 400. The test server writes its origin over __ORIGIN__. (A missing tag is a finding too; test/basics-measures.test.ts covers those.) -->
+</head>
+<body>
+<main>
+  <h1>Bakeriet Nordlys</h1>
+  <p>Brød, boller og kager hver morgen.</p>
+</main>
+</body>
+</html>

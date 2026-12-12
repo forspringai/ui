@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { Browser, BrowserContext, Page, Request } from 'playwright'
 import { consentHeaderGaps } from '../headers.js'
+import { FORSPRING, SUITE } from '../suite.js'
 import {
   type AlignmentFinding,
   alignmentFindings,
@@ -31,19 +32,29 @@ import {
   symbolFindings,
 } from './alignment.js'
 import {
+  accentHeading,
+  altSaysNothing,
+  assetFormat,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
   barOverlap,
   barProbe,
+  blockGap,
+  blockGapMarketing,
   bounceEasing,
   buttonGap,
   cardFlat,
   checkShape,
+  chromeTone,
+  contentWidth,
   controlHeight,
   controlPadding,
   controlRadius,
   controlWrap,
+  dollMinSize,
+  faceByRole,
+  focusRing,
   gradientText,
   hitArea,
   iconTileStack,
@@ -51,16 +62,28 @@ import {
   kitLeak,
   lineClip,
   looksLikeControl,
+  oneCta,
+  oneH1,
+  oneLockup,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
+  pageHead,
+  productName,
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
+  rowControlBaseline,
+  signInLinks,
+  skipLink,
   skippedHeading,
+  statusNeedsWord,
+  stretchedImage,
+  suiteRowCheck,
   measure as textMeasure,
   textWrap,
   tightLeading,
+  vagueLinkText,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -278,7 +301,7 @@ type Scale = {
   suitePalettes?: Record<Theme, [number, number, number][]>
   /** Palette findings are errors (--palette-error), not warnings. */
   paletteError?: boolean
-  /** The site profile (--profile site, D-164): adds icon-tile-stack and kicker-above-heading. */
+  /** The site profile (--profile site, D-164): adds icon-tile-stack, kicker-above-heading and one-cta (D-203). */
   profile?: 'app' | 'site'
   allowSpacing: number[]
   /** The token values RICH_SLOTS names, under --rich-app only (D-33). */
@@ -508,12 +531,13 @@ const colourText = (c: Rgba) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 
 
 /**
  * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
- * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review; block-gap is a warning (D-159). A false alarm is
+ * waived in .forspring-ui-allow.json.
  */
 export function basicsFindings(list: readonly BasicsFinding[]): Finding[] {
   return list.map((b) => ({
     rule: b.rule,
-    severity: b.advisory ? 'review' : 'error',
+    severity: b.advisory ? 'review' : b.rule === 'block-gap' ? 'warning' : 'error',
     selector: b.selector,
     value: b.message,
     expected: b.expected,
@@ -1838,6 +1862,71 @@ export function crawlTargets(links: readonly string[], from: string): string[] {
   return out
 }
 
+/** What head-unique (D-204) reads from a page's head. */
+type PageHead = { description: string; ogImage: string; canonical: string; alternates: string[] }
+
+/** `head-unique` findings: across the pages of one run, no two share a meta description or a share image. */
+function headUnique(pages: PageResult[], read: Map<PageResult, PageHead>): void {
+  const seenCanonical = new Set<string>()
+  const distinct: [PageResult, PageHead][] = []
+  // Queue order (pages), not the order the parallel crawl finished in, so the page that carries the error is the same on every run.
+  for (const p of pages) {
+    const h = read.get(p)
+    if (!h) continue
+    if (p.findings.some((f) => f.rule === 'page-load' && f.severity === 'error')) continue
+    if (h.canonical) {
+      if (seenCanonical.has(h.canonical)) continue
+      seenCanonical.add(h.canonical)
+    }
+    distinct.push([p, h])
+  }
+  if (distinct.length < 2) return
+  const path = (u: string) => {
+    try {
+      return new URL(u).pathname
+    } catch {
+      return u
+    }
+  }
+  // Language versions of one page list each other in link[rel=alternate][hreflang]; they may share one share image (the
+  // description is text and differs by language, so it is still compared).
+  const norm = (u: string) => {
+    try {
+      const x = new URL(u)
+      return `${x.origin}${x.pathname.replace(/\/$/, '')}`
+    } catch {
+      return u
+    }
+  }
+  const heads = new Map(distinct)
+  const sameWork = (a: PageResult, b: PageResult) =>
+    !!heads.get(a)?.alternates.some((u) => norm(u) === norm(b.url)) ||
+    !!heads.get(b)?.alternates.some((u) => norm(u) === norm(a.url))
+  const cut = (v: string) => (v.length > 60 ? `${v.slice(0, 60)}...` : v)
+  for (const kind of ['description', 'ogImage'] as const) {
+    const seenOf = new Map<string, PageResult[]>()
+    for (const [p, h] of distinct) {
+      const v = h[kind]
+      if (!v) continue
+      const earlier = seenOf.get(v) ?? []
+      seenOf.set(v, [...earlier, p])
+      const f = kind === 'ogImage' ? earlier.find((e) => !sameWork(e, p)) : earlier[0]
+      if (!f) continue
+      p.findings.push({
+        rule: 'head-unique',
+        severity: 'error',
+        selector: kind === 'description' ? 'meta[name="description"]' : 'meta[property="og:image"]',
+        value: `${kind === 'description' ? 'description' : 'share image'} is the same as on ${path(f.url)}: "${cut(v)}"`,
+        expected:
+          kind === 'description'
+            ? 'each page its own description, 160 characters or fewer'
+            : 'each page its own 1200 x 630 share image',
+        note: 'a search result and a shared link show this text; two pages with one text read as one page (brand/README.md section 10)',
+      })
+    }
+  }
+}
+
 async function auditPage(
   browser: Browser,
   url: string,
@@ -1850,6 +1939,7 @@ async function auditPage(
   redlines: Redline[],
   pageShots: PageShot[] = [],
   links?: Set<string>,
+  head?: PageHead,
 ): Promise<PageResult> {
   const origin = new URL(url).origin
   // The page's own origin and the ones the run allows (its API on another port): requests to these
@@ -2054,6 +2144,28 @@ async function auditPage(
     const asked = new URL(res.url())
     if (here.origin !== asked.origin || here.pathname !== asked.pathname)
       throw new Error('because of a navigation')
+    // head-unique (D-204): the head, read once per page, kept off the output.
+    if (head) {
+      const h = await page.evaluate(() => {
+        const attr = (sel: string, a: string) => document.querySelector(sel)?.getAttribute(a) ?? ''
+        const abs = (v: string) => {
+          try {
+            return v ? new URL(v, document.baseURI).href : ''
+          } catch {
+            return ''
+          }
+        }
+        return {
+          description: attr('meta[name="description"]', 'content').replace(/\s+/g, ' ').trim(),
+          ogImage: abs(attr('meta[property="og:image"]', 'content').trim()),
+          canonical: abs(attr('link[rel="canonical"]', 'href').trim()),
+          alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) =>
+            abs(l.getAttribute('href')?.trim() ?? ''),
+          ),
+        }
+      })
+      Object.assign(head, h)
+    }
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
     const slopBlocks = await page.evaluate(collectSlopBlocks, {
@@ -2140,13 +2252,33 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // doll-min-size, one-lockup (D-175): always errors
+      dollMinSize,
+      oneLockup,
+      // vague-link-text (D-174): always an error
+      vagueLinkText,
+      // stretched-image (D-179): always an error too
+      stretchedImage,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,
       bounceEasing,
       tightLeading,
       skippedHeading,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      // status-needs-word (D-176): always an error
+      statusNeedsWord,
+      // alt-says-nothing (D-178): always an error
+      altSaysNothing,
+      // product-name and chrome-tone (D-173): always errors
+      productName,
+      chromeTone,
+      faceByRole,
+      rowControlBaseline,
+      // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
+      accentHeading,
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat, oneCta] : []),
+      // content-width (D-168): a marketing-page rule (brand/README.md), the site profile only; main's blocks, in the page and each frame; an error
+      ...(sc.profile === 'site' ? [contentWidth] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {
@@ -2161,7 +2293,44 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image, from the page's origin or an
+    // origin the run allows: any other is answered empty and recorded, never fetched), no frames
+    if (sc.profile === 'site') basics.push(...(await page.evaluate(pageHead, [...own])))
+    // suite-row (D-201): the site profile only, the page only; the list is src/suite.ts's own, passed in
+    if (sc.profile === 'site')
+      basics.push(
+        ...(await page.evaluate(suiteRowCheck, {
+          forspring: FORSPRING,
+          suite: SUITE,
+          current: SUITE.find((p) => p.key === opts.product)?.key,
+        })),
+      )
+    // skip-link (D-200): the page's tab order only, a frame has its own and no skip link is expected there; always an error
+    basics.push(...(await inPage(skipLink)))
+    // signin-link (D-202): only with --signin-url, the page only (not its frames); always an error
+    if (opts.signinUrl !== undefined)
+      basics.push(...(await page.evaluate(signInLinks, { href: opts.signinUrl })))
+    // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
+    basics.push(...(await inPage(oneH1)))
     found.push(...basicsFindings(basics))
+    // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
+    // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
+    const gaps: BasicsFinding[] = []
+    for (const measure of sc.marketing ? [blockGap, blockGapMarketing] : [blockGap]) {
+      gaps.push(...(await inPage(measure)))
+      for (const f of await framesInView(page, measure)) {
+        if (f.result.length === 0) continue
+        const at = await page.evaluate((i) => {
+          const el = document.querySelectorAll('iframe')[i]
+          if (!el) return 'iframe'
+          return el.id
+            ? `iframe#${el.id}`
+            : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`
+        }, f.index)
+        gaps.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
+      }
+    }
+    found.push(...basicsFindings(gaps))
     found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout!))
 
     await page.addScriptTag({ content: axe })
@@ -2205,6 +2374,22 @@ async function auditPage(
           expected: 'no violation',
           note: `${v.help} (${v.impact})`,
         })
+
+    // focus-ring (D-172): always an error. Last of the DOM measures, since it focuses every control and so runs the page's focus and
+    // blur handlers; layout and axe have read the page as it was drawn. The page's and each direct frame's, named under its iframe.
+    const ringFindings: BasicsFinding[] = [...(await inPage(focusRing))]
+    for (const f of await framesInView(page, focusRing)) {
+      if (f.result.length === 0) continue
+      const at = await page.evaluate((i) => {
+        const el = document.querySelectorAll('iframe')[i]
+        if (!el) return 'iframe'
+        return el.id
+          ? `iframe#${el.id}`
+          : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`
+      }, f.index)
+      ringFindings.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
+    }
+    found.push(...basicsFindings(ringFindings))
 
     // consent-headers (D-77): a page with a choice list (one click gives consent or picks the org to
     // sign in with) is never framed and never stored. Checked once the page has drawn, since a console
@@ -2334,6 +2519,8 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
   const redlines: Redline[] = []
   const pageShots: PageShot[] = []
   const pages: PageResult[] = []
+  // head-unique (D-204): the head of each page, by its first PageResult; never part of the output.
+  const heads = new Map<PageResult, PageHead>()
   // With a session, two pages in a row that bounce to a sign-in (redirected, or left by script, to another origin or a
   // sign-in path) mean the session no longer reaches the pages: the run stops there rather than send each remaining
   // page into the product's sign-in (D-79). A redirect within the product to a page that is not a sign-in (an org
@@ -2365,6 +2552,7 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     const found = depth < (opts.crawl ?? 0) ? new Set<string>() : undefined
     const mine: PageResult[] = []
     let first = true
+    const head: PageHead = { description: '', ogImage: '', canonical: '', alternates: [] }
     for (const width of opts.widths)
       for (const theme of opts.themes) {
         if (stopped) return { pages: mine, ...(found ? { found } : {}) }
@@ -2380,7 +2568,9 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           redlines,
           pageShots,
           first ? found : undefined,
+          first && opts.profile === 'site' ? head : undefined,
         )
+        if (first && opts.profile === 'site') heads.set(r, head)
         first = false
         mine.push(r)
         bounced =
@@ -2439,6 +2629,8 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           }
     })
   }
+  // D-204: also after a crawl that stopped at CRAWL_CAP, the pages it audited are compared.
+  if (opts.profile === 'site') headUnique(pages, heads)
   // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
   const result = conclude(pages, opts.waivers)
   if (opts.redlines) {

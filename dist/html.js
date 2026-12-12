@@ -778,7 +778,13 @@ const MULTI_COMBOBOX = {
 const MC_SHOWN_MAX = 100;
 const fillWords = (t, vars) => t.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 // An id from any value: letters, digits, "-" stay; every other character is "_" and its code, so two values never share an id.
-const idPart = (v) => v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0).toString(16)}`);
+export const idPart = (v) => v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0).toString(16)}`);
+/** The multi-select combobox's words for a language, and its "required" mark: what the React ControlledMultiCombobox
+ *  (src/react-multi-combobox.ts) draws the same as multiCombobox() does. */
+export const multiComboboxText = (lang) => ({
+    ...MULTI_COMBOBOX[lang],
+    requiredWord: FORM[lang].required,
+});
 /**
  * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
  * chip inside the field with its own remove button. The chosen values are hidden inputs, so the form works with no script for
@@ -811,6 +817,7 @@ export function multiCombobox(o) {
     const fromName = o.name.replace(/[^A-Za-z0-9_-]/g, '-');
     const id = o.id ?? (/^[A-Za-z]/.test(fromName) ? fromName : `mc-${fromName}`);
     const helpId = o.help ? `${id}-help` : undefined;
+    const errorId = o.error ? `${id}-error` : undefined;
     const statusId = `${id}-status`;
     const required = o.required && chosen.length === 0;
     const word = o.required ? FORM[o.lang ?? 'da'].required : undefined;
@@ -826,11 +833,11 @@ export function multiCombobox(o) {
         more: t.more,
     });
     const remove = (op) => html `<button${raw(attrs({ type: 'button', class: 'mc-chip-remove', 'aria-label': fillWords(t.remove, { label: textOf(op) }), disabled: o.disabled }))}>${icon('x')}</button>`;
-    const chip = (op) => html `<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span class="mc-chip-label">${textOf(op)}</span>${remove(op)}</li>`;
+    const chip = (op) => html `<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span${raw(attrs({ class: 'mc-chip-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${remove(op)}</li>`;
     const option = (op, i) => {
         const isChosen = chosen.includes(op);
         const off = op.disabled || (full && !isChosen);
-        return html `<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span class="mc-option-label">${textOf(op)}</span>${op.hint ? html `<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`;
+        return html `<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span${raw(attrs({ class: 'mc-option-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${op.hint ? html `<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`;
     };
     const more = Math.max(0, options.length - MC_SHOWN_MAX);
     const input = html `<input${raw(attrs({
@@ -842,7 +849,8 @@ export function multiCombobox(o) {
         'aria-expanded': 'false',
         'aria-controls': `${id}-list`,
         'aria-haspopup': 'listbox',
-        'aria-describedby': [helpId, statusId].filter(Boolean).join(' '),
+        'aria-describedby': [helpId, errorId, statusId].filter(Boolean).join(' '),
+        'aria-invalid': o.error ? 'true' : undefined,
         autocomplete: 'off',
         placeholder: o.placeholder,
         disabled: o.disabled,
@@ -857,7 +865,7 @@ export function multiCombobox(o) {
         'data-disabled': o.disabled,
         'data-words': words,
     });
-    return html `<div${raw(root)}><label class="mc-label" for="${`${id}-input`}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label><div class="mc-field" data-control-box><ul class="mc-chips" aria-label="${fillWords(t.chips, { label: o.label })}">${chosen.map(chip)}</ul>${input}</div><ul${raw(attrs({ class: 'mc-listbox', id: `${id}-list`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': o.label }))} hidden><li${raw(attrs({ class: 'mc-limit', role: 'presentation', hidden: !full }))}>${max === undefined ? '' : fillWords(t.atMost, { max })}</li>${options.map(option)}<li${raw(attrs({ class: 'mc-more', role: 'presentation', hidden: more === 0 }))}>${fillWords(t.more, { n: more })}</li><li${raw(attrs({ class: 'mc-empty', role: 'presentation', hidden: options.length > 0 }))}>${t.noMatches}</li></ul>${o.help ? html `<p class="mc-help" id="${helpId}">${o.help}</p>` : ''}<p class="mc-status visually-hidden" id="${statusId}" role="status" aria-live="polite"></p><template>${chip({ value: '', label: '' })}</template>${chosen.map((op) => html `<input${raw(attrs({ type: 'hidden', name: o.name, value: op.value, disabled: o.disabled }))}>`)}</div>`;
+    return html `<div${raw(root)}><label class="mc-label" for="${`${id}-input`}">${o.label}${word ? html ` <span class="field-mark">(${word})</span>` : ''}</label><div class="mc-field" data-control-box${o.error ? raw(' data-invalid') : ''}><ul class="mc-chips" aria-label="${fillWords(t.chips, { label: o.label })}">${chosen.map(chip)}</ul>${input}</div><ul${raw(attrs({ class: 'mc-listbox', id: `${id}-list`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': o.label }))} hidden><li${raw(attrs({ class: 'mc-limit', role: 'presentation', hidden: !full }))}>${max === undefined ? '' : fillWords(t.atMost, { max })}</li>${options.map(option)}<li${raw(attrs({ class: 'mc-more', role: 'presentation', hidden: more === 0 }))}>${fillWords(t.more, { n: more })}</li><li${raw(attrs({ class: 'mc-empty', role: 'presentation', hidden: options.length > 0 }))}>${t.noMatches}</li></ul>${o.help ? html `<p class="mc-help" id="${helpId}">${o.help}</p>` : ''}${o.error ? html `<p class="field-error" id="${errorId}">${o.error}</p>` : ''}<p class="mc-status visually-hidden" id="${statusId}" role="status" aria-live="polite"></p><template>${chip({ value: '', label: '' })}</template>${chosen.map((op) => html `<input${raw(attrs({ type: 'hidden', name: o.name, value: op.value, disabled: o.disabled }))}>`)}</div>`;
 }
 const TABLE = {
     da: {
@@ -1129,6 +1137,11 @@ const CONFIRM = {
         exactly: (name) => `Type ${name} exactly as it is written.`,
     },
 };
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export function dialogWords(lang) {
+    return { keep: CONFIRM[lang].keep, close: HELP[lang].close };
+}
 /**
  * A destructive action's confirm, on dialog(): it says what is lost, whether it can be undone, can
  * ask for the thing's name, and puts the safe action first and in focus. With `confirmName`, the
@@ -2087,7 +2100,7 @@ export function diff(o) {
             return html `<li class="diff-line"><span class="diff-sign" aria-hidden="true"></span><span class="diff-text">${l.text}</span></li>`;
         const added = l.kind === 'added';
         const tagName = added ? 'ins' : 'del';
-        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
+        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" data-mono aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
     };
     const lines = o.lines?.length ? html `<ul class="diff-lines">${o.lines.map(line)}</ul>` : '';
     return html `<figure class="diff">${o.label ? html `<figcaption class="diff-label">${o.label}</figcaption>` : ''}${fields}${lines}</figure>`;

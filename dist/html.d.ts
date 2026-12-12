@@ -710,6 +710,10 @@ export type MultiComboboxOptions = {
     placeholder?: string;
     /** A line under the field, the input's description. */
     help?: string;
+    /** What is wrong, in the caller's words (D-184), like field()'s: a `p.field-error` after the help line, `${id}-error`, in the
+     *  input's aria-describedby (help, error, status); the input is aria-invalid and the box drawn in the danger colour. The script
+     *  does not clear it: the server redraws. */
+    error?: Content;
     /** The control's words; Danish by default. */
     lang?: Lang;
     disabled?: boolean;
@@ -717,6 +721,22 @@ export type MultiComboboxOptions = {
     required?: boolean;
     /** At most this many chosen: the others are drawn disabled, and the list says why. */
     max?: number;
+};
+export declare const idPart: (v: string) => string;
+/** The multi-select combobox's words for a language, and its "required" mark: what the React ControlledMultiCombobox
+ *  (src/react-multi-combobox.ts) draws the same as multiCombobox() does. */
+export declare const multiComboboxText: (lang: Lang) => {
+    noMatches: string;
+    remove: string;
+    count: string;
+    selected: string;
+    removed: string;
+    results: string;
+    result: string;
+    atMost: string;
+    more: string;
+    chips: string;
+    requiredWord: string;
 };
 /**
  * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
@@ -964,6 +984,12 @@ export declare function dialogTrigger(o: {
 export declare const DIALOG_SCRIPT = "(() => {\n  if (typeof HTMLDialogElement !== \"function\") return;\n  document.addEventListener(\"click\", (e) => {\n    const t = e.target instanceof Element ? e.target.closest(\"[data-dialog-open]\") : null;\n    if (!t || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n    const d = document.getElementById(t.getAttribute(\"data-dialog-open\"));\n    if (!(d instanceof HTMLDialogElement) || d.open) return;\n    e.preventDefault();\n    d.addEventListener(\"close\", () => {\n      d.querySelectorAll(\"form\").forEach((f) => f.reset());\n      t.focus();\n    }, { once: true });\n    d.showModal();\n  });\n})();";
 /** DIALOG_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare function dialogScript(nonce?: string): Html;
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export declare function dialogWords(lang: Lang): {
+    keep: string;
+    close: string;
+};
 export type ConfirmDestructiveOptions = {
     lang: Lang;
     /** The dialog's id, unique on the page; a dialogTrigger() names it. */

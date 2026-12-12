@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="da" data-product="sitespring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-cta: a primary in oklch()</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-203: --primary is an oklch() value, so the computed background is not rgb. Two keys, so one error. Invented names. -->
+<style>
+  html, html[data-product] { --primary: oklch(0.55 0.15 250); }
+  section { padding-block: var(--space-5); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme Energi</h1>
+  <section id="hero"><p>Energi uden bøvl.</p><a class="button" href="/kontakt">Book et møde</a></section>
+  <section id="mid"><p>Se det i drift.</p><a class="button" href="/kontakt">Book en demo</a></section>
+</main>
+</body>
+</html>

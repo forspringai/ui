@@ -4,6 +4,8 @@
 // pages around signing in (D-17) are pages of their own, in DataSpring, in Danish and English:
 // dist/demo/pages/<name>.<lang>.html, from standardPages().
 
+import { createElement, createElement as h, type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { type ConnectPanelOptions, connectPanel, connectScript } from '../src/connect.ts'
 import {
   actions,
@@ -64,6 +66,20 @@ import {
   refusedPage,
   type StandardPage,
 } from '../src/pages.ts'
+import {
+  ActionButton,
+  ActionDialog,
+  fromHtml,
+  LinkButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '../src/react.ts'
 import { REFUSAL_REASONS, type Refusal } from '../src/refusals.ts'
 import { approvalPageBody } from './approval-page.ts'
 import { brandGuidePage } from './brand-guide.ts'
@@ -379,7 +395,7 @@ const microTable = table({
 const MC_PEOPLE = [
   { value: 'ines', label: 'Ines Holm', hint: 'Salg' },
   { value: 'mette', label: 'Mette Kexample', hint: 'Bogholderi' },
-  { value: 'ole', label: 'Ole Fjordbo' },
+  { value: 'ole', label: 'Ole Holm' },
   { value: 'anna', label: 'Anna Ærø', hint: 'Lager' },
   { value: 'jens', label: 'Jens Strandlyst' },
   { value: 'karin', label: 'Karin Mosebo', disabled: true, hint: 'Fratrådt' },
@@ -388,7 +404,7 @@ const MC_CUSTOMERS = Array.from({ length: 60 }, (_, i) => {
   const first = [
     'Acme',
     'Globex',
-    'Fjordbo',
+    'Holm',
     'Hedevang',
     'Kvistrup',
     'Engholt',
@@ -530,6 +546,50 @@ const checksTable = table({
   },
 })
 
+// The React button with asChild and the React dialog (D-169, D-170), drawn by the components on the server. This page has
+// no React: the dialog's trigger opens it through the page's dialogScript (data-dialog-open), and REACT_DIALOG_SCRIPT closes
+// it from its two buttons, as onOpenChange and onConfirm do in an app. test/react-dialog.test.ts and
+// test/react-dialog-browser.test.ts hold the components' own behaviour; ?open=react-dialog opens it for the audit.
+const reactSsr = (el: ReactElement) =>
+  raw(renderToStaticMarkup(el, { identifierPrefix: 'react-dialog-' }))
+const REACT_OPENER = { variant: 'danger', 'data-dialog-open': 'react-dialog' } as const
+const REACT_DEMO = actions({
+  primary: reactSsr(
+    createElement(
+      ActionButton,
+      { asChild: true },
+      createElement('a', { href: '#react' }, 'Ny tabel'),
+    ),
+  ),
+  secondary: reactSsr(
+    createElement(
+      LinkButton,
+      { asChild: true, variant: 'ghost' },
+      createElement('a', { href: '#react' }, 'Åbn ordrer'),
+    ),
+  ),
+  destructive: reactSsr(createElement(ActionButton, REACT_OPENER, 'Slet tabellen')),
+})
+const REACT_DIALOG = reactSsr(
+  createElement(
+    ActionDialog,
+    {
+      id: 'react-dialog',
+      lang: 'da',
+      open: false,
+      onOpenChange: () => {},
+      destructive: true,
+      title: 'Slet tabellen ordrer?',
+      onConfirm: () => {},
+      confirmLabel: 'Slet tabellen',
+    },
+    'Det fjerner 1.204 rækker og de 3 diagrammer, der bygger på dem. Det kan ikke fortrydes.',
+  ),
+)
+const REACT_DIALOG_SCRIPT = `<script>
+document.querySelectorAll("#react-dialog .dialog-actions > button").forEach((b) => b.addEventListener("click", () => document.getElementById("react-dialog").close()));
+</script>`
+
 // On a 422 page the summary takes focus on load. Here, in the middle of the gallery, that would scroll
 // every visit down to the form, so the demo drops only the autofocus; the rest is the helper's markup.
 const FORM_ERRORS = raw(
@@ -543,6 +603,140 @@ const FORM_ERRORS = raw(
     }),
   ).replace(' autofocus=""', ''),
 )
+
+// The React Menu and Tabs (D-165), drawn by the components themselves (renderToStaticMarkup), each render with its own id
+// prefix so two never share an id. This page has no React: PARTS_SCRIPT below does what the components do in an app
+// (open, place, the keys, close), so a person and the audit can use them here; test/react-menu.test.ts and
+// test/react-tabs.test.ts hold the components' own behaviour.
+const ssr = (prefix: string, el: ReactElement) =>
+  raw(renderToStaticMarkup(el, { identifierPrefix: `${prefix}-` }))
+const noop = () => {}
+
+const ROW_MENU = ssr(
+  'menu-row',
+  h(
+    Menu,
+    { open: false, onOpenChange: noop },
+    h(
+      MenuTrigger,
+      { className: 'ghost small icon-only row-menu', 'aria-label': 'Mere om Holm Snedkeri' },
+      fromHtml(icon('more-horizontal')),
+    ),
+    h(MenuItem, { value: 'open', href: '#menu-tabs' }, 'Åbn kunden'),
+    h(MenuItem, { value: 'rename' }, 'Omdøb'),
+    h(MenuItem, { value: 'copy' }, 'Kopiér link'),
+    h(MenuItem, { value: 'remind', disabled: true }, 'Send påmindelse (mangler mail)'),
+    h(MenuSeparator),
+    h(MenuItem, { value: 'delete', destructive: true }, 'Slet kunden'),
+  ),
+)
+
+const EXPORT_MENU = ssr(
+  'menu-export',
+  h(
+    Menu,
+    { open: false, onOpenChange: noop },
+    h(MenuTrigger, { className: 'ghost small' }, 'Eksporter'),
+    h(MenuItem, { value: 'csv' }, 'Som CSV'),
+    h(MenuItem, { value: 'xlsx' }, 'Som Excel-ark'),
+    h(MenuItem, { value: 'pdf' }, 'Som PDF'),
+  ),
+)
+
+const TAB_NAMES: [string, string, string][] = [
+  ['overblik', 'Overblik', 'Kundens tal for den seneste måned: besøg, ordrer og omsætning.'],
+  ['kontakter', 'Kontakter', 'De personer hos kunden, der får mails og fakturaer.'],
+  ['fakturaer', 'Fakturaer', 'Alle fakturaer til kunden, de nyeste først.'],
+  [
+    'integrationer',
+    'Integrationer',
+    'De systemer, kunden henter data fra, og hvornår de sidst svarede.',
+  ],
+  ['indstillinger', 'Indstillinger', 'Navn, adresse, CVR-nummer og sprog på fakturaen.'],
+  ['historik', 'Historik', 'Hvem der har ændret hvad, og hvornår.'],
+]
+
+const TABS = ssr(
+  'tabs',
+  h(
+    Tabs,
+    { value: 'overblik', onValueChange: noop },
+    h(
+      TabList,
+      { 'aria-label': 'Kunden Holm Snedkeri' },
+      TAB_NAMES.map(([value, label]) => h(Tab, { key: value, value }, label)),
+    ),
+    TAB_NAMES.map(([value, , text]) => h(TabPanel, { key: value, value }, h('p', null, text))),
+  ),
+)
+
+const PARTS = html`<section id="menu-tabs"><h2>Menu og faner</h2>
+<p>En menu samler handlinger bag én knap: pilene flytter mellem punkterne, Escape lukker og giver fokus tilbage til knappen. Det, der sletter noget, står sidst og i rødt.</p>
+${list([{ name: 'Holm Snedkeri', meta: 'Kunde siden marts 2024', action: ROW_MENU }])}
+<div class="demo-row" style="margin-top: var(--space-4)">${EXPORT_MENU}</div>
+<p>Faner skifter mellem visninger af det samme. Pilene vælger fanen med det samme. På en telefon ruller rækken til siden i stedet for at bryde om.</p>
+${TABS}
+</section>`
+
+// What the React Menu and Tabs do, for this page only (see PARTS above).
+const PARTS_SCRIPT = `<script>
+(() => {
+  const items = (m) => [...m.querySelectorAll('[role="menuitem"]')];
+  const place = (t, m) => {
+    const g = t.getBoundingClientRect(), p = m.getBoundingClientRect(), w = document.documentElement.clientWidth, h = innerHeight;
+    const below = g.bottom + 4 + p.height <= h - 8 || h - g.bottom >= g.top;
+    m.style.top = (below ? g.bottom + 4 : g.top - 4 - p.height) + "px";
+    m.style.left = Math.max(8, g.left + p.width <= w - 8 ? g.left : g.right - p.width) + "px";
+  };
+  for (const t of document.querySelectorAll('#menu-tabs [aria-haspopup="menu"]')) {
+    const m = document.getElementById(t.getAttribute("aria-controls"));
+    const isOpen = () => t.getAttribute("aria-expanded") === "true";
+    const open = (last) => {
+      m.hidden = false; m.showPopover(); t.setAttribute("aria-expanded", "true"); place(t, m);
+      const list = items(m); (list[last ? list.length - 1 : 0] || m).focus();
+    };
+    const close = (back) => {
+      if (m.matches(":popover-open")) m.hidePopover();
+      m.hidden = true; t.setAttribute("aria-expanded", "false"); if (back) t.focus();
+    };
+    t.addEventListener("click", () => (isOpen() ? close(true) : open(false)));
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(e.key === "ArrowUp"); }
+    });
+    m.addEventListener("keydown", (e) => {
+      const list = items(m), n = list.length, i = list.indexOf(document.activeElement);
+      const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "Tab") { t.focus(); close(false); }
+      else if (to !== undefined) { e.preventDefault(); list[to].focus(); }
+    });
+    m.addEventListener("click", (e) => {
+      const it = e.target.closest('[role="menuitem"]');
+      if (!it) return;
+      e.preventDefault();
+      if (it.getAttribute("aria-disabled") !== "true") close(true);
+    });
+    document.addEventListener("pointerdown", (e) => { if (isOpen() && !m.contains(e.target) && !t.contains(e.target)) close(false); }, true);
+  }
+  for (const list of document.querySelectorAll('#menu-tabs [role="tablist"]')) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const pick = (tab) => {
+      for (const x of tabs) {
+        const on = x === tab;
+        x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+      }
+      tab.focus();
+    };
+    list.addEventListener("click", (e) => { const tab = e.target.closest('[role="tab"]'); if (tab) pick(tab); });
+    list.addEventListener("keydown", (e) => {
+      const n = tabs.length, i = tabs.indexOf(document.activeElement);
+      const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (i >= 0 && to !== undefined) { e.preventDefault(); pick(tabs[to]); }
+    });
+  }
+})();
+</script>`
 
 const body = html`${controls}
 ${crumbs('Placering', [
@@ -730,7 +924,7 @@ ${list(PAGES.map(([name, title]) => ({ name: title, meta: html`<span lang="en">$
 </section>
 
 <section><h2>Log ind</h2>
-<div style="max-width: 480px">${card(html`<h1>Log ind på Forspring</h1><p class="lede">Én konto til SiteSpring, DataSpring og Spring.</p>
+<div style="max-width: 480px" data-ui-audit-specimen>${card(html`<h1>Log ind på Forspring</h1><p class="lede">Én konto til SiteSpring, DataSpring og Spring.</p>
 <form method="post" action="#">${googleButton('Fortsæt med Google')}</form>
 ${orDivider('eller')}
 <form class="form" method="post" action="#">${field({ label: 'Mail', name: 'signin-email', type: 'email', autocomplete: 'email' })}${button({ label: 'Send mig et link', wide: true })}</form>
@@ -780,10 +974,27 @@ ${multiCombobox({ name: 'mc-off', label: 'Godkendere', options: MC_PEOPLE, selec
 ${multiCombobox({ name: 'mc-unnamed', label: 'Kunder uden navn', options: [{ value: 'kunde-4711', label: '' }, ...MC_CUSTOMERS.slice(0, 4)], selected: ['kunde-4711'], help: 'En kunde uden navn vises med sit id, så fejlen i data kan ses.' })}
 </form>`)}
 </section>
+${PARTS}
+<section id="react"><h2>React-knap og dialog</h2>
+<p>En app i React får kittets knap og dialog som komponenter. Med asChild bliver appens eget link til knappen uden noget omkring det, og dialogen åbner og lukker efter appens tilstand.</p>
+${REACT_DEMO}
+${REACT_DIALOG}${raw(REACT_DIALOG_SCRIPT)}
+</section>
+<section id="select-listbox"><h2>Valg fra liste</h2>
+<p>Til en app, der selv tegner listen: en knap, der ser ud som det almindelige valgfelt, og en liste med rækker, der har samme højde og kant som menuens. Det valgte har et flueben og fed skrift, aldrig kun farve. Appen sætter rollerne og tasterne; siden her er kun klasserne.</p>
+${card(html`<form class="form" method="get" action="#select-listbox">
+<div class="field"><label for="sel-closed">Rolle</label><button type="button" class="select-trigger" id="sel-closed" role="combobox" aria-haspopup="listbox" aria-expanded="false">Redaktør</button></div>
+<div class="field"><label id="sel-open-label" for="sel-open">Rolle, listen åben</label><button type="button" class="select-trigger" id="sel-open" role="combobox" aria-haspopup="listbox" aria-expanded="true" aria-controls="sel-open-list" aria-activedescendant="sel-open-admin">Redaktør</button><div class="select-listbox" id="sel-open-list" role="listbox" aria-labelledby="sel-open-label"><div class="select-option" id="sel-open-viewer" role="option" aria-selected="false">Læser</div><div class="select-option" id="sel-open-editor" role="option" aria-selected="true">Redaktør</div><div class="select-option" id="sel-open-admin" role="option" aria-selected="false" data-active>Administrator</div><div class="select-option" id="sel-open-owner" role="option" aria-selected="false" aria-disabled="true">Ejer (kun kontoens ejer)</div></div></div>
+<div class="field"><label for="sel-empty">Rolle, ikke valgt endnu</label><button type="button" class="select-trigger" id="sel-empty" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-placeholder>Vælg en rolle</button></div>
+<div class="field"><label for="sel-invalid">Rolle, mangler</label><button type="button" class="select-trigger" id="sel-invalid" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-invalid="true" aria-describedby="sel-invalid-error" data-placeholder>Vælg en rolle</button><p class="field-error" id="sel-invalid-error">Vælg, hvad Mette skal kunne.</p></div>
+<div class="field"><label for="sel-off">Rolle, låst</label><button type="button" class="select-trigger" id="sel-off" role="combobox" aria-haspopup="listbox" aria-expanded="false" disabled>Ejer</button></div>
+<div class="field"><label for="sel-small">Rolle, lille</label><button type="button" class="select-trigger small" id="sel-small" role="combobox" aria-haspopup="listbox" aria-expanded="false">Læser</button></div>
+</form>`)}
+</section>
 ${connectScript()}
 ${dialogScript()}
 ${multiComboboxScript()}
-${raw(SCRIPT)}${raw(LIVE)}`
+${raw(SCRIPT)}${raw(LIVE)}${raw(PARTS_SCRIPT)}`
 
 export function demoPage(): string {
   return String(
