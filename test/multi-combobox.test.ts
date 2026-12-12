@@ -317,7 +317,7 @@ describe('multiCombobox(): the markup contract', () => {
   test('a blank label is drawn as its value and marked unnamed, in the list and the chip', () => {
     expect(h).toContain('<li class="mc-option mc-option-unnamed" id="people-opt-x-1"')
     expect(h).toContain(
-      '<li class="mc-chip mc-chip-unnamed" data-value="x-1"><span class="mc-chip-label">x-1</span>',
+      '<li class="mc-chip mc-chip-unnamed" data-value="x-1"><span class="mc-chip-label" data-mono>x-1</span>',
     )
   })
   test('labels are escaped, values with quotes and spaces are safe, ids hold no space', () => {

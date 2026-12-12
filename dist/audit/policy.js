@@ -37,6 +37,8 @@ export const BASICS_RULES = [
     'kicker-above-heading',
     'product-name',
     'chrome-tone',
+    'face-by-role',
+    'row-control-baseline',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

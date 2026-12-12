@@ -329,6 +329,11 @@ export {
   MenuTrigger,
   type MenuTriggerProps,
 } from './react-menu.ts'
+// The multi-select combobox for a single-page app (D-154's model): controlled, the same markup as multiCombobox(), no page script.
+export {
+  ControlledMultiCombobox,
+  type ControlledMultiComboboxProps,
+} from './react-multi-combobox.ts'
 export {
   Tab,
   TabList,

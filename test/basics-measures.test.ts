@@ -1,7 +1,35 @@
 // @forspring/ui/basics-measures (D-110): the UI basics checks as plain DOM functions a product bundles into its own frame
 // (AppSpring's region check). Their behaviour is tested in the browser (test/audit.test.ts, "UI basics"); here, the export.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+
+// D-198: D-144's platform-drawn lists are self-contained copies in each measure (the function source is sent into the page, so it cannot
+// import). Every KIT_PARTS string and KIT_CLASSES set in src/audit must be the same, so a hand edit cannot miss one.
+test('every KIT_CLASSES and KIT_PARTS copy in src/audit is equal', () => {
+  const dir = new URL('../src/audit/', import.meta.url)
+  const parts: { file: string; value: string }[] = []
+  const classes: { file: string; value: string }[] = []
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+    const src = readFileSync(new URL(file, dir), 'utf8')
+    for (const m of src.matchAll(/\bKIT_PARTS\s*=\s*(['"`])([^'"`]*)\1/g))
+      parts.push({ file, value: m[2]! })
+    for (const m of src.matchAll(/\bKIT_CLASSES\s*=\s*new Set\(\[([^\]]*)\]/g))
+      classes.push({
+        file,
+        value: [...m[1]!.matchAll(/(['"`])([^'"`]+)\1/g)]
+          .map((c) => c[2]!)
+          .sort()
+          .join(' '),
+      })
+  }
+  expect(parts.length).toBeGreaterThanOrEqual(3)
+  expect(classes.length).toBeGreaterThanOrEqual(3)
+  expect(new Set(parts.map((p) => p.value)).size, JSON.stringify(parts, null, 1)).toBe(1)
+  expect(new Set(classes.map((c) => c.value)).size, JSON.stringify(classes, null, 1)).toBe(1)
+  for (const c of ['menu-item', 'menu-item-danger', 'tab'])
+    expect(classes[0]!.value.split(' ')).toContain(c)
+  for (const p of ['.menu-panel', '.tab-list']) expect(parts[0]!.value).toContain(p)
+})
 
 test('the export points at the built file, which imports nothing (it runs in a frame or a Worker-free page)', async () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -40,6 +68,9 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'kickerAboveHeading',
     'productName',
     'chromeTone',
+    'blockGap',
+    'blockGapMarketing',
+    'faceByRole',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -161,4 +192,28 @@ test("rowActionSize's geometry and buttonGap's actions gap are tokens/geometry.j
   })
   const a = /const ACTIONS = (\d+);/.exec(String(mod.buttonGap))
   expect(Number(a?.[1])).toBe(t.rhythm.actions)
+})
+
+// blockGap and blockGapMarketing (D-159) run inside a page that may not load tokens.css, so they carry the rhythm tokens, the marketing
+// section padding (space.16 wide, space.10 phone) and the phone breakpoint as values: they must be the package's.
+test("blockGap's rhythm and blockGapMarketing's section padding are tokens/geometry.json's", async () => {
+  const t = (await import('../dist/tokens.js')) as unknown as {
+    rhythm: Record<string, number>
+    space: Record<string, number>
+    breakpoint: Record<string, number>
+  }
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const r = /const RHYTHM = (\{[^}]*\})/.exec(String(mod.blockGap))
+  expect(r).not.toBeNull()
+  expect(JSON.parse(r![1]!.replace(/(\w+):/g, '"$1":'))).toEqual(t.rhythm)
+  const s = /const SECTION = (\{[^}]*\})/.exec(String(mod.blockGapMarketing))
+  expect(s).not.toBeNull()
+  expect(JSON.parse(s![1]!.replace(/(\w+):/g, '"$1":'))).toEqual({
+    wide: t.space['16'],
+    phone: t.space['10'],
+    breakpoint: t.breakpoint.phone,
+  })
 })

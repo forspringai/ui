@@ -543,6 +543,10 @@ const DOM_RULES = [
   'textWrap',
   'productName',
   'chromeTone',
+  'blockGap',
+  'blockGapMarketing',
+  'faceByRole',
+  'rowControlBaseline',
   'basicsMeasures',
 ]
 
