@@ -79,6 +79,7 @@ type Rule =
   | 'accent-heading'
   | 'alt-says-nothing'
   | 'page-head'
+  | 'asset-format'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

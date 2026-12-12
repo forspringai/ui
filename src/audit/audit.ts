@@ -33,6 +33,7 @@ import {
 import {
   accentHeading,
   altSaysNothing,
+  assetFormat,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
@@ -2170,7 +2171,6 @@ async function auditPage(
       statusNeedsWord,
       // alt-says-nothing (D-178): always an error
       altSaysNothing,
-      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
@@ -2178,6 +2178,7 @@ async function auditPage(
       rowControlBaseline,
       // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
       accentHeading,
+      ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

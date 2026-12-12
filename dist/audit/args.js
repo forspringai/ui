@@ -30,7 +30,8 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           warning (D-159). No option drops a basics rule or makes it a warning: waive the one finding instead
   --profile <app|site>    app (the default) is the kit's own screens. site is a marketing site on SiteSpring and adds
                           icon-tile-stack (3 cards with an icon tile above the heading) and kicker-above-heading (a small
-                          label above the heading in 2 sections or more), always errors (D-164). Never for a product screen
+                          label above the heading in 2 sections or more) and asset-format (a font without swap, a png or
+                          jpeg, an image over 2x its drawn width), always errors (D-164, D-180). Never for a product screen
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,

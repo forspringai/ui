@@ -5598,3 +5598,155 @@ export async function pageHead(measureOrigins = []) {
     }
     return out;
 }
+/**
+ * asset-format (D-180, site profile): the files a page loads are the cheap kind. Two reads, no Lighthouse run.
+ * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
+ * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
+ * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more; the drawn width follows object-fit). The type is the
+ * one the server sent (resource timing) before the extension; a CDN format hint in the URL with no served type is left out. Faces of an icon
+ * font (icon, symbol, awesome, glyph in the family) may be font-display block and are left out. Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0, which includes a loading=lazy image the audit has not scrolled to), an svg or an
+ * unknown type for the size check. One finding per font face and per distinct
+ * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
+ */
+export function assetFormat(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    const none = { x: 0, y: 0, width: 0, height: 0 };
+    const faces = new Set();
+    for (const face of document.fonts) {
+        if (out.length >= 20)
+            break;
+        if (face.status !== 'loaded')
+            continue;
+        if (face.display === 'swap' || face.display === 'optional')
+            continue;
+        // an icon font is block on purpose (Font Awesome, Material Symbols): a ligature name must not flash as text
+        if (/icon|symbol|awesome|glyph/i.test(face.family))
+            continue;
+        const name = `${face.family.replace(/^["']|["']$/g, '')} ${face.weight} ${face.style}`;
+        if (faces.has(name))
+            continue;
+        faces.add(name);
+        out.push({
+            rule: 'asset-format',
+            selector: `@font-face "${name}"`,
+            message: `font "${name}" is loaded with font-display "${face.display}": the words wait for it or swap late`,
+            expected: 'font-display: swap (or optional) on every @font-face',
+            note: 'a font with display auto or block holds the text back until the file arrives (D-180, site profile)',
+            rect: none,
+            error: true,
+        });
+    }
+    const file = (src) => {
+        if (src.startsWith('data:'))
+            return { name: 'a data: image', ext: /^data:image\/([\w+.-]+)/i.exec(src)?.[1] ?? '' };
+        try {
+            const p = new URL(src, document.baseURI).pathname;
+            return {
+                name: decodeURIComponent(p.split('/').pop() || p),
+                ext: /\.([a-z0-9]+)$/i.exec(p)?.[1] ?? '',
+            };
+        }
+        catch {
+            return { name: src.slice(0, 60), ext: '' };
+        }
+    };
+    const OLD = /^(png|jpe?g|jfif|pjpeg|pjp|gif|bmp|apng|tiff?|ico|x-icon)$/i;
+    const MODERN = /^(svg|svg\+xml|webp|avif)$/i;
+    const seen = new Set();
+    for (const img of root.querySelectorAll('img')) {
+        if (out.length >= 20)
+            break;
+        const src = img.currentSrc;
+        if (!src || !img.complete || !img.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = img.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1)
+            continue;
+        const { name, ext: pathExt } = file(src);
+        // the served type wins over the path: an image CDN sends webp or avif for /hero.jpg?fm=webp. Chromium exposes it on the
+        // resource timing entry (empty or absent for a data: URL, or when the server hides it); then a CDN format hint in the URL
+        // says the file is negotiated and is left out; then the extension.
+        const served = performance.getEntriesByName(src)[0]?.contentType;
+        const servedExt = /^image\/([\w+.-]+)/i.exec(served ?? '')?.[1] ?? '';
+        const negotiated = !servedExt &&
+            !src.startsWith('data:') &&
+            /[?&/;,](fm|f|format|auto)=(?!jpe?g|png|gif)|[?&]auto=[^&]*format/i.test(src);
+        if (negotiated)
+            continue;
+        const ext = servedExt || pathExt;
+        const modern = MODERN.test(ext);
+        const rect = { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) };
+        if (OLD.test(ext)) {
+            const key = `format ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is a ${ext.toLowerCase().replace('x-icon', 'ico')} file (${img.naturalWidth}px wide, drawn ${r1(r.width)}px)`,
+                expected: 'an svg, webp or avif file',
+                note: 'a png or a jpeg is several times the weight of the same picture as webp or avif (D-180, site profile)',
+                rect,
+                error: true,
+            });
+            continue;
+        }
+        // the size check is for a raster file: an svg has no pixels to waste
+        if (modern && /^svg/i.test(ext))
+            continue;
+        // a type we cannot tell (no extension, no served type) may be an svg whose width says 2400: left out
+        if (!OLD.test(ext) && !/^(webp|avif)$/i.test(ext))
+            continue;
+        // the width the picture is drawn at, not the box: object-fit cover draws it past the box and crops
+        const nw = img.naturalWidth;
+        const nh = img.naturalHeight;
+        const fit = getComputedStyle(img).objectFit;
+        let scale = nw > 0 && nh > 0 ? r.width / nw : 1;
+        if (nw > 0 && nh > 0) {
+            if (fit === 'cover')
+                scale = Math.max(r.width / nw, r.height / nh);
+            else if (fit === 'contain')
+                scale = Math.min(r.width / nw, r.height / nh);
+            else if (fit === 'scale-down')
+                scale = Math.min(r.width / nw, r.height / nh, 1);
+            else if (fit === 'none')
+                scale = 1;
+        }
+        const drawn = nw * scale;
+        if (nw > 2 * drawn + 1) {
+            const key = `size ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is ${nw}px wide and drawn ${r1(drawn)}px: more than the 2x a screen shows (${Math.ceil(2 * drawn)}px)`,
+                expected: `a file at most ${Math.ceil(2 * drawn)}px wide for this size (2x), or a srcset`,
+                note: 'pixels past the screen density are bytes the visitor pays for and never sees (D-180, site profile)',
+                rect,
+                error: true,
+            });
+        }
+    }
+    return out;
+}

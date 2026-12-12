@@ -79,6 +79,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'accentHeading',
     'altSaysNothing',
     'pageHead',
+    'assetFormat',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -371,6 +372,24 @@ test('page-head: a relative og:url or og:image, and an SVG og:image, are named; 
 test('page-head is always an error', () => {
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'page-head',[\s\S]{0,200}?error: true/)
+})
+
+// asset-format (D-180) is an error without --basics-error: every finding carries error: true
+test('D-180 asset-format is always an error', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = {
+    rule: 'asset-format' as const,
+    selector: 'img',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  }
+  expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  const errors = src.match(/rule: 'asset-format',[\s\S]{0,700}?error: true,/g) ?? []
+  expect(errors).toHaveLength(3)
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

@@ -81,6 +81,11 @@ beforeAll(async () => {
       path = path.slice('/private'.length)
     } else if (path.startsWith('/redirect/')) {
       return void res.writeHead(302, { location: path.slice('/redirect'.length) }).end()
+    } else if (path.startsWith('/cdn-img/')) {
+      // an image CDN (D-180): one picture, whose type follows ?fm= and not the path's extension
+      const fm = new URL(req.url ?? '/', 'http://x').searchParams.get('fm')
+      res.writeHead(200, { 'content-type': fm === 'webp' ? 'image/webp' : 'image/jpeg' })
+      return void res.end(Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64'))
     } else if (path === '/hop') {
       // An IP literal on a port nothing listens on: needs no resolving, so only the audit's own
       // record of the hop can catch it.
@@ -6278,6 +6283,66 @@ describe('page-head, the site profile (D-177)', () => {
       ...missing,
       ...missing,
     ])
+  }, 120_000)
+})
+
+// D-180: asset-format, the site profile: fonts swap, images are svg, webp or avif at display size
+describe('asset-format, the site profile (D-180)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('D-180 red: a font with no display, a png and an oversized webp are three errors naming the file and sizes', async () => {
+    const r = await audit(options([fx('asset-format')], site), browser)
+    const f = of(r, 'asset-format')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error @font-face "Acme Sans normal normal"',
+      'error img#photo',
+      'error img#banner',
+    ])
+    expect(f[0]!.value).toMatch(/font-display "auto"/)
+    expect(f[1]!.value).toMatch(/is a png file \(40px wide, drawn 40px\)/)
+    expect(f[2]!.value).toMatch(
+      /is 600px wide and drawn 120px: more than the 2x a screen shows \(240px\)/,
+    )
+    expect(f[2]!.expected).toMatch(/^a file at most 240px wide/)
+  }, 60_000)
+
+  test('D-180 red: a jpg path the server sends as jpeg is an error', async () => {
+    const r = await audit(options([fx('asset-format-cdn')], site), browser)
+    expect(of(r, 'asset-format').map((x) => x.selector)).toEqual(['img#plain'])
+  }, 60_000)
+
+  test('D-180 green: swap and optional fonts, a webp at 2x, an svg and an img not drawn give nothing', async () => {
+    const r = await audit(
+      options([fx('asset-format-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test('D-180: off in the default profile (app)', async () => {
+    const r = await audit(
+      options([fx('asset-format')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test("D-180: ui's demo and brand guide have no asset-format finding under the site profile", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/brand/index.html`,
+          `${base}/dist/demo/brand/one-page.html`,
+          `${base}/dist/demo/buttons.html`,
+        ],
+        { ...site, widths: [1280, 380], themes: ['light'] },
+      ),
+      browser,
+    )
+    expect(of(r, 'asset-format').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
 })
 
