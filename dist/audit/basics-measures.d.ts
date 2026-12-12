@@ -359,8 +359,9 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
 /**
  * page-head (D-177, site profile): the page's head names it for a search result and a shared link. `meta[name=description]` is there
  * and 1 to 160 characters; `link[rel=canonical]` is there, on the page's origin, with no `.html` and no `index` in its path;
- * `og:url` is there and equals the canonical; `og:image` is there and, on the page's origin, is 1200 x 630 (read by loading it; an
- * image on another origin is not measured). One finding per missing or wrong tag, named in the finding. Not read: that a description
- * is unique across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
+ * `og:url` is there, absolute (http or https) and equals the canonical; `og:image` is there, absolute, not an SVG (no scraper draws
+ * one), and, read by loading it (no CORS needed for width and height; from the page's origin or one in `measureOrigins`, the origins the audit lets through: it never fetches another), at least 1200 px wide at a ratio of 1.91:1 (1200 x 630,
+ * or 2400 x 1260 for a 2x card). One finding per missing or wrong tag, named in the finding. Not read: that a description is unique
+ * across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
  */
-export declare function pageHead(): Promise<BasicsFinding[]>;
+export declare function pageHead(measureOrigins?: string[]): Promise<BasicsFinding[]>;

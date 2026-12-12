@@ -3918,11 +3918,12 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
 /**
  * page-head (D-177, site profile): the page's head names it for a search result and a shared link. `meta[name=description]` is there
  * and 1 to 160 characters; `link[rel=canonical]` is there, on the page's origin, with no `.html` and no `index` in its path;
- * `og:url` is there and equals the canonical; `og:image` is there and, on the page's origin, is 1200 x 630 (read by loading it; an
- * image on another origin is not measured). One finding per missing or wrong tag, named in the finding. Not read: that a description
- * is unique across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
+ * `og:url` is there, absolute (http or https) and equals the canonical; `og:image` is there, absolute, not an SVG (no scraper draws
+ * one), and, read by loading it (no CORS needed for width and height; from the page's origin or one in `measureOrigins`, the origins the audit lets through: it never fetches another), at least 1200 px wide at a ratio of 1.91:1 (1200 x 630,
+ * or 2400 x 1260 for a 2x card). One finding per missing or wrong tag, named in the finding. Not read: that a description is unique
+ * across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
  */
-export async function pageHead(): Promise<BasicsFinding[]> {
+export async function pageHead(measureOrigins: string[] = []): Promise<BasicsFinding[]> {
   const out: BasicsFinding[] = []
   const rect = { x: 0, y: 0, width: 0, height: 0 }
   const add = (selector: string, message: string, expected: string, note: string) =>
@@ -3930,13 +3931,15 @@ export async function pageHead(): Promise<BasicsFinding[]> {
   const meta = (attr: string, name: string) =>
     document.head?.querySelector(`meta[${attr}="${name}"]`) ?? null
   const origin = location.origin
+  // document.baseURI, not location.href: a <base href> moves where a relative address points.
   const resolve = (v: string): URL | null => {
     try {
-      return new URL(v, location.href)
+      return new URL(v, document.baseURI || location.href)
     } catch {
       return null
     }
   }
+  const absolute = (v: string) => /^https?:\/\//i.test(v)
 
   const desc = (meta('name', 'description')?.getAttribute('content') ?? '').trim()
   if (!desc)
@@ -3989,6 +3992,13 @@ export async function pageHead(): Promise<BasicsFinding[]> {
       'og:url equal to the canonical',
       'a shared link names the page by it (D-177, site profile)',
     )
+  else if (!absolute(ogUrlRaw))
+    add(
+      'head > meta[property="og:url"]',
+      `og:url ${ogUrlRaw} must be an absolute URL`,
+      'og:url as a full http(s) address, equal to the canonical',
+      'Facebook, LinkedIn and Slack do not resolve a relative one (D-177, site profile)',
+    )
   else if (canon && resolve(ogUrlRaw)?.href !== canon.href)
     add(
       'head > meta[property="og:url"]',
@@ -4000,20 +4010,39 @@ export async function pageHead(): Promise<BasicsFinding[]> {
   const imgSel = 'head > meta[property="og:image"]'
   const imgRaw = (meta('property', 'og:image')?.getAttribute('content') ?? '').trim()
   const img = imgRaw ? resolve(imgRaw) : null
+  const shown = imgRaw.length > 80 ? `${imgRaw.slice(0, 77)}...` : imgRaw
   if (!imgRaw)
     add(
       imgSel,
       'the page has no og:image',
-      'og:image of 1200 x 630 px',
+      'og:image of at least 1200 px wide, ratio 1.91:1',
       'a shared link shows it as the card picture (D-177, site profile)',
     )
-  else if (img && img.origin === origin) {
-    const size = await new Promise<string | null>((done) => {
+  else if (!absolute(imgRaw) && !/^data:image\//i.test(imgRaw))
+    add(
+      imgSel,
+      `og:image ${shown} must be an absolute URL`,
+      'og:image as a full http(s) address',
+      'Facebook, LinkedIn and Slack do not resolve a relative one, so the card has no picture (D-177, site profile)',
+    )
+  else if (/^data:image\/svg\+xml/i.test(imgRaw) || (img && /\.svg$/i.test(img.pathname)))
+    add(
+      imgSel,
+      `og:image ${shown} is an SVG`,
+      'a png or jpeg (webp where supported)',
+      'no major scraper draws an SVG card image (D-177, site profile)',
+    )
+  else if (
+    img &&
+    /^https?:$/.test(img.protocol) &&
+    [location.origin, ...measureOrigins].includes(img.origin)
+  ) {
+    const size = await new Promise<{ w: number; h: number } | null>((done) => {
       const el = new Image()
       const timer = setTimeout(() => done(null), 8000)
       el.onload = () => {
         clearTimeout(timer)
-        done(`${el.naturalWidth} x ${el.naturalHeight}`)
+        done({ w: el.naturalWidth, h: el.naturalHeight })
       }
       el.onerror = () => {
         clearTimeout(timer)
@@ -4024,16 +4053,16 @@ export async function pageHead(): Promise<BasicsFinding[]> {
     if (size === null)
       add(
         imgSel,
-        `og:image ${imgRaw} did not load`,
-        'an image of 1200 x 630 px',
+        `og:image ${shown} did not load`,
+        'an image of at least 1200 px wide, ratio 1.91:1',
         'a shared link shows no picture (D-177, site profile)',
       )
-    else if (size !== '1200 x 630')
+    else if (size.w < 1200 || size.h === 0 || Math.abs(size.w / size.h - 1.905) > 0.02)
       add(
         imgSel,
-        `og:image ${imgRaw} is ${size} px`,
-        '1200 x 630 px',
-        'a shared link crops any other size (D-177, site profile)',
+        `og:image ${shown} is ${size.w} x ${size.h} px`,
+        'at least 1200 px wide, ratio 1.91:1 (1200 x 630, or 2400 x 1260)',
+        'a shared link crops or shrinks any other size (D-177, site profile)',
       )
   }
   return out

@@ -1770,9 +1770,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                 basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
             }
         }
-        // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image), no frames
+        // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image, from the page's origin or an
+        // origin the run allows: any other is answered empty and recorded, never fetched), no frames
         if (sc.profile === 'site')
-            basics.push(...(await page.evaluate(pageHead)));
+            basics.push(...(await page.evaluate(pageHead, [...own])));
         found.push(...basicsFindings(basics));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });

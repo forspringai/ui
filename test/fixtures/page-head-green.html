@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>page-head: a complete head</title>
 <meta name="description" content="Hjemmeside for Bakeriet Nordlys: brød, boller og kager bagt hver morgen i Aarhus.">
-<link rel="canonical" href="/bakeriet-nordlys">
-<meta property="og:url" content="/bakeriet-nordlys">
-<meta property="og:image" content="/test/fixtures/og-1200x630.svg">
+<link rel="canonical" href="__ORIGIN__/bakeriet-nordlys">
+<meta property="og:url" content="__ORIGIN__/bakeriet-nordlys">
+<meta property="og:image" content="__ORIGIN__/test/fixtures/og-1200x630.png">
 <link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
 <!-- D-177: the green twin of page-head-red.html. A description of 1 to 160 characters, a canonical on the page's origin with a clean
-     path, og:url equal to it, and an og:image of 1200 x 630 on the same origin. -->
+     path, og:url equal to it, and an og:image of 1200 x 630 (a PNG) on the same origin. The addresses are absolute, as the Open Graph protocol
+     requires: the test server writes its own origin over __ORIGIN__ (and the other server's over __API__). -->
 </head>
 <body>
 <main>
