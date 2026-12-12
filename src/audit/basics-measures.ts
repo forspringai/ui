@@ -3598,7 +3598,8 @@ export function cardFlat(root: ParentNode = document): BasicsFinding[] {
  * copied; a probe that resolves to 0 (a page without the kit's tokens) falls back to the spike's px (11, 12, 13, 30 to 40, 21, 18).
  * Left out: hidden, zero-size and `.visually-hidden` elements; a region's own kit ([data-kit] outside a [data-forspring-ui]
  * island, D-112); an h2 or h3 with a D-162 title class (`.notice-title`, `.data-state-title`, `.dialog-title`, `.sheet-title`,
- * `.approval-title`, which set their own step) or `.card-title`. th, td, .meta, .chip and every p are not read (the README and the
+ * `.approval-title`, which set their own step) or `.card-title`; a footer inside an article, dialog, card, section, aside or main (its
+ * actions), a control's text in a footer, and a footer's nav headings. th, td, .meta, .chip and every p are not read (the README and the
  * kit disagree on them). One finding per selector path and role; always review (advisory). Runs in one document. Under
  * --marketing ui-audit runs `ladderRoleMarketing` instead.
  */
@@ -3646,6 +3647,11 @@ export function ladderRole(root: ParentNode = document): BasicsFinding[] {
   }
   const hasOwnText = (el: Element) =>
     [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '')
+  // the footer role is the page footer's: a footer inside an article, dialog, card, section, aside or main holds that block's
+  // actions (a kit button at its own size), and a control's text has its own step
+  const CONTROL = 'button, a.button, [role=button], input, select, textarea, label, .chip'
+  const isPageFooter = (f: Element | null) =>
+    f !== null && !f.parentElement?.closest('article, dialog, .card, section, aside, main')
   const seen = new Set<string>()
   const out: BasicsFinding[] = []
   for (const el of root.querySelectorAll('h1, h2, h3, .tag, .hint, footer, footer *')) {
@@ -3658,13 +3664,17 @@ export function ladderRole(root: ParentNode = document): BasicsFinding[] {
     if (tag === 'h1') role = 'h1'
     else if (tag === 'h2')
       role =
-        !el.matches(TITLE_CLASS) && el.closest('main, .card, dialog, aside, nav, form')
+        !el.matches(TITLE_CLASS) &&
+        !el.closest('footer') &&
+        el.closest('main, .card, dialog, aside, nav, form')
           ? 'h2'
           : null
-    else if (tag === 'h3') role = !el.matches(TITLE_CLASS) && el.closest('main') ? 'h3' : null
+    else if (tag === 'h3')
+      role = !el.matches(TITLE_CLASS) && !el.closest('footer') && el.closest('main') ? 'h3' : null
     else if (el.matches('.tag')) role = 'tag'
     else if (el.matches('.hint')) role = 'hint'
-    else if (el.closest('footer') && hasOwnText(el)) role = 'footer'
+    else if (isPageFooter(el.closest('footer')) && !el.closest(CONTROL) && hasOwnText(el))
+      role = 'footer'
     if (!role) continue
     if (role !== 'footer' && text(el) === '') continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue

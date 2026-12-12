@@ -1754,7 +1754,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             tightLeading,
             skippedHeading,
             // ladder-role (D-208): review; under --marketing only the h1, against the marketing range
-            sc.marketing ? ladderRoleMarketing : ladderRole,
+            sc.marketing || sc.profile === 'site' ? ladderRoleMarketing : ladderRole,
             ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
             // product-name and chrome-tone (D-173): always errors
             productName,

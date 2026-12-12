@@ -343,7 +343,8 @@ export declare function cardFlat(root?: ParentNode): BasicsFinding[];
  * copied; a probe that resolves to 0 (a page without the kit's tokens) falls back to the spike's px (11, 12, 13, 30 to 40, 21, 18).
  * Left out: hidden, zero-size and `.visually-hidden` elements; a region's own kit ([data-kit] outside a [data-forspring-ui]
  * island, D-112); an h2 or h3 with a D-162 title class (`.notice-title`, `.data-state-title`, `.dialog-title`, `.sheet-title`,
- * `.approval-title`, which set their own step) or `.card-title`. th, td, .meta, .chip and every p are not read (the README and the
+ * `.approval-title`, which set their own step) or `.card-title`; a footer inside an article, dialog, card, section, aside or main (its
+ * actions), a control's text in a footer, and a footer's nav headings. th, td, .meta, .chip and every p are not read (the README and the
  * kit disagree on them). One finding per selector path and role; always review (advisory). Runs in one document. Under
  * --marketing ui-audit runs `ladderRoleMarketing` instead.
  */

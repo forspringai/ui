@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
 <!-- D-208: each role on its step (set from the tokens), an .approval-title h2 at 18 (it sets its own step, D-162), and a th at 12 and a td
-     at 15 (not read: the README and the kit disagree on them). -->
+     at 15 (not read: the README and the kit disagree on them). Not read either: a card footer's kit buttons at their own size, a page
+     footer's button and its nav's h2 at 14. -->
 <style>
   #title { font-size: var(--text-content-h1); }
   #section { font-size: var(--text-content-h2); }
@@ -20,6 +21,7 @@
   #proposal { font-size: 18px; }
   #head { font-size: 12px; }
   #cell { font-size: 15px; }
+  #fnav { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -35,7 +37,15 @@
     <h2 class="approval-title" id="proposal">Spring wants to update the app Sales</h2>
   </section>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Prices"><table><thead><tr><th id="head">Plan</th><th>Price</th></tr></thead><tbody><tr><td id="cell">Basic</td><td>9</td></tr></tbody></table></div>
+  <article class="card">
+    <p>A card with its own actions.</p>
+    <footer><button class="button" type="button">Save</button> <a class="button" href="#">Cancel</a></footer>
+  </article>
 </main>
-<footer><p id="legal">Acme ApS</p></footer>
+<footer>
+  <p id="legal">Acme ApS</p>
+  <nav aria-label="Footer"><h2 id="fnav">Produkter</h2><a href="#">Priser</a></nav>
+  <button class="button" type="button">Cookies</button>
+</footer>
 </body>
 </html>

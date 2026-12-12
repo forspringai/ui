@@ -4690,7 +4690,7 @@ describe('ladder-role (D-208)', () => {
   }, 60_000)
 
   test("the seven product demos, buttons.html and every demo page give no ladder-role finding; shadcn's Reports h1 at 18 is the one finding under --rich-app", async () => {
-    const pages = readdirSync('dist/demo/pages')
+    const pages = readdirSync(join(root, 'dist/demo/pages'))
       .filter((p) => p.endsWith('.html'))
       .map((p) => `${base}/dist/demo/pages/${p}`)
     const kit = await audit(
@@ -4729,6 +4729,26 @@ describe('ladder-role (D-208)', () => {
       browser,
     )
     expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test('under --marketing and under --profile site an h1 at 36 is one finding against 48 to 72; the h2 at 18 is not read', async () => {
+    for (const o of [{ marketing: true }, { profile: 'site' as const }]) {
+      const r = await audit(
+        options([`${base}/test/fixtures/ladder-role-marketing-red.html`], {
+          ...o,
+          widths: [1280],
+          themes: ['light'],
+        }),
+        browser,
+      )
+      expect(found(r).map((f) => [f.severity, f.selector, f.value])).toEqual([
+        [
+          'review',
+          'h1#hero',
+          '<h1> "Sites that ship" is 36 px; a marketing page title is the marketing h1 step, 48 to 72 px (--text-marketing-h1-min to --text-marketing-h1)',
+        ],
+      ])
+    }
   }, 60_000)
 })
 
