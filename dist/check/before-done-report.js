@@ -90,7 +90,7 @@ export function formatReport(results, meta) {
     const first = errors[0];
     const tail = first
         ? [
-            `Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: ${JSON.stringify({ rule: first.f.rule, page: first.page, selector: first.f.selector }).slice(0, -1)},"reason":"<fill>","owner":"<fill>","tick":"<fill>"}`,
+            `Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: ${JSON.stringify({ rule: first.f.rule, page: first.page, selector: first.f.selector }).slice(0, -1)},"reason":"<fill>","owner":"<fill>","tick":"<fill>","expiry":"<fill: YYYY-MM-DD, at most 90 days ahead>"}`,
         ]
         : [];
     const notes = meta.notes ?? [];

@@ -9,6 +9,7 @@ import type { AuditResult } from '../src/audit/types.js'
 import { auditArgs, runPages, type Spawner } from '../src/check/before-done.js'
 import { type CheckConfig, readCheckConfig } from '../src/check/before-done-config.js'
 import { formatReport } from '../src/check/before-done-report.js'
+import { readDir, waiversMain } from '../src/check/waivers.js'
 
 const root = join(import.meta.dirname, '..')
 const fx = (n: string) =>
@@ -73,11 +74,55 @@ describe('formatReport', () => {
     // what does not fit after the errors and warnings becomes a count line
     expect(lines.some((l) => /^\.\.\. \d+ more lines$/.test(l))).toBe(true)
     expect(lines.at(-1)).toBe(
-      'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>"}',
+      'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>","expiry":"<fill: YYYY-MM-DD, at most 90 days ahead>"}',
     )
     expect(summary.errors).toBe(15)
     expect(summary.rules.contrast).toBe(1)
     expect(summary.clean).toBe(false)
+  })
+
+  const proposal = () => {
+    const { lines } = formatReport([{ path: '/', result: errors }], { seconds: 10 })
+    const last = lines.at(-1) ?? ''
+    return JSON.parse(last.slice(last.indexOf('{"rule"'))) as Record<string, string>
+  }
+
+  test('the waiver proposal carries rule, page, selector, reason, owner, tick and expiry (D-194)', () => {
+    const p = proposal()
+    expect(Object.keys(p)).toEqual([
+      'rule',
+      'page',
+      'selector',
+      'reason',
+      'owner',
+      'tick',
+      'expiry',
+    ])
+    expect(p.reason).toBe('<fill>')
+    expect(p.owner).toBe('<fill>')
+    expect(p.tick).toBe('<fill>')
+    expect(p.expiry).toBe('<fill: YYYY-MM-DD, at most 90 days ahead>')
+  })
+
+  test('the filled proposal passes forspring-ui-check waivers', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bd-waiver-'))
+    try {
+      const expiry = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+      const filled = {
+        ...proposal(),
+        reason: 'contrast measured at 4.6 on the own tinted card of the product, see the tick',
+        owner: 'lead-brand',
+        tick: 'q6w',
+        expiry,
+      }
+      writeFileSync(join(dir, '.forspring-ui-allow.json'), JSON.stringify([filled]))
+      const e = readDir(dir).report.entries
+      expect(e.length).toBe(1)
+      expect(e[0]?.gaps).toEqual([])
+      expect(waiversMain([dir])).toBe(0)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   test('few errors: nothing is cut', () => {
