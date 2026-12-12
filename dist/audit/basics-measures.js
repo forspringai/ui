@@ -4088,7 +4088,7 @@ export function signInLinks(arg) {
         }
         return u.origin === expected.origin && trim(u.pathname) === wantPath;
     };
-    const outside = (el) => !el.closest('main, article, section, aside');
+    const outside = (el) => !el.closest('main, article, section, aside, dialog, [role="dialog"]');
     const hiddenAway = (el) => !!el.closest('[hidden], [aria-hidden="true"], [inert]');
     const header = [...document.querySelectorAll('header, [role="banner"], .bar')].find(outside) ?? null;
     const footers = [...document.querySelectorAll('footer, [role="contentinfo"]')].filter(outside);
@@ -4115,7 +4115,7 @@ export function signInLinks(arg) {
         out.push({
             rule: 'signin-link',
             selector: path(el),
-            message: `${name} has no link to the sign-in (${arg.href}): link "Log ind" in the header and the footer`,
+            message: `${name} has no link to the sign-in (${arg.href}): link "Log ind" / "Sign in" in the header and the footer`,
             expected: expectedText,
             note: "the product's own sign-in is linked from the header and the footer (D-202)",
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
