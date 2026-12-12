@@ -2971,7 +2971,6 @@ export function basicsMeasures(root = document) {
         ...textWrap(root),
         ...productName(root),
         ...chromeTone(root),
-        ...skipLink(root),
     ];
 }
 /**
@@ -4057,7 +4056,9 @@ export function kickerAboveHeading(root = document) {
  * `visibility: hidden` are not tab stops. An element off the window is one (the kit's `.skip` waits at left: -9999px until
  * :focus). Three findings, each an error: (A) the first tab stop is not an `a` whose href is `#` plus an id; (B) that id names no
  * element; (C) focused, the link's box is outside the window or under 24 px wide or tall (it is focused for the reading and the
- * previous focus is restored). Runs in the page only: a frame has its own tab order and no skip link is expected there.
+ * previous focus is restored, and the scroll position too: it is read with the page at the top, where the kit's `.skip:focus`
+ * sits). Runs in the page only: a frame has its own tab order and no skip link is expected there. It reads the top document
+ * (getElementById, activeElement, innerWidth) and moves focus, so it is its own export, not part of `basicsMeasures()`.
  */
 export function skipLink(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -4159,13 +4160,18 @@ export function skipLink(root = document) {
         ];
     }
     // focus it for the reading, then give focus back
+    // The kit's .skip:focus sits at the top of the document, so read it with the page at the top (a #fragment URL or scroll
+    // restoration would otherwise put it above the window); a real Tab would scroll it into view. Scroll is restored after.
     const before = document.activeElement;
+    const { scrollX, scrollY } = window;
+    window.scrollTo(0, 0);
     first.focus({ focusVisible: true, preventScroll: true });
     const r = first.getBoundingClientRect();
     if (before && before !== document.body && before !== first)
         before.focus({ preventScroll: true });
     else
         first.blur();
+    window.scrollTo(scrollX, scrollY);
     const off = r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight;
     const small = r.width < 24 || r.height < 24;
     if (!off && !small)

@@ -4663,6 +4663,31 @@ describe('skip-link (D-200)', () => {
     ])
   }, 60_000)
 
+  test('a skip link that shows on focus but is only about 16 px tall gives the size message', async () => {
+    const f = found(await run('skip-link-small'))
+    expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
+      [
+        'error',
+        'body > a.skip',
+        expect.stringMatching(
+          /^skip link "Spring til indhold" is only \d+ x \d+ px when focused \(24 px at least\): show it at full size on :focus$/,
+        ),
+        'a skip link that is inside the window and at least 24 px wide and tall on :focus',
+      ],
+    ])
+  }, 60_000)
+
+  test("the kit's skip link on a page audited at #end, scrolled to the bottom: nothing", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/skip-link-scrolled-green.html#end`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
   test('a modal dialog open over a page whose skip link is hidden: nothing, the page behind is inert', async () => {
     expect(found(await run('skip-link-modal-green'))).toEqual([])
   }, 60_000)

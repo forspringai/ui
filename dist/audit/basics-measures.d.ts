@@ -393,6 +393,8 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
  * `visibility: hidden` are not tab stops. An element off the window is one (the kit's `.skip` waits at left: -9999px until
  * :focus). Three findings, each an error: (A) the first tab stop is not an `a` whose href is `#` plus an id; (B) that id names no
  * element; (C) focused, the link's box is outside the window or under 24 px wide or tall (it is focused for the reading and the
- * previous focus is restored). Runs in the page only: a frame has its own tab order and no skip link is expected there.
+ * previous focus is restored, and the scroll position too: it is read with the page at the top, where the kit's `.skip:focus`
+ * sits). Runs in the page only: a frame has its own tab order and no skip link is expected there. It reads the top document
+ * (getElementById, activeElement, innerWidth) and moves focus, so it is its own export, not part of `basicsMeasures()`.
  */
 export declare function skipLink(root?: ParentNode): BasicsFinding[];
