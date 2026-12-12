@@ -68,6 +68,9 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'kickerAboveHeading',
     'productName',
     'chromeTone',
+    'blockGap',
+    'blockGapMarketing',
+    'faceByRole',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -189,4 +192,28 @@ test("rowActionSize's geometry and buttonGap's actions gap are tokens/geometry.j
   })
   const a = /const ACTIONS = (\d+);/.exec(String(mod.buttonGap))
   expect(Number(a?.[1])).toBe(t.rhythm.actions)
+})
+
+// blockGap and blockGapMarketing (D-159) run inside a page that may not load tokens.css, so they carry the rhythm tokens, the marketing
+// section padding (space.16 wide, space.10 phone) and the phone breakpoint as values: they must be the package's.
+test("blockGap's rhythm and blockGapMarketing's section padding are tokens/geometry.json's", async () => {
+  const t = (await import('../dist/tokens.js')) as unknown as {
+    rhythm: Record<string, number>
+    space: Record<string, number>
+    breakpoint: Record<string, number>
+  }
+  const mod = (await import('../dist/audit/basics-measures.js')) as unknown as Record<
+    string,
+    unknown
+  >
+  const r = /const RHYTHM = (\{[^}]*\})/.exec(String(mod.blockGap))
+  expect(r).not.toBeNull()
+  expect(JSON.parse(r![1]!.replace(/(\w+):/g, '"$1":'))).toEqual(t.rhythm)
+  const s = /const SECTION = (\{[^}]*\})/.exec(String(mod.blockGapMarketing))
+  expect(s).not.toBeNull()
+  expect(JSON.parse(s![1]!.replace(/(\w+):/g, '"$1":'))).toEqual({
+    wide: t.space['16'],
+    phone: t.space['10'],
+    breakpoint: t.breakpoint.phone,
+  })
 })

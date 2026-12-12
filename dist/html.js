@@ -826,11 +826,11 @@ export function multiCombobox(o) {
         more: t.more,
     });
     const remove = (op) => html `<button${raw(attrs({ type: 'button', class: 'mc-chip-remove', 'aria-label': fillWords(t.remove, { label: textOf(op) }), disabled: o.disabled }))}>${icon('x')}</button>`;
-    const chip = (op) => html `<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span class="mc-chip-label">${textOf(op)}</span>${remove(op)}</li>`;
+    const chip = (op) => html `<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span${raw(attrs({ class: 'mc-chip-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${remove(op)}</li>`;
     const option = (op, i) => {
         const isChosen = chosen.includes(op);
         const off = op.disabled || (full && !isChosen);
-        return html `<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span class="mc-option-label">${textOf(op)}</span>${op.hint ? html `<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`;
+        return html `<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span${raw(attrs({ class: 'mc-option-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${op.hint ? html `<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`;
     };
     const more = Math.max(0, options.length - MC_SHOWN_MAX);
     const input = html `<input${raw(attrs({
@@ -2092,7 +2092,7 @@ export function diff(o) {
             return html `<li class="diff-line"><span class="diff-sign" aria-hidden="true"></span><span class="diff-text">${l.text}</span></li>`;
         const added = l.kind === 'added';
         const tagName = added ? 'ins' : 'del';
-        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
+        return html `<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" data-mono aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`;
     };
     const lines = o.lines?.length ? html `<ul class="diff-lines">${o.lines.map(line)}</ul>` : '';
     return html `<figure class="diff">${o.label ? html `<figcaption class="diff-label">${o.label}</figcaption>` : ''}${fields}${lines}</figure>`;

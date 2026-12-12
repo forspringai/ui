@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>face-by-role: a face used for the wrong job</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-160: each face has one job. Red: a paragraph in Archivo Condensed, a button label in Condensed, a heading in Condensed at 400,
+     a label in Space Mono, a paragraph in Space Mono, an eyebrow that is not upper case. Invented names. -->
+<style>
+  .acme-cond { font-family: var(--font-display); font-weight: 400; }
+  .acme-mono { font-family: var(--font-mono); font-weight: 400; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Acme board</h1>
+  <p id="para" class="acme-cond">Holm Snedkeri has moved its opening hours.</p>
+  <button id="btn" type="button" class="acme-cond">Save</button>
+  <h2 id="thin" class="acme-cond">Open orders</h2>
+  <label id="lbl" class="acme-mono" for="name">Customer name</label>
+  <input id="name" type="text">
+  <p id="mono-para" class="acme-mono">Holm Snedkeri has moved its opening hours.</p>
+  <p id="eyebrow-bad" class="eyebrow acme-mono" style="font-size: 12px; text-transform: none">Open orders</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>block-gap: red</title>
+<!-- D-159: the gap between consecutive blocks is a rhythm token (4, 8, 16, 24, 48). Red: two cards 36 px apart, and a section with
+     16 here and 24 there. No kit CSS: the gaps are exactly what is written. Invented names. -->
+<style>
+  body { margin: 0; font: 16px/1.5 sans-serif; }
+  main { display: flex; flex-direction: column; gap: 48px; padding: 16px; }
+  .card { border: 1px solid #888; padding: 16px; }
+  .card h2, .card p { margin: 0; }
+  #pair { display: flex; flex-direction: column; gap: 36px; }
+  #mixed > .card + .card { margin-top: 16px; }
+  #mixed > .card + .card + .card { margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="pair">
+    <div class="card" id="intro"><h2>Introduktion</h2><p>Hvad vi laver.</p></div>
+    <div class="card" id="priser"><h2>Priser</h2><p>Hvad det koster.</p></div>
+  </section>
+  <section id="mixed">
+    <div class="card"><h2>Første</h2><p>Et.</p></div>
+    <div class="card"><h2>Anden</h2><p>To.</p></div>
+    <div class="card"><h2>Tredje</h2><p>Tre.</p></div>
+  </section>
+</main>
+</body>
+</html>
