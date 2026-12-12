@@ -5886,6 +5886,17 @@ describe('suite-row (D-201)', () => {
     )
   }, 60_000)
 
+  test('a Forspring link with a trailing slash is still the Forspring link', async () => {
+    const r = await audit(options([fx('suite-row-green-slash.da')], site), browser)
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+
+  test('Forspring after the products: one error saying it is not first', async () => {
+    const r = await audit(options([fx('suite-row-forspring-last.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.value)).toEqual(['Forspring is not first in the suite row'])
+  }, 60_000)
+
   test('the same pages under the default app profile give no suite-row finding', async () => {
     const r = await audit(
       options(

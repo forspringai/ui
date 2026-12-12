@@ -4220,11 +4220,22 @@ export function suiteRowCheck(expected: {
     },
   ]
   // the row's items: the links and the aria-current spans, in document order, after the Forspring link
-  const items = [...row.querySelectorAll('a, [aria-current]')].filter(
-    (el) =>
-      el.getAttribute('href') !== expected.forspring.url ||
-      collapse(el.textContent) !== expected.forspring.name,
-  )
+  const href0 = (el: Element) => {
+    const h = el.getAttribute('href')
+    if (h === null) return null
+    try {
+      return new URL(h, document.baseURI).href
+    } catch {
+      return h
+    }
+  }
+  const forspringHref = new URL(expected.forspring.url).href
+  const isForspring = (el: Element) =>
+    href0(el) === forspringHref && collapse(el.textContent) === expected.forspring.name
+  const all = [...row.querySelectorAll('a, [aria-current]')]
+  if (all.length && !isForspring(all[0]!) && all.some(isForspring))
+    return fail(`${expected.forspring.name} is not first in the suite row`)
+  const items = all.filter((el) => !isForspring(el))
   const got = items.map((el) => collapse(el.textContent))
   const same = got.length === names.length && got.every((n, i) => n === names[i])
   if (!same)
