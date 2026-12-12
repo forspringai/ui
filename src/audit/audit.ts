@@ -64,6 +64,7 @@ import {
   lineClip,
   looksLikeControl,
   marketingMotion,
+  marketingType,
   oneCta,
   oneH1,
   oneLanguage,
@@ -2309,6 +2310,8 @@ async function auditPage(
       altSaysNothing,
       // marketing-motion (D-209): the site profile with --marketing only
       ...(sc.profile === 'site' && sc.marketing ? [marketingMotion] : []),
+      // marketing-type (D-218): an error, --marketing only
+      ...(sc.marketing ? [marketingType] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,

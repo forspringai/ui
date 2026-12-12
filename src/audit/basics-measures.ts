@@ -34,6 +34,7 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'marketing-type'
   | 'marketing-motion'
   | 'one-cta'
   | 'suite-row'
@@ -7015,6 +7016,144 @@ export function marketingMotion(root: ParentNode = document): BasicsFinding[] {
         note: 'an off-screen loop spends the battery for nobody (D-209; review: scroll-triggered starts are not measured)',
         advisory: true,
       })
+  }
+  return out
+}
+
+/**
+ * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
+ * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and
+ * case belong to face-by-role (D-160). An h1, h2 or h3 SET ON THE MARKETING LADDER (h1 at --text-marketing-h1-min or more, h2 from
+ * --text-marketing-h2-min to --text-marketing-h2, h3 at --text-marketing-h3 or more, each within 0.5 px) is the display face at weight
+ * 900, 800 and 700 or more; a heading on the content ladder (the kit's own h1 to h6) is left to face-by-role. Left out: `[data-specimen]`,
+ * and headings in a [data-kit] outside a [data-forspring-ui] island (D-112). If the tokens are not loaded (empty --font-display) the
+ * measure gives one finding, "tokens not loaded", since every check would otherwise pass. One finding per element, listing every miss.
+ */
+export function marketingType(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const rectOf = (el: Element) => {
+    const r = el.getBoundingClientRect()
+    return { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) }
+  }
+  const first = (family: string): string =>
+    (family.split(',')[0] ?? '')
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+  const firstRaw = (family: string): string =>
+    (family.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '')
+  const sameColour = (a: string, b: string): boolean => {
+    const rgb = /^rgba?\(/
+    if (!rgb.test(a) || !rgb.test(b)) return a === b
+    const ca = a
+      .match(/-?\d*\.?\d+/g)
+      ?.slice(0, 3)
+      .map(Number)
+    const cb = b
+      .match(/-?\d*\.?\d+/g)
+      ?.slice(0, 3)
+      .map(Number)
+    if (!ca || !cb || ca.length < 3 || cb.length < 3) return a === b
+    return ca.every((v, i) => Math.abs(v - cb[i]!) <= 2)
+  }
+  const probe = (el: Element, style: string): CSSStyleDeclaration => {
+    const s = document.createElement('span')
+    s.setAttribute('style', style)
+    el.appendChild(s)
+    const cs = getComputedStyle(s)
+    const copy = {
+      fontFamily: cs.fontFamily,
+      fontSize: cs.fontSize,
+      color: cs.color,
+    } as CSSStyleDeclaration
+    el.removeChild(s)
+    return copy
+  }
+  const out: BasicsFinding[] = []
+  if (getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() === '') {
+    return [
+      {
+        rule: 'marketing-type',
+        selector: 'html',
+        message:
+          'tokens not loaded: --font-display is empty, so the marketing type cannot be measured',
+        expected: 'load tokens.css (and fonts.css) before the page is audited',
+        note: "the marketing roles' face, weight and colour are tokens (brand/marketing.md; D-218, --marketing)",
+        rect: rectOf(document.documentElement),
+        error: true,
+      },
+    ]
+  }
+  const HEADING_WEIGHT: Record<string, number> = { H1: 900, H2: 800, H3: 700 }
+  const tok = (el: Element, name: string): number =>
+    parseFloat(probe(el, `font-size: var(${name})`).fontSize)
+  for (const el of root.querySelectorAll('.eyebrow, [data-eyebrow], h1, h2, h3')) {
+    if (el.closest('[data-specimen]')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const isEyebrow = el.matches('.eyebrow, [data-eyebrow]')
+    const isHeading = !isEyebrow && /^H[1-3]$/.test(el.tagName)
+    if (isHeading && el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+      continue
+    const cs = getComputedStyle(el)
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    const face = firstRaw(cs.fontFamily)
+    let message = ''
+    let expected = ''
+    if (isEyebrow) {
+      const p = probe(el, 'font-family: var(--font-mono); color: var(--muted-foreground)')
+      const misses: string[] = []
+      if (first(cs.fontFamily) !== first(p.fontFamily)) misses.push(face)
+      if (!sameColour(cs.color, p.color)) misses.push(`colour ${cs.color}`)
+      if (misses.length === 0) continue
+      message = `.eyebrow "${text.slice(0, 40)}" is ${misses.join(', ')}; the eyebrow is ${firstRaw(p.fontFamily)} in muted-foreground`
+      expected = `${firstRaw(p.fontFamily)}, muted-foreground`
+    } else if (isHeading) {
+      const size = parseFloat(cs.fontSize)
+      const tag = el.tagName
+      const onLadder =
+        tag === 'H1'
+          ? size >= tok(el, '--text-marketing-h1-min') - 0.5
+          : tag === 'H2'
+            ? size >= tok(el, '--text-marketing-h2-min') - 0.5 &&
+              size <= tok(el, '--text-marketing-h2') + 0.5
+            : size >= tok(el, '--text-marketing-h3') - 0.5
+      if (!onLadder) continue
+      const p = probe(el, 'font-family: var(--font-display)')
+      const need = HEADING_WEIGHT[tag]!
+      const weight = parseInt(cs.fontWeight, 10)
+      const display = firstRaw(p.fontFamily)
+      if (first(cs.fontFamily) === first(p.fontFamily) && weight >= need) continue
+      const t = tag.toLowerCase()
+      message = `<${t}> "${text.slice(0, 40)}" is ${face} ${weight}; a marketing ${t} is the display face, ${display} ${need} (brand/marketing.md)`
+      expected = `${display} ${need}`
+    } else continue
+    out.push({
+      rule: 'marketing-type',
+      selector: path(el),
+      message,
+      expected,
+      note: "the marketing roles' face, weight and colour are tokens (brand/marketing.md; D-218, --marketing)",
+      rect: rectOf(el),
+      error: true,
+    })
   }
   return out
 }

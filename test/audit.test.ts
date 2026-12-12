@@ -6786,6 +6786,41 @@ describe('heading-colour (D-207)', () => {
   }, 120_000)
 })
 
+// D-218: the marketing roles' face, weight, case and colour (--marketing only)
+describe('marketing-type (D-218)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'marketing-type')
+  const one = { widths: [1280], themes: ['light' as const], marketing: true }
+
+  test('the red page gives one error per fault', async () => {
+    const r = await audit(options([fx('marketing-type-red')], one), browser)
+    const f = of(r)
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error p#e-face',
+      'error h1#h1',
+      'error p#e-colour',
+      'error h2#h2',
+    ])
+    expect(f[1]!.value).toMatch(
+      /^<h1> "Byg jeres app" is Archivo 500; a marketing h1 is the display face, Archivo Condensed 900/,
+    )
+    expect(f[0]!.value).toMatch(/^\.eyebrow "SiteSpring" is Archivo;/)
+  }, 60_000)
+
+  test('the green page and the marketing fixture give nothing', async () => {
+    const r = await audit(options([fx('marketing-type-green'), fx('marketing')], one), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('without --marketing the red page gives nothing', async () => {
+    const r = await audit(
+      options([fx('marketing-type-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {
