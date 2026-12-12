@@ -311,6 +311,12 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   and replace the stored set with it. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data, never hide it.
   Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
   drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
+  In a React app that keeps the chosen values in state, use **`ControlledMultiCombobox`** (`@forspring/ui/react`, src/react-multi-combobox.ts):
+  `<ControlledMultiCombobox label name options value onValueChange max? hint? placeholder? required? disabled? lang? id? />`, with
+  `options` as above, `value` the chosen values and `onValueChange(next)` asked for each pick or removal (it draws only what `value` says).
+  It draws the same markup and classes as `multiCombobox()` (`hint` is `help`) and drives the same model as the page script, so it needs no
+  `multiComboboxScript()`; the form still gets one hidden input per chosen value. The static `MultiCombobox` stays for server-drawn markup. `multiComboboxText()` (the control's words) and `idPart()` (an option's id) are what the
+  two share; you never call them.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
   every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
   not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data
@@ -536,6 +542,7 @@ rename, so an import by name survives a kit bump. One line each: the name, what 
 | `Explain` | "why Spring did this", in a details element | D-24 |
 | `Segmented` | one choice among a few, real radios | D-148 |
 | `MultiCombobox` | several choices from a searchable list | D-154 |
+| `ControlledMultiCombobox` | the same list with the chosen values in the app's state (`value`, `onValueChange`) | D-220 |
 | `Revisions` | a history of versions | D-148 |
 | `Table` | a table in its frame, with search, filters, paging | D-25 |
 | `Pagination` | "1–6 af 248" with Previous and Next | D-25 |

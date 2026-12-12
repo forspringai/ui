@@ -778,7 +778,13 @@ const MULTI_COMBOBOX = {
 const MC_SHOWN_MAX = 100;
 const fillWords = (t, vars) => t.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 // An id from any value: letters, digits, "-" stay; every other character is "_" and its code, so two values never share an id.
-const idPart = (v) => v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0).toString(16)}`);
+export const idPart = (v) => v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0).toString(16)}`);
+/** The multi-select combobox's words for a language, and its "required" mark: what the React ControlledMultiCombobox
+ *  (src/react-multi-combobox.ts) draws the same as multiCombobox() does. */
+export const multiComboboxText = (lang) => ({
+    ...MULTI_COMBOBOX[lang],
+    requiredWord: FORM[lang].required,
+});
 /**
  * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
  * chip inside the field with its own remove button. The chosen values are hidden inputs, so the form works with no script for

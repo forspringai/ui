@@ -135,4 +135,5 @@ export declare const Cutoff: (props: CutoffOptions) => ReactElement;
 export declare const Progress: (props: ProgressOptions) => ReactElement;
 export { ActionDialog, type ActionDialogProps } from './react-dialog.ts';
 export { Menu, MenuItem, type MenuItemProps, type MenuProps, MenuSeparator, MenuTrigger, type MenuTriggerProps, } from './react-menu.ts';
+export { ControlledMultiCombobox, type ControlledMultiComboboxProps, } from './react-multi-combobox.ts';
 export { Tab, TabList, type TabListProps, TabPanel, type TabPanelProps, type TabProps, Tabs, type TabsProps, } from './react-tabs.ts';
