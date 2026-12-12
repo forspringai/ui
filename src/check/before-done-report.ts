@@ -29,19 +29,9 @@ export type ReportSummary = {
   clean: boolean
 }
 
-export const LINE_CAP = 20
-export const TEXT_CAP = 200
+const LINE_CAP = 20
+const TEXT_CAP = 200
 const WARN_MAX = 5
-
-/** A page's path with its query: how the audit's waivers and this report name a page. */
-export function pagePath(url: string): string {
-  try {
-    const u = new URL(url)
-    return u.pathname + u.search
-  } catch {
-    return url
-  }
-}
 
 type Merged = { f: Finding; page: string; more: number }
 
@@ -149,22 +139,30 @@ export function formatReport(
     : []
   const notes = meta.notes ?? []
 
-  // The cap: errors give way first, then the waived and stale lists; the head and the last line stay.
+  // The cap: errors are the last thing cut. They keep the room (one line left for "... N more errors" when they overflow);
+  // warnings come next; the waived and stale lists fold into one count line each when they do not fit.
   const fixed = 1 + notes.length + tail.length
-  let room = LINE_CAP - fixed
+  const room = Math.max(1, LINE_CAP - fixed)
   let shownErr = errLines
-  const used = (n: number) => n + warnLines.length + waivedLines.length + staleLines.length
-  if (used(errLines.length) > room) {
-    // Keep as many errors as fit, leaving one line for "... N more errors".
-    const keep = Math.max(0, room - warnLines.length - waivedLines.length - staleLines.length - 1)
-    shownErr = errLines.slice(0, keep)
-    shownErr.push(`... ${plural(errLines.length - keep, 'more error', 'more errors')}`)
+  if (errLines.length > room) {
+    const keep = room - 1
+    shownErr = [
+      ...errLines.slice(0, keep),
+      `... ${plural(errLines.length - keep, 'more error', 'more errors')}`,
+    ]
   }
-  room -= shownErr.length
+  const left = room - shownErr.length
   let rest = [...warnLines, ...waivedLines, ...staleLines]
-  if (rest.length > room) {
-    const keep = Math.max(0, room - 1)
-    rest = [...rest.slice(0, keep), `... ${rest.length - keep} more lines`]
+  if (rest.length > left) {
+    rest = [
+      ...warnLines,
+      ...(waivedLines.length ? [`waived ${waivedLines.length} (see ui-audit --format text)`] : []),
+      ...(staleLines.length ? [`stale waivers ${staleLines.length}: remove them`] : []),
+    ]
+  }
+  if (rest.length > left) {
+    const keep = Math.max(0, left - 1)
+    rest = left > 0 ? [...rest.slice(0, keep), `... ${rest.length - keep} more lines`] : []
   }
   const lines = [head, ...notes, ...shownErr, ...rest, ...tail].slice(0, LINE_CAP)
   return { lines: lines.map(redact), summary }

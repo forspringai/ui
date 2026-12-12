@@ -29,6 +29,33 @@ describe('formatReport', () => {
     expect(r.summary.clean).toBe(true)
   })
 
+  test('3 errors and 25 applied waivers: every error line stays', () => {
+    const base = errors.pages[0]
+    const mk = (i: number) => ({
+      ...errors.pages[0]?.findings.find((f) => f.severity === 'error'),
+      selector: `.e${i}`,
+    })
+    const waivers = Array.from({ length: 25 }, (_, i) => ({
+      rule: 'palette',
+      page: '/',
+      selector: `.w${i}`,
+      reason: 'r',
+      owner: 'o',
+      tick: 't',
+    }))
+    const result = {
+      ...errors,
+      counts: { errors: 3, warnings: 0, review: 0, waived: 25 },
+      pages: [{ ...base, findings: [0, 1, 2].map(mk) }],
+      waivers: { applied: waivers, stale: [] },
+    } as unknown as AuditResult
+    const { lines } = formatReport([{ path: '/', result }], { seconds: 1 })
+    expect(lines.length).toBeLessThanOrEqual(20)
+    expect(lines.filter((l) => l.startsWith('error  ')).length).toBe(3)
+    expect(lines.some((l) => l.startsWith('... '))).toBe(false)
+    expect(lines).toContain('waived 25 (see ui-audit --format text)')
+  })
+
   test('errors: merged across widths, at most 20 lines, errors cut with a count', () => {
     const { lines, summary } = formatReport([{ path: '/', result: errors }], { seconds: 10 })
     expect(lines.length).toBe(20)
@@ -40,16 +67,11 @@ describe('formatReport', () => {
     expect(lines[1]).toBe('error  contrast  main > .c0 (+2)  v0: note 0')
     // an empty note falls back to expected
     expect(lines.some((l) => l === 'error  radius  main > .c3  v3: e3')).toBe(true)
-    expect(lines.some((l) => /^\.\.\. \d+ more errors?$/.test(l))).toBe(true)
+    // all 12 errors fit: errors are the last thing cut
+    expect(lines.filter((l) => l.startsWith('error  ')).length).toBe(12)
     expect(lines.filter((l) => l.startsWith('warn  ')).length).toBe(5)
-    expect(
-      lines.some((l) =>
-        l.startsWith(
-          'waived palette / header .logo: the logo is a customer mark (owner lead-brand, tick t4g)',
-        ),
-      ),
-    ).toBe(true)
-    expect(lines.some((l) => l === 'stale waiver contrast /gone .old: remove it')).toBe(true)
+    // what does not fit after the errors and warnings becomes a count line
+    expect(lines.some((l) => /^\.\.\. \d+ more lines$/.test(l))).toBe(true)
     expect(lines.at(-1)).toBe(
       'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>"}',
     )
@@ -236,6 +258,8 @@ describe('the bin run: log line, pending, stderr', () => {
     const bare = mkdtempSync(join(tmpdir(), 'bd-bare-'))
     execFileSync('git', ['init', '-q', bare])
     writeFileSync(join(bare, '.forspring-ui-check.pending'), 'src/a.css\n')
+    // a port nothing serves, so a server on 4321 elsewhere on the box cannot change the outcome
+    writeFileSync(join(bare, '.forspring-ui-check.json'), '{"base":"http://127.0.0.1:1"}')
     const log = join(bare, 'x.log')
     try {
       execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {

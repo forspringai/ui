@@ -23,10 +23,6 @@ export type ReportSummary = {
     waiversApplied: number;
     clean: boolean;
 };
-export declare const LINE_CAP = 20;
-export declare const TEXT_CAP = 200;
-/** A page's path with its query: how the audit's waivers and this report name a page. */
-export declare function pagePath(url: string): string;
 export declare function formatReport(results: PageRun[], meta: ReportMeta): {
     lines: string[];
     summary: ReportSummary;

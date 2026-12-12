@@ -130,7 +130,13 @@ function note(): void {
 
 // ---- the audit run (tick bd-observe) ----
 
-export type SpawnResult = { code: number | null; stdout: string; timedOut: boolean }
+export type SpawnResult = {
+  code: number | null
+  stdout: string
+  timedOut: boolean
+  /** First line of ui-audit's stderr, for the could-not-run message. */
+  stderr?: string
+}
 /** Runs one ui-audit with these arguments; kills it after timeoutMs. A parameter so tests need no Chromium. */
 export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult>
 
@@ -139,18 +145,25 @@ const AUDIT_CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'audit', '
 export const realSpawner: Spawner = (args, timeoutMs) =>
   new Promise((done) => {
     const child = spawn(process.execPath, [AUDIT_CLI, ...args], {
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
     const chunks: Buffer[] = []
+    const errChunks: Buffer[] = []
     let timedOut = false
     child.stdout.on('data', (c: Buffer) => chunks.push(c))
+    child.stderr.on('data', (c: Buffer) => errChunks.push(c))
     const timer = setTimeout(() => {
       timedOut = true
       child.kill('SIGKILL')
     }, timeoutMs)
     const end = (code: number | null) => {
       clearTimeout(timer)
-      done({ code, stdout: Buffer.concat(chunks).toString('utf8'), timedOut })
+      done({
+        code,
+        stdout: Buffer.concat(chunks).toString('utf8'),
+        timedOut,
+        stderr: Buffer.concat(errChunks).toString('utf8').trim().split('\n')[0]?.slice(0, 200),
+      })
     }
     child.once('error', () => end(null))
     child.once('close', end)
@@ -209,8 +222,10 @@ export async function runPages(
   config: CheckConfig,
   spawner: Spawner,
   now: () => number = Date.now,
+  /** When the run's 90 s started (before the server wait); defaults to now. */
+  startedAt: number = now(),
 ): Promise<RunPagesResult> {
-  const t0 = now()
+  const t0 = startedAt
   const runs: PageRun[] = []
   const chosen = urls.map((u) => u.path)
   const stop = (outcome: Outcome, ...messages: string[]): RunPagesResult => ({
@@ -219,16 +234,16 @@ export async function runPages(
     chosen,
     messages,
   })
-  let cut = false
+  let cut: string | undefined
   for (const { path, url } of urls) {
     const left = BUDGET_MS - (now() - t0)
     if (left <= 0) {
-      cut = true
+      cut = 'skipped, over 90 s'
       break
     }
     const res = await spawner(auditArgs(url, config), Math.min(PAGE_MS, left))
     if (res.timedOut) {
-      cut = true
+      cut = left < PAGE_MS ? 'skipped, over 90 s' : `${path} did not finish in ${PAGE_MS / 1000} s`
       break
     }
     const json = parseJson(res.stdout)
@@ -249,14 +264,14 @@ export async function runPages(
     }
     return stop(
       'could-not-run',
-      `before-done: audit could not run (ui-audit ${res.code === null ? 'did not start' : `exit ${res.code}`} on ${path}). This is not a pass.`,
+      `before-done: audit could not run (ui-audit ${res.code === null ? 'did not start' : `exit ${res.code}`} on ${path}${res.stderr ? `: ${res.stderr}` : ''}). This is not a pass.`,
     )
   }
   if (cut) {
     const done = runs.map((r) => r.path)
     return stop(
       'skip-budget',
-      `before-done: skipped, over 90 s (audited ${done.length} of ${chosen.length} pages${done.length ? `: ${done.join(', ')}` : ''}). Not a pass.`,
+      `before-done: ${cut} (audited ${done.length} of ${chosen.length} pages${done.length ? `: ${done.join(', ')}` : ''}). Not a pass.`,
     )
   }
   const errors = runs.some((r) =>
@@ -366,7 +381,7 @@ async function runAudit(root: string, files: string[], session: string): Promise
   try {
     const origin = resolved.base.replace(/\/+$/, '')
     const urls = picked.pages.map((p) => ({ path: p, url: origin + p }))
-    const out = await runPages(urls, config, realSpawner)
+    const out = await runPages(urls, config, realSpawner, Date.now, t0)
     const seconds = (Date.now() - t0) / 1000
     const notes = [
       ...(picked.skipped

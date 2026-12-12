@@ -119,18 +119,25 @@ function note() {
 const AUDIT_CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'audit', 'cli.js');
 export const realSpawner = (args, timeoutMs) => new Promise((done) => {
     const child = spawn(process.execPath, [AUDIT_CLI, ...args], {
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdio: ['ignore', 'pipe', 'pipe'],
     });
     const chunks = [];
+    const errChunks = [];
     let timedOut = false;
     child.stdout.on('data', (c) => chunks.push(c));
+    child.stderr.on('data', (c) => errChunks.push(c));
     const timer = setTimeout(() => {
         timedOut = true;
         child.kill('SIGKILL');
     }, timeoutMs);
     const end = (code) => {
         clearTimeout(timer);
-        done({ code, stdout: Buffer.concat(chunks).toString('utf8'), timedOut });
+        done({
+            code,
+            stdout: Buffer.concat(chunks).toString('utf8'),
+            timedOut,
+            stderr: Buffer.concat(errChunks).toString('utf8').trim().split('\n')[0]?.slice(0, 200),
+        });
     };
     child.once('error', () => end(null));
     child.once('close', end);
@@ -172,8 +179,10 @@ const parseJson = (text) => {
  * used up, whichever is first); no page starts once BUDGET_MS have passed. A refused input, a missing browser or an
  * audit that cannot run ends the run: it is not a pass.
  */
-export async function runPages(urls, config, spawner, now = Date.now) {
-    const t0 = now();
+export async function runPages(urls, config, spawner, now = Date.now, 
+/** When the run's 90 s started (before the server wait); defaults to now. */
+startedAt = now()) {
+    const t0 = startedAt;
     const runs = [];
     const chosen = urls.map((u) => u.path);
     const stop = (outcome, ...messages) => ({
@@ -182,16 +191,16 @@ export async function runPages(urls, config, spawner, now = Date.now) {
         chosen,
         messages,
     });
-    let cut = false;
+    let cut;
     for (const { path, url } of urls) {
         const left = BUDGET_MS - (now() - t0);
         if (left <= 0) {
-            cut = true;
+            cut = 'skipped, over 90 s';
             break;
         }
         const res = await spawner(auditArgs(url, config), Math.min(PAGE_MS, left));
         if (res.timedOut) {
-            cut = true;
+            cut = left < PAGE_MS ? 'skipped, over 90 s' : `${path} did not finish in ${PAGE_MS / 1000} s`;
             break;
         }
         const json = parseJson(res.stdout);
@@ -209,11 +218,11 @@ export async function runPages(urls, config, spawner, now = Date.now) {
         else if (res.code === 5) {
             return stop('could-not-run', 'before-done: Playwright or Chromium is missing: pnpm exec playwright install chromium. This is not a pass.');
         }
-        return stop('could-not-run', `before-done: audit could not run (ui-audit ${res.code === null ? 'did not start' : `exit ${res.code}`} on ${path}). This is not a pass.`);
+        return stop('could-not-run', `before-done: audit could not run (ui-audit ${res.code === null ? 'did not start' : `exit ${res.code}`} on ${path}${res.stderr ? `: ${res.stderr}` : ''}). This is not a pass.`);
     }
     if (cut) {
         const done = runs.map((r) => r.path);
-        return stop('skip-budget', `before-done: skipped, over 90 s (audited ${done.length} of ${chosen.length} pages${done.length ? `: ${done.join(', ')}` : ''}). Not a pass.`);
+        return stop('skip-budget', `before-done: ${cut} (audited ${done.length} of ${chosen.length} pages${done.length ? `: ${done.join(', ')}` : ''}). Not a pass.`);
     }
     const errors = runs.some((r) => r.result.pages.some((p) => p.findings.some((f) => f.severity === 'error' && !f.waived)));
     return stop(errors ? 'findings' : 'clean');
@@ -284,7 +293,7 @@ async function runAudit(root, files, session) {
     try {
         const origin = resolved.base.replace(/\/+$/, '');
         const urls = picked.pages.map((p) => ({ path: p, url: origin + p }));
-        const out = await runPages(urls, config, realSpawner);
+        const out = await runPages(urls, config, realSpawner, Date.now, t0);
         const seconds = (Date.now() - t0) / 1000;
         const notes = [
             ...(picked.skipped

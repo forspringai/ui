@@ -8,6 +8,8 @@ export type SpawnResult = {
     code: number | null;
     stdout: string;
     timedOut: boolean;
+    /** First line of ui-audit's stderr, for the could-not-run message. */
+    stderr?: string;
 };
 /** Runs one ui-audit with these arguments; kills it after timeoutMs. A parameter so tests need no Chromium. */
 export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult>;
@@ -31,7 +33,9 @@ export type RunPagesResult = {
 export declare function runPages(urls: {
     path: string;
     url: string;
-}[], config: CheckConfig, spawner: Spawner, now?: () => number): Promise<RunPagesResult>;
+}[], config: CheckConfig, spawner: Spawner, now?: () => number, 
+/** When the run's 90 s started (before the server wait); defaults to now. */
+startedAt?: number): Promise<RunPagesResult>;
 export type LogLine = {
     time: string;
     repo: string;
