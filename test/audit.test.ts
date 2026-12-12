@@ -348,7 +348,12 @@ describe('contrast: edge-cue background images (D-214)', () => {
       browser,
     )
     const review = all(r).filter((f) => f.rule === 'contrast' && f.value === 'background-image')
-    expect(review.map((f) => f.selector).sort()).toEqual(['div#full', 'div#pattern'])
+    expect(review.map((f) => f.selector).sort()).toEqual([
+      'div#band',
+      'div#full',
+      'div#pattern',
+      'div#photo',
+    ])
   }, 60_000)
 })
 
@@ -1374,6 +1379,9 @@ describe('form-rhythm', () => {
     expect(f.filter((x) => x.selector === 'form#filters').map((x) => x.value)).toEqual([])
     expect(
       f.filter((x) => x.selector === 'form#stacked' && x.expected.includes('between fields')),
+    ).toHaveLength(1)
+    expect(
+      f.filter((x) => x.selector === 'form#fullrow' && x.expected.includes('between fields')),
     ).toHaveLength(1)
   }, 60_000)
 

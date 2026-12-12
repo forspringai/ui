@@ -15,6 +15,9 @@
   #filters p { display: grid; gap: var(--rhythm-field); margin: 0; flex: 1 1 14rem; }
   #stacked { display: grid; gap: 12px; margin-top: var(--space-8); }
   #stacked .field { margin: 0; }
+  /* #fullrow: a wrapping flex form whose items are 100% wide is a vertical stack: its 12px gap is measured. */
+  #fullrow { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--space-8); }
+  #fullrow .field { margin: 0; flex: 0 0 100%; }
 </style>
 </head>
 <body>
@@ -29,6 +32,12 @@
   <form id="stacked">
     <div class="field"><label for="s-a">Name</label><input id="s-a" type="text"></div>
     <div class="field"><label for="s-b">Email</label><input id="s-b" type="text"></div>
+    <div class="actions"><button type="submit" class="small">Save</button></div>
+  </form>
+
+  <form id="fullrow">
+    <div class="field"><label for="r-a">Name</label><input id="r-a" type="text"></div>
+    <div class="field"><label for="r-b">Email</label><input id="r-b" type="text"></div>
     <div class="actions"><button type="submit" class="small">Save</button></div>
   </form>
 </main>

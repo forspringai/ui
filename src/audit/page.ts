@@ -268,15 +268,19 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     const images = split(s.backgroundImage)
     const repeats = split(s.backgroundRepeat)
     const sizes = split(s.backgroundSize)
+    // Layer lists of different lengths: false, which keeps the review. That is the safe side; never turn it into a pass.
     if (!images.length || repeats.length !== images.length || sizes.length !== images.length)
       return false
     const box = n.getBoundingClientRect()
     return images.every((img, i) => {
       if (img === 'none') return true
+      // Only a gradient can be a shadow; a url() image (a photo) always stays for review.
+      if (!/^(linear|radial|conic)-gradient\(/.test(img)) return false
       if (repeats[i] !== 'no-repeat') return false
       const [w, h = 'auto'] = sizes[i]!.split(/\s+/)
       if (!w!.endsWith('px')) return false
-      if (!(parseFloat(w!) < box.width)) return false
+      // A strip at an edge: at most 64px and a quarter of the box (the table's are 40 and 12px).
+      if (!(parseFloat(w!) <= Math.min(64, box.width / 4))) return false
       if (h === 'auto') return true
       if (h.endsWith('px')) return parseFloat(h) <= box.height + 0.5
       return h.endsWith('%') && parseFloat(h) <= 100
@@ -1625,7 +1629,14 @@ export function collectLayout(): LayoutObservations {
           while (n.parentElement && n.parentElement !== parent) n = n.parentElement
           return n
         }
+        // Only a row meant to hold more than one item per line: items with a basis under the row's width.
+        // Full-width items (w-full, flex: 0 0 100%, basis auto) are a vertical stack and stay measured.
+        const basis = getComputedStyle(itemOf(x.el)).flexBasis
+        const multi = basis.endsWith('px')
+          ? parseFloat(basis) < parent.clientWidth
+          : basis.endsWith('%') && parseFloat(basis) < 100
         if (
+          multi &&
           /flex/.test(ps.display) &&
           ps.flexWrap.startsWith('wrap') &&
           ps.flexDirection.startsWith('row') &&
