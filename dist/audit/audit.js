@@ -456,7 +456,7 @@ export function findings(obs, sc, width, theme) {
                     severity: 'error',
                     selector: b.selector,
                     value: [...bad].join(' '),
-                    expected: `${sc.radii.join(', ')} px, 50% or a pill (999px)`,
+                    expected: `${sc.radii.join(', ')} px; 50% or a pill (999px) is for tags, badges and avatars only`,
                     note: 'radii are fixed geometry (tokens radius.*)',
                 });
             const off = new Map();

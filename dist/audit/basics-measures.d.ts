@@ -200,8 +200,9 @@ export declare function barOneLook(root?: ParentNode): BasicsFinding[];
  * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
  * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
  * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
- * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
- * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ * radii and both elements. A pill (a corner of half the height or more, or 999 px, above the token) on a control is a finding on its
+ * own, alone or in a group of pills (D-217); a button-drawn switch or radio ([role=switch], [role=radio]) is round by design and
+ * left out. Always an error: radius-consistency leaves controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function controlRadius(root?: ParentNode): BasicsFinding[];
 /**
