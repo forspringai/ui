@@ -4364,6 +4364,7 @@ Context: a picture of the kit dialog showed the dim stopping halfway down a tall
 - **Fix.** `.dialog::backdrop` and `.sheet::backdrop` are now `light-dark(color-mix(in srgb, var(--foreground) 45%, transparent), color-mix(in srgb, black 55%, transparent))`. The light value is unchanged (foreground at 45%); dark dims towards black at 55%.
 - **Measured, dark, after.** Page luma 30 becomes 13 at every point and every scroll at 1280x800 and at 390x844 (12 at the phone's mid edges): 17 to 18 levels darker, well over the 8 asked. The former `test.fails` is now a plain test: every point more than 8 levels darker than the page, in the same four cases as the geometry.
 - **Baselines that move.** Every dark visual screenshot with an open dialog or sheet. Today that is four: `dialog-open-{forspring,sitespring}-{1280,380}-dark` (82% of pixels differ at 1280, 52% at 380). Light shots and every shot without an open dialog or sheet do not change; the confirm and approval pages use `.dialog-page` (in the flow, no dim) and no demo page opens a sheet. Baselines are regenerated in the GitHub runner, not here.
+
 ## D-159: the audit's `block-gap`: the gap between two blocks is a rhythm token, and one container keeps one (no version bump; a warning first)
 
 Context: `stack-rhythm` (D-41) needs two gaps to compare and `off-scale` (D-42) accepts any step of the 4 px scale, so two cards 36 px apart passed both. The brand README asks for "equal gaps in a stack or a rhythm token" and marketing.md for one section rhythm.
@@ -4539,3 +4540,15 @@ Context: brand/README.md and marketing.md say content is about 1200 px wide and 
 - **`one-h1`** (`oneH1`): the page document has exactly one visible `h1` (hidden ones and ones inside `[data-ui-audit-specimen]` are not counted: `role=presentation` on a wrapper does not take an h1 out of the accessibility tree, and axe's `page-has-heading-one` still sees it, so it is no exemption; the marker is for a specimen a page shows, such as the demo's sign-in card). Two or more is one finding naming the count and the first two; none is a finding only for a page, a document with a `main` (or `[role=main]`) landmark: a document with no `main` is a fragment (a partial view, a fixture) and is exempt from the no-h1 case. Page only: ui-audit does not run it in a frame, and `basicsMeasures` omits it (as it omits `content-width`), because a region has no h1 of its own. Heading order stays `skipped-heading`'s.
 - **Both always errors** (`error: true`), both in `BASICS_RULES`, so waivers by named entry only (D-157).
 - Tests: fixtures content-width, content-width-green, one-h1-none, one-h1-two, one-h1-green; browser tests in test/audit.test.ts; the export and always-an-error in test/basics-measures.test.ts; both in the no-throw law of test/audit-rules.property.test.ts.
+
+## D-214: contrast measures text on the background colour under an edge-cue image (no version bump)
+
+Context: every table's `.table-wrap` paints four no-repeat gradients (scroll shadows) over a solid `--card`; `contrast` read any background image as "text over a background image or gradient" and reported 20 reviews per product, all false.
+- **Rule.** When every background-image layer is `no-repeat` and has a px width narrower than the box (height `auto`, or 100% or less), the images are an edge cue and the text is measured on the background colour, as a select's chevron already is. `auto`, `cover`, `contain`, a full-width size or any repeat keeps the "for review" finding.
+- **Tests.** `test/fixtures/contrast-edge-shadow.html` (edge shadows: no finding; a full-box gradient and a repeating pattern: kept), browser test D-214 in test/audit.test.ts; the demo tests now expect no finding at all.
+
+## D-215: form-rhythm skips the gap between fields in different flex lines (no version bump)
+
+Context: `theme-preview`'s `form#tp-controls` is `display: flex; flex-wrap: wrap`; at 380 px its pairs wrap and the row gap was read as "between fields".
+- **Rule.** Two consecutive fields whose nearest common ancestor is a `display: flex; flex-wrap: wrap` row, in different items of it, with the second's top at or below the first's bottom, are in different flex lines: the between-fields gap is not measured for that pair. Label-to-control, the actions gap and stacked forms are unchanged. Thresholds stay the tokens (D-87).
+- **Tests.** `test/fixtures/form-rhythm-wrap.html` (a wrapping filter row at 380 px: no between-fields finding; a plain stack with 12 px between fields: kept), browser test D-215 in test/audit.test.ts.
