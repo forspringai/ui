@@ -3838,7 +3838,7 @@ export function kickerAboveHeading(root = document) {
  * doll-min-size (D-175): the smallest doll is 16 px tall on a screen (brand/README.md section 2, marketing.md section 5). A rendered
  * doll or product mark under 16 px (0.5 px tolerance) is a finding. A mark is: an inline `svg.mark` (the kit's `mark()`), a
  * `.product-mark` tile (measured as the tile, so the doll inside it is not read twice), anything marked `[data-forspring-mark]`, an
- * `img` whose file is one of the kit's brand files (`/brand/<product>/mark|logo|icon-512`) or has "doll" in its name, and an element
+ * `img` whose file is one of the kit's brand files (`/brand/<product>/mark|logo|icon-512`) or has "doll" as a word in its file name, and an element
  * whose background image is one. Not a mark: a favicon `<link>`, an app's own logo (`.app-logo`, the customer's picture), an element
  * that is not rendered (display none, no box), or one inside `defs`, `symbol`, `mask`, `clipPath` or `pattern`. Always an error.
  * Runs in one document: ui-audit runs it in the page and in each of its frames.
@@ -3863,8 +3863,13 @@ export function dollMinSize(root = document) {
     const MIN = 16;
     const TOLERANCE = 0.5;
     // the kit's brand files (dist/brand/<product>/mark.svg, logo.svg, icon-512.png) wherever a product serves them, or a file named doll
-    const BRAND_FILE = /\/brand\/[^/]+\/(?:mark|logo|icon-512)[^/]*$|doll/i;
-    const isBrandUrl = (v) => BRAND_FILE.test(v.split(/[?#]/)[0] ?? '');
+    const BRAND_FILE = /\/brand\/[^/]+\/(?:mark|logo|icon-512)[^/]*$/i;
+    // "doll" as a word of the file's name (doll.svg, brand-doll@2x.png), not a substring (dollar.svg, dollhouse-hero.webp)
+    const DOLL_NAME = /(?:^|[_-])doll(?:[._@-]|$)/i;
+    const isBrandUrl = (v) => {
+        const file = v.split(/[?#]/)[0] ?? '';
+        return BRAND_FILE.test(file) || DOLL_NAME.test(file.split('/').pop() ?? '');
+    };
     const out = [];
     const seen = new Set();
     for (const el of root.querySelectorAll('*')) {
@@ -3891,7 +3896,8 @@ export function dollMinSize(root = document) {
         }
         else {
             const bg = getComputedStyle(el).backgroundImage;
-            if (bg.includes('url(') && isBrandUrl(bg.replace(/^.*?url\(["']?/, '').replace(/["']?\).*$/, '')))
+            if (bg.includes('url(') &&
+                isBrandUrl(bg.replace(/^.*?url\(["']?/, '').replace(/["']?\).*$/, '')))
                 kind = 'doll';
         }
         if (!kind || seen.has(el))
@@ -3900,7 +3906,7 @@ export function dollMinSize(root = document) {
         if (!el.checkVisibility({ visibilityProperty: true }))
             continue;
         const r = el.getBoundingClientRect();
-        if (r.width <= 0 && r.height <= 0)
+        if (r.width <= 0 || r.height <= 0)
             continue;
         if (r.height >= MIN - TOLERANCE)
             continue;
@@ -3918,8 +3924,9 @@ export function dollMinSize(root = document) {
 }
 /**
  * one-lockup (D-175): one lockup per surface (brand/marketing.md section 5). A lockup is the doll plus the wordmark, or the wordmark
- * alone: a `.brand` link, an `img` of the kit's `logo` file (`/brand/<product>/logo.svg` or `-1200x300.png`), `[data-forspring-lockup]`,
- * `.lockup`, `svg.lockup`, or a bare `.word` outside all of those. More than one in the page body is a finding naming the count and
+ * alone: a `.brand` link holding a doll, an `img` of the kit's `logo` file (`/brand/<product>/logo.svg` or `-1200x300.png`), `[data-forspring-lockup]`,
+ * or the inline logo (`svg` with a `path.word`). A bare `.brand` or `.word` is not one: split-text headings and "brands we carry"
+ * grids use those names. A `.brand` counts when it holds the doll or an app icon. More than one in the page body is a finding naming the count and
  * where they are. NOT counted: the bar's own (`.bar`, one by construction), the footer's (`footer`, `[role=contentinfo]`, whose suite row is
  * a list of product names), a lockup shown as a sample (`[data-lockup-sample]`, the brand guide's light and dark pair), a region's own
  * kit (`[data-kit]` outside a `[data-forspring-ui]` island), and the product marks of a suite grid (`.product-mark`, a tile with a
@@ -3943,17 +3950,21 @@ export function oneLockup(root = document) {
         }
         return parts.join(' > ');
     };
-    const LOGO_FILE = /\/brand\/[^/]+\/logo[^/]*$|lockup/i;
+    // the kit's logo file, or a file whose name has "lockup" as a word (brand-lockup.svg), not a substring
+    const LOGO_FILE = /\/brand\/[^/]+\/logo[^/]*$/i;
+    const LOCKUP_NAME = /(?:^|[_-])lockup(?:[._@-]|$)/i;
     const SKIP = '.bar, footer, [role="contentinfo"], [data-lockup-sample], .product-mark, defs, symbol, mask, clipPath, pattern';
     const units = [
-        ...root.querySelectorAll('.brand, [data-forspring-lockup], .lockup, svg.lockup, img, .word'),
+        ...root.querySelectorAll('[data-forspring-lockup], .brand:has(> svg.mark, > .app-icon, > .app-logo), svg:has(> path.word), img'),
     ].filter((el) => {
-        if (el.tagName === 'IMG')
-            return LOGO_FILE.test((el.getAttribute('src') ?? '').split(/[?#]/)[0] ?? '');
+        if (el.tagName === 'IMG') {
+            const file = (el.getAttribute('src') ?? '').split(/[?#]/)[0] ?? '';
+            return LOGO_FILE.test(file) || LOCKUP_NAME.test(file.split('/').pop() ?? '');
+        }
         return true;
     });
     const lockups = units.filter((el) => {
-        // the outermost one only: a .word inside a .brand is that lockup's own wordmark
+        // the outermost one only
         if (units.some((o) => o !== el && o.contains(el)))
             return false;
         if (el.closest(SKIP))

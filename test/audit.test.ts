@@ -5582,14 +5582,16 @@ describe('doll-min-size (D-175)', () => {
   test("ui's own demo, button inventory and brand guide have no doll-min-size finding at 380 and 1280", async () => {
     const r = await audit(
       options(
-        [`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`, `${base}/dist/demo/brand/`],
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/brand/`,
+        ],
         { widths: [380, 1280], themes: ['light'], marketing: true },
       ),
       browser,
     )
-    expect(
-      of(r, 'doll-min-size').map((f) => `${f.width} ${f.selector}: ${f.value}`),
-    ).toEqual([])
+    expect(of(r, 'doll-min-size').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 180_000)
 })
 
@@ -5619,7 +5621,11 @@ describe('one-lockup (D-175)', () => {
   test("ui's own demo, button inventory and brand guide (its lockup sample is marked) have no one-lockup finding at 380 and 1280", async () => {
     const r = await audit(
       options(
-        [`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`, `${base}/dist/demo/brand/`],
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/brand/`,
+        ],
         { widths: [380, 1280], themes: ['light'], marketing: true },
       ),
       browser,
