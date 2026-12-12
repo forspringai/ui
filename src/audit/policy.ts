@@ -31,6 +31,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'bar-one-look',
   'one-sided-border',
   'text-wrap',
+  'vague-link-text',
   'card-flat',
   'doll-min-size',
   'one-lockup',

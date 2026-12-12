@@ -550,6 +550,7 @@ const DOM_RULES = [
   'statusNeedsWord',
   'dollMinSize',
   'oneLockup',
+  'vagueLinkText',
   'basicsMeasures',
 ]
 

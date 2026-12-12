@@ -59,6 +59,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'controlRadius',
     'controlHeight',
     'textWrap',
+    'vagueLinkText',
     'oversizedH1',
     'gradientText',
     'bounceEasing',
@@ -191,6 +192,23 @@ test('doll-min-size and one-lockup are always errors', async () => {
     expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
     expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,1200}?error: true,`))
   }
+})
+
+// vague-link-text (D-174) is an error without --basics-error: every finding carries error: true
+test('vague-link-text is always an error', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = {
+    rule: 'vague-link-text' as const,
+    selector: 'a',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  }
+  expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  expect(src).toMatch(/rule: 'vague-link-text',[\s\S]{0,1200}?error: true,/)
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

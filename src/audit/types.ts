@@ -61,6 +61,7 @@ type Rule =
   | 'text-wrap'
   | 'doll-min-size'
   | 'one-lockup'
+  | 'vague-link-text'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'

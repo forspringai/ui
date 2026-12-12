@@ -70,6 +70,7 @@ import {
   measure as textMeasure,
   textWrap,
   tightLeading,
+  vagueLinkText,
   viewportSpacing,
 } from './basics-measures.js'
 import {
@@ -2153,6 +2154,8 @@ async function auditPage(
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
+      // vague-link-text (D-174): always an error
+      vagueLinkText,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,
