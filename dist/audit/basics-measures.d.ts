@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'signin-link' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -625,3 +625,12 @@ export declare function skipLink(root?: ParentNode): BasicsFinding[];
 export declare function signInLinks(arg: {
     href: string;
 }): BasicsFinding[];
+/**
+ * heading-colour (D-207, site profile, review): every visible h1 to h6 and [role=heading] has the colour of `--foreground` resolved on
+ * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
+ * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
+ * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
+ * One finding per distinct selector path, always advisory.
+ */
+export declare function headingColour(root?: ParentNode): BasicsFinding[];

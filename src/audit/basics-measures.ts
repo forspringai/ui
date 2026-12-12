@@ -37,6 +37,7 @@ export type BasicsRule =
   | 'one-cta'
   | 'suite-row'
   | 'signin-link'
+  | 'heading-colour'
   | 'card-flat'
   | 'text-wrap'
   | 'product-name'
@@ -6611,5 +6612,118 @@ export function signInLinks(arg: { href: string }): BasicsFinding[] {
   }
   check(header, 'header')
   check(footer, 'footer')
+  return out
+}
+
+/**
+ * heading-colour (D-207, site profile, review): every visible h1 to h6 and [role=heading] has the colour of `--foreground` resolved on
+ * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
+ * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
+ * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
+ * One finding per distinct selector path, always advisory.
+ */
+export function headingColour(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const ROLES = [
+    ['muted-foreground', '--muted-foreground'],
+    ['body-foreground', '--body-foreground'],
+    ['accent-foreground', '--accent-foreground'],
+    ['card-foreground', '--card-foreground'],
+  ] as const
+  // the colour as the browser paints it (rgb), however it was written (oklch, color(), hex): a 1px canvas takes any CSS colour
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const paint = (c: string): number[] | null => {
+    if (!ctx) return null
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]!]
+  }
+  const same = (a: string, b: string): boolean => {
+    const x = paint(a)
+    const y = paint(b)
+    if (!x || !y) return a === b
+    return x.every((v, i) => Math.abs(v - y[i]!) <= 2)
+  }
+  // a token the page does not define would make the declaration invalid and the probe inherit the heading's own colour:
+  // a sentinel fallback tells "absent" (null) from "the same colour"
+  const SENTINEL = 'rgb(1, 2, 3)'
+  const probe = (el: Element, token: string): string | null => {
+    const s = document.createElement('span')
+    s.hidden = true
+    s.style.color = `var(${token}, ${SENTINEL})`
+    el.appendChild(s)
+    // a hidden element still resolves its colour
+    const c = getComputedStyle(s).color
+    s.remove()
+    return c === SENTINEL ? null : c
+  }
+  const sameAs = (own: string, token: string): boolean => {
+    const c = probe(h0, token)
+    return c !== null && same(own, c)
+  }
+  let h0: Element = document.documentElement
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+    if (out.length >= 20) break
+    if (!h.checkVisibility({ visibilityProperty: true })) continue
+    if (h.closest('a, summary, button')) continue
+    if (h.closest('details:not([open]), [hidden]')) continue
+    if (h.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    const r = h.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    if (!getComputedStyle(h).getPropertyValue('--foreground').trim()) continue
+    const cs = getComputedStyle(h)
+    const own = cs.color
+    // transparent text is gradient-text's finding (D-163): one fault, one finding
+    const ownRgba = paint(own)
+    if (ownRgba && ownRgba[3] === 0) continue
+    if (paint(cs.getPropertyValue('-webkit-text-fill-color') || 'black')?.[3] === 0) continue
+    h0 = h
+    if (sameAs(own, '--foreground')) continue
+    if (sameAs(own, '--primary')) continue
+    const sel = path(h)
+    if (seen.has(sel)) continue
+    seen.add(sel)
+    let role = ''
+    for (const [name, token] of ROLES) {
+      if (sameAs(own, token)) {
+        role = name
+        break
+      }
+    }
+    const text = (h.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+    out.push({
+      rule: 'heading-colour',
+      selector: sel,
+      message: `<${h.tagName.toLowerCase()}> "${text}" is ${role || `${own} (no role)`}; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)`,
+      expected: 'color: var(--foreground) (inherit it: the kit sets no heading colour)',
+      note: 'colour is not hierarchy; a grey or tinted heading reads as secondary text (D-207)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      advisory: true,
+    })
+  }
   return out
 }

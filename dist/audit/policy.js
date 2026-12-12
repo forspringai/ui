@@ -42,6 +42,7 @@ export const BASICS_RULES = [
     'one-cta',
     'suite-row',
     'signin-link',
+    'heading-colour',
     'product-name',
     'chrome-tone',
     'face-by-role',
