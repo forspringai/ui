@@ -1984,7 +1984,7 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
   // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
   // ui-audit sends this function's source into the page.
   const KIT_PARTS =
-    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list'
   const KIT_CLASSES = new Set([
     'button',
     'ghost',
@@ -2005,6 +2005,9 @@ export function hitArea(root: ParentNode = document): BasicsFinding[] {
     'badge',
     'switch',
     'org-mark',
+    'menu-item',
+    'menu-item-danger',
+    'tab',
   ])
   const platformDrawn = (el: Element): boolean => {
     if (el.closest(KIT_PARTS)) return true
@@ -2127,7 +2130,7 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
   // control) a kit class on it and no class that is not the kit's. Class names of the kit only, never a product's; self-contained, because
   // ui-audit sends this function's source into the page.
   const KIT_PARTS =
-    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list'
   const KIT_CLASSES = new Set([
     'button',
     'ghost',
@@ -2148,6 +2151,9 @@ export function looksLikeControl(root: ParentNode = document): BasicsFinding[] {
     'badge',
     'switch',
     'org-mark',
+    'menu-item',
+    'menu-item-danger',
+    'tab',
   ])
   const platformDrawn = (el: Element): boolean => {
     if (el.closest(KIT_PARTS)) return true
@@ -3113,7 +3119,7 @@ export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
     return parts.join(' > ')
   }
   const KIT_PARTS =
-    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups'
+    'header.bar, .bar-inner, .sheet, .dialog, .help-panel, .notice, .chip-row, .filter-groups, .menu-panel, .tab-list'
   const KIT_CLASSES = new Set([
     'button',
     'ghost',
@@ -3134,6 +3140,9 @@ export function oneSidedBorder(root: ParentNode = document): BasicsFinding[] {
     'badge',
     'switch',
     'org-mark',
+    'menu-item',
+    'menu-item-danger',
+    'tab',
   ])
   const platformDrawn = (el: Element): boolean => {
     if (el.closest(KIT_PARTS)) return true
