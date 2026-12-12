@@ -12,7 +12,7 @@ describe('English', () => {
     ['not-x-but-y', "This is not about tools. It's about results."],
     ['not-just-but', 'Not just faster, but also cheaper.'],
     ['x-not-y', 'We sell results, not promises.'],
-    ['x-not-y', 'Software built around the way you work, not a standard system.'], // the English of Peter\'s Freetrailer lines, 11 Dec
+    ['x-not-y', 'Software built around the way you work, not a standard system.'], // the English of the lines Peter flagged, 11 Dec
     ['x-not-y', 'Software built around the way you work, not a standard system'], // no full stop at the end of the block
     ['x-not-y', 'It runs in the daily work, not as a project on the side.'], // "not as" with a longer tail
     ['x-not-y', 'We are a partner, not as a supplier.'],
@@ -48,7 +48,7 @@ describe('Danish', () => {
     ['em-dash', 'Vi bygger den — I driver den.'],
     ['ikke-x-men-y', 'Det er ikke bare en hjemmeside, men en vækstmotor.'],
     ['x-ikke-y', 'Vi sælger resultater, ikke løfter.'],
-    ['x-ikke-y', 'Software bygget til den måde, I arbejder på, ikke et standardsystem.'], // Peter\'s Freetrailer deck, 11 Dec
+    ['x-ikke-y', 'Software bygget til den måde, I arbejder på, ikke et standardsystem.'], // a deck Peter reviewed, 11 Dec
     ['x-ikke-y', 'Software bygget til den måde, I arbejder på, ikke et standardsystem'], // exactly as Peter quoted it: no full stop at the end of the block
     ['x-ikke-y', 'Det kører i hverdagen, ikke som et projekt ved siden af'], // the same
     ['x-ikke-y', 'Det kører i hverdagen, ikke som et projekt ved siden af.'], // the same, "ikke som" with a longer tail
