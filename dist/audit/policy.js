@@ -46,6 +46,7 @@ export const BASICS_RULES = [
     'focus-ring',
     'accent-heading',
     'alt-says-nothing',
+    'page-head',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1787,6 +1787,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                 basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
             }
         }
+        // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image, from the page's origin or an
+        // origin the run allows: any other is answered empty and recorded, never fetched), no frames
+        if (sc.profile === 'site')
+            basics.push(...(await page.evaluate(pageHead, [...own])));
         found.push(...basicsFindings(basics));
         // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
         // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

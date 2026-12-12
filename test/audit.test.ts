@@ -53,6 +53,8 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.js': 'text/javascript',
   '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 }
 // Every product the demo can show (?product=), each audited with its own accent (--product).
 const PRODUCTS = tokens.products as readonly string[]
@@ -149,6 +151,13 @@ beforeAll(async () => {
     } catch {
       return void res.writeHead(404).end()
     }
+    // D-177: the page-head fixtures carry absolute og addresses, so they name this server (and the API server) by a placeholder.
+    if (/\/page-head-[a-z0-9]+\.html$/.test(file)) {
+      res.writeHead(status, { 'content-type': TYPES['.html'] })
+      return void res.end(
+        readFileSync(file, 'utf8').replaceAll('__ORIGIN__', base).replaceAll('__API__', api),
+      )
+    }
     res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
     createReadStream(file).pipe(res)
   })
@@ -157,6 +166,11 @@ beforeAll(async () => {
   // Answers /api/me after 600 ms, like an API a page waits on, and only with the session.
   apiServer = createServer((req, res) => {
     const cors = { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' }
+    // D-177: an og:image on another origin, as a CDN serves it.
+    if (new URL(req.url ?? '/', 'http://x').pathname === '/og.png')
+      return void res
+        .writeHead(200, { 'content-type': 'image/png' })
+        .end(readFileSync(join(root, 'test/fixtures/og-2400x1260.png')))
     if (new URL(req.url ?? '/', 'http://x').pathname !== '/api/me')
       return void res.writeHead(404, cors).end()
     setTimeout(() => {
@@ -6183,6 +6197,87 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
         .filter((f) => f.rule === 'icon-tile-stack' || f.rule === 'kicker-above-heading')
         .map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`),
     ).toEqual([])
+  }, 120_000)
+})
+
+// D-177: page-head (site profile): description, canonical, og:url, og:image (absolute, not an SVG, at least 1200 wide at 1.91:1).
+describe('page-head, the site profile (D-177)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'page-head')
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('page-head: a description over 160, a canonical ending .html, an og:url that is not the canonical and an og:image of 800 x 400 are one error each', async () => {
+    const r = await audit(options([fx('page-head-red')], site), browser)
+    expect(of(r).map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error head > meta[name=description]',
+      'error head > link[rel=canonical]',
+      'error head > meta[property="og:url"]',
+      'error head > meta[property="og:image"]',
+    ])
+    expect(of(r).map((x) => x.value.replaceAll(base, ''))).toEqual([
+      expect.stringMatching(/^the meta description is 2\d\d characters$/),
+      'the canonical path /test/fixtures/page-head-red.html has .html or index in it',
+      'og:url /bakeriet-nordlys is not the canonical /test/fixtures/page-head-red.html',
+      'og:image /test/fixtures/og-800x400.png is 800 x 400 px',
+    ])
+  }, 60_000)
+
+  test('page-head: the complete head gives nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('page-head-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('page-head: a 2400 x 1260 og:image is a correct 2x card, and one on an allowed other origin is measured', async () => {
+    const r = await audit(options([fx('page-head-2x')], site), browser)
+    expect(of(r)).toEqual([])
+    const c = await audit(options([fx('page-head-cdn')], { ...site, allowOrigins: [api] }), browser)
+    expect(of(c)).toEqual([])
+  }, 60_000)
+
+  test('page-head: a relative og:url and a relative og:image are one error each', async () => {
+    const r = await audit(options([fx('page-head-relative')], site), browser)
+    expect(of(r).map((x) => `${x.severity} ${x.selector}: ${x.value}`)).toEqual([
+      'error head > meta[property="og:url"]: og:url /bakeriet-nordlys must be an absolute URL',
+      'error head > meta[property="og:image"]: og:image /test/fixtures/og-1200x630.svg must be an absolute URL',
+    ])
+  }, 60_000)
+
+  test('page-head: off in the default profile (app): the red page gives no finding', async () => {
+    const r = await audit(
+      options([fx('page-head-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  // The kit's demo and brand pages are specimens, not marketing pages: they carry no description, canonical or og tags, so the site
+  // profile names all four on each. Listed here as the known false alarms (D-177); a product's own site must not have them.
+  test("page-head: ui's demo and brand pages under the site profile give exactly the four missing-tag findings each, which this test names", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/brand/index.html`,
+          `${base}/dist/demo/brand/one-page.html`,
+        ],
+        site,
+      ),
+      browser,
+    )
+    const missing = [
+      'head > meta[name=description]: the page has no meta description',
+      'head > link[rel=canonical]: the page has no canonical link',
+      'head > meta[property="og:url"]: the page has no og:url',
+      'head > meta[property="og:image"]: the page has no og:image',
+    ]
+    expect(of(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([
+      ...missing,
+      ...missing,
+      ...missing,
+    ])
   }, 120_000)
 })
 

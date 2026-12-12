@@ -78,6 +78,7 @@ type Rule =
   | 'focus-ring'
   | 'accent-heading'
   | 'alt-says-nothing'
+  | 'page-head'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

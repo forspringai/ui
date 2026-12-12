@@ -64,6 +64,7 @@ import {
   orphanGlyph,
   oversizedH1,
   productName,
+  pageHead,
   radiusConsistency,
   rowActionCentre,
   rowActionSize,
@@ -2191,6 +2192,9 @@ async function auditPage(
         basics.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
       }
     }
+    // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image, from the page's origin or an
+    // origin the run allows: any other is answered empty and recorded, never fetched), no frames
+    if (sc.profile === 'site') basics.push(...(await page.evaluate(pageHead, [...own])))
     found.push(...basicsFindings(basics))
     // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
     // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

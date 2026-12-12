@@ -50,6 +50,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'focus-ring',
   'accent-heading',
   'alt-says-nothing',
+  'page-head',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'
