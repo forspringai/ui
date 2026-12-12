@@ -157,7 +157,7 @@ export function ControlledMultiCombobox(props) {
         key: o.value,
         className: isUnnamed(o) ? 'mc-chip mc-chip-unnamed' : 'mc-chip',
         'data-value': o.value,
-    }, createElement('span', { className: 'mc-chip-label' }, textOf(o)), removeButton(fill(words.remove, { label: textOf(o) }), props.disabled));
+    }, createElement('span', { className: 'mc-chip-label', 'data-mono': flag(isUnnamed(o)) }, textOf(o)), removeButton(fill(words.remove, { label: textOf(o) }), props.disabled));
     const chosenOptions = chosen.map((v) => model.options.find((o) => o.value === v));
     const option = (o) => {
         const isChosen = chosen.includes(o.value);
@@ -173,7 +173,7 @@ export function ControlledMultiCombobox(props) {
             'data-disabled': flag(o.disabled),
             'data-value': o.value,
             hidden: !shown.includes(o),
-        }, createElement('span', { className: 'mc-option-label' }, textOf(o)), o.hint ? createElement('span', { className: 'mc-option-hint' }, o.hint) : null);
+        }, createElement('span', { className: 'mc-option-label', 'data-mono': flag(isUnnamed(o)) }, textOf(o)), o.hint ? createElement('span', { className: 'mc-option-hint' }, o.hint) : null);
     };
     return createElement('div', {
         ref: rootRef,
@@ -236,7 +236,7 @@ export function ControlledMultiCombobox(props) {
         'aria-live': 'polite',
     }, status), 
     // The chip the script clones; nothing here uses it, but the markup is the same.
-    createElement('template', null, createElement('li', { className: 'mc-chip mc-chip-unnamed', 'data-value': '' }, createElement('span', { className: 'mc-chip-label' }), removeButton(fill(words.remove, { label: '' }), props.disabled))), chosen.map((v) => createElement('input', {
+    createElement('template', null, createElement('li', { className: 'mc-chip mc-chip-unnamed', 'data-value': '' }, createElement('span', { className: 'mc-chip-label', 'data-mono': '' }), removeButton(fill(words.remove, { label: '' }), props.disabled))), chosen.map((v) => createElement('input', {
         key: `v:${v}`,
         type: 'hidden',
         name: props.name,

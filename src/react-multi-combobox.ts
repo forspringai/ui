@@ -201,7 +201,11 @@ export function ControlledMultiCombobox(props: ControlledMultiComboboxProps): Re
         className: isUnnamed(o) ? 'mc-chip mc-chip-unnamed' : 'mc-chip',
         'data-value': o.value,
       },
-      createElement('span', { className: 'mc-chip-label' }, textOf(o)),
+      createElement(
+        'span',
+        { className: 'mc-chip-label', 'data-mono': flag(isUnnamed(o)) },
+        textOf(o),
+      ),
       removeButton(fill(words.remove, { label: textOf(o) }), props.disabled),
     )
   const chosenOptions = chosen.map((v) => model.options.find((o) => o.value === v)!)
@@ -222,7 +226,11 @@ export function ControlledMultiCombobox(props: ControlledMultiComboboxProps): Re
         'data-value': o.value,
         hidden: !shown.includes(o),
       },
-      createElement('span', { className: 'mc-option-label' }, textOf(o)),
+      createElement(
+        'span',
+        { className: 'mc-option-label', 'data-mono': flag(isUnnamed(o)) },
+        textOf(o),
+      ),
       o.hint ? createElement('span', { className: 'mc-option-hint' }, o.hint) : null,
     )
   }
@@ -337,7 +345,7 @@ export function ControlledMultiCombobox(props: ControlledMultiComboboxProps): Re
       createElement(
         'li',
         { className: 'mc-chip mc-chip-unnamed', 'data-value': '' },
-        createElement('span', { className: 'mc-chip-label' }),
+        createElement('span', { className: 'mc-chip-label', 'data-mono': '' }),
         removeButton(fill(words.remove, { label: '' }), props.disabled),
       ),
     ),
