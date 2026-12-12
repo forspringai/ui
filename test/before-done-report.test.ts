@@ -265,21 +265,40 @@ describe('the waivers file and the process group', () => {
       expect(r.timedOut).toBe(true)
       const pid = Number(readFileSync(pidFile, 'utf8'))
       expect(pid).toBeGreaterThan(0)
-      let alive = true
-      for (let i = 0; i < 20 && alive; i++) {
-        try {
-          process.kill(pid, 0)
-          await new Promise((res) => setTimeout(res, 100))
-        } catch {
-          alive = false
-        }
-      }
-      expect(alive).toBe(false)
+      expect(await diesWithin(pid, 3000)).toBe(true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 })
+
+/**
+ * True when the process is gone, or a zombie. In a container where nothing reaps orphans a killed grandchild stays a zombie,
+ * and kill(pid, 0) still succeeds on it, so /proc/<pid>/stat state Z counts as dead (without /proc only the kill check is left).
+ */
+function isDead(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ESRCH') return true
+  }
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    // the state follows the last ")" (the command name may hold parentheses or spaces)
+    return stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) === 'Z'
+  } catch {
+    return false
+  }
+}
+
+async function diesWithin(pid: number, ms: number): Promise<boolean> {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (isDead(pid)) return true
+    await new Promise((res) => setTimeout(res, 50))
+  }
+  return isDead(pid)
+}
 
 describe('runPages: the budget and the exit codes', () => {
   test('all pages clean', async () => {
