@@ -31,7 +31,8 @@ export function ControlledMultiCombobox(props) {
     if (props.label.trim() === '')
         throw new Error("ControlledMultiCombobox: label is the control's only name; say what is chosen");
     const lang = props.lang ?? 'da';
-    const text = multiComboboxText(lang);
+    // multiComboboxText() returns a new object per call, so the memo keys on lang, not on its result.
+    const text = useMemo(() => multiComboboxText(lang), [lang]);
     const { words, requiredWord } = useMemo(() => {
         const { requiredWord, chips: _chips, ...words } = text;
         return { words, requiredWord };
