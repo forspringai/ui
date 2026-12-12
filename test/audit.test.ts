@@ -7302,3 +7302,29 @@ describe('marketing-motion (D-209)', () => {
     expect(of(r).map((f) => `${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
 })
+
+// D-213: the kit's own rhythm faults the calibration found stay fixed
+describe('kit rhythm (D-213)', () => {
+  test('the account_unavailable refusal pages have no stack-rhythm finding on the card, and buttons.html no form-rhythm finding', async () => {
+    const one = { widths: [1280], themes: ['light' as const] }
+    const refused = await audit(
+      options(
+        ['en', 'da'].map((l) => `${base}/dist/demo/pages/refused-account_unavailable.${l}.html`),
+        { ...one, product: 'dataspring' },
+      ),
+      browser,
+    )
+    expect(
+      all(refused).filter((f) => f.rule === 'stack-rhythm' && f.selector.includes('std-page')),
+    ).toEqual([])
+    const buttons = await audit(options([`${base}/dist/demo/buttons.html`], one), browser)
+    expect(all(buttons).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+    // the theme-preview page at 1280 and 380: D-215 (merged before this in kit train 4) skips the gap between wrapped
+    // flex lines, so the page has no form-rhythm finding at all (D-213's merge note)
+    const preview = await audit(
+      options([`${base}/dist/demo/theme-preview.html`], { ...one, widths: [1280, 380] }),
+      browser,
+    )
+    expect(all(preview).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+  }, 120_000)
+})

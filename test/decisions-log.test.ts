@@ -35,6 +35,7 @@ const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [209, 217],
   [208, 218],
   [219, 230],
+  [213, 219],
 ]
 
 type Heading = { level: 2 | 3; n: number; suffix: string; id: string; line: number }
