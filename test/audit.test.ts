@@ -5553,7 +5553,7 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
-// vague-link-text (D-174): a link or button named "Læs mere", "Click here" and the like says nothing out of context (WCAG 2.4.4).
+// vague-link-text (D-174): a link or button named "Læs mere", "Click here" and the like says nothing out of context (WCAG 2.4.9).
 // Always an error; the accessible name is computed, so a hidden suffix, an aria-label or aria-labelledby fixes it.
 describe('vague-link-text (D-174)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
@@ -5570,6 +5570,7 @@ describe('vague-link-text (D-174)', () => {
       'a#label-vague',
       'a#more-da',
       'a#more-en',
+      'a#sect-more',
       'a.more.card-a',
       'a.more.card-b',
       'button#details-btn',
@@ -5578,7 +5579,9 @@ describe('vague-link-text (D-174)', () => {
     expect(d.value).toBe(
       '<a> "Læs mere →" says nothing out of context: name where it goes ("Læs om priserne")',
     )
-    expect(f.find((x) => x.selector.endsWith('button#details-btn'))!.value).toMatch(/^<button> "Details"/)
+    expect(f.find((x) => x.selector.endsWith('button#details-btn'))!.value).toMatch(
+      /^<button> "Details"/,
+    )
     // the aria-label that is vague wins over the longer visible text
     expect(f.find((x) => x.selector.endsWith('a#label-vague'))!.value).toMatch(/^<a> "Læs mere"/)
   }, 60_000)

@@ -228,7 +228,7 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /**
  * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
- * reader's list of links reads them one after the other, and WCAG 2.4.4 asks for a purpose a reader can tell (brand/README.md: never
+ * reader's list of links reads them one after the other, and WCAG 2.4.9 (Link Purpose, Link Only) asks for a purpose a reader can tell (brand/README.md: never
  * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
  * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
  * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,

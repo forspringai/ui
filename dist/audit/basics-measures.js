@@ -2730,7 +2730,7 @@ export function textWrap(root = document) {
 }
 /**
  * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
- * reader's list of links reads them one after the other, and WCAG 2.4.4 asks for a purpose a reader can tell (brand/README.md: never
+ * reader's list of links reads them one after the other, and WCAG 2.4.9 (Link Purpose, Link Only) asks for a purpose a reader can tell (brand/README.md: never
  * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
  * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
  * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,
@@ -2855,26 +2855,21 @@ export function vagueLinkText(root = document) {
             continue;
         // a row's folded-actions trigger, the "..." named "More" (the kit's `.row-menu`, D-138), or any button that opens a menu: the
         // kebab's name is its role, and the menu it opens says what is in it
-        if (el.matches('.row-menu, [aria-haspopup]:not([aria-haspopup="false"])'))
+        // and an in-place disclosure toggle ("Se mere" with aria-expanded): it is not a link, and 2.4.9 is about links
+        if (el.matches('.row-menu, [aria-haspopup]:not([aria-haspopup="false"]), button[aria-expanded]'))
             continue;
         if (!el.checkVisibility({ visibilityProperty: true }))
             continue;
         const name = nameOf(el);
         if (!VAGUE.has(norm(name)))
             continue;
-        // a longer, specific description, or a card whose heading the control sits under (aria-labelledby on an ancestor)
+        // a longer, specific description, or a card whose heading the control sits under (aria-labelledby on the nearest card)
         const desc = byIds(el.getAttribute('aria-describedby'));
         if (desc && desc.length > name.length && !VAGUE.has(norm(desc)))
             continue;
-        let card = el.parentElement;
-        let carded = false;
-        while (card) {
-            if (byIds(card.getAttribute('aria-labelledby'))) {
-                carded = true;
-                break;
-            }
-            card = card.parentElement;
-        }
+        // only the nearest card (article, list item, .card) counts: a labelled <main>, <section> or <nav> must not exempt every link in it
+        const card = el.parentElement?.closest('article, li, [role="article"], [role="listitem"], .card');
+        const carded = !!card && !!byIds(card.getAttribute('aria-labelledby'));
         if (carded)
             continue;
         const selector = path(el);
@@ -2883,13 +2878,17 @@ export function vagueLinkText(root = document) {
             continue;
         seen.add(key);
         const r = el.getBoundingClientRect();
-        const kind = el.tagName === 'A' ? '<a>' : el.tagName === 'BUTTON' ? '<button>' : `<${el.tagName.toLowerCase()}>`;
+        const kind = el.tagName === 'A'
+            ? '<a>'
+            : el.tagName === 'BUTTON'
+                ? '<button>'
+                : `<${el.tagName.toLowerCase()}>`;
         out.push({
             rule: 'vague-link-text',
             selector,
             message: `${kind} "${name}" says nothing out of context: name where it goes ("Læs om priserne")`,
             expected: 'say where it goes or what it does in the link itself, or add a visually hidden suffix, aria-label or aria-labelledby that does',
-            note: 'a list of links read by a screen reader, or a person scanning the page, hears only the link text (WCAG 2.4.4; brand/README.md: never "Klik her" or "Læs mere", D-174)',
+            note: 'a list of links read by a screen reader, or a person scanning the page, hears only the link text (WCAG 2.4.9; brand/README.md: never "Klik her" or "Læs mere", D-174)',
             rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
             error: true,
         });
