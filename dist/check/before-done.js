@@ -13,6 +13,7 @@ import { hostname } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactor } from '../audit/args.js';
+import { ALLOW_FILE } from '../audit/policy.js';
 import { choosePages, isUiFile, readCheckConfig, resolvePages, } from './before-done-config.js';
 import { formatReport } from './before-done-report.js';
 const PENDING = '.forspring-ui-check.pending';
@@ -120,34 +121,55 @@ function note() {
     }
 }
 const AUDIT_CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'audit', 'cli.js');
-export const realSpawner = (args, timeoutMs) => new Promise((done) => {
-    const child = spawn(process.execPath, [AUDIT_CLI, ...args], {
-        stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const chunks = [];
-    const errChunks = [];
-    let timedOut = false;
-    child.stdout.on('data', (c) => chunks.push(c));
-    child.stderr.on('data', (c) => errChunks.push(c));
-    const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill('SIGKILL');
-    }, timeoutMs);
-    const end = (code) => {
-        clearTimeout(timer);
-        done({
-            code,
-            stdout: Buffer.concat(chunks).toString('utf8'),
-            timedOut,
-            stderr: Buffer.concat(errChunks).toString('utf8').trim().split('\n')[0]?.slice(0, 200),
+/**
+ * Runs one child with stdout and stderr captured and kills it after timeoutMs. The child leads its own process group, and a
+ * timeout kills the whole group: ui-audit's Chromium children would outlive a plain kill of the node process.
+ */
+export function runChild(file, args, timeoutMs, cwd) {
+    return new Promise((done) => {
+        const child = spawn(file, args, {
+            stdio: ['ignore', 'pipe', 'pipe'],
+            detached: true,
+            ...(cwd ? { cwd } : {}),
         });
-    };
-    child.once('error', () => end(null));
-    child.once('close', end);
-});
+        const chunks = [];
+        const errChunks = [];
+        let timedOut = false;
+        child.stdout.on('data', (c) => chunks.push(c));
+        child.stderr.on('data', (c) => errChunks.push(c));
+        const timer = setTimeout(() => {
+            timedOut = true;
+            try {
+                if (child.pid === undefined)
+                    child.kill('SIGKILL');
+                else
+                    process.kill(-child.pid, 'SIGKILL');
+            }
+            catch {
+                child.kill('SIGKILL');
+            }
+        }, timeoutMs);
+        const end = (code) => {
+            clearTimeout(timer);
+            done({
+                code,
+                stdout: Buffer.concat(chunks).toString('utf8'),
+                timedOut,
+                stderr: Buffer.concat(errChunks).toString('utf8').trim().split('\n')[0]?.slice(0, 200),
+            });
+        };
+        child.once('error', () => end(null));
+        child.once('close', end);
+    });
+}
+/** ui-audit run from the repo root, so a relative path in its output or options means the repo's. */
+export const spawnerFor = (root) => (args, timeoutMs) => runChild(process.execPath, [AUDIT_CLI, ...args], timeoutMs, root);
 /** The ui-audit arguments for one page, from the page list file's options. */
-export function auditArgs(url, c) {
+export function auditArgs(url, c, root) {
     const a = [url, '--format', 'json', '--profile', c.profile];
+    // The waivers file is the repo's, wherever the hook process happens to sit.
+    if (root)
+        a.push('--allow', join(root, ALLOW_FILE));
     if (c.cookieEnv)
         a.push('--cookie-env', c.cookieEnv);
     for (const o of c.allowOrigins)
@@ -184,7 +206,9 @@ const parseJson = (text) => {
  */
 export async function runPages(urls, config, spawner, now = Date.now, 
 /** When the run's 90 s started (before the server wait); defaults to now. */
-startedAt = now()) {
+startedAt = now(), 
+/** The repo root: ui-audit is told its waivers file. */
+root) {
     const t0 = startedAt;
     const runs = [];
     const chosen = urls.map((u) => u.path);
@@ -201,7 +225,7 @@ startedAt = now()) {
             cut = 'skipped, over 90 s';
             break;
         }
-        const res = await spawner(auditArgs(url, config), Math.min(PAGE_MS, left));
+        const res = await spawner(auditArgs(url, config, root), Math.min(PAGE_MS, left));
         if (res.timedOut) {
             cut = left < PAGE_MS ? 'skipped, over 90 s' : `${path} did not finish in ${PAGE_MS / 1000} s`;
             break;
@@ -296,7 +320,7 @@ async function runAudit(root, files, session) {
     try {
         const origin = resolved.base.replace(/\/+$/, '');
         const urls = picked.pages.map((p) => ({ path: p, url: origin + p }));
-        const out = await runPages(urls, config, realSpawner, Date.now, t0);
+        const out = await runPages(urls, config, spawnerFor(root), Date.now, t0, root);
         const seconds = (Date.now() - t0) / 1000;
         const notes = [
             ...(picked.skipped

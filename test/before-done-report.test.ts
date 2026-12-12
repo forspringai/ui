@@ -1,14 +1,21 @@
 // forspring-ui-before-done, tick bd-observe: the report (pure), the budget logic (injected clock and spawner) and the log line.
 // No browser: the spawner is a parameter.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import type { AuditResult } from '../src/audit/types.js'
-import { auditArgs, runPages, type Spawner } from '../src/check/before-done.js'
+import {
+  auditArgs,
+  runChild,
+  runPages,
+  type Spawner,
+  spawnerFor,
+} from '../src/check/before-done.js'
 import { type CheckConfig, readCheckConfig } from '../src/check/before-done-config.js'
 import { formatReport } from '../src/check/before-done-report.js'
+import { readDir } from '../src/check/waivers.js'
 
 const root = join(import.meta.dirname, '..')
 const fx = (n: string) =>
@@ -27,6 +34,45 @@ describe('formatReport', () => {
     )
     expect(r.lines).toEqual(['before-done: 0 findings on /, /priser (41 s)'])
     expect(r.summary.clean).toBe(true)
+  })
+
+  test('findings for review: not "0 findings" (D-157)', () => {
+    const review: AuditResult = {
+      ...clean,
+      counts: { errors: 0, warnings: 0, review: 2, waived: 0 },
+      headline: 'errors 0, warnings 0, for review 2, waived 0',
+    }
+    const { lines, summary } = formatReport([{ path: '/', result: review }], { seconds: 5 })
+    expect(lines.join('\n')).not.toContain('0 findings')
+    expect(lines[0]).toContain('for review 2')
+    expect(summary.review).toBe(2)
+    expect(summary.clean).toBe(true)
+  })
+
+  test('the paste-ready waiver, filled in, passes the waivers validator', () => {
+    const { lines } = formatReport([{ path: '/priser', result: errors }], { seconds: 3 })
+    const tail = lines.at(-1) ?? ''
+    const entry = JSON.parse(tail.slice(tail.indexOf('{"rule"'))) as Record<string, string>
+    expect(entry.expiry).toBe('<fill: YYYY-MM-DD, at most 90 days ahead>')
+    const dir = mkdtempSync(join(tmpdir(), 'bd-waiver-'))
+    try {
+      const filled = {
+        ...entry,
+        reason: 'the rule reads the placeholder text as body copy, which it is not',
+        owner: 'lead-brand',
+        tick: 'kw000',
+        expiry: '2027-03-01',
+      }
+      writeFileSync(join(dir, '.forspring-ui-allow.json'), JSON.stringify([filled]))
+      const r = readDir(dir).report.entries[0]
+      expect(r?.gaps).toEqual([])
+      expect(r?.kind).toBe('named audit waiver')
+      // as printed, only the placeholders are gaps; the expiry is one of them
+      writeFileSync(join(dir, '.forspring-ui-allow.json'), JSON.stringify([entry]))
+      expect(readDir(dir).report.entries[0]?.gaps).toContain('expiry must be YYYY-MM-DD')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   test('3 errors and 25 applied waivers: every error line stays', () => {
@@ -73,7 +119,7 @@ describe('formatReport', () => {
     // what does not fit after the errors and warnings becomes a count line
     expect(lines.some((l) => /^\.\.\. \d+ more lines$/.test(l))).toBe(true)
     expect(lines.at(-1)).toBe(
-      'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>"}',
+      'Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: {"rule":"contrast","page":"/","selector":"main > .c0","reason":"<fill>","owner":"<fill>","tick":"<fill>","expiry":"<fill: YYYY-MM-DD, at most 90 days ahead>"}',
     )
     expect(summary.errors).toBe(15)
     expect(summary.rules.contrast).toBe(1)
@@ -172,6 +218,66 @@ describe('auditArgs', () => {
       '--allow-status',
       '403,503',
     ])
+  })
+})
+
+describe('the waivers file and the process group', () => {
+  test("auditArgs points ui-audit at the repo root's waivers file", () => {
+    expect(auditArgs('http://x/', config(), '/repo/r')).toContain(
+      '/repo/r/.forspring-ui-allow.json',
+    )
+    const a = auditArgs('http://x/', config(), '/repo/r')
+    expect(a[a.indexOf('--allow') + 1]).toBe('/repo/r/.forspring-ui-allow.json')
+    expect(auditArgs('http://x/', config())).not.toContain('--allow')
+  })
+
+  test('runPages passes the root on to every page', async () => {
+    const calls: string[][] = []
+    await runPages(
+      urls.slice(0, 2),
+      config(),
+      async (a) => (calls.push(a), ok(clean)),
+      undefined,
+      undefined,
+      '/repo/r',
+    )
+    expect(calls.every((c) => c.includes('/repo/r/.forspring-ui-allow.json'))).toBe(true)
+  })
+
+  test('the child runs in the root given', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bd-cwd-'))
+    try {
+      const r = await runChild(process.execPath, ['-p', 'process.cwd()'], 10000, dir)
+      expect(r.stdout.trim()).toBe(realpathSync(dir))
+      expect(typeof spawnerFor(dir)).toBe('function')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('a timeout kills the whole group, grandchildren too', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bd-kill-'))
+    const pidFile = join(dir, 'grandchild.pid')
+    // the child starts a grandchild (a stand-in for Chromium) and both sleep
+    const script = `const {spawn}=require('node:child_process');const g=spawn(process.execPath,['-e','setTimeout(()=>{},60000)'],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(pidFile)},String(g.pid));setTimeout(()=>{},60000)`
+    try {
+      const r = await runChild(process.execPath, ['-e', script], 1000)
+      expect(r.timedOut).toBe(true)
+      const pid = Number(readFileSync(pidFile, 'utf8'))
+      expect(pid).toBeGreaterThan(0)
+      let alive = true
+      for (let i = 0; i < 20 && alive; i++) {
+        try {
+          process.kill(pid, 0)
+          await new Promise((res) => setTimeout(res, 100))
+        } catch {
+          alive = false
+        }
+      }
+      expect(alive).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 

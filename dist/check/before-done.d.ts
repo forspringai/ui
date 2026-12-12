@@ -13,10 +13,16 @@ export type SpawnResult = {
 };
 /** Runs one ui-audit with these arguments; kills it after timeoutMs. A parameter so tests need no Chromium. */
 export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult>;
-export declare const realSpawner: Spawner;
+/**
+ * Runs one child with stdout and stderr captured and kills it after timeoutMs. The child leads its own process group, and a
+ * timeout kills the whole group: ui-audit's Chromium children would outlive a plain kill of the node process.
+ */
+export declare function runChild(file: string, args: string[], timeoutMs: number, cwd?: string): Promise<SpawnResult>;
+/** ui-audit run from the repo root, so a relative path in its output or options means the repo's. */
+export declare const spawnerFor: (root: string) => Spawner;
 export type Outcome = 'clean' | 'findings' | 'skip-budget' | 'could-not-run' | 'no-page' | 'refused-host' | 'invalid-input';
 /** The ui-audit arguments for one page, from the page list file's options. */
-export declare function auditArgs(url: string, c: CheckConfig): string[];
+export declare function auditArgs(url: string, c: CheckConfig, root?: string): string[];
 export type RunPagesResult = {
     outcome: Outcome;
     runs: PageRun[];
@@ -35,7 +41,9 @@ export declare function runPages(urls: {
     url: string;
 }[], config: CheckConfig, spawner: Spawner, now?: () => number, 
 /** When the run's 90 s started (before the server wait); defaults to now. */
-startedAt?: number): Promise<RunPagesResult>;
+startedAt?: number, 
+/** The repo root: ui-audit is told its waivers file. */
+root?: string): Promise<RunPagesResult>;
 export type LogLine = {
     time: string;
     repo: string;

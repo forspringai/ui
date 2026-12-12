@@ -75,7 +75,12 @@ export function formatReport(results, meta) {
     for (const m of errors)
         summary.rules[m.f.rule] = (summary.rules[m.f.rule] ?? 0) + 1;
     const quiet = !errors.length && !warnings.length && !applied.size && !stale.size;
-    if (quiet && counts.errors === 0 && counts.warnings === 0) {
+    // "0 findings" only when errors, warnings, review and waived are all 0 (D-157).
+    if (quiet &&
+        counts.errors === 0 &&
+        counts.warnings === 0 &&
+        counts.review === 0 &&
+        counts.waived === 0) {
         const lines = [
             `before-done: 0 findings on ${paths} (${Math.round(meta.seconds)} s)`,
             ...(meta.notes ?? []),
@@ -90,7 +95,7 @@ export function formatReport(results, meta) {
     const first = errors[0];
     const tail = first
         ? [
-            `Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: ${JSON.stringify({ rule: first.f.rule, page: first.page, selector: first.f.selector }).slice(0, -1)},"reason":"<fill>","owner":"<fill>","tick":"<fill>"}`,
+            `Fix the source, then finish again. A false alarm is waived by a person (lead-brand), never by you: put this entry in your report: ${JSON.stringify({ rule: first.f.rule, page: first.page, selector: first.f.selector }).slice(0, -1)},"reason":"<fill>","owner":"<fill>","tick":"<fill>","expiry":"<fill: YYYY-MM-DD, at most 90 days ahead>"}`,
         ]
         : [];
     const notes = meta.notes ?? [];

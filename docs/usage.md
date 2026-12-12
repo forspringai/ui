@@ -823,14 +823,15 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   is a UI file (a stylesheet, template or component; not tests, docs, `node_modules`, `dist`), once per path. It opens no
   browser, takes a few milliseconds, never blocks, and tells the agent on stdout that the file was noted. Add
   `.forspring-ui-check.pending` to `.gitignore`.
-- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and exits 2 to block the agent while
-  something is wrong; exit 0 means pass or nothing noted. It exits 2, never 1 (exit 1 does not block in Claude Code), also
-  when the audit itself could not run: `audit could not run (...). This is not a pass.` An unreadable pending file blocks too.
+- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and reports what it finds. Blocking (exit 2 while
+  something is wrong) arrives with the block-mode change (tick bd-block); today every audit outcome exits 0, see observe mode
+  below. It exits 2, never 1 (exit 1 does not block in Claude Code), for a host refusal, an unreadable pending file or a
+  failure of the hook itself; an audit that could not run prints `audit could not run (...). This is not a pass.` and exits 0 in observe mode.
 - `run` in observe mode (tick bd-observe, cos decision 2: observe for one week, then block): it audits at most 5 pages, one
   `ui-audit` per page (`--format json` plus the page list file's `profile`, `cookieEnv`, `allowOrigins`, `waitFor`, `budgetJs`,
   `product`, `marketing`, `richApp`, `allowStatus`), 60 s for a page and 90 s for the run. It prints at most 20 lines on stderr
   (errors first and never cut for the waiver lists, which fold into one count line when they do not fit, at most 5 warnings, the waivers applied, stale waivers, and for the first error a paste-ready waiver entry
-  with owner and tick as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
+  with owner, tick and expiry as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
   clean run only. In observe mode a Stop hook that exits 0 shows its stderr in the user's transcript, not to the agent: only
   the log and the transcript carry the report. Over budget: `before-done: skipped, over 90 s (audited 2 of 4 pages: /, /priser). Not a pass.`
 - The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,

@@ -14,6 +14,7 @@ import { hostname } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { redactor } from '../audit/args.js'
+import { ALLOW_FILE } from '../audit/policy.js'
 import type { AuditResult } from '../audit/types.js'
 import {
   type CheckConfig,
@@ -146,10 +147,21 @@ export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult
 
 const AUDIT_CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'audit', 'cli.js')
 
-export const realSpawner: Spawner = (args, timeoutMs) =>
-  new Promise((done) => {
-    const child = spawn(process.execPath, [AUDIT_CLI, ...args], {
+/**
+ * Runs one child with stdout and stderr captured and kills it after timeoutMs. The child leads its own process group, and a
+ * timeout kills the whole group: ui-audit's Chromium children would outlive a plain kill of the node process.
+ */
+export function runChild(
+  file: string,
+  args: string[],
+  timeoutMs: number,
+  cwd?: string,
+): Promise<SpawnResult> {
+  return new Promise((done) => {
+    const child = spawn(file, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+      ...(cwd ? { cwd } : {}),
     })
     const chunks: Buffer[] = []
     const errChunks: Buffer[] = []
@@ -158,7 +170,12 @@ export const realSpawner: Spawner = (args, timeoutMs) =>
     child.stderr.on('data', (c: Buffer) => errChunks.push(c))
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill('SIGKILL')
+      try {
+        if (child.pid === undefined) child.kill('SIGKILL')
+        else process.kill(-child.pid, 'SIGKILL')
+      } catch {
+        child.kill('SIGKILL')
+      }
     }, timeoutMs)
     const end = (code: number | null) => {
       clearTimeout(timer)
@@ -172,6 +189,13 @@ export const realSpawner: Spawner = (args, timeoutMs) =>
     child.once('error', () => end(null))
     child.once('close', end)
   })
+}
+
+/** ui-audit run from the repo root, so a relative path in its output or options means the repo's. */
+export const spawnerFor =
+  (root: string): Spawner =>
+  (args, timeoutMs) =>
+    runChild(process.execPath, [AUDIT_CLI, ...args], timeoutMs, root)
 
 export type Outcome =
   | 'clean'
@@ -183,8 +207,10 @@ export type Outcome =
   | 'invalid-input'
 
 /** The ui-audit arguments for one page, from the page list file's options. */
-export function auditArgs(url: string, c: CheckConfig): string[] {
+export function auditArgs(url: string, c: CheckConfig, root?: string): string[] {
   const a = [url, '--format', 'json', '--profile', c.profile]
+  // The waivers file is the repo's, wherever the hook process happens to sit.
+  if (root) a.push('--allow', join(root, ALLOW_FILE))
   if (c.cookieEnv) a.push('--cookie-env', c.cookieEnv)
   for (const o of c.allowOrigins) a.push('--allow-origin', o)
   if (c.waitFor) a.push('--wait-for', c.waitFor)
@@ -228,6 +254,8 @@ export async function runPages(
   now: () => number = Date.now,
   /** When the run's 90 s started (before the server wait); defaults to now. */
   startedAt: number = now(),
+  /** The repo root: ui-audit is told its waivers file. */
+  root?: string,
 ): Promise<RunPagesResult> {
   const t0 = startedAt
   const runs: PageRun[] = []
@@ -245,7 +273,7 @@ export async function runPages(
       cut = 'skipped, over 90 s'
       break
     }
-    const res = await spawner(auditArgs(url, config), Math.min(PAGE_MS, left))
+    const res = await spawner(auditArgs(url, config, root), Math.min(PAGE_MS, left))
     if (res.timedOut) {
       cut = left < PAGE_MS ? 'skipped, over 90 s' : `${path} did not finish in ${PAGE_MS / 1000} s`
       break
@@ -385,7 +413,7 @@ async function runAudit(root: string, files: string[], session: string): Promise
   try {
     const origin = resolved.base.replace(/\/+$/, '')
     const urls = picked.pages.map((p) => ({ path: p, url: origin + p }))
-    const out = await runPages(urls, config, realSpawner, Date.now, t0)
+    const out = await runPages(urls, config, spawnerFor(root), Date.now, t0, root)
     const seconds = (Date.now() - t0) / 1000
     const notes = [
       ...(picked.skipped
