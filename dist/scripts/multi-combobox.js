@@ -7,7 +7,7 @@
 //
 // It is a module, so tests can import the model, but pages get it as a script: pnpm build
 // (scripts/page-scripts.ts) drops the `export` words and wraps the output in one IIFE. So nothing
-// here may import anything, and the only globals the wiring touches are document, Element,
+// here may import anything, and the only globals the wiring touches are document, Element, CustomEvent,
 // setTimeout and clearTimeout, which test/multi-combobox.test.ts hands in as stand-ins.
 /** English, for a control drawn without its words (src/html.ts draws them for its lang). */
 export const DEFAULT_WORDS = {
@@ -50,22 +50,36 @@ export function matches(text, query) {
     const q = fold(query).trim();
     if (q === '')
         return true;
-    const t = fold(text);
-    return t.startsWith(q) || t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q));
+    return matchesFolded(foldedOf(text), q);
 }
+const foldedOf = (text) => {
+    const t = fold(text);
+    return { text: t, words: t.split(/[^\p{L}\p{N}]+/u) };
+};
+/** q is already folded and trimmed, and not empty. */
+const matchesFolded = (f, q) => f.text.startsWith(q) || f.words.some((w) => w.startsWith(q));
 export function createModel(options, max, words = DEFAULT_WORDS) {
     const m = max !== undefined && Number.isFinite(max) && max >= 0 ? Math.floor(max) : undefined;
-    return { options: uniqueOptions(options), max: m, words };
+    const unique = uniqueOptions(options);
+    return {
+        options: unique,
+        max: m,
+        words,
+        byValue: new Map(unique.map((o) => [o.value, o])),
+        folded: unique.map((o) => foldedOf(textOf(o))),
+    };
 }
 /** Known values only, each once, at most max, in the order given. */
 export function cleanSelection(model, selected) {
-    const known = new Set(model.options.map((o) => o.value));
     const out = [];
+    const got = new Set();
     for (const v of selected) {
         if (model.max !== undefined && out.length >= model.max)
             break;
-        if (known.has(v) && !out.includes(v))
+        if (model.byValue.has(v) && !got.has(v)) {
+            got.add(v);
             out.push(v);
+        }
     }
     return out;
 }
@@ -74,7 +88,13 @@ export function initState(model, selected = []) {
 }
 /** The options the list shows for the query (chosen ones stay, marked), and how many more match. */
 export function view(model, query) {
-    const all = model.options.filter((o) => matches(textOf(o), query));
+    const q = fold(query).trim();
+    const all = q === ''
+        ? model.options
+        : model.options.filter((_, i) => {
+            const f = model.folded[i];
+            return f !== undefined && matchesFolded(f, q);
+        });
     return { shown: all.slice(0, SHOWN_MAX), more: Math.max(0, all.length - SHOWN_MAX) };
 }
 /** Disabled, or the limit is reached and it is not one of the chosen. */
@@ -84,9 +104,8 @@ export function blocked(model, chosen, o) {
     return model.max !== undefined && chosen.length >= model.max && !chosen.includes(o.value);
 }
 const countText = (model, n) => fill(model.words.count, { n });
-function resultsText(model, query) {
-    const { shown, more } = view(model, query);
-    const n = shown.length + more;
+function resultsText(model, v) {
+    const n = v.shown.length + v.more;
     return n === 0
         ? model.words.noMatches
         : n === 1
@@ -94,13 +113,13 @@ function resultsText(model, query) {
             : fill(model.words.results, { n });
 }
 // The active index stays inside what is shown, or is -1.
-function settle(model, s) {
-    const n = view(model, s.query).shown.length;
+// n is the number shown for s.query.
+function settle(s, n) {
     const active = s.open && n > 0 ? Math.min(Math.max(s.active, -1), n - 1) : -1;
     return active === s.active ? s : { ...s, active };
 }
 function toggleValue(model, s, value) {
-    const o = model.options.find((x) => x.value === value);
+    const o = model.byValue.get(value);
     if (!o)
         return s;
     const name = textOf(o);
@@ -135,33 +154,42 @@ function pick(model, s, value) {
 }
 export function reduce(model, s0, a) {
     const s = s0.said === '' ? s0 : { ...s0, said: '' };
-    const n = view(model, s.query).shown.length;
+    // The view for the current query, computed at most once per action and only when an action needs it.
+    let seen;
+    const here = () => (seen ??= view(model, s.query));
+    const count = () => here().shown.length;
     switch (a.type) {
         case 'type':
-            return { ...s, query: a.text, open: true, active: -1, said: resultsText(model, a.text) };
+            return {
+                ...s,
+                query: a.text,
+                open: true,
+                active: -1,
+                said: resultsText(model, view(model, a.text)),
+            };
         case 'open':
             return s.open ? s : { ...s, open: true, active: -1 };
         case 'close':
             return s.open ? { ...s, open: false, active: -1 } : s;
         case 'next':
             if (!s.open)
-                return settle(model, { ...s, open: true, active: 0 });
-            return { ...s, active: n === 0 ? -1 : (s.active + 1) % n };
+                return settle({ ...s, open: true, active: 0 }, count());
+            return { ...s, active: count() === 0 ? -1 : (s.active + 1) % count() };
         case 'prev':
             if (!s.open)
-                return settle(model, { ...s, open: true, active: n - 1 });
-            return { ...s, active: n === 0 ? -1 : s.active <= 0 ? n - 1 : s.active - 1 };
+                return settle({ ...s, open: true, active: count() - 1 }, count());
+            return { ...s, active: count() === 0 ? -1 : s.active <= 0 ? count() - 1 : s.active - 1 };
         case 'first':
-            return s.open ? { ...s, active: n === 0 ? -1 : 0 } : s;
+            return s.open ? { ...s, active: count() === 0 ? -1 : 0 } : s;
         case 'last':
-            return s.open ? { ...s, active: n - 1 } : s;
+            return s.open ? { ...s, active: count() - 1 } : s;
         case 'enter': {
-            const o = s.open ? view(model, s.query).shown[s.active] : undefined;
+            const o = s.open ? here().shown[s.active] : undefined;
             return o ? pick(model, s, o.value) : s;
         }
         case 'backspace': {
             const last = s.chosen[s.chosen.length - 1];
-            return s.query === '' && last !== undefined ? settle(model, toggleValue(model, s, last)) : s;
+            return s.query === '' && last !== undefined ? settle(toggleValue(model, s, last), count()) : s;
         }
         case 'escape':
             if (s.open)
@@ -170,7 +198,7 @@ export function reduce(model, s0, a) {
         case 'toggle':
             return pick(model, s, a.value);
         case 'remove':
-            return s.chosen.includes(a.value) ? settle(model, toggleValue(model, s, a.value)) : s;
+            return s.chosen.includes(a.value) ? settle(toggleValue(model, s, a.value), count()) : s;
     }
 }
 const ROOT = '[data-multi-combobox]';
@@ -238,14 +266,18 @@ function wire() {
             return;
         const { shown, more } = view(model, state.query);
         const inView = new Set(shown.map((o) => o.value));
+        const chosenSet = new Set(state.chosen);
+        const full = model.max !== undefined && state.chosen.length >= model.max;
         const activeValue = shown[state.active]?.value;
         let activeId = null;
         for (const li of all(root, '.mc-option')) {
             const v = li.getAttribute('data-value') ?? '';
-            const o = model.options.find((x) => x.value === v);
+            const o = model.byValue.get(v);
+            const isChosen = chosenSet.has(v);
             li.toggleAttribute('hidden', !inView.has(v));
-            li.setAttribute('aria-selected', String(state.chosen.includes(v)));
-            if (o && blocked(model, state.chosen, o))
+            li.setAttribute('aria-selected', String(isChosen));
+            // The same rule as blocked(), with the chosen values in a Set.
+            if (o && (o.disabled || (full && !isChosen)))
                 li.setAttribute('aria-disabled', 'true');
             else
                 li.removeAttribute('aria-disabled');
@@ -280,11 +312,16 @@ function wire() {
         const chips = root.querySelector('.mc-chips');
         if (chips) {
             const had = all(chips, '.mc-chip');
+            const hadBy = new Map();
+            for (const h of had) {
+                const hv = h.getAttribute('data-value');
+                if (hv !== null && !hadBy.has(hv))
+                    hadBy.set(hv, h);
+            }
             const next = [];
             for (const v of state.chosen) {
-                const o = model.options.find((x) => x.value === v);
-                const c = o &&
-                    chipFor(root, o, had.find((h) => h.getAttribute('data-value') === v));
+                const o = model.byValue.get(v);
+                const c = o && chipFor(root, o, hadBy.get(v));
                 if (c)
                     next.push(c);
             }
@@ -346,9 +383,16 @@ function wire() {
         const next = reduce(l.model, l.state, a);
         if (next === l.state)
             return next;
+        const before = l.state.chosen;
         l.state = next;
         paint(root, l);
         say(root, l, next.said, a.type === 'type');
+        // The chosen set changed (not the query, the list or the focus): tell the page, after the paint, with the whole set.
+        if (next.chosen.length !== before.length || next.chosen.some((v, i) => v !== before[i]))
+            root.dispatchEvent(new CustomEvent('ui:multi-combobox-change', {
+                bubbles: true,
+                detail: { name: root.getAttribute('data-name') ?? '', values: [...next.chosen] },
+            }));
         return next;
     };
     const disabled = (root) => root.hasAttribute('data-disabled');

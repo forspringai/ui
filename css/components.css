@@ -5317,6 +5317,14 @@
     cursor: text;
   }
 
+  .mc-field[data-invalid] {
+    border-color: var(--danger);
+  }
+
+  .multi-combobox > * + .field-error {
+    margin-top: var(--rhythm-help);
+  }
+
   .mc-field:has(.mc-input:focus-visible) {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
