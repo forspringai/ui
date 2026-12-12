@@ -256,10 +256,10 @@ export declare function productName(root?: ParentNode): BasicsFinding[];
 export declare function chromeTone(root?: ParentNode): BasicsFinding[];
 /**
  * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
- * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, nested blocks, `[lang]` descendants
+ * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
  * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
  * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
- * read; nor is anything in code, pre, kbd, samp, [translate=no], script, style or template. Identifiers (a token with `_`, `/`, `.`
+ * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
  * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
  * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
  */

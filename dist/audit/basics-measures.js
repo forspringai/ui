@@ -2943,10 +2943,10 @@ export function chromeTone(root = document) {
 }
 /**
  * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
- * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, nested blocks, `[lang]` descendants
+ * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
  * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
  * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
- * read; nor is anything in code, pre, kbd, samp, [translate=no], script, style or template. Identifiers (a token with `_`, `/`, `.`
+ * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
  * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
  * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
  */
@@ -2968,7 +2968,10 @@ export function oneLanguage(root = document) {
         'brainspring',
     ]);
     const BLOCK = 'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label, button, a';
-    const SKIP = 'code, pre, kbd, samp, [translate="no"], script, style, template';
+    // a link or button inside a paragraph is part of its text, so it is a block only on its own (D-212)
+    const BIG = 'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label';
+    // data the product does not control, and quotes marked by hand, are not the page's own words (as product-name, chrome-tone)
+    const SKIP = 'code, pre, kbd, samp, [translate="no"], script, style, template, [data-user-content], [data-slop-ok], [data-third-party-words]';
     const tongue = (el) => (el.closest('[lang]')?.getAttribute('lang') || '').toLowerCase().split(/[-_]/)[0];
     const path = (el) => {
         const parts = [];
@@ -2993,7 +2996,7 @@ export function oneLanguage(root = document) {
                 s += n.textContent ?? '';
             else if (n.nodeType === 1) {
                 const c = n;
-                if (c.matches(BLOCK) || c.matches(SKIP) || c.hasAttribute('lang'))
+                if (c.matches(BIG) || c.matches(SKIP) || c.hasAttribute('lang'))
                     continue;
                 if (!getComputedStyle(c).display.startsWith('inline'))
                     continue;
@@ -3014,6 +3017,10 @@ export function oneLanguage(root = document) {
         if (out.length >= 30)
             break;
         if (el.closest(SKIP) || tongue(el) !== page)
+            continue;
+        if (el.matches('a, button') &&
+            el.parentElement?.closest(BIG) &&
+            getComputedStyle(el).display.startsWith('inline'))
             continue;
         if (!el.checkVisibility({ visibilityProperty: true }))
             continue;

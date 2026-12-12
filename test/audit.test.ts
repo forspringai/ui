@@ -4659,11 +4659,7 @@ describe('one-language (D-212)', () => {
     const pages = readdirSync(dir)
       .filter((n) => n.endsWith('.html'))
       .map((n) => `${base}/dist/demo/pages/${n}`)
-    const r = await run([
-      ...pages,
-      `${base}/dist/demo/index.html`,
-      `${base}/dist/demo/brand/`,
-    ])
+    const r = await run([...pages, `${base}/dist/demo/index.html`, `${base}/dist/demo/brand/`])
     expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
   }, 300_000)
 })

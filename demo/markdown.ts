@@ -148,7 +148,8 @@ export function markdown(
   let html = out.join('\n')
   for (const phrase of o.da ?? []) {
     const e = inline(phrase)
-    if (!html.includes(e)) throw new Error(`markdown: the Danish phrase is not in the text: ${phrase}`)
+    if (!html.includes(e))
+      throw new Error(`markdown: the Danish phrase is not in the text: ${phrase}`)
     html = html.split(e).join(`<span lang="da">${e}</span>`)
   }
   return html
