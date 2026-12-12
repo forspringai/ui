@@ -395,7 +395,7 @@ const microTable = table({
 const MC_PEOPLE = [
   { value: 'ines', label: 'Ines Holm', hint: 'Salg' },
   { value: 'mette', label: 'Mette Kexample', hint: 'Bogholderi' },
-  { value: 'ole', label: 'Ole Fjordbo' },
+  { value: 'ole', label: 'Ole Holm' },
   { value: 'anna', label: 'Anna Ærø', hint: 'Lager' },
   { value: 'jens', label: 'Jens Strandlyst' },
   { value: 'karin', label: 'Karin Mosebo', disabled: true, hint: 'Fratrådt' },
@@ -404,7 +404,7 @@ const MC_CUSTOMERS = Array.from({ length: 60 }, (_, i) => {
   const first = [
     'Acme',
     'Globex',
-    'Fjordbo',
+    'Holm',
     'Hedevang',
     'Kvistrup',
     'Engholt',

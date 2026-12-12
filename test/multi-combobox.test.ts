@@ -25,7 +25,7 @@ const PEOPLE: McOption[] = [
   { value: 'ines', label: 'Ines Holm' },
   { value: 'mette', label: 'Mette Bak' },
   { value: 'ole', label: 'Ole Ærø' },
-  { value: 'anna', label: 'Anna Fjordbo', hint: 'Acme' },
+  { value: 'anna', label: 'Anna Holm', hint: 'Acme' },
   { value: 'gone', label: 'Gone Person', disabled: true },
   { value: 'x-1', label: '  ' },
 ]
