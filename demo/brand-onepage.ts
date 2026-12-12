@@ -61,7 +61,7 @@ html,body{margin:0;background:#fff}
 .op-swatch .op-hex{color:inherit;opacity:.85}
 .op-status{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
 .op-status li{font-size:7.5pt;line-height:1.25}
-.op-chip{display:block;height:5mm;border-radius:2px;margin-bottom:1mm}
+.op-chip{display:block;height:5mm;border-radius:var(--radius-control);margin-bottom:1mm}
 .op-type{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
 .op-type li{display:grid;grid-template-columns:14mm 1fr;gap:2mm;align-items:center}
 .op-type-sample{font-size:19pt;line-height:1;color:var(--foreground)}

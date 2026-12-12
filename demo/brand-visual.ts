@@ -295,7 +295,9 @@ export const VISUAL_STYLE = `
 .bg-lockups{display:grid;grid-template-columns:1fr 1fr;margin:0}
 .bg-lockup{display:grid;place-items:center;background:var(--background);padding:var(--space-12) var(--space-6)}
 .bg-lockup img{width:min(100%,20rem);height:auto}
-.bg-products{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr));gap:var(--space-4)}
+.bg-products{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr;gap:var(--space-4)}
+@media (min-width:40rem) and (max-width:63.99rem){.bg-products,.bg-roles,.bg-accents{grid-template-columns:repeat(2,1fr)}.bg-products>:last-child:nth-child(2n+1),.bg-roles>:last-child:nth-child(2n+1),.bg-accents>:last-child:nth-child(2n+1){grid-column:1/-1}}
+@media (min-width:64rem){.bg-products,.bg-roles,.bg-accents{grid-template-columns:repeat(3,1fr)}.bg-products>:last-child:nth-child(3n+1),.bg-roles>:last-child:nth-child(3n+1),.bg-accents>:last-child:nth-child(3n+1){grid-column:1/-1}}
 .bg-product p{margin:var(--space-2) 0 0}
 .bg-product-tiles{display:grid;grid-template-columns:1fr 1fr;border-radius:var(--radius-card);overflow:hidden;border:1px solid var(--border)}
 .bg-tile{display:grid;place-items:center;background:var(--background);aspect-ratio:1}
@@ -342,7 +344,7 @@ export const VISUAL_STYLE = `
 .bg-step{flex:1;min-width:0;height:var(--space-12)}
 .bg-steps{display:flex;margin:var(--space-1) 0 0;font:400 var(--text-chrome-label)/1.3 var(--font-mono);color:var(--muted-foreground)}
 .bg-steps span{flex:1;text-align:center;min-width:0}
-.bg-roles,.bg-accents{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr));gap:var(--space-4)}
+.bg-roles,.bg-accents{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr;gap:var(--space-4)}
 .bg-role,.bg-accent-card{border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;background:var(--card)}
 .bg-role p{margin:0;padding:var(--space-3) var(--space-4) var(--space-4);font-size:.9375rem;color:var(--body-foreground)}
 .bg-role p strong{color:var(--foreground)}
