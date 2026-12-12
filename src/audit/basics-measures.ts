@@ -3266,7 +3266,12 @@ export function blockGap(root: ParentNode = document): BasicsFinding[] {
     'nav, .bar, [role="navigation"], [role="banner"], [role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"], [popover], dialog, .popover, .menu, .toast, .tooltip, table, ul, ol, dl'
   const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"], hgroup, legend, caption'
   const SKIP = 'script, style, template, hr, br, wbr, [role="separator"], [hidden]'
-  const nearest = (gap: number) => STEPS.find((s) => Math.abs(s - gap) <= 1)
+  // "within 1 px" is judged on the gap rounded to 0.01 px (layout rounds to fractions of a px, and positions summed in floats
+  // drift by 1e-14: a gap of 49 can read 49.00000000000003), plus 1e-6 for the subtraction; a real 1.5 px miss is still a finding
+  const nearest = (gap: number) => {
+    const g = Math.round(gap * 100) / 100
+    return STEPS.find((s) => Math.abs(s - g) <= 1 + 1e-6)
+  }
   const words = (el: Element) => {
     const h = el.matches(HEADING) ? el : el.querySelector(HEADING)
     const text = ((h ?? el).textContent ?? '').replace(/\s+/g, ' ').trim()
