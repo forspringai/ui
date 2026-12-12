@@ -107,7 +107,7 @@ export type Finding = {
   /** The platform drew the element (the kit's bar or panel, a data-platform-* mark, the kit's own classes): the look rules are errors on it, D-144. */
   platform?: true
   /** A waiver in the repo's .forspring-ui-allow.json covers this finding (D-157): listed with its reason, counted as waived, never an error. */
-  waived?: { reason: string; owner: string; tick: string }
+  waived?: { reason: string; owner: string; tick: string; expiry?: string }
 }
 
 /** One audit waiver in .forspring-ui-allow.json (D-157): one finding (rule, page, selector) with why it stands, who owns it and the tick that removes it. */
@@ -120,6 +120,8 @@ export type Waiver = {
   reason: string
   owner: string
   tick: string
+  /** YYYY-MM-DD (D-194): from the next day on the waiver is not applied. Absent: it applies, with a warning line. */
+  expiry?: string
 }
 
 /** The run's counts (D-157): every finding by severity, the waived ones on their own. */
@@ -142,7 +144,12 @@ export type AuditResult = {
   headline: string
   counts: Tally
   /** The waivers this run applied (with how many findings each covered) and those that matched nothing (stale, a warning). */
-  waivers: { applied: (Waiver & { matched: number })[]; stale: Waiver[] }
+  waivers: {
+    applied: (Waiver & { matched: number })[]
+    stale: Waiver[]
+    /** Waivers whose expiry is before today (D-194): not applied, their findings count again. */
+    expired?: Waiver[]
+  }
   pages: PageResult[]
 }
 

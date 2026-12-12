@@ -197,7 +197,7 @@ level changes on screen in [appspring-apps.md](appspring-apps.md).
 - **Headings balance, running text pretty** (`text-wrap: balance` and `pretty`, set once in the kit, never per page; ui D-162).
 - **Nothing under 11 px.** A new size is a token and a decision first.
 - **Every step has its line-height** (`leading.<ladder>.<step>`, `--leading-content-body`, ui D-27):
-  running text at 1.55, chrome at 1.3 to 1.4, headings tightening to 1.05 as they grow, and `leading.solid`
+  running text at 1.55, chrome at 1.3 to 1.4 (a figure 1.1), headings tightening to 1.05 as they grow, and `leading.solid`
   (1) for one line in a box of its own (the wordmark, a count, an icon). In Tailwind, `text-content-body`
   sets both.
 - **Marketing** (landing pages, share images, decks; ui D-22): eyebrow 13, lede 20, h3 24, h2 30 to 36,

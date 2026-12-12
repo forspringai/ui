@@ -24,6 +24,8 @@
     "src/audit/cli.ts",
     "src/check/org-lists.ts",
     "src/check/cli.ts",
+    "src/check/before-done.ts",
+    "src/check/waivers.ts",
     "scripts/*.ts",
     "demo/*.ts",
     "infra/ci-worker/worker.ts",

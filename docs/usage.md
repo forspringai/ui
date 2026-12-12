@@ -131,6 +131,16 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   product's CI on one, and ui-audit's `own-org-list` rule finds one on a rendered page.
   Run it from your repo's root in CI: `forspring-ui-check org-lists src` (your source paths). Exceptions
   live in YOUR repo, in `.forspring-ui-allow.json` beside the run: `[{ "file", "rule", "reason", "tick" }]`.
+  An entry may also carry `owner` and `expiry` (YYYY-MM-DD), and a named waiver (D-157, D-194) must: `{ rule, page or file,
+  selector, reason, owner, tick, expiry }`. An audit waiver with no `expiry` still applies, with the warning line `waiver
+  without expiry: <rule> <page> <selector>: add one (D-194)`; one whose `expiry` is before today is not applied (its finding
+  counts again) and prints `expired waiver ...: fix the cause or ask lead-brand to renew it`. `forspring-ui-check waivers
+  [--json] [--review] [<dir>...]` (D-195) is read-only: it lists each entry as a named audit waiver, a named check entry or
+  legacy, with the gaps (no owner, no tick, no expiry, no page, no selector, a short or refused reason, an unknown rule)
+  and a proposal with `"<fill>"` where a person decides; an entry with no `file` and no `page` gets both shapes. Exit 0
+  when every entry is complete, 1 otherwise, 64 on a usage error. `--review` prints the weekly review as markdown (counts,
+  expired and within-7-days expiries, refused phrases, audit waivers on a basics rule, the entries added in the last 7 days
+  with their commit author) and always exits 0.
   `file` is the path exactly as the finding prints it (relative to where the check runs, with `/`).
   `rule` is a rule NAME, one of `words` (a picker's heading or label written by hand), `control` (a map
   over orgs that makes a choice control, a control carrying an org field, a select of orgs) or `class`
@@ -789,3 +799,74 @@ tilbage hertil." (voice §6).
 - [ ] `ui-audit` exits 0 at 1280 and 380 px, light and dark, with axe finding nothing (brand §9): no
       `control-text-centre`, `off-scale`, `clip` (D-42) or `menu-row-inset` (D-76), and no `control-gap`, `stack-rhythm`,
       `popover-anchor` or `surface-distinct` warnings.
+
+## Before done: the design check in an agent's Stop hook (D-190)
+
+`forspring-ui-before-done` is a bin of this package. An agent that edits a product's UI gets the audit at the moment it says
+it is done, without anyone remembering to ask. Paste what `pnpm exec forspring-ui-before-done settings` prints into the
+product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if it has them):
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/.forspring-ui-allow.json)",
+      "Write(**/.forspring-ui-allow.json)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm exec forspring-ui-before-done note"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm exec forspring-ui-before-done run",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `note` (after every Edit, Write or MultiEdit) adds the edited file to `.forspring-ui-check.pending` in the repo root when it
+  is a UI file (a stylesheet, template or component; not tests, docs, `node_modules`, `dist`), once per path. It opens no
+  browser, takes a few milliseconds, never blocks, and tells the agent on stdout that the file was noted. Add
+  `.forspring-ui-check.pending` to `.gitignore`.
+- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and reports what it finds. Blocking (exit 2 while
+  something is wrong) arrives with the block-mode change (tick bd-block); today every audit outcome exits 0, see observe mode
+  below. It exits 2, never 1 (exit 1 does not block in Claude Code), for a host refusal, an unreadable pending file or a
+  failure of the hook itself; an audit that could not run prints `audit could not run (...). This is not a pass.` and exits 0 in observe mode.
+- `run` in observe mode (tick bd-observe, cos decision 2: observe for one week, then block): it audits at most 5 pages, one
+  `ui-audit` per page (`--format json` plus the page list file's `profile`, `cookieEnv`, `allowOrigins`, `waitFor`, `budgetJs`,
+  `product`, `marketing`, `richApp`, `allowStatus`), 60 s for a page and 90 s for the run. It prints at most 20 lines on stderr
+  (errors first and never cut for the waiver lists, which fold into one count line when they do not fit, at most 5 warnings, the waivers applied, stale waivers, and for the first error a paste-ready waiver entry
+  with owner, tick and expiry as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
+  clean run only. In observe mode a Stop hook that exits 0 shows its stderr in the user's transcript, not to the agent: only
+  the log and the transcript carry the report. Over budget: `before-done: skipped, over 90 s (audited 2 of 4 pages: /, /priser). Not a pass.`
+- The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,
+  never committed; `UI_CHECK_LOG` overrides): time, repo, host, session, mode, pages, audited, counts, rules, ms, outcome
+  (`clean`, `findings`, `skip-budget`, `could-not-run`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
+  waiversApplied. A cookie value never reaches the log or the report.
+- `run` refuses on a host whose short name is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`): `before-done: not on
+  <host>; run this agent on a worker box` (the host that matched). The audit is heavy, so it runs on the worker box, not through a wrapper.
+- The pages and how to get a server for them are in `.forspring-ui-check.json` in the repo root: base, start, ready, pages,
+  profile, cookieEnv, allowOrigins, waitFor, globs, budgetJs, product, marketing, richApp, allowStatus, observeUntil. The
+  shape is `schema/forspring-ui-check.schema.json` (D-191). No key drops, demotes or loosens a rule (D-157).
+- **Waivers (D-192):** the hook never writes, appends, formats or deletes `.forspring-ui-allow.json`, and the settings above
+  put Edit and Write on that file under `permissions.deny` (`deny` holds in every permission mode; `ask` does not in
+  bypassPermissions). This guards against an agent's slip, not against intent: a shell write such as `echo ... >
+  .forspring-ui-allow.json` is not covered. The real check is the weekly review of waivers added in the last 7 days. An agent
+  never adds a waiver: it pastes the printed entry into its report, and lead-brand or cos adds it.
