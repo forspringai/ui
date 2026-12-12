@@ -7,7 +7,7 @@ export declare const ALLOW_FILE = ".forspring-ui-allow.json";
 export declare const REASON_MIN = 20;
 /** Phrases that say nothing about the finding; a reason holding one is refused. */
 export declare const REFUSED_PHRASES: readonly ['kit noise', 'false alarm', 'by design'];
-/** A real calendar date written YYYY-MM-DD (D-193). */
+/** A real calendar date written YYYY-MM-DD (D-194). */
 export declare function isDate(v: unknown): v is string;
 /**
  * Reads the audit's waivers from the allow file: the entries with a `page` (an entry with a `file` is a forspring-ui-check

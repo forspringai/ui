@@ -1,5 +1,5 @@
-// forspring-ui-check waivers (D-194): reads each directory's .forspring-ui-allow.json and says which entries are named lines
-// (D-157, D-193: rule, page or file, selector, reason, owner, tick, expiry) and which are legacy, with the gaps and a proposal
+// forspring-ui-check waivers (D-195): reads each directory's .forspring-ui-allow.json and says which entries are named lines
+// (D-157, D-194: rule, page or file, selector, reason, owner, tick, expiry) and which are legacy, with the gaps and a proposal
 // where a person must decide. Read-only: it never writes, formats or rewrites an allow file. --review is the weekly review as
 // a script: markdown on stdout, exit 0.
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ classifies every entry: "named audit waiver" (has a page; rule, page, selector, 
 tick and expiry), "named check entry" (has a file and a rule of org-lists, overrides or tokens; reason, owner, tick,
 expiry), else "legacy". For each entry that is not complete it prints the gaps and a proposal: the entry with its fields
 kept and each missing one as "<fill>". An entry with no file and no page gets both shapes ("a person decides"). It never
-writes a file (D-194).
+writes a file (D-195).
 --json    { dirs: [{ dir, entries: [{ index, kind, gaps, proposal }] }] } on stdout
 --review  the weekly review as markdown on stdout: per dir the counts, expired and soon-expiring waivers, reasons with a
           refused phrase, audit waivers on a basics rule (more than one across dirs: "kit bug candidate"), and the entries
@@ -184,12 +184,12 @@ function entriesAt(dir, rev) {
     }
 }
 /** The entries each commit of the last 7 days added to the allow file, with the commit's author; undefined when dir is no git repo. */
-function addedRecently(dir) {
+function addedRecently(dir, today) {
     if (git(dir, ['rev-parse', '--is-inside-work-tree'])?.trim() !== 'true')
         return undefined;
     const log = git(dir, [
         'log',
-        '--since=7.days',
+        `--since=${ymd(new Date(today.getTime() - 7 * 86_400_000))}`,
         '--reverse',
         '--date=short',
         '--format=%H%x09%an%x09%ad',
@@ -206,17 +206,18 @@ function addedRecently(dir) {
     }
     return out;
 }
-/** The weekly review as markdown (D-194): never fails; a dir without a file or with a bad one says so. */
+/** The weekly review as markdown (D-195): never fails; a dir without a file or with a bad one says so. */
 export function review(dirs, today = new Date()) {
     const day = ymd(today);
     const soon = ymd(new Date(today.getTime() + 7 * 86_400_000));
     const reads = dirs.map((d) => readDir(d));
-    // Audit waivers on a basics rule, counted across every dir: more than one is a kit bug candidate (D-166 case).
+    // Audit waivers on a basics rule, counted by dirs: a rule waived in more than one dir is a kit bug candidate (D-166 case).
     const perRule = new Map();
-    for (const { raw } of reads)
+    reads.forEach(({ raw }, i) => {
         for (const e of raw)
             if (isEntry(e) && 'page' in e && BASICS_RULES.some((r) => r === e.rule))
-                perRule.set(String(e.rule), (perRule.get(String(e.rule)) ?? 0) + 1);
+                perRule.set(String(e.rule), (perRule.get(String(e.rule)) ?? new Set()).add(i));
+    });
     const out = [`# Waivers review, ${day}`, ''];
     for (const { report, raw } of reads) {
         out.push(`## ${report.dir}`, '');
@@ -243,10 +244,10 @@ export function review(dirs, today = new Date()) {
         section('Audit waivers on a basics rule', objs.flatMap((e) => {
             if (!('page' in e) || !BASICS_RULES.some((r) => r === e.rule))
                 return [];
-            const flag = (perRule.get(String(e.rule)) ?? 0) > 1 ? ' **kit bug candidate (D-166 case)**' : '';
+            const flag = (perRule.get(String(e.rule))?.size ?? 0) > 1 ? ' **kit bug candidate (D-166 case)**' : '';
             return [`- ${label(e)}${flag}`];
         }));
-        const added = addedRecently(report.dir);
+        const added = addedRecently(report.dir, today);
         section('Added in the last 7 days', added === undefined
             ? ['- not a git repo']
             : added.map((a) => `- ${a.date} ${a.sha} by ${a.author}: ${isEntry(a.entry) ? label(a.entry) : JSON.stringify(a.entry)}`));
@@ -295,7 +296,7 @@ export function waiversMain(argv, today = new Date()) {
         const problems = reports.filter((r) => r.problem).length;
         console.log(bad + problems === 0
             ? 'waivers: every entry is complete'
-            : `waivers: ${bad} entr${bad === 1 ? 'y' : 'ies'} incomplete${problems ? `, ${problems} file${problems === 1 ? '' : 's'} unreadable` : ''}: a person fills the proposals in (D-194; nothing was written)`);
+            : `waivers: ${bad} entr${bad === 1 ? 'y' : 'ies'} incomplete${problems ? `, ${problems} file${problems === 1 ? '' : 's'} unreadable` : ''}: a person fills the proposals in (D-195; nothing was written)`);
     }
     return reports.every(complete) ? 0 : 1;
 }

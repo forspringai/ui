@@ -1,4 +1,4 @@
-// D-194, forspring-ui-check waivers, with no browser: each entry of a repo's .forspring-ui-allow.json is a named audit waiver, a
+// D-195, forspring-ui-check waivers, with no browser: each entry of a repo's .forspring-ui-allow.json is a named audit waiver, a
 // named check entry or legacy; a legacy one gets its gaps and a proposal with "<fill>" where a person decides; --review is the
 // weekly review as markdown. Read-only: nothing is written.
 
@@ -194,8 +194,12 @@ describe('--review', () => {
   test('outside a git repo the section says so', () => {
     const dir = join(tmp, 'plain')
     mkdirSync(dir)
+    process.env.GIT_CEILING_DIRECTORIES = tmp
     writeFileSync(join(dir, '.forspring-ui-allow.json'), '[]')
-    // tmp may sit inside no repo; if it does sit in one, the section is a list instead
-    expect(review([dir], today)).toMatch(/- not a git repo|- none/)
+    try {
+      expect(review([dir], today)).toContain('- not a git repo')
+    } finally {
+      delete process.env.GIT_CEILING_DIRECTORIES
+    }
   })
 })

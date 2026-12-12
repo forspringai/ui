@@ -44,7 +44,7 @@ export const REASON_MIN = 20;
 /** Phrases that say nothing about the finding; a reason holding one is refused. */
 export const REFUSED_PHRASES = ['kit noise', 'false alarm', 'by design'];
 const text = (v) => typeof v === 'string' && v.trim() !== '';
-/** A real calendar date written YYYY-MM-DD (D-193). */
+/** A real calendar date written YYYY-MM-DD (D-194). */
 export function isDate(v) {
     if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v))
         return false;
@@ -153,7 +153,7 @@ export function headline(t) {
  * waivers that matched nothing are stale, and the run is ok when no finding that is not waived is an error.
  */
 export function conclude(pages, allWaivers = [], today = new Date()) {
-    // A waiver whose expiry is before today is not applied (D-193): its findings count again.
+    // A waiver whose expiry is before today is not applied (D-194): its findings count again.
     const day = today.toISOString().slice(0, 10);
     const expired = allWaivers.filter((w) => w.expiry !== undefined && w.expiry < day);
     const waivers = allWaivers.filter((w) => !expired.includes(w));
@@ -198,7 +198,7 @@ export function waiverLines(result) {
         ...result.waivers.stale.map((w) => `warning stale waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): it matched nothing in this run; remove it`),
         ...result.waivers.applied
             .filter((w) => !w.expiry)
-            .map((w) => `waiver without expiry: ${w.rule} ${w.page} ${w.selector}: add one (D-193)`),
-        ...result.waivers.expired.map((w) => `expired waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): fix the cause or ask lead-brand to renew it`),
+            .map((w) => `waiver without expiry: ${w.rule} ${w.page} ${w.selector}: add one (D-194)`),
+        ...(result.waivers.expired ?? []).map((w) => `expired waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): fix the cause or ask lead-brand to renew it`),
     ];
 }

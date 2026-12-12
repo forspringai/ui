@@ -194,7 +194,7 @@ describe('waivers', () => {
   })
 })
 
-describe('waiver expiry (D-193)', () => {
+describe('waiver expiry (D-194)', () => {
   const today = new Date('2026-12-11T10:00:00Z')
 
   test('no expiry: the waiver applies and a warning line asks for one', () => {
@@ -202,7 +202,7 @@ describe('waiver expiry (D-193)', () => {
     expect(r.ok).toBe(true)
     expect(r.waivers.expired).toEqual([])
     expect(formatText(r)).toContain(
-      `waiver without expiry: hit-area ${URL_} main > button.mine: add one (D-193)`,
+      `waiver without expiry: hit-area ${URL_} main > button.mine: add one (D-194)`,
     )
   })
 
