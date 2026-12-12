@@ -2147,7 +2147,7 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
-      // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
+      // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only (keep SITE_PROFILE_RULES in policy.ts in step: --help and a test read it)
       oversizedH1,
       gradientText,
       bounceEasing,

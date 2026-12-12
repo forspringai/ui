@@ -4,7 +4,7 @@
 
 import { resolve } from 'node:path'
 import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from './audit.js'
-import { ALLOW_FILE, BASICS_RULES, readWaivers } from './policy.js'
+import { ALLOW_FILE, BASICS_RULES, readWaivers, SITE_PROFILE_RULES } from './policy.js'
 import type { AuditOptions, Refusal } from './types.js'
 
 /** Options other tools use to drop rules from a run. ui-audit has none (D-157): one naming a basics rule is refused as such. */
@@ -33,8 +33,8 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           one-sided-border) are errors by default (D-157); kit-class stays for review; block-gap is a
                           warning (D-159). No option drops a basics rule or makes it a warning: waive the one finding instead
   --profile <app|site>    app (the default) is the kit's own screens. site is a marketing site on SiteSpring and adds
-                          icon-tile-stack (3 cards with an icon tile above the heading) and kicker-above-heading (a small
-                          label above the heading in 2 sections or more), always errors (D-164). Never for a product screen
+                          these rules, always errors (D-164). Never for a product screen:
+${SITE_PROFILE_RULES.map((r) => `                            ${r.rule}: ${r.help}`).join('\n')}
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,

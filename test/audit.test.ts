@@ -22,7 +22,7 @@ import { promisify } from 'node:util'
 import { type Browser, chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as tokens from '../dist/tokens.js'
-import { parseArgs, parseSize, redactor } from '../src/audit/args.ts'
+import { parseArgs, parseSize, redactor, USAGE } from '../src/audit/args.ts'
 import {
   audit,
   DEFAULT_THEMES,
@@ -41,7 +41,8 @@ import {
   SETTLE_MAX,
   withoutAnchorPositioning,
 } from '../src/audit/audit.ts'
-import { collectLayout, type LayoutObservations } from '../src/audit/page.ts'
+import { SITE_PROFILE_RULES } from '../src/audit/policy.ts'
+import { collectLayout,type LayoutObservations } from '../src/audit/page.ts'
 import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from '../src/audit/slop.ts'
 import type { AuditOptions, AuditResult, Finding } from '../src/audit/types.ts'
 import { consentHeaders, fontFaces, orgList } from '../src/html.ts'
@@ -195,6 +196,26 @@ const all = (r: AuditResult) =>
 // block-gap (D-159, a warning): their gaps move onto the rhythm tokens in tick 7s6 (hub main), and then this ignore is removed.
 // It names the one rule, never "warnings", so a future warning rule is not silenced by accident. The block-gap tests use all().
 const ownPages = (r: AuditResult) => all(r).filter((f) => f.rule !== 'block-gap')
+
+describe('--profile site help (SITE_PROFILE_RULES)', () => {
+  const camel = (rule: string) => rule.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+  const auditSrc = readFileSync(join(import.meta.dirname, '../src/audit/audit.ts'), 'utf8')
+  const gate = /sc\.profile === 'site' \? \[([^\]]*)\]/.exec(auditSrc)?.[1] ?? ''
+
+  test('--help names every site-profile rule', () => {
+    expect(SITE_PROFILE_RULES.length).toBeGreaterThan(0)
+    for (const { rule } of SITE_PROFILE_RULES) expect(USAGE, rule).toContain(rule)
+  })
+
+  test('the site gate in audit.ts runs exactly the listed rules', () => {
+    const gated = gate
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .sort()
+    expect(gated).toEqual(SITE_PROFILE_RULES.map((r) => camel(r.rule)).sort())
+  })
+})
 
 describe('the demo page', () => {
   test('passes at 1280 and 380 px, light and dark, with no --allow-spacing (D-14)', async () => {

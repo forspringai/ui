@@ -45,7 +45,16 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'row-control-baseline',
 ]
 
-export const ALLOW_FILE = '.forspring-ui-allow.json'
+/**
+ * The rules only `--profile site` adds (D-164 on): the one list the --help text and docs/usage.md are checked against.
+ * Gate a new site-profile rule in audit.ts AND add it here with its short help line; test/audit.test.ts fails when --help misses one.
+ */
+export const SITE_PROFILE_RULES: readonly { rule: BasicsRule; help: string }[] = [
+  { rule: 'icon-tile-stack', help: '3 cards with an icon tile above the heading' },
+  { rule: 'kicker-above-heading', help: 'a small label above the heading in 2 sections or more' },
+]
+
+export const ALLOW_FILE ='.forspring-ui-allow.json'
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
 const REASON_MIN = 20
 /** Phrases that say nothing about the finding; a reason holding one is refused. */
