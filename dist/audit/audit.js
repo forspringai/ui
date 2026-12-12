@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skipLink, signInLinks, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneH1, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skipLink, signInLinks, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1862,6 +1862,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
             accentHeading,
             ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat, oneCta] : []),
+            // content-width (D-168): main's blocks, in the page and in each frame; always an error
+            contentWidth,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
@@ -1894,6 +1896,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // signin-link (D-202): only with --signin-url, the page only (not its frames); always an error
         if (opts.signinUrl !== undefined)
             basics.push(...(await page.evaluate(signInLinks, { href: opts.signinUrl })));
+        // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
+        basics.push(...(await inPage(oneH1)));
         found.push(...basicsFindings(basics));
         // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
         // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

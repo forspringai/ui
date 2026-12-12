@@ -55,6 +55,8 @@ export type BasicsRule =
   | 'asset-format'
   | 'stretched-image'
   | 'skip-link'
+  | 'content-width'
+  | 'one-h1'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -68,7 +70,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -3063,7 +3065,164 @@ export function chromeTone(root: ParentNode = document): BasicsFinding[] {
   return out
 }
 
-/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
+ * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
+ * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
+ * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (it draws a background or an image, and everything visible
+ * inside it fits the 1200) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
+ * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ */
+export function contentWidth(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  // the guideline's content width (brand/README.md, marketing.md: about 1200 px), the wide breakpoint, and a 1 px tolerance
+  const CONTENT = 1200
+  const WIDE = 1280
+  const TOLERANCE = 1
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  const win = typeof window === 'undefined' ? null : window
+  if (!win || !(win.innerWidth >= WIDE)) return out
+  const px = (v: string) => parseFloat(v) || 0
+  const name = (el: Element): string => {
+    const label = el.getAttribute('aria-label')?.trim()
+    if (label) return label.slice(0, 40)
+    const h = el.querySelector('h1, h2, h3, h4, h5, h6')
+    const t = (h?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    return t ? t.slice(0, 40) : path(el)
+  }
+  // the content width of a box: its border box less its own padding and border
+  const content = (r: DOMRect, cs: CSSStyleDeclaration) =>
+    r.width -
+    px(cs.paddingLeft) -
+    px(cs.paddingRight) -
+    px(cs.borderLeftWidth) -
+    px(cs.borderRightWidth)
+  const visibleKids = (el: Element) =>
+    [...el.children].filter((c) => {
+      if (c.matches('script, style, template')) return false
+      const cs = getComputedStyle(c)
+      if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')
+        return false
+      return c.getBoundingClientRect().width > 0
+    })
+  for (const main of root.querySelectorAll('main')) {
+    for (const el of main.children) {
+      if (out.length >= 20) return out
+      if (el.matches('script, style, template')) continue
+      const cs = getComputedStyle(el)
+      if (cs.display === 'none' || cs.display === 'contents') continue
+      if (cs.position === 'absolute' || cs.position === 'fixed') continue
+      if (!el.checkVisibility({ visibilityProperty: true })) continue
+      const r = el.getBoundingClientRect()
+      const own = content(r, cs)
+      if (own <= CONTENT + TOLERANCE) continue
+      // a band: it paints its own ground, and every visible child fits inside the content width
+      const paints =
+        (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+        (cs.backgroundImage !== 'none' && cs.backgroundImage !== '')
+      const kids = visibleKids(el)
+      if (
+        paints &&
+        kids.length > 0 &&
+        kids.every((k) => {
+          const kr = k.getBoundingClientRect()
+          const kcs = getComputedStyle(k)
+          return kr.width - px(kcs.marginLeft) - px(kcs.marginRight) <= CONTENT + TOLERANCE
+        })
+      )
+        continue
+      out.push({
+        rule: 'content-width',
+        selector: path(el),
+        message: `block "${name(el)}" is ${r1(r.width)}px wide; content stops at about ${CONTENT}px`,
+        expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band may be full width if what is inside it stops at ${CONTENT}px)`,
+        note: 'content wider than about 1200 px at a desktop width pulls the eye across the window and reads as another site (brand/README.md, marketing.md)',
+        rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+        error: true,
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
+ * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
+ * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
+ * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
+ * leaves it out for the same reason, so a product's own-frame check does not report every region as having no h1. Heading ORDER is
+ * skipped-heading's. Error, like text-wrap.
+ */
+export function oneH1(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+  const h1s = [...root.querySelectorAll('h1')].filter(
+    (h) =>
+      !h.closest('[role="presentation"], [role="none"]') &&
+      h.checkVisibility({ visibilityProperty: true }),
+  )
+  if (h1s.length === 1) return []
+  // No h1 is a finding only for a PAGE (it has a main landmark); a document with no main is a fragment (a partial view, a fixture).
+  if (h1s.length === 0 && !root.querySelector('main, [role="main"]')) return []
+  const first = h1s[0]
+  const r = first ? first.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 }
+  const named = h1s.slice(0, 2).map((h) => `"${text(h)}" (${path(h)})`)
+  return [
+    {
+      rule: 'one-h1',
+      selector: first ? path(first) : 'body',
+      message:
+        h1s.length === 0
+          ? 'the page has no h1; a page has exactly one'
+          : `the page has ${h1s.length} h1 elements, the first two ${named.join(' and ')}; a page has exactly one`,
+      expected: 'exactly one visible h1, the page title; the other headings step down from it',
+      note: 'one h1 names the page for a reader, a screen reader and a search result (axe best-practice page-has-heading-one; heading order is skipped-heading)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    },
+  ]
+}
+
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [
     ...checkShape(root),
@@ -3104,6 +3263,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     // focusRing is not here: it moves focus on the page (blur and focus handlers run), so it is ui-audit only
     ...altSaysNothing(root),
     ...stretchedImage(root),
+    ...contentWidth(root),
   ]
 }
 

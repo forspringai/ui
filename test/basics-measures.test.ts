@@ -85,6 +85,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'pageHead',
     'assetFormat',
     'skipLink',
+    'contentWidth',
+    'oneH1',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
@@ -446,6 +448,30 @@ test('stretched-image is always an error', async () => {
   expect(basicsFindings([f]).map((x) => x.severity)).toEqual(['error'])
   const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
   expect(src).toMatch(/rule: 'stretched-image',[\s\S]{0,1200}?error: true,/)
+})
+
+// content-width and one-h1 (D-168) are errors without --basics-error, and one-h1 is a page rule: basicsMeasures leaves it out
+test('content-width and one-h1 are always errors, and one-h1 is not in basicsMeasures', async () => {
+  const { basicsFindings } = await import('../src/audit/audit.ts')
+  const f = (rule: 'content-width' | 'one-h1') => ({
+    rule,
+    selector: 'main',
+    message: '',
+    expected: '',
+    note: '',
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    error: true,
+  })
+  expect(basicsFindings([f('content-width'), f('one-h1')]).map((x) => x.severity)).toEqual([
+    'error',
+    'error',
+  ])
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  for (const rule of ['content-width', 'one-h1'])
+    expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,1200}?error: true,`))
+  expect(src).not.toMatch(/\.\.\.oneH1\(root\)/)
+  const { BASICS_RULES } = await import('../src/audit/policy.ts')
+  expect(BASICS_RULES).toEqual(expect.arrayContaining(['content-width', 'one-h1']))
 })
 
 // rowActionSize and buttonGap (D-135) run inside a page that may not load tokens.css, so they carry the small control's and the touch

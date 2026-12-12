@@ -924,7 +924,7 @@ ${list(PAGES.map(([name, title]) => ({ name: title, meta: html`<span lang="en">$
 </section>
 
 <section><h2>Log ind</h2>
-<div style="max-width: 480px">${card(html`<h1>Log ind på Forspring</h1><p class="lede">Én konto til SiteSpring, DataSpring og Spring.</p>
+<div style="max-width: 480px" role="presentation">${card(html`<h1>Log ind på Forspring</h1><p class="lede">Én konto til SiteSpring, DataSpring og Spring.</p>
 <form method="post" action="#">${googleButton('Fortsæt med Google')}</form>
 ${orDivider('eller')}
 <form class="form" method="post" action="#">${field({ label: 'Mail', name: 'signin-email', type: 'email', autocomplete: 'email' })}${button({ label: 'Send mig et link', wide: true })}</form>

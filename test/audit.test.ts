@@ -1163,19 +1163,19 @@ describe('.cards (D-119)', () => {
     }
   }
 
-  test('at 1280 the five cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
+  test('at 1280 the seven cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
     const wide = await geometry(1280)
     expect(wide.firstRow).toBeGreaterThanOrEqual(3)
     expect(wide.secondMarginTop).toBe('0px')
     expect(wide.gap).toBe('24px')
     const narrow = await geometry(380)
     expect(narrow.firstRow).toBe(1)
-    expect(narrow.rows).toBe(5)
+    expect(narrow.rows).toBe(7)
     expect(narrow.scrollW).toBeLessThanOrEqual(narrow.innerW)
     expect(narrow.secondMarginTop).toBe('0px')
   }, 60_000)
 
-  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (five cards, four columns)', async () => {
+  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (seven cards, three columns)', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/cards.html`], {
         widths: [1280, 380],
@@ -1184,15 +1184,16 @@ describe('.cards (D-119)', () => {
       browser,
     )
     expect(all(r).filter((f) => f.severity === 'error')).toEqual([])
-    // grid-orphan advises (review, not an error) on five cards in four columns at 1280: the last row holds one. That is the
-    // rule doing its job on a count of five; a page with a fifth card chooses a count that fits, or accepts the advice (D-119).
+    // grid-orphan advises (review, not an error) on seven cards in three columns at 1280: the last row holds one. The page
+    // keeps main at 1200 px (content-width, D-168), so 18rem columns fit three, not four. That is the rule doing its job on a
+    // count of seven; a page chooses a count that fits, or accepts the advice (D-119).
     expect(
       all(r)
         .filter((f) => f.rule === 'grid-orphan')
         .map((f) => `${f.width} ${f.theme}: ${f.value}`),
     ).toEqual([
-      '1280 light: 5 items in 4 columns: the last row holds one',
-      '1280 dark: 5 items in 4 columns: the last row holds one',
+      '1280 light: 7 items in 3 columns: the last row holds one',
+      '1280 dark: 7 items in 3 columns: the last row holds one',
     ])
   }, 120_000)
 })
@@ -6823,4 +6824,77 @@ describe('signin-link (D-202)', () => {
       expect('refusal' in bad && bad.refusal.reason).toBe('invalid_signin_url')
     }
   })
+})
+
+// content-width (D-168): at 1280 a direct child block of main has at most about 1200 px of content plus its own padding; a full-bleed
+// band whose content is held to 1200 is fine. Always an error. Nothing counts at 380.
+describe('content-width (D-168)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+
+  test('a full-width block and a bare band are errors naming the block and its width; the padded block, the held band and the fixed bar are not', async () => {
+    const r = await audit(
+      options([fx('content-width')], { widths: [1280, 380], themes: ['light'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r, 'content-width')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.every((x) => x.width === 1280)).toBe(true)
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'section#bare-band',
+      'section#wide-block',
+    ])
+    const w = f.find((x) => x.selector.endsWith('section#wide-block'))!
+    expect(w.value).toMatch(/^block "Vinterpriser" is 1280px wide; content stops at about 1200px/)
+  }, 60_000)
+
+  test('the same page with every block held to 1200 px has no finding, in both themes', async () => {
+    const r = await audit(
+      options([fx('content-width-green')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(of(r, 'content-width')).toEqual([])
+  }, 60_000)
+})
+
+// one-h1 (D-168): exactly one visible h1 per page document; a hidden one, one in role=presentation and a frame's own do not count.
+describe('one-h1 (D-168)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a page with no h1 is an error that says so (a hidden h1 and a presentation wrapper do not count)', async () => {
+    const r = await audit(options([fx('one-h1-none')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toBe('the page has no h1; a page has exactly one')
+  }, 60_000)
+
+  test('two visible h1 are one error naming the count and the first two; the hidden third is not counted', async () => {
+    const r = await audit(options([fx('one-h1-two')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(
+      /^the page has 2 h1 elements, the first two "Holm Snedkeri" \(h1#first\) and "Vinterpriser" \(h1#second\)/,
+    )
+  }, 60_000)
+
+  test('a fragment (no main landmark) with no h1 has no finding', async () => {
+    const r = await audit(options([fx('one-h1-fragment')], desk), browser)
+    expect(of(r, 'one-h1')).toEqual([])
+  }, 60_000)
+
+  test('one visible h1, with a hidden one, a presentation specimen and a region frame with none, has no finding', async () => {
+    const r = await audit(
+      options([fx('one-h1-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'one-h1')).toEqual([])
+  }, 60_000)
 })

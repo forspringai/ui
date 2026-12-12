@@ -85,6 +85,8 @@ type Rule =
   | 'page-head'
   | 'asset-format'
   | 'skip-link'
+  | 'content-width'
+  | 'one-h1'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

@@ -554,6 +554,8 @@ const DOM_RULES = [
   'focusRing',
   'accentHeading',
   'stretchedImage',
+  'contentWidth',
+  'oneH1',
   'basicsMeasures',
 ]
 

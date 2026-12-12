@@ -53,6 +53,8 @@ export const BASICS_RULES = [
     'page-head',
     'asset-format',
     'skip-link',
+    'content-width',
+    'one-h1',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
