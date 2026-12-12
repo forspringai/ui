@@ -41,6 +41,7 @@ export const BASICS_RULES = [
     'kicker-above-heading',
     'one-cta',
     'suite-row',
+    'signin-link',
     'product-name',
     'chrome-tone',
     'face-by-role',

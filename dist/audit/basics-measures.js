@@ -6247,3 +6247,82 @@ export function skipLink(root = document) {
         },
     ];
 }
+/**
+ * signin-link (D-202, only with --signin-url): the product's sign-in is linked from the header and from the footer. A link
+ * matches when it resolves to the same origin and the same path (a trailing slash, the query and the hash ignored). The header
+ * is the first `header`, `[role=banner]` or kit `.bar` outside main, article, section and aside; the footer the last `footer`
+ * or `[role=contentinfo]` outside them. A link counts when it is in the DOM and not inside `[hidden]`, `[aria-hidden=true]` or
+ * `[inert]`; it need not be visible at this width (a phone menu folds the header's links away). Compares hrefs only, fetches
+ * nothing. Always an error.
+ */
+export function signInLinks(arg) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const expected = new URL(arg.href, location.href);
+    const trim = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p) || '/';
+    const wantPath = trim(expected.pathname);
+    const matches = (a) => {
+        const h = a.getAttribute('href');
+        if (h === null)
+            return false;
+        let u;
+        try {
+            u = new URL(h, location.href);
+        }
+        catch {
+            return false;
+        }
+        return u.origin === expected.origin && trim(u.pathname) === wantPath;
+    };
+    const outside = (el) => !el.closest('main, article, section, aside, dialog, [role="dialog"]');
+    const hiddenAway = (el) => !!el.closest('[hidden], [aria-hidden="true"], [inert]');
+    const header = [...document.querySelectorAll('header, [role="banner"], .bar')].find(outside) ?? null;
+    const footers = [...document.querySelectorAll('footer, [role="contentinfo"]')].filter(outside);
+    const footer = footers[footers.length - 1] ?? null;
+    const out = [];
+    const check = (el, name) => {
+        const expectedText = `a link to ${arg.href} in the header and in the footer (signInButton() from @forspring/ui/suite draws the header's)`;
+        if (!el) {
+            out.push({
+                rule: 'signin-link',
+                selector: 'body',
+                message: `page has no ${name}, so no sign-in link in it`,
+                expected: expectedText,
+                note: "the product's own sign-in is linked from the header and the footer (D-202)",
+                rect: { x: 0, y: 0, width: 0, height: 0 },
+                error: true,
+            });
+            return;
+        }
+        const found = [...el.querySelectorAll('a[href]')].some((a) => matches(a) && !hiddenAway(a));
+        if (found)
+            return;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'signin-link',
+            selector: path(el),
+            message: `${name} has no link to the sign-in (${arg.href}): link "Log ind" / "Sign in" in the header and the footer`,
+            expected: expectedText,
+            note: "the product's own sign-in is linked from the header and the footer (D-202)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    };
+    check(header, 'header');
+    check(footer, 'footer');
+    return out;
+}

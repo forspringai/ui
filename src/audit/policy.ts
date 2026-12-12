@@ -45,6 +45,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'kicker-above-heading',
   'one-cta',
   'suite-row',
+  'signin-link',
   'product-name',
   'chrome-tone',
   'face-by-role',

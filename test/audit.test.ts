@@ -6758,3 +6758,69 @@ describe('focus-ring and accent-heading (D-172)', () => {
     ).toEqual([])
   }, 240_000)
 })
+
+// D-202: the product's sign-in linked from the header and the footer, only with --signin-url
+describe('signin-link (D-202)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+
+  test('red with --signin-url /login: the header and the footer each have no link to it', async () => {
+    const r = await audit(
+      options([fx('signin-link-red')], {
+        widths: [1280],
+        themes: ['light'],
+        signinUrl: '/login',
+      }),
+      browser,
+    )
+    const f = of(r, 'signin-link')
+    // the selector is the element's path from body, as the other basics rules write it
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error body > header.bar.bar-one-row',
+      'error body > footer',
+    ])
+    expect(f[0]!.value).toMatch(/^header has no link to the sign-in \(\/login\)/)
+    expect(f[1]!.value).toMatch(/^footer has no link to the sign-in \(\/login\)/)
+    expect(f[0]!.expected).toMatch(/^a link to \/login in the header and in the footer/)
+  }, 60_000)
+
+  test('green: the kit sign-in link in the header and /login?next= in the footer give nothing at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('signin-link-green')], {
+        widths: [1280, 380],
+        themes: ['light'],
+        signinUrl: '/login',
+      }),
+      browser,
+    )
+    expect(of(r, 'signin-link')).toEqual([])
+  }, 60_000)
+
+  test('red without --signin-url: the rule is silent', async () => {
+    const r = await audit(
+      options([fx('signin-link-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'signin-link')).toEqual([])
+  }, 60_000)
+
+  test('--signin-url takes a path or an http(s) URL; javascript: and ftp: are refused', async () => {
+    const { parseArgs } = await import('../src/audit/args.ts')
+    const ok = (a: string[]) => parseArgs(['http://127.0.0.1:1/', ...a], ['forspring'])
+    expect((ok(['--signin-url', '/login']) as { opts: AuditOptions }).opts.signinUrl).toBe('/login')
+    expect(
+      (ok(['--signin-url', 'https://app.example.com/login']) as { opts: AuditOptions }).opts
+        .signinUrl,
+    ).toBe('https://app.example.com/login')
+    expect((ok([]) as { opts: AuditOptions }).opts.signinUrl).toBeUndefined()
+    for (const v of [
+      'javascript:alert(1)',
+      'ftp://example.com/login',
+      'login',
+      '//evil.example/x',
+    ]) {
+      const bad = ok(['--signin-url', v])
+      expect('refusal' in bad && bad.refusal.reason).toBe('invalid_signin_url')
+    }
+  })
+})
