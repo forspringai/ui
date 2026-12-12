@@ -703,8 +703,8 @@ tilbage hertil." (voice §6).
 - [ ] One language on the page, every string from the catalog, product names as written, "du" to the
       person.
 - [ ] Buttons together are an `actions()` row; no margins of your own between blocks; a pane is a card.
-- [ ] `ui-audit` exits 0 at 1280 and 380 px, light and dark, with axe finding nothing (brand §9): no
-      `control-text-centre`, `off-scale`, `clip` (D-42) or `menu-row-inset` (D-76), and no `control-gap`, `stack-rhythm`,
+- [ ] Section 9 passes (`ui-audit` exits 0 at 1280 and 380 px, light and dark, with axe finding nothing,
+      brand §9): no `control-text-centre`, `off-scale`, `clip` (D-42) or `menu-row-inset` (D-76), and no `control-gap`, `stack-rhythm`,
       `popover-anchor` or `surface-distinct` warnings.
 
 ## 9. Before you call a page done
@@ -713,18 +713,18 @@ This is the before-done check; a hook or a CI step can point here. Audit each pa
 product and the flags its kind needs, after a build, on the page as served:
 
 - `ui-audit <url> --product <key>`: every page with its own product key. One product for all pages
-  gave 100 false palette warnings in the 11 Dec calibration.
+  gives false palette warnings.
 - `ui-audit <url> --product <key> --marketing`: a marketing or brand page (the marketing type ladder).
 - `ui-audit <url> --product <key> --profile site --marketing`: a SiteSpring site; the two combine (D-164).
 - `ui-audit <url> --product <key> --budget-js <n>kb`: a tool page that ships script, with its script
   budget (the audit test gives `buttons.html` 20 kb).
 
-Read the headline: `errors E, warnings W, for review R, waived V`. The page is done when E is 0 and
-every warning is fixed or understood; R and V are looked at, not ignored. Every basics finding is an
+Read the headline: `errors E, warnings W, for review R, waived V`. The page is done when E is 0 at 1280
+and 380 px, light and dark, with axe clean (section 8), and every warning is fixed or understood; R and V are looked at, not ignored. Every basics finding is an
 error by default (D-157) and no flag turns one into a warning or drops a rule.
 
 A false alarm takes a named waiver in `.forspring-ui-allow.json`: `{ rule, page, selector, reason, owner,
 tick }`. The reason is 20 characters or more and says what the rule misreads; "kit noise", "false
-alarm" and "by design" are refused, and so is an entry with no owner or no tick. A waiver that matches
-nothing is stale: delete it. An entry without page, owner or tick is the pre-D-157 shape: convert it or
-fix the cause.
+alarm" and "by design" are refused. An audit entry (one with `page`) that lacks a selector, a reason, an
+owner or a tick is refused and the run prints why; an entry with `file` instead of `page` belongs to
+forspring-ui-check and the audit leaves it alone. A waiver that matches nothing is stale: delete it.
