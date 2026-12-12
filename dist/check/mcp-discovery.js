@@ -79,7 +79,9 @@ function connectSection(llms) {
 }
 /** The text of the last "## " heading (trailing blanks cut), or null when there is none. */
 function lastHeading(llms) {
-    const all = [...llms.matchAll(/^## (.*?)[ \t]*$/gm)];
+    // a "## " line inside a fenced code block is an example, not a heading
+    const text = llms.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '');
+    const all = [...text.matchAll(/^## (.*?)[ \t]*$/gm)];
     return all.length ? all[all.length - 1][1] : null;
 }
 /** Rule 1 on a body. `resource` is the MCP URL the section must name. */

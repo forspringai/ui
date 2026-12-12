@@ -345,6 +345,9 @@ describe('mcp-discovery: each rule red', () => {
     expect(checkLlms(`${good}\n### Notes\n`, resource, 'acme')).toEqual([])
     const blanks = good.replace('The Forspring suite', 'The Forspring suite  ')
     expect(checkLlms(blanks, resource, 'acme')).toEqual([])
+    // a "## " line inside a code fence is not a heading
+    const fenced = `${good}\n\`\`\`md\n## Example\n\`\`\`\n`
+    expect(checkLlms(fenced, resource, 'acme')).toEqual([])
     // a lookalike is not the heading
     const look = good.replace('The Forspring suite', 'The Forspring Suite')
     expect(rules(checkLlms(look, resource, 'acme'))).toEqual(['suite'])
