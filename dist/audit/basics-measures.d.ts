@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -554,3 +554,26 @@ export declare function assetFormat(root?: ParentNode): BasicsFinding[];
  * element's parent and removed at once; a MutationObserver on the audited page sees that one insertion and removal.
  */
 export declare function oneCta(root?: ParentNode): BasicsFinding[];
+/**
+ * suite-row (D-201, site profile): the page's footer holds the suite row exactly as `suiteRow()` in src/suite.ts draws it: Forspring
+ * first, then every product in the suite's order, each linked to its site in the page's language, the page's own product plain text
+ * with aria-current="page". This function imports nothing: ui-audit passes the list in (`FORSPRING`, `SUITE`, and `current`, the
+ * page's own product when it is one of SUITE's), so the check and the generator are one list. The page's language is the html
+ * lang: 'en' when it starts with "en", else da. The footer is the last `footer` or `[role=contentinfo]` outside article, section and
+ * main. Left out: the row's colour and size (the kit's .suite-row sets them), a second language row on a bilingual page.
+ */
+export declare function suiteRowCheck(expected: {
+    forspring: {
+        name: string;
+        url: string;
+    };
+    suite: readonly {
+        key: string;
+        name: string;
+        url: {
+            da: string;
+            en: string;
+        };
+    }[];
+    current?: string;
+}): BasicsFinding[];

@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { Browser, BrowserContext, Page, Request } from 'playwright'
 import { consentHeaderGaps } from '../headers.js'
+import { FORSPRING, SUITE } from '../suite.js'
 import {
   type AlignmentFinding,
   alignmentFindings,
@@ -74,6 +75,7 @@ import {
   skippedHeading,
   statusNeedsWord,
   stretchedImage,
+  suiteRowCheck,
   measure as textMeasure,
   textWrap,
   tightLeading,
@@ -2288,6 +2290,15 @@ async function auditPage(
     // page-head (D-177): the site profile only, the page's own head (async: it loads the og:image, from the page's origin or an
     // origin the run allows: any other is answered empty and recorded, never fetched), no frames
     if (sc.profile === 'site') basics.push(...(await page.evaluate(pageHead, [...own])))
+    // suite-row (D-201): the site profile only, the page only; the list is src/suite.ts's own, passed in
+    if (sc.profile === 'site')
+      basics.push(
+        ...(await page.evaluate(suiteRowCheck, {
+          forspring: FORSPRING,
+          suite: SUITE,
+          current: SUITE.find((p) => p.key === opts.product)?.key,
+        })),
+      )
     found.push(...basicsFindings(basics))
     // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
     // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

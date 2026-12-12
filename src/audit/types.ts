@@ -71,6 +71,7 @@ type Rule =
   | 'icon-tile-stack'
   | 'kicker-above-heading'
   | 'one-cta'
+  | 'suite-row'
   | 'product-name'
   | 'chrome-tone'
   | 'block-gap'

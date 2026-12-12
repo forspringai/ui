@@ -8,8 +8,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
+import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, stretchedImage, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneCta, oneSidedBorder, orphanGlyph, oversizedH1, productName, pageHead, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1881,6 +1882,13 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // origin the run allows: any other is answered empty and recorded, never fetched), no frames
         if (sc.profile === 'site')
             basics.push(...(await page.evaluate(pageHead, [...own])));
+        // suite-row (D-201): the site profile only, the page only; the list is src/suite.ts's own, passed in
+        if (sc.profile === 'site')
+            basics.push(...(await page.evaluate(suiteRowCheck, {
+                forspring: FORSPRING,
+                suite: SUITE,
+                current: SUITE.find((p) => p.key === opts.product)?.key,
+            })));
         found.push(...basicsFindings(basics));
         // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
         // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.

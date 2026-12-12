@@ -35,6 +35,7 @@ export type BasicsRule =
   | 'icon-tile-stack'
   | 'kicker-above-heading'
   | 'one-cta'
+  | 'suite-row'
   | 'card-flat'
   | 'text-wrap'
   | 'product-name'
@@ -6086,4 +6087,143 @@ export function oneCta(root: ParentNode = document): BasicsFinding[] {
       error: true,
     },
   ]
+}
+
+/**
+ * suite-row (D-201, site profile): the page's footer holds the suite row exactly as `suiteRow()` in src/suite.ts draws it: Forspring
+ * first, then every product in the suite's order, each linked to its site in the page's language, the page's own product plain text
+ * with aria-current="page". This function imports nothing: ui-audit passes the list in (`FORSPRING`, `SUITE`, and `current`, the
+ * page's own product when it is one of SUITE's), so the check and the generator are one list. The page's language is the html
+ * lang: 'en' when it starts with "en", else da. The footer is the last `footer` or `[role=contentinfo]` outside article, section and
+ * main. Left out: the row's colour and size (the kit's .suite-row sets them), a second language row on a bilingual page.
+ */
+export function suiteRowCheck(expected: {
+  forspring: { name: string; url: string }
+  suite: readonly { key: string; name: string; url: { da: string; en: string } }[]
+  current?: string
+}): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const rectOf = (el: Element) => {
+    const r = el.getBoundingClientRect()
+    return { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) }
+  }
+  const collapse = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim()
+  const lang: 'da' | 'en' = document.documentElement.lang.toLowerCase().startsWith('en')
+    ? 'en'
+    : 'da'
+  const lead = `${lang === 'en' ? 'Part of' : 'En del af'} ${expected.forspring.name}`
+  const names = expected.suite.map((p) => p.name)
+  const footers = [...document.querySelectorAll('footer, [role="contentinfo"]')].filter(
+    (f) => !f.closest('article, section, main'),
+  )
+  const footer = footers[footers.length - 1]
+  const note =
+    'the suite row names every product, so a reader finds the others (brand/marketing.md section 10, D-201, site profile)'
+  if (!footer)
+    return [
+      {
+        rule: 'suite-row',
+        selector: 'body',
+        message: 'page has no footer, so no suite row',
+        expected: `add a footer with suiteRow({ lang: '${lang}', current })`,
+        note,
+        rect: rectOf(document.body),
+        error: true,
+      },
+    ]
+  const row = [...footer.querySelectorAll('*')]
+    .filter((el) => collapse(el.textContent).startsWith(lead))
+    .pop()
+  if (!row)
+    return [
+      {
+        rule: 'suite-row',
+        selector: path(footer),
+        message: `footer has no suite row ("${lead}: ${names.join(' · ')}")`,
+        expected: 'add suiteRow() from @forspring/ui/suite',
+        note,
+        rect: rectOf(footer),
+        error: true,
+      },
+    ]
+  const fail = (message: string): BasicsFinding[] => [
+    {
+      rule: 'suite-row',
+      selector: path(row),
+      message,
+      expected: `the row as suiteRow({ lang: '${lang}' }) draws it: ${names.join(', ')}, each linked to its ${lang} site, the page's own product plain text with aria-current="page"`,
+      note,
+      rect: rectOf(row),
+      error: true,
+    },
+  ]
+  // the row's items: the links and the aria-current spans, in document order, after the Forspring link
+  const href0 = (el: Element) => {
+    const h = el.getAttribute('href')
+    if (h === null) return null
+    try {
+      return new URL(h, document.baseURI).href
+    } catch {
+      return h
+    }
+  }
+  const forspringHref = new URL(expected.forspring.url).href
+  const isForspring = (el: Element) =>
+    href0(el) === forspringHref && collapse(el.textContent) === expected.forspring.name
+  const all = [...row.querySelectorAll('a, [aria-current]')]
+  if (all.length && !isForspring(all[0]!) && all.some(isForspring))
+    return fail(`${expected.forspring.name} is not first in the suite row`)
+  const items = all.filter((el) => !isForspring(el))
+  const got = items.map((el) => collapse(el.textContent))
+  const same = got.length === names.length && got.every((n, i) => n === names[i])
+  if (!same)
+    return fail(
+      `suite row lists ${got.join(', ') || 'no products'}; the suite's order is ${names.join(', ')}`,
+    )
+  for (const [i, p] of expected.suite.entries()) {
+    const el = items[i]!
+    const own = p.key === expected.current
+    const href = el.getAttribute('href')
+    if (own) {
+      if (href !== null || el.getAttribute('aria-current') !== 'page')
+        return fail(
+          `${p.name} is the page's own product: plain text with aria-current="page", not a link`,
+        )
+      continue
+    }
+    if (href === null || el.getAttribute('aria-current') === 'page')
+      return fail(`${p.name} has no link to ${p.url[lang]}`)
+    let actual: string
+    try {
+      actual = new URL(href, document.baseURI).href
+    } catch {
+      actual = href
+    }
+    const want = new URL(p.url[lang]).href
+    if (actual !== want) {
+      const other = actual === new URL(p.url[lang === 'en' ? 'da' : 'en']).href
+      return fail(
+        `${p.name} links to ${actual}${other ? ` on ${lang === 'en' ? 'an English' : 'a Danish'} page` : ''}; expected ${want}`,
+      )
+    }
+  }
+  return []
 }
