@@ -3768,8 +3768,8 @@
   /* --- Select: one choice from a list the app draws (D-197) ------------------------------------- */
 
   /* The trigger: a real button that looks like the native select's field (the field's box, its chevron, --input border) and
-     opens a .select-listbox. The role (combobox) and aria-expanded are the app's; the look is here. The element in the selector
-     outranks the global button rules (primary fill, hover) without a class list. The chevron is the select's two strokes, kept in
+     opens a .select-listbox. The role (combobox) and aria-expanded are the app's; the look is here. The class is on the button box
+     list (D-109) and these rules, in the components layer, override the base layer's button fill and hover. The chevron is the select's two strokes, kept in
      one custom property so hover can restate it (the hover rule's `background` shorthand would drop it). */
   button.select-trigger {
     --_select-chevron:
