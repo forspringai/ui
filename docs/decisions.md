@@ -4552,3 +4552,11 @@ Context: every table's `.table-wrap` paints four no-repeat gradients (scroll sha
 Context: `theme-preview`'s `form#tp-controls` is `display: flex; flex-wrap: wrap`; at 380 px its pairs wrap and the row gap was read as "between fields".
 - **Rule.** Two consecutive fields whose nearest common ancestor is a `display: flex; flex-wrap: wrap` row, in different items of it, with the second's top at or below the first's bottom, are in different flex lines: the between-fields gap is not measured for that pair. Label-to-control, the actions gap and stacked forms are unchanged. Thresholds stay the tokens (D-87).
 - **Tests.** `test/fixtures/form-rhythm-wrap.html` (a wrapping filter row at 380 px: no between-fields finding; a plain stack with 12 px between fields: kept), browser test D-215 in test/audit.test.ts.
+
+## D-216: x-not-y and x-ikke-y skip a clause after a semicolon or colon in a long block (no version bump)
+
+Context: evidence-CALIBRATION.md, a false alarm: `buttons.html`, ai-slop on `ul#inv-sizes > li` (demo/buttons.ts line 40): "a filter chip: ... pressed, so a control, not a pill), 500 at 14px; a filter, not an action". A precise definition in a spec line, not a generated cadence.
+- `x-not-y` and its Danish twin `x-ikke-y` do not fire when the "X, not Y" clause follows a `;` or `:` inside the same block and the block has more than 12 words (whitespace-separated). Short blocks (12 words or fewer) and a clause that opens the block still fire. Implemented as an optional `skipIf` on a rule in `src/audit/slop.ts`.
+- No skip for `<li>` as such: copy in a list on a landing page is where the cadence is common. `demo/buttons.ts` carries no `data-slop-ok`. D-153 (", not as ...", a block's end ends the sentence) is unchanged.
+- D-149: the corpus has five new labelled cases (3 clean: en spec line, en colon definition, da spec line; 2 slop: "Fast, not slow.", "Tools, not toys"); the precision and recall floors are unchanged and pass.
+- Fix after review: the skip is scoped to the sentence holding the match (from the last `. `, `! ` or `? ` before it to its end mark), and a clock time (`9:00`) or a URL's `://` is not a break. A colon in an earlier sentence no longer switches the rule off; four corpus cases (en-s92..94, da-s90) and the oracle model hold this.
