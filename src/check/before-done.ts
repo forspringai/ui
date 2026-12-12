@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { dirname, isAbsolute, join, relative } from 'node:path'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { isUiFile, readCheckConfig } from './before-done-config.js'
 
 const PENDING = '.forspring-ui-check.pending'
@@ -29,7 +29,9 @@ Page list and options: .forspring-ui-check.json in the repo root (schema/forspri
 
 /** What `settings` prints; docs/usage.md holds the same block and a test compares them. */
 const SETTINGS = {
-  permissions: { ask: ['Edit(/.forspring-ui-allow.json)', 'Write(/.forspring-ui-allow.json)'] },
+  permissions: {
+    deny: ['Edit(**/.forspring-ui-allow.json)', 'Write(**/.forspring-ui-allow.json)'],
+  },
   hooks: {
     PostToolUse: [
       {
@@ -69,6 +71,8 @@ function parseHook(text: string): Record<string, unknown> {
 const firstLine = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)).split('\n')[0] || 'unknown error'
 
+const outside = (rel: string) => rel === '..' || rel.startsWith(`..${sep}`)
+
 function note(): void {
   try {
     const hook = parseHook(readStdin())
@@ -83,11 +87,11 @@ function note(): void {
     }).trim()
     const abs = isAbsolute(file) ? file : join(cwd, file)
     let rel = relative(root, abs)
-    if (rel.startsWith('..')) {
+    if (outside(rel)) {
       // The root git reports is a real path; the file may sit behind a symlink.
       rel = relative(root, join(realpathSync(dirname(abs)), abs.slice(dirname(abs).length + 1)))
     }
-    if (rel.startsWith('..') || isAbsolute(rel)) return
+    if (outside(rel) || isAbsolute(rel)) return
     // A broken page list file is the Stop hook's to report; note falls back to the default globs.
     const read = readCheckConfig(root)
     const fallback = readCheckConfig(join(root, '.none'))
@@ -128,7 +132,7 @@ function run(): number {
       .filter(Boolean)
     const host = hostname().toLowerCase().split('.')[0] ?? ''
     if (refuse.includes(host)) {
-      process.stderr.write('before-done: not on ralph; run this agent on a worker box\n')
+      process.stderr.write(`before-done: not on ${host}; run this agent on a worker box\n`)
       return 2
     }
     const hook = parseHook(readStdin())

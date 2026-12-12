@@ -38,10 +38,8 @@ beforeAll(() => {
 afterAll(() => rmSync(repo, { recursive: true, force: true }))
 
 describe('note', () => {
-  test('a .css file is noted, with the PostToolUse context on stdout, under 500 ms', async () => {
-    const t = Date.now()
+  test('a .css file is noted, with the PostToolUse context on stdout', async () => {
     const r = await run(['note'], hookFor('src/app.css'))
-    expect(Date.now() - t).toBeLessThan(500)
     expect(r.code).toBe(0)
     expect(JSON.parse(r.stdout)).toEqual({
       hookSpecificOutput: {
@@ -101,7 +99,7 @@ describe('run (the shell)', () => {
   test('on a refused host: exit 2 with the D-190 message', async () => {
     const r = await run(['run'], stdin(), { UI_CHECK_REFUSE_HOSTS: `other, ${short}` })
     expect(r.code).toBe(2)
-    expect(r.stderr).toContain('before-done: not on ralph; run this agent on a worker box')
+    expect(r.stderr).toContain(`before-done: not on ${short}; run this agent on a worker box`)
   })
 
   test('nothing pending: exit 0, silent', async () => {

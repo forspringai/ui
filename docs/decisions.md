@@ -4366,7 +4366,7 @@ Context: the before-done check is a new bin in the kit (one source, not a copied
 
 Context: an agent's Stop hook should run the design audit; one source in the kit, not a script copied into each product.
 - **The bin:** `forspring-ui-before-done` of @forspring/ui (`dist/check/before-done.js`), subcommands note, run, settings (stats comes later). It runs the audit as `process.execPath <its own package>/dist/audit/cli.js`, the same package version's ui-audit, never through bin/heavy or any wrapper: the box is the heavy place.
-- **Host refusal:** on a host whose short hostname (lowercased, cut at the first dot) is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`), `run` exits 2 with `before-done: not on ralph; run this agent on a worker box`.
+- **Host refusal:** on a host whose short hostname (lowercased, cut at the first dot) is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`), `run` exits 2 with `before-done: not on <host>; run this agent on a worker box` (the host that matched).
 - **Exit codes:** `run` exits 2 on any failure, including an exception (`audit could not run (...). This is not a pass.`), never 1, which does not block in Claude Code. `note` never blocks: an error is one stderr line and exit 0.
 - **note** reads `tool_input.file_path` and `cwd` from the hook JSON, finds the repo root with git, and appends a UI file (D-191 globs) to `.forspring-ui-check.pending`, and answers with `hookSpecificOutput.additionalContext` for PostToolUse.
 - Test hook: `BEFORE_DONE_TEST_THROW=1` forces the top-level guard (tests only).
@@ -4374,5 +4374,5 @@ Context: an agent's Stop hook should run the design audit; one source in the kit
 
 ## D-192: the hook never touches `.forspring-ui-allow.json`
 
-- The hook never writes, appends, formats or deletes `.forspring-ui-allow.json`. The settings snippet puts Edit and Write on that file under `permissions.ask`. A waiver is added only by lead-brand or cos (cos decision 3); a worker proposes one in its report.
+- The hook never writes, appends, formats or deletes `.forspring-ui-allow.json`. The settings snippet puts Edit and Write on that file under `permissions.deny` (holds in every mode, unlike `ask`; a guard against a slip, a shell write is not covered, the weekly review of waivers is the real check). A waiver is added only by lead-brand or cos (cos decision 3); a worker proposes one in its report.
 

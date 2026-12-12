@@ -65,13 +65,17 @@ test('dist/audit/ matches a fresh compile of src/audit/', () => {
     '--outDir',
     out,
   ])
-  const built = readdirSync(join(out, 'audit')).sort()
-  // Plus vendor/, which the build copies (the alignment measurer, D-66): plain JavaScript tsc does not emit.
-  expect(readdirSync(join(root, 'dist/audit')).sort()).toEqual([...built, 'vendor'].sort())
-  for (const f of built)
-    expect(readFileSync(join(out, 'audit', f), 'utf8')).toBe(
-      readFileSync(join(root, 'dist/audit', f), 'utf8'),
-    )
+  // dist/check/ too: the before-done bin ships from it. audit/ also holds vendor/, which the build copies (the alignment
+  // measurer, D-66): plain JavaScript tsc does not emit.
+  for (const dir of ['audit', 'check']) {
+    const built = readdirSync(join(out, dir)).sort()
+    const extra = dir === 'audit' ? ['vendor'] : []
+    expect(readdirSync(join(root, 'dist', dir)).sort()).toEqual([...built, ...extra].sort())
+    for (const f of built)
+      expect(readFileSync(join(out, dir, f), 'utf8')).toBe(
+        readFileSync(join(root, 'dist', dir, f), 'utf8'),
+      )
+  }
   expect(readFileSync(join(root, 'dist/audit/vendor/alignment-measure.js'), 'utf8')).toBe(
     readFileSync(join(root, 'src/audit/vendor/alignment-measure.js'), 'utf8'),
   )

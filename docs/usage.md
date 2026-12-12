@@ -713,9 +713,9 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
 ```json
 {
   "permissions": {
-    "ask": [
-      "Edit(/.forspring-ui-allow.json)",
-      "Write(/.forspring-ui-allow.json)"
+    "deny": [
+      "Edit(**/.forspring-ui-allow.json)",
+      "Write(**/.forspring-ui-allow.json)"
     ]
   },
   "hooks": {
@@ -753,10 +753,12 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   something is wrong; exit 0 means pass or nothing noted. It exits 2, never 1 (exit 1 does not block in Claude Code), also
   when the audit itself could not run: `audit could not run (...). This is not a pass.` An unreadable pending file blocks too.
 - `run` refuses on a host whose short name is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`): `before-done: not on
-  ralph; run this agent on a worker box`. The audit is heavy, so it runs on the worker box, not through a wrapper.
+  <host>; run this agent on a worker box` (the host that matched). The audit is heavy, so it runs on the worker box, not through a wrapper.
 - The pages and how to get a server for them are in `.forspring-ui-check.json` in the repo root: base, start, ready, pages,
   profile, cookieEnv, allowOrigins, waitFor, globs, budgetJs, product, marketing, richApp, allowStatus, observeUntil. The
   shape is `schema/forspring-ui-check.schema.json` (D-191). No key drops, demotes or loosens a rule (D-157).
 - **Waivers (D-192):** the hook never writes, appends, formats or deletes `.forspring-ui-allow.json`, and the settings above
-  put Edit and Write on that file under `permissions.ask`. An agent never adds a waiver: it pastes the printed entry into its
-  report, and lead-brand or cos adds it.
+  put Edit and Write on that file under `permissions.deny` (`deny` holds in every permission mode; `ask` does not in
+  bypassPermissions). This guards against an agent's slip, not against intent: a shell write such as `echo ... >
+  .forspring-ui-allow.json` is not covered. The real check is the weekly review of waivers added in the last 7 days. An agent
+  never adds a waiver: it pastes the printed entry into its report, and lead-brand or cos adds it.
