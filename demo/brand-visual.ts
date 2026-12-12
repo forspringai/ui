@@ -62,7 +62,7 @@ export function markSection(): Html {
   const files = (p: string) =>
     html`<a href="../../brand/${p}/logo.svg">Logo SVG</a> · <a href="../../brand/${p}/mark.svg">Doll SVG</a> · <a href="../../brand/${p}/icon-512.png">Icon PNG</a>`
   return html`<div class="bg-stage">
-<figure class="bg-lockups">
+<figure class="bg-lockups" data-lockup-sample>
 <div class="bg-lockup" data-theme="light"><img src="../../brand/forspring/logo.svg" alt="The Forspring lockup on Paper" width="480" height="120"></div>
 <div class="bg-lockup" data-theme="dark"><img src="../../brand/forspring/logo.svg" alt="The Forspring lockup on Graphite" width="480" height="120"></div>
 </figure>

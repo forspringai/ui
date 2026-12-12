@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'signin-link' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -254,8 +254,69 @@ export declare function productName(root?: ParentNode): BasicsFinding[];
  * error. Runs in one document.
  */
 export declare function chromeTone(root?: ParentNode): BasicsFinding[];
-/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
+ * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
+ * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
+ * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
+ * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
+ */
+export declare function contentWidth(root?: ParentNode): BasicsFinding[];
+/**
+ * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
+ * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
+ * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
+ * leaves it out for the same reason, so a product's own-frame check does not report every region as having no h1. Heading ORDER is
+ * skipped-heading's. Error, like text-wrap.
+ */
+export declare function oneH1(root?: ParentNode): BasicsFinding[];
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
+/**
+ * focus-ring (D-172): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
+ * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
+ * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
+ * layer with a spread of 2 px or more; and its colour is within 10 (largest sRGB channel difference) of `--ring`, or reaches 3:1
+ * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
+ * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
+ * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
+ * selector path. Always an error. Runs in one document. ui-audit only, not in basicsMeasures(): focus and blur handlers on the page
+ * do run (blur validation, a combobox that opens), so a product's own check on a live page must not call it. Focus, and the caret
+ * and selection of a field, go back afterwards.
+ */
+export declare function focusRing(root?: ParentNode): BasicsFinding[];
+/**
+ * accent-heading (D-172): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
+ * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
+ * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a
+ * part of its text. A heading with one accented child (span, em, a, mark) among other text is the allowed key word and passes.
+ * Left out: a heading inside a notice or a tone-coloured label (`.notice`, `.tag`, `.signal`, `[data-tone]`), and a link heading
+ * (`a > h3`, an `a` around the heading, where the link colour is the accent). One finding per distinct selector path. Always an error.
+ */
+export declare function accentHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
+ * reader's list of links reads them one after the other, and WCAG 2.4.9 (Link Purpose, Link Only) asks for a purpose a reader can tell (brand/README.md: never
+ * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
+ * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
+ * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,
+ * Danish and English: klik her, læs mere, læs mere her, se mere, mere, her, link, tryk her, kom i gang her, click here, read more, learn
+ * more, more, here, this link, details. So `<a>Læs mere <span class="sr-only">om priser</span></a>` is fine, and so is an aria-label or
+ * aria-labelledby that names the target. Left out: the kit's `.row-menu` kebab and any control with aria-haspopup (a menu button named
+ * "More" is the convention, and it says what it is); a control whose aria-describedby text is longer than its name and not vague itself, one
+ * inside an ancestor that points at its heading with aria-labelledby (a card), [data-slop-ok], a hidden one, and anything in a region's own
+ * kit ([data-kit] outside a [data-forspring-ui] island). One finding per distinct selector path and text on a page. Always an error.
+ */
+export declare function vagueLinkText(root?: ParentNode): BasicsFinding[];
 /**
  * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
  * notice with a coloured start bar, a quote with a grey `border-inline-start: 4px`) reads as a left-edge stripe, the look of a generated
@@ -355,6 +416,15 @@ export declare function barGapFindings(main: BarProbe, frames: {
  */
 export declare function cardFlat(root?: ParentNode): BasicsFinding[];
 /**
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered raster `img` (not an svg file, which keeps its own proportions) whose content box
+ * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` that is content (role img or a title, not aria-hidden) with a viewBox and
+ * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
+ * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
+ * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
+ */
+export declare function stretchedImage(root?: ParentNode): BasicsFinding[];
+/**
  * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
  * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of
  * 95 characters filled 57% of the screen on a customer's site. The kit's own h1 (content ladder, up to 40 px; marketing, up to 72 px)
@@ -426,3 +496,132 @@ export declare function faceByRole(root?: ParentNode): BasicsFinding[];
  * than one line. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function rowControlBaseline(root?: ParentNode): BasicsFinding[];
+/**
+ * status-needs-word (D-176): a status is never colour alone (brand/README.md "a status is text or an icon with a word"). Two finds.
+ * (1) A STATUS MARK: an element at most 16 px wide and high (and at least 4), roughly round or square (side ratio 0.7 to 1.4),
+ * with a solid background (alpha 0.9 or more) equal, within 3 per channel, to a status colour read through a probe on the page's own
+ * custom properties (--success, --warning, --danger, --destructive, --signal-ok, --signal-warn, --signal-down, --signal-off,
+ * --strip-warn), that has no text of its own, no accessible name (aria-label, aria-labelledby, title, an img alt, an svg title), and
+ * no visible word beside it: the nearest ancestor within two levels (a table row, a list, a nav or main does not count) shows 2
+ * characters or more, or carries an aria-label or aria-labelledby (an icon-only button names its dot). A mark whose clip-path is
+ * not none is a shape (the kit's triangle and diamond), not a dot, and is left out.
+ * (2) An EMPTY PILL: `.tag`, `.pill`, `.badge`, `.signal` or `.notice` that is visible and shows no text and holds no labelled
+ * icon; an `[aria-live]`, `[role=status]` or `[aria-busy=true]` slot is left out. Left out: a swatch (`[data-swatch]`, `.swatch`, a
+ * class with "swatch"), a chart legend, `[data-slop-ok]`. Computed styles and boxes only, so it runs in the page and in each frame.
+ * Unlike the other basics it WRITES to the DOM: one probe span is appended beside a candidate mark (after the size and alpha
+ * gates) to resolve the status tokens there, and removed at once, so a page's MutationObserver may see it.
+ */
+export declare function statusNeedsWord(root?: ParentNode): BasicsFinding[];
+/**
+ * doll-min-size (D-175): the smallest doll is 16 px tall on a screen (brand/README.md section 2, marketing.md section 5). A rendered
+ * doll or product mark under 16 px (0.5 px tolerance) is a finding. A mark is: an inline `svg.mark` (the kit's `mark()`), a
+ * `.product-mark` tile (measured as the tile, so the doll inside it is not read twice), anything marked `[data-forspring-mark]`, an
+ * `img` whose file is one of the kit's brand files (`/brand/<product>/mark|logo|icon-512`) or has "doll" as a word in its file name, and an element
+ * whose background image is one. Not a mark: a favicon `<link>`, an app's own logo (`.app-logo`, the customer's picture), an element
+ * that is not rendered (display none, no box), or one inside `defs`, `symbol`, `mask`, `clipPath` or `pattern`. Always an error.
+ * Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export declare function dollMinSize(root?: ParentNode): BasicsFinding[];
+/**
+ * one-lockup (D-175): one lockup per surface (brand/marketing.md section 5). A lockup is the doll plus the wordmark, or the wordmark
+ * alone: a `.brand` link holding a doll, an `img` of the kit's `logo` file (`/brand/<product>/logo.svg` or `-1200x300.png`), `[data-forspring-lockup]`,
+ * or the inline logo (`svg` with a `path.word`). A bare `.brand` or `.word` is not one: split-text headings and "brands we carry"
+ * grids use those names. A `.brand` counts when it holds the doll or an app icon. More than one in the page body is a finding naming the count and
+ * where they are. NOT counted: the bar's own (`.bar`, one by construction), the footer's (`footer`, `[role=contentinfo]`, whose suite row is
+ * a list of product names), a lockup shown as a sample (`[data-lockup-sample]`, the brand guide's light and dark pair), a region's own
+ * kit (`[data-kit]` outside a `[data-forspring-ui]` island), and the product marks of a suite grid (`.product-mark`, a tile with a
+ * doll and no wordmark: it is never a lockup here). A doll alone is not a lockup either, so only marks with a wordmark are counted.
+ * Hidden ones are not counted. Always an error. Runs in one document, so a region frame is its own surface.
+ */
+export declare function oneLockup(root?: ParentNode): BasicsFinding[];
+/**
+ * alt-says-nothing (D-178): an `img` whose alt is there but says nothing: a filename (ends in an image extension, or is a camera or
+ * export name such as IMG_0042), the same text as the src's file name (with or without its extension; only a short or numbered name: at most two words, or 3+ digits), or only a generic word
+ * (screenshot, image, picture, photo, logo, icon, graphic, and the Danish billede, skaermbillede, skærmbillede, foto, with an optional
+ * number after it: "Screenshot 2"). axe proves an alt exists; this reads it. An empty alt (a decorative image) is fine and so is an
+ * image that is hidden, aria-hidden, or has role presentation or none. An img with no alt attribute at all is axe's. The word list is
+ * the one `GENERIC` below, in one place. Always an error (D-157: a waiver by named entry only).
+ */
+export declare function altSaysNothing(root?: ParentNode): BasicsFinding[];
+/**
+ * page-head (D-177, site profile): the page's head names it for a search result and a shared link. `meta[name=description]` is there
+ * and 1 to 160 characters; `link[rel=canonical]` is there, on the page's origin, with no `.html` and no `index` in its path;
+ * `og:url` is there, absolute (http or https) and equals the canonical; `og:image` is there, absolute, not an SVG (no scraper draws
+ * one), and, read by loading it (no CORS needed for width and height; from the page's origin or one in `measureOrigins`, the origins the audit lets through: it never fetches another), at least 1200 px wide at a ratio of 1.91:1 (1200 x 630,
+ * or 2400 x 1260 for a 2x card). One finding per missing or wrong tag, named in the finding. Not read: that a description is unique
+ * across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
+ */
+export declare function pageHead(measureOrigins?: string[]): Promise<BasicsFinding[]>;
+/**
+ * asset-format (D-180, site profile): the files a page loads are the cheap kind. Two reads, no Lighthouse run.
+ * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
+ * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
+ * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more; the drawn width follows object-fit). The type is the
+ * one the server sent (resource timing) before the extension; a CDN format hint in the URL with no served type is left out. Faces of an icon
+ * font (icon, symbol, awesome, glyph in the family) may be font-display block and are left out. Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0, which includes a loading=lazy image the audit has not scrolled to), an svg or an
+ * unknown type for the size check. One finding per font face and per distinct
+ * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
+ */
+export declare function assetFormat(root?: ParentNode): BasicsFinding[];
+/**
+ * one-cta (D-203, site profile): a page's primary-filled actions are one call to action, said one way. A call to action is a visible
+ * `a[href]`, `button` or `[role=button]` whose background is the element's own `--primary` (resolved by a hidden probe, channels
+ * within 2) and not transparent. Its key is its name (aria-label, else text; lower-cased, spaces collapsed, a trailing arrow, chevron or
+ * full stop removed) plus its destination (origin + path of the href, no trailing slash; '' for a button). Two or more distinct keys
+ * are one finding on the first call to action. The same one repeated (hero, middle, footer) is fine. Left out: the kit's
+ * `a.sign-in`, a submit button in a form (the form's own action), `[role=tab]`, `[aria-pressed]`, `[aria-current]`, `.lang-switch`,
+ * anything in a `[data-kit]` outside a `[data-forspring-ui]` island (D-112), and anything inside a dialog, `[role=dialog]`,
+ * `[role=alertdialog]` or `[aria-modal=true]`. A colour in any space compares as its computed string. The probe is appended to the
+ * element's parent and removed at once; a MutationObserver on the audited page sees that one insertion and removal.
+ */
+export declare function oneCta(root?: ParentNode): BasicsFinding[];
+/**
+ * suite-row (D-201, site profile): the page's footer holds the suite row exactly as `suiteRow()` in src/suite.ts draws it: Forspring
+ * first, then every product in the suite's order, each linked to its site in the page's language, the page's own product plain text
+ * with aria-current="page". This function imports nothing: ui-audit passes the list in (`FORSPRING`, `SUITE`, and `current`, the
+ * page's own product when it is one of SUITE's), so the check and the generator are one list. The page's language is the html
+ * lang: 'en' when it starts with "en", else da. The footer is the last `footer` or `[role=contentinfo]` outside article, section and
+ * main. Left out: the row's colour and size (the kit's .suite-row sets them), a second language row on a bilingual page.
+ */
+export declare function suiteRowCheck(expected: {
+    forspring: {
+        name: string;
+        url: string;
+    };
+    suite: readonly {
+        key: string;
+        name: string;
+        url: {
+            da: string;
+            en: string;
+        };
+    }[];
+    current?: string;
+}): BasicsFinding[];
+/**
+ * skip-link (D-200): a page with a header or nav starts its tab order with a working, visible skip link (brand/README.md section 9:
+ * "A skip link on every page"). Read only on a page that has a visible `header`, `nav`, `[role=banner]`, `[role=navigation]` or the
+ * kit's `.bar` outside `main`; a page with none (a single sign-in card) gets nothing. The tab order is the browser's: positive
+ * tabindex first (ascending), then document order of a[href], button, input (not hidden), select, textarea, summary,
+ * [tabindex="0"] and [contenteditable]; a disabled element, one under an `[inert]` ancestor, and one that is `display: none` or
+ * `visibility: hidden` are not tab stops. An element off the window is one (the kit's `.skip` waits at left: -9999px until
+ * :focus). Three findings, each an error: (A) the first tab stop is not an `a` whose href is `#` plus an id; (B) that id names no
+ * element; (C) focused, the link's box is outside the window or under 24 px wide or tall (it is focused for the reading and the
+ * previous focus is restored, and the scroll position too: it is read with the page at the top, where the kit's `.skip:focus`
+ * sits). Runs in the page only: a frame has its own tab order and no skip link is expected there. It reads the top document
+ * (getElementById, activeElement, innerWidth) and moves focus, so it is its own export, not part of `basicsMeasures()`.
+ */
+export declare function skipLink(root?: ParentNode): BasicsFinding[];
+/**
+ * signin-link (D-202, only with --signin-url): the product's sign-in is linked from the header and from the footer. A link
+ * matches when it resolves to the same origin and the same path (a trailing slash, the query and the hash ignored). The header
+ * is the first `header`, `[role=banner]` or kit `.bar` outside main, article, section and aside; the footer the last `footer`
+ * or `[role=contentinfo]` outside them. A link counts when it is in the DOM and not inside `[hidden]`, `[aria-hidden=true]` or
+ * `[inert]`; it need not be visible at this width (a phone menu folds the header's links away). Compares hrefs only, fetches
+ * nothing. Always an error.
+ */
+export declare function signInLinks(arg: {
+    href: string;
+}): BasicsFinding[];

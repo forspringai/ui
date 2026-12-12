@@ -79,9 +79,35 @@ describe('the React export names are a recorded list (D-206)', () => {
   // dist/ is committed (D-2): its declarations must name every export too, so a forgotten build fails here.
   test('dist/react.d.ts names every recorded export', () => {
     const dts = readFileSync(join(import.meta.dirname, '..', 'dist', 'react.d.ts'), 'utf8')
+    // A name counts only in an export form: `export declare const|function Name` or a value name inside
+    // an `export { ... }` list (a `type Name` there is not a run-time export).
+    const declared = new Set<string>()
+    for (const m of dts.matchAll(/^export declare (?:const|function) (\w+)/gm))
+      declared.add(m[1] as string)
+    for (const m of dts.matchAll(/^export \{([^}]*)\}/gm)) {
+      for (const item of (m[1] as string).split(',')) {
+        const t = item.trim()
+        if (t && !t.startsWith('type ')) declared.add(t.split(/\s+as\s+/).pop() as string)
+      }
+    }
     for (const name of REACT_EXPORTS) {
-      expect(dts, `dist/react.d.ts does not name ${name}: run pnpm run build`).toMatch(
-        new RegExp(`\\b${name}\\b`),
+      expect(declared, `dist/react.d.ts does not export ${name}: run pnpm run build`).toContain(
+        name,
+      )
+    }
+  })
+
+  // The usage table is the human list: every recorded name must be in it, in backticks (D-206).
+  test('docs/usage.md lists every recorded export in its React components table', () => {
+    const md = readFileSync(join(import.meta.dirname, '..', 'docs', 'usage.md'), 'utf8')
+    const start = md.indexOf('### React components (D-206)')
+    expect(start, 'docs/usage.md lost its "React components (D-206)" heading').toBeGreaterThan(-1)
+    const rest = md.slice(md.indexOf('\n', start))
+    const end = rest.search(/^#{1,3} /m)
+    const section = end === -1 ? rest : rest.slice(0, end)
+    for (const name of REACT_EXPORTS) {
+      expect(section, `add \`${name}\` to the React components table in docs/usage.md`).toContain(
+        `\`${name}\``,
       )
     }
   })

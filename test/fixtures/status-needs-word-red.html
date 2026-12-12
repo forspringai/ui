@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>status-needs-word: red</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-176: a bare 10 px red dot in a table cell (the row's text is in other cells), a bare 12 px green square on its own line, a bare
+     kit signal-mark, and an empty .tag pill. Invented names. -->
+<style>
+  .holm-dot { display: inline-block; inline-size: 10px; block-size: 10px; border-radius: 999px; background: var(--danger); }
+  .holm-sq { display: block; inline-size: 12px; block-size: 12px; background: var(--success); margin-block: var(--space-4); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Holm Snedkeri"><span class="word">Holm</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Holm Snedkeri orders</h1>
+  <table>
+    <thead><tr><th>Order</th><th>Status</th></tr></thead>
+    <tbody><tr><td>Kitchen door</td><td><span class="holm-dot" id="cell-dot" aria-hidden="true"></span></td></tr></tbody>
+  </table>
+  <span class="holm-sq" id="square"></span>
+  <p><span class="signal-mark ok" id="mark" aria-hidden="true"></span></p>
+  <p><span class="tag" id="empty-tag"></span></p>
+</main>
+</body>
+</html>
