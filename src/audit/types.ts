@@ -62,6 +62,7 @@ type Rule =
   | 'doll-min-size'
   | 'one-lockup'
   | 'vague-link-text'
+  | 'stretched-image'
   | 'oversized-h1'
   | 'gradient-text'
   | 'bounce-easing'

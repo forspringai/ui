@@ -72,6 +72,7 @@ import {
   rowControlBaseline,
   skippedHeading,
   statusNeedsWord,
+  stretchedImage,
   measure as textMeasure,
   textWrap,
   tightLeading,
@@ -2161,6 +2162,8 @@ async function auditPage(
       oneLockup,
       // vague-link-text (D-174): always an error
       vagueLinkText,
+      // stretched-image (D-179): always an error too
+      stretchedImage,
       // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
       oversizedH1,
       gradientText,

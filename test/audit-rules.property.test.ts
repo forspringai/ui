@@ -553,6 +553,7 @@ const DOM_RULES = [
   'vagueLinkText',
   'focusRing',
   'accentHeading',
+  'stretchedImage',
   'basicsMeasures',
 ]
 

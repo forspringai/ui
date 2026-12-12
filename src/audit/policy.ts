@@ -35,6 +35,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'card-flat',
   'doll-min-size',
   'one-lockup',
+  'stretched-image',
   'oversized-h1',
   'gradient-text',
   'bounce-easing',

@@ -50,6 +50,7 @@ export type BasicsRule =
   | 'alt-says-nothing'
   | 'page-head'
   | 'asset-format'
+  | 'stretched-image'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3098,6 +3099,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...accentHeading(root),
     // focusRing is not here: it moves focus on the page (blur and focus handlers run), so it is ui-audit only
     ...altSaysNothing(root),
+    ...stretchedImage(root),
   ]
 }
 
@@ -4269,6 +4271,101 @@ export function cardFlat(root: ParentNode = document): BasicsFinding[] {
         rect: box,
       })
     }
+  }
+  return out
+}
+
+/**
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered raster `img` (not an svg file, which keeps its own proportions) whose content box
+ * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` that is content (role img or a title, not aria-hidden) with a viewBox and
+ * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
+ * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
+ * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
+ */
+export function stretchedImage(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const r2 = (n: number) => Math.round(n * 100) / 100
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const KEEPS = ['cover', 'contain', 'scale-down', 'none']
+  const out: BasicsFinding[] = []
+  const seen = new Set<string>()
+  for (const el of root.querySelectorAll('img, svg')) {
+    if (out.length >= 20) break
+    let nw = 0
+    let nh = 0
+    if (el.tagName === 'IMG') {
+      const img = el as HTMLImageElement
+      if (!img.complete) continue
+      // An svg file keeps its own proportions in any box (preserveAspectRatio defaults to meet) unless the file says none, which the
+      // page cannot read without a fetch: not read.
+      if (/\.svg([?#]|$)|^data:image\/svg\+xml/i.test(img.currentSrc || img.src)) continue
+      nw = img.naturalWidth
+      nh = img.naturalHeight
+    } else {
+      if (el.tagName.toLowerCase() !== 'svg' || el.closest('svg') !== el) continue
+      // preserveAspectRatio none is a deliberate stretch; only an svg that is content (a role of img, or a title) is read, never an
+      // aria-hidden decoration such as a wave divider.
+      if (el.getAttribute('aria-hidden') === 'true') continue
+      if (el.getAttribute('role') !== 'img' && !el.querySelector(':scope > title')) continue
+      if (!/^none\b/.test(el.getAttribute('preserveAspectRatio')?.trim() ?? '')) continue
+      const vb = (el.getAttribute('viewBox') ?? '')
+        .trim()
+        .split(/[\s,]+/)
+        .map(parseFloat)
+      if (vb.length !== 4) continue
+      nw = vb[2]!
+      nh = vb[3]!
+    }
+    if (!(nw > 0 && nh > 0)) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const cs = getComputedStyle(el)
+    if (KEEPS.includes(cs.objectFit)) continue
+    const rect = el.getBoundingClientRect()
+    const side = (a: string, b: string) =>
+      parseFloat(cs.getPropertyValue(a)) + parseFloat(cs.getPropertyValue(b)) || 0
+    const w =
+      rect.width -
+      side('padding-left', 'padding-right') -
+      side('border-left-width', 'border-right-width')
+    const h =
+      rect.height -
+      side('padding-top', 'padding-bottom') -
+      side('border-top-width', 'border-bottom-width')
+    if (w < 8 || h < 8) continue
+    const natural = nw / nh
+    const box = w / h
+    if (Math.abs(box / natural - 1) <= 0.02) continue
+    const selector = path(el)
+    const key = `${selector} ${r2(box)} ${r2(natural)}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      rule: 'stretched-image',
+      selector,
+      message: `image ${selector} is drawn ${r1(w)} x ${r1(h)} px (ratio ${r2(box)}) but its natural size is ${nw} x ${nh} (ratio ${r2(natural)}): it is stretched by ${r1(Math.abs(box / natural - 1) * 100)} percent`,
+      expected: `a box of ratio ${r2(natural)} (within 2 percent), or object-fit: cover, contain or scale-down`,
+      note: 'a stretched image, a squeezed logo or a stretched doll reads as broken; set one dimension and let the other follow (height: auto) or fit it with object-fit (D-179)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      error: true,
+    })
   }
   return out
 }

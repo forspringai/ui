@@ -4733,6 +4733,49 @@ describe('status-needs-word (D-176)', () => {
   }, 60_000)
 })
 
+// D-179: an image is drawn at its own proportions (within 2 percent) unless object-fit is cover, contain or scale-down.
+describe('stretched-image (D-179)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'stretched-image')
+
+  test('a raster doll at 200 x 100, a squeezed logo and a stretched content svg are errors naming both ratios', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/stretched-image-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'error',
+        'img#doll',
+        'image img#doll is drawn 200 x 100 px (ratio 2) but its natural size is 100 x 100 (ratio 1): it is stretched by 100 percent',
+      ],
+      [
+        'error',
+        'img#logo',
+        'image img#logo is drawn 80 x 40 px (ratio 2) but its natural size is 160 x 40 (ratio 4): it is stretched by 50 percent',
+      ],
+      [
+        'error',
+        'svg#mark',
+        'image svg#mark is drawn 120 x 60 px (ratio 2) but its natural size is 100 x 100 (ratio 1): it is stretched by 100 percent',
+      ],
+    ])
+  }, 60_000)
+
+  test('the same images at their own proportions, within 2 percent, or with object-fit cover, contain or scale-down, an svg file with a viewBox off-ratio and an aria-hidden svg none divider give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/stretched-image-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
 // lines (one Range rect per character), so it holds whatever the font, the size or the column.
 describe('measure (D-134)', () => {
