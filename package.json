@@ -69,6 +69,7 @@
       "default": "./dist/chart-svg.js"
     },
     "./schema/customer-theme.schema.json": "./schema/customer-theme.schema.json",
+    "./schema/forspring-ui-check.schema.json": "./schema/forspring-ui-check.schema.json",
     "./tokens.css": "./dist/tokens.css",
     "./theme.css": "./dist/theme.css",
     "./fonts.css": "./dist/fonts.css",
