@@ -4,7 +4,7 @@
 // or this test fails.
 // A file that holds both the fault and its fixed shape (ui-basics.html, kit-leak.html ...) may stand in red and in green; the
 // browser test in test/audit.test.ts says which elements are which.
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { BasicsRule } from '../src/audit/basics-measures.js'
 import { BASICS_RULES } from '../src/audit/policy.js'
@@ -21,13 +21,19 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
   'line-clip': { red: ['ui-basics.html'], green: ['ui-basics.html'] },
   'kit-leak': { red: ['kit-leak.html', 'kit-leak-html.html'], green: ['kit-leak.html'] },
   'kit-class': { red: ['kit-class.html'], green: ['kit-class.html'] },
-  'control-wrap': { red: ['control-wrap.html'], green: ['control-wrap.html', 'control-wrap-rows.html'] },
+  'control-wrap': {
+    red: ['control-wrap.html'],
+    green: ['control-wrap.html', 'control-wrap-rows.html'],
+  },
   'bar-gap': {
     red: ['bar-gap-48.html', 'bar-gap-44.html', 'bar-gap-crumbs-48.html'],
     green: ['bar-gap-24.html', 'bar-gap-title.html', 'bar-gap-none.html', 'bar-gap-token.html'],
   },
   'viewport-spacing': { red: ['viewport-spacing.html'], green: ['viewport-spacing-green.html'] },
-  'radius-consistency': { red: ['radius-consistency.html'], green: ['radius-consistency-green.html'] },
+  'radius-consistency': {
+    red: ['radius-consistency.html'],
+    green: ['radius-consistency-green.html'],
+  },
   measure: { red: ['measure.html'], green: ['measure-green.html'] },
   'row-action-size': { red: ['row-actions.html'], green: ['row-actions-green.html'] },
   'orphan-glyph': { red: ['row-actions.html'], green: ['row-actions-green.html'] },
@@ -84,6 +90,21 @@ test('every row has a red and a green fixture, and each file exists', () => {
     for (const f of [...red, ...green])
       expect(existsSync(here(`./fixtures/${f}`)), `${rule}: test/fixtures/${f}`).toBe(true)
   }
+})
+
+test('every listed fixture is named by a test that loads it', () => {
+  const dir = new URL('./', import.meta.url)
+  const tests = readdirSync(dir)
+    .filter((f) => f.endsWith('.test.ts') && f !== 'rule-coverage.test.ts')
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+    .join('\n')
+  for (const [rule, { red, green }] of Object.entries(RULE_FIXTURES))
+    for (const f of new Set([...red, ...green])) {
+      // A test names a fixture as 'name', 'name.html' or `.../name.html`; the bare rule id in a comment does not count.
+      const stem = f.replace(/\.html$/, '')
+      const named = new RegExp(`[/'"\`]${stem}(\\.html|['"\`])`).test(tests)
+      expect(named, `${rule}: no test loads test/fixtures/${f}`).toBe(true)
+    }
 })
 
 test('docs/usage.md names every BasicsRule in backticks', () => {
