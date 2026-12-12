@@ -319,6 +319,8 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   takes the last one off. Options are `{ value, label, hint?, disabled? }`; `selected` the chosen values; `max` caps them (the others are
   drawn disabled with the reason). The form gets one hidden input `name=value` per chosen value, in order of choice: read it as a list
   and replace the stored set with it. A blank label is drawn as the value and marked `mc-option-unnamed`: fix the data, never hide it.
+  `error` (D-184) is what is wrong, in your words, like `field()`'s: a `p.field-error` after the help, the input `aria-invalid` and
+  described by it, the box in the danger colour. The script never clears it; the server redraws.
   Put **`multiComboboxScript()`** (**`MULTI_COMBOBOX_SCRIPT`**) on the page once; without it the field shows and submits what was
   drawn chosen. One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
   In a React app that keeps the chosen values in state, use **`ControlledMultiCombobox`** (`@forspring/ui/react`, src/react-multi-combobox.ts):
@@ -327,6 +329,17 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   It draws the same markup and classes as `multiCombobox()` (`hint` is `help`) and drives the same model as the page script, so it needs no
   `multiComboboxScript()`; the form still gets one hidden input per chosen value. The static `MultiCombobox` stays for server-drawn markup. `multiComboboxText()` (the control's words) and `idPart()` (an option's id) are what the
   two share; you never call them.
+  drawn chosen. Each change of the chosen set (a pick, a chip's remove button, Backspace; never a refused pick or typing) dispatches a
+  bubbling **`ui:multi-combobox-change`** on the control, `detail: { name, values }`, the whole set in order (replace, not patch; no
+  duplicates, never above `max`); a page can listen on `document`. The React **`MultiCombobox`** takes `onValuesChange(values: string[])`
+  for the same arrays (add-only, it stays uncontrolled: no `value` prop). One choice among a few is `segmented()`, one among many a `field({ control: "select" })`.
+  **Refs fields (D-187).** A platform field holding several record ids is drawn with `options` = the refs mapped
+  `{ value: id, label: title ?? "" }` and `selected` = the stored ids. Four rules: (1) the form posts one hidden input per chosen id
+  in order of choice, the whole set: replace the stored set, never patch it; (2) a null or blank title is drawn as the id
+  (`mc-option-unnamed` / `mc-chip-unnamed`) and the status says the id: fix the data; (3) a duplicate id keeps the first, a repeated
+  selected id is dropped, and the set never goes above `max`; (4) a selected id that is **not in `options`** is dropped from what is
+  drawn chosen, so submitting would delete it from the stored set: **always put every currently chosen ref in `options`**, also one
+  the list would otherwise filter out (closed, archived, not the person's). Pinned by test/multi-combobox-refs-contract.test.ts.
 - **`revisions()`** is a history of versions, newest first: the one in force tagged "I drift nu" (`currentLabel` for your word),
   every other one given a `restore` "Gå tilbage hertil" as a POST form. Who may go back is your page's call (pass `restore` or
   not); `revisions()` has no role logic. Generic: an app's proposals, a site's published pages, a data
@@ -421,6 +434,15 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   last, after a separator; prefer leaving an item out to showing it `disabled`, and if you show it, say why in its words.
   The classes (`.menu-panel`, `.menu-item`, `.menu-item-danger`, `.menu-separator`) are the kit's: an app that draws its
   own menu uses them, not a look of its own.
+- **A Select whose list the app draws** (D-197), for a single-page app (a shadcn Select): classes only, no helper and no script,
+  because a server-rendered page keeps the native `<select>` (`field({ control: "select" })`). **`button.select-trigger`** is a real
+  button with the native select's look (the field's box, the chevron, 44 px; `.small` is 32 px). The app sets `role="combobox"`,
+  `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`; the kit draws `aria-invalid="true"` as the danger border,
+  `disabled` muted, and `data-placeholder` (nothing chosen) in the muted words. **`.select-listbox`** (`role="listbox"`) is the
+  menu panel's surface (`--popover`, `--radius-card`, the overlay shadow), eight rows at most and then it scrolls; the app places
+  it. **`.select-option`** (`role="option"`) is a row with the menu row's height, corner and inset: `aria-selected="true"` shows a
+  check mark and a heavier weight (never colour alone), `aria-disabled="true"` the muted words, and the row the app marks
+  `data-active` (the arrows, `aria-activedescendant`) the menu's wash and a ring. No search and no typing in the trigger.
 - **`Tabs`** (`@forspring/ui/react`, D-165) switch between views of one thing on one page (a customer's overview,
   contacts, invoices), never between pages (that is the nav) and never a setting (that is `segmented()`).
   `<Tabs value onValueChange>` holds a **`TabList`** (`aria-label` or `aria-labelledby`) of **`Tab`**s (`value`) and a
