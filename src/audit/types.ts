@@ -88,6 +88,7 @@ type Rule =
   | 'alignment-padding-over-gap'
   | 'alignment-even-gaps'
   | 'alignment-symbol-line'
+  | 'head-unique'
 
 export type Finding = {
   rule: Rule

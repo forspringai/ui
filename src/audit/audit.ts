@@ -1856,6 +1856,71 @@ export function crawlTargets(links: readonly string[], from: string): string[] {
   return out
 }
 
+/** What head-unique (D-204) reads from a page's head. */
+type PageHead = { description: string; ogImage: string; canonical: string; alternates: string[] }
+
+/** `head-unique` findings: across the pages of one run, no two share a meta description or a share image. */
+function headUnique(pages: PageResult[], read: Map<PageResult, PageHead>): void {
+  const seenCanonical = new Set<string>()
+  const distinct: [PageResult, PageHead][] = []
+  // Queue order (pages), not the order the parallel crawl finished in, so the page that carries the error is the same on every run.
+  for (const p of pages) {
+    const h = read.get(p)
+    if (!h) continue
+    if (p.findings.some((f) => f.rule === 'page-load' && f.severity === 'error')) continue
+    if (h.canonical) {
+      if (seenCanonical.has(h.canonical)) continue
+      seenCanonical.add(h.canonical)
+    }
+    distinct.push([p, h])
+  }
+  if (distinct.length < 2) return
+  const path = (u: string) => {
+    try {
+      return new URL(u).pathname
+    } catch {
+      return u
+    }
+  }
+  // Language versions of one page list each other in link[rel=alternate][hreflang]; they may share one share image (the
+  // description is text and differs by language, so it is still compared).
+  const norm = (u: string) => {
+    try {
+      const x = new URL(u)
+      return `${x.origin}${x.pathname.replace(/\/$/, '')}`
+    } catch {
+      return u
+    }
+  }
+  const heads = new Map(distinct)
+  const sameWork = (a: PageResult, b: PageResult) =>
+    !!heads.get(a)?.alternates.some((u) => norm(u) === norm(b.url)) ||
+    !!heads.get(b)?.alternates.some((u) => norm(u) === norm(a.url))
+  const cut = (v: string) => (v.length > 60 ? `${v.slice(0, 60)}...` : v)
+  for (const kind of ['description', 'ogImage'] as const) {
+    const seenOf = new Map<string, PageResult[]>()
+    for (const [p, h] of distinct) {
+      const v = h[kind]
+      if (!v) continue
+      const earlier = seenOf.get(v) ?? []
+      seenOf.set(v, [...earlier, p])
+      const f = kind === 'ogImage' ? earlier.find((e) => !sameWork(e, p)) : earlier[0]
+      if (!f) continue
+      p.findings.push({
+        rule: 'head-unique',
+        severity: 'error',
+        selector: kind === 'description' ? 'meta[name="description"]' : 'meta[property="og:image"]',
+        value: `${kind === 'description' ? 'description' : 'share image'} is the same as on ${path(f.url)}: "${cut(v)}"`,
+        expected:
+          kind === 'description'
+            ? 'each page its own description, 160 characters or fewer'
+            : 'each page its own 1200 x 630 share image',
+        note: 'a search result and a shared link show this text; two pages with one text read as one page (brand/README.md section 10)',
+      })
+    }
+  }
+}
+
 async function auditPage(
   browser: Browser,
   url: string,
@@ -1868,6 +1933,7 @@ async function auditPage(
   redlines: Redline[],
   pageShots: PageShot[] = [],
   links?: Set<string>,
+  head?: PageHead,
 ): Promise<PageResult> {
   const origin = new URL(url).origin
   // The page's own origin and the ones the run allows (its API on another port): requests to these
@@ -2072,6 +2138,28 @@ async function auditPage(
     const asked = new URL(res.url())
     if (here.origin !== asked.origin || here.pathname !== asked.pathname)
       throw new Error('because of a navigation')
+    // head-unique (D-204): the head, read once per page, kept off the output.
+    if (head) {
+      const h = await page.evaluate(() => {
+        const attr = (sel: string, a: string) => document.querySelector(sel)?.getAttribute(a) ?? ''
+        const abs = (v: string) => {
+          try {
+            return v ? new URL(v, document.baseURI).href : ''
+          } catch {
+            return ''
+          }
+        }
+        return {
+          description: attr('meta[name="description"]', 'content').replace(/\s+/g, ' ').trim(),
+          ogImage: abs(attr('meta[property="og:image"]', 'content').trim()),
+          canonical: abs(attr('link[rel="canonical"]', 'href').trim()),
+          alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) =>
+            abs(l.getAttribute('href')?.trim() ?? ''),
+          ),
+        }
+      })
+      Object.assign(head, h)
+    }
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
     const slopBlocks = await page.evaluate(collectSlopBlocks, {
@@ -2407,6 +2495,8 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
   const redlines: Redline[] = []
   const pageShots: PageShot[] = []
   const pages: PageResult[] = []
+  // head-unique (D-204): the head of each page, by its first PageResult; never part of the output.
+  const heads = new Map<PageResult, PageHead>()
   // With a session, two pages in a row that bounce to a sign-in (redirected, or left by script, to another origin or a
   // sign-in path) mean the session no longer reaches the pages: the run stops there rather than send each remaining
   // page into the product's sign-in (D-79). A redirect within the product to a page that is not a sign-in (an org
@@ -2438,6 +2528,7 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     const found = depth < (opts.crawl ?? 0) ? new Set<string>() : undefined
     const mine: PageResult[] = []
     let first = true
+    const head: PageHead = { description: '', ogImage: '', canonical: '', alternates: [] }
     for (const width of opts.widths)
       for (const theme of opts.themes) {
         if (stopped) return { pages: mine, ...(found ? { found } : {}) }
@@ -2453,7 +2544,9 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           redlines,
           pageShots,
           first ? found : undefined,
+          first && opts.profile === 'site' ? head : undefined,
         )
+        if (first && opts.profile === 'site') heads.set(r, head)
         first = false
         mine.push(r)
         bounced =
@@ -2512,6 +2605,8 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
           }
     })
   }
+  // D-204: also after a crawl that stopped at CRAWL_CAP, the pages it audited are compared.
+  if (opts.profile === 'site') headUnique(pages, heads)
   // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
   const result = conclude(pages, opts.waivers)
   if (opts.redlines) {

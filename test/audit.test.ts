@@ -6437,6 +6437,60 @@ describe('one-cta (D-203)', () => {
   }, 60_000)
 })
 
+describe('head-unique (D-204)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/head-unique/${name}.html`
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'head-unique')
+
+  test('a, b, c: b repeats a description, c repeats a share image', async () => {
+    const r = await audit(options([fx('a'), fx('b'), fx('c')], site), browser)
+    const f = of(r)
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error meta[name="description"]',
+      'error meta[property="og:image"]',
+    ])
+    expect(f[0]!.value).toBe(
+      'description is the same as on /test/fixtures/head-unique/a.html: "We build websites for small firms."',
+    )
+    expect(f[1]!.value).toMatch(
+      /^share image is the same as on \/test\/fixtures\/head-unique\/b\.html: /,
+    )
+    expect(f[1]!.expected).toBe('each page its own 1200 x 630 share image')
+  }, 90_000)
+
+  test('a and d share nothing', async () => {
+    const r = await audit(options([fx('a'), fx('d')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('a and e are one page under two addresses (same canonical): nothing', async () => {
+    const r = await audit(options([fx('a'), fx('e')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('f and g list each other as hreflang alternates: one share image is fine, a third page on it is not', async () => {
+    const two = await audit(options([fx('f'), fx('g')], site), browser)
+    expect(of(two)).toEqual([])
+    const three = await audit(options([fx('f'), fx('g'), fx('a')], site), browser)
+    expect(of(three)).toEqual([])
+    const same = await audit(options([fx('f'), fx('g'), fx('c')], site), browser)
+    expect(of(same)).toEqual([])
+  }, 90_000)
+
+  test('the app profile does not run it', async () => {
+    const r = await audit(
+      options([fx('a'), fx('b')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('a single page gives nothing', async () => {
+    const r = await audit(options([fx('a')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {
