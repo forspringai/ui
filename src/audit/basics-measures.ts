@@ -4138,7 +4138,7 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
  * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
  * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
  * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
- * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked: the probe resolves the dark foreground there.
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
  * One finding per distinct selector path, always advisory.
  */
 export function headingColour(root: ParentNode = document): BasicsFinding[] {
@@ -4167,26 +4167,41 @@ export function headingColour(root: ParentNode = document): BasicsFinding[] {
     ['accent-foreground', '--accent-foreground'],
     ['card-foreground', '--card-foreground'],
   ] as const
-  const channels = (c: string): number[] | null => {
-    const m = c.match(/-?\d*\.?\d+/g)
-    return m && m.length >= 3 ? m.slice(0, 3).map(Number) : null
+  // the colour as the browser paints it (rgb), however it was written (oklch, color(), hex): a 1px canvas takes any CSS colour
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const paint = (c: string): number[] | null => {
+    if (!ctx) return null
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]!]
   }
   const same = (a: string, b: string): boolean => {
-    const x = channels(a)
-    const y = channels(b)
+    const x = paint(a)
+    const y = paint(b)
     if (!x || !y) return a === b
     return x.every((v, i) => Math.abs(v - y[i]!) <= 2)
   }
-  const probe = (el: Element, token: string): string => {
+  // a token the page does not define would make the declaration invalid and the probe inherit the heading's own colour:
+  // a sentinel fallback tells "absent" (null) from "the same colour"
+  const SENTINEL = 'rgb(1, 2, 3)'
+  const probe = (el: Element, token: string): string | null => {
     const s = document.createElement('span')
     s.hidden = true
-    s.style.color = `var(${token})`
+    s.style.color = `var(${token}, ${SENTINEL})`
     el.appendChild(s)
     // a hidden element still resolves its colour
     const c = getComputedStyle(s).color
     s.remove()
-    return c
+    return c === SENTINEL ? null : c
   }
+  const sameAs = (own: string, token: string): boolean => {
+    const c = probe(h0, token)
+    return c !== null && same(own, c)
+  }
+  let h0: Element = document.documentElement
   const seen = new Set<string>()
   const out: BasicsFinding[] = []
   for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
@@ -4198,15 +4213,21 @@ export function headingColour(root: ParentNode = document): BasicsFinding[] {
     const r = h.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0) continue
     if (!getComputedStyle(h).getPropertyValue('--foreground').trim()) continue
-    const own = getComputedStyle(h).color
-    if (same(own, probe(h, '--foreground'))) continue
-    if (same(own, probe(h, '--primary'))) continue
+    const cs = getComputedStyle(h)
+    const own = cs.color
+    // transparent text is gradient-text's finding (D-163): one fault, one finding
+    const ownRgba = paint(own)
+    if (ownRgba && ownRgba[3] === 0) continue
+    if (paint(cs.getPropertyValue('-webkit-text-fill-color') || 'black')?.[3] === 0) continue
+    h0 = h
+    if (sameAs(own, '--foreground')) continue
+    if (sameAs(own, '--primary')) continue
     const sel = path(h)
     if (seen.has(sel)) continue
     seen.add(sel)
     let role = ''
     for (const [name, token] of ROLES) {
-      if (same(own, probe(h, token))) {
+      if (sameAs(own, token)) {
         role = name
         break
       }

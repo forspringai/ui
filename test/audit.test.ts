@@ -5861,8 +5861,20 @@ describe('heading-colour (D-207)', () => {
     expect(f.find((x) => x.selector.endsWith('#muted'))!.value).toBe(
       '<h2> "Det får I" is muted-foreground; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)',
     )
-    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(/is rgb\(120, 40, 40\) \(no role\)/)
-    expect(f[0]!.expected).toBe('color: var(--foreground) (inherit it: the kit sets no heading colour)')
+    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(
+      /is rgb\(120, 40, 40\) \(no role\)/,
+    )
+    expect(f[0]!.expected).toBe(
+      'color: var(--foreground) (inherit it: the kit sets no heading colour)',
+    )
+  }, 60_000)
+
+  test('oklch tokens, undefined roles and a transparent heading: muted found, norole not renamed, gradient left to gradient-text', async () => {
+    const r = await audit(options([fx('heading-colour-oklch-red')], site), browser)
+    const f = of(r, 'heading-colour').filter((x) => x.theme === 'light')
+    expect(f.map((x) => x.selector).sort()).toEqual(['h2#muted', 'h3#norole'])
+    expect(f.find((x) => x.selector.endsWith('#muted'))!.value).toMatch(/is muted-foreground;/)
+    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(/\(no role\)/)
   }, 60_000)
 
   test('green: plain headings, a dark section heading and a heading inside a link give nothing', async () => {
@@ -5870,7 +5882,7 @@ describe('heading-colour (D-207)', () => {
     expect(of(r, 'heading-colour')).toEqual([])
   }, 60_000)
 
-  test("the kit demo and the marketing fixture give no heading-colour under the site profile", async () => {
+  test('the kit demo and the marketing fixture give no heading-colour under the site profile', async () => {
     const r = await audit(
       options([`${base}/dist/demo/index.html`, fx('marketing')], { ...site, widths: [1280, 380] }),
       browser,

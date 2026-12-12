@@ -389,7 +389,7 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
  * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
  * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
  * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
- * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked: the probe resolves the dark foreground there.
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
  * One finding per distinct selector path, always advisory.
  */
 export declare function headingColour(root?: ParentNode): BasicsFinding[];
