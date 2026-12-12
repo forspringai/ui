@@ -5856,6 +5856,8 @@ describe('one-cta (D-203)', () => {
     const r = await audit(options([fx('one-cta-red')], site), browser)
     const f = of(r, 'one-cta')
     expect(f.filter((x) => x.width === 1280)).toHaveLength(1)
+    expect(f.filter((x) => x.width === 380)).toHaveLength(1)
+    expect(f).toHaveLength(2)
     expect(f.every((x) => x.severity === 'error')).toBe(true)
     expect(f[0]!.value).toBe(
       '3 calls to action on the page: "Book et møde" (/kontakt) x2, "Book en demo" (/kontakt), "Book et møde" (/demo): one call to action, the same words and destination wherever it appears',
@@ -5865,6 +5867,16 @@ describe('one-cta (D-203)', () => {
 
   test('the same call to action three times, a ghost link, a form submit and the sign-in give nothing', async () => {
     const r = await audit(options([fx('one-cta-green')], site), browser)
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+
+  test('a --primary in oklch() still counts: two keys are one error', async () => {
+    const r = await audit(options([fx('one-cta-oklch')], site), browser)
+    expect(of(r, 'one-cta')).toHaveLength(2)
+  }, 60_000)
+
+  test('a primary action in a dialog or a cookie banner is not a second call to action', async () => {
+    const r = await audit(options([fx('one-cta-dialog')], site), browser)
     expect(of(r, 'one-cta')).toEqual([])
   }, 60_000)
 

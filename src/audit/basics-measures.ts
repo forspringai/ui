@@ -4140,7 +4140,9 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
  * full stop removed) plus its destination (origin + path of the href, no trailing slash; '' for a button). Two or more distinct keys
  * are one finding on the first call to action. The same one repeated (hero, middle, footer) is fine. Left out: the kit's
  * `a.sign-in`, a submit button in a form (the form's own action), `[role=tab]`, `[aria-pressed]`, `[aria-current]`, `.lang-switch`,
- * and anything in a `[data-kit]` outside a `[data-forspring-ui]` island (D-112).
+ * anything in a `[data-kit]` outside a `[data-forspring-ui]` island (D-112), and anything inside a dialog, `[role=dialog]`,
+ * `[role=alertdialog]` or `[aria-modal=true]`. A colour in any space compares as its computed string. The probe is appended to the
+ * element's parent and removed at once; a MutationObserver on the audited page sees that one insertion and removal.
  */
 export function oneCta(root: ParentNode = document): BasicsFinding[] {
   const r1 = (n: number) => Math.round(n * 10) / 10
@@ -4165,9 +4167,14 @@ export function oneCta(root: ParentNode = document): BasicsFinding[] {
   const channels = (c: string): number[] | null => {
     const m = /^rgba?\(([^)]*)\)$/.exec(c.trim())
     if (!m) return null
-    const n = m[1]!.split(/[\s,/]+/).filter(Boolean).map(parseFloat)
+    const n = m[1]!
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(parseFloat)
     return n.length >= 3 && n.every((v) => !Number.isNaN(v)) ? n : null
   }
+  // Equal colours serialise alike (both strings come from getComputedStyle), in rgb, oklch or color(srgb ...) alike; the channel
+  // tolerance applies only when both parse as rgb.
   const same = (a: string, b: string): boolean => {
     if (a === b) return true
     const x = channels(a)
@@ -4175,9 +4182,13 @@ export function oneCta(root: ParentNode = document): BasicsFinding[] {
     return !!x && !!y && [0, 1, 2].every((i) => Math.abs(x[i]! - y[i]!) <= 2)
   }
   const ctas: { el: Element; key: string; name: string; dest: string }[] = []
-  for (const el of root.querySelectorAll('a[href], button, [role="button"]')) {
+  for (const el of root.querySelectorAll(
+    'a[href], button, [role="button"], input[type="submit"], input[type="button"]',
+  )) {
     if (el.matches('a.sign-in, [role="tab"], [aria-pressed], [aria-current]')) continue
     if (el.closest('.lang-switch')) continue
+    // a site's own cookie banner or an open dialog has its own primary action: not the page's call to action
+    if (el.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) continue
     if (
       el.closest('form') &&
       el.matches('button[type="submit"], button:not([type]), input[type="submit"]')
@@ -4186,11 +4197,11 @@ export function oneCta(root: ParentNode = document): BasicsFinding[] {
     if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const bg = getComputedStyle(el).backgroundColor
-    const a = channels(bg)
-    if (!a || (a.length > 3 && a[3] === 0)) continue
+    if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') continue
+    const host = el.parentElement ?? el
     const probe = document.createElement('span')
     probe.style.cssText = 'display:none;background-color:var(--primary)'
-    el.appendChild(probe)
+    host.appendChild(probe)
     const primary = getComputedStyle(probe).backgroundColor
     probe.remove()
     if (!same(bg, primary)) continue
