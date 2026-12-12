@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doll-min-size: dolls drawn under 16 px</title>
+<!-- D-175, red. Three marks under 16 px: an inline doll at 12, a brand-file image at 10, a product-mark tile at 14. A favicon link is no
+     rendered mark. Invented names. -->
+<link rel="icon" type="image/svg+xml" href="../../brand/forspring/favicon.svg">
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 40rem; }
+  .row { display: flex; gap: 16px; align-items: center; }
+  .product-mark { display: inline-grid; place-items: center; width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <div class="row">
+    <svg id="small-doll" class="mark" viewBox="-184 -160 368 368" width="12" height="12" aria-hidden="true"><circle r="160"/></svg>
+    <img id="small-image" src="../../brand/forspring/mark.svg" alt="" width="10" height="10">
+    <span id="small-tile" class="product-mark" data-product="spring" aria-hidden="true"></span>
+  </div>
+</main>
+</body>
+</html>

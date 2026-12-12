@@ -18,6 +18,7 @@ type McpRule =
   | 'url'
   | 'add-line'
   | 'sign-in'
+  | 'suite'
 export type McpFinding = { rule: McpRule; reason: string; url?: string }
 export type McpResult = { ok: boolean; findings: McpFinding[]; resource?: string; llms?: string }
 export type McpOptions = {
@@ -35,6 +36,7 @@ export type McpOptions = {
 }
 
 const HEADING = '## Connect over MCP'
+const SUITE = 'The Forspring suite'
 export const SIGN_IN =
   'Sign in with your Forspring account; your access follows your role in the org.'
 const WELL_KNOWN = '/.well-known/oauth-protected-resource'
@@ -49,10 +51,11 @@ resource_documentation, an absolute URL ending /llms.txt; that URL must answer 2
   - the MCP URL (the metadata's resource; or the same with its org written <org>; with or without one trailing slash)
   - the line: claude mcp add --transport http --scope user <name> <url>
   - the sentence: ${SIGN_IN}
+and whose last "## " heading is "${SUITE}".
 --name    the name in the claude mcp add line (required).
 --mcp-path  default /mcp; a product with one address per org gives one org's, e.g. /mcp/o/acme (the section may write it /mcp/o/<org>).
 --llms    offline: read this file instead (rule 1 only); --resource names the MCP URL it must carry.
-Rules: metadata, resource-documentation, llms-fetch, section, url, add-line, sign-in. Every failing rule is listed.
+Rules: metadata, resource-documentation, llms-fetch, section, url, add-line, sign-in, suite. Every failing rule is listed.
 Exit 0 when nothing is found, 1 on a finding or a network error, 64 on a usage error. Example: --url https://acme.example --name acme`
 
 type Got =
@@ -111,6 +114,14 @@ function connectSection(llms: string): string | null {
   return next ? rest.slice(0, next.index) : rest
 }
 
+/** The text of the last "## " heading (trailing blanks cut), or null when there is none. */
+function lastHeading(llms: string): string | null {
+  // a "## " line inside a fenced code block is an example, not a heading
+  const text = llms.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '')
+  const all = [...text.matchAll(/^## (.*?)[ \t]*$/gm)]
+  return all.length ? all[all.length - 1]![1]! : null
+}
+
 /** Rule 1 on a body. `resource` is the MCP URL the section must name. */
 export function checkLlms(llms: string, resource: string, name: string): McpFinding[] {
   const section = connectSection(llms)
@@ -138,6 +149,15 @@ export function checkLlms(llms: string, resource: string, name: string): McpFind
     })
   if (!flat(text).includes(flat(SIGN_IN)))
     out.push({ rule: 'sign-in', reason: section === null ? none : `the section lacks: ${SIGN_IN}` })
+  const last = lastHeading(llms)
+  if (last !== SUITE)
+    out.push({
+      rule: 'suite',
+      reason:
+        last === null
+          ? `llms.txt has no "## " heading; the last must be "${SUITE}"`
+          : `the last "## " heading of llms.txt is "${last}", not "${SUITE}"`,
+    })
   return out
 }
 

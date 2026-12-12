@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vague-link-text: links and buttons that say nothing out of context</title>
+<!-- D-174, red. Holm Snedkeri's price page. Findings: #more-da ("Læs mere" with an arrow), #here-da ("Klik her"), #more-en ("Read more…"),
+     #details-btn (a button that says "Details"), #label-vague (an aria-label that is itself vague over a longer visible text), #sect-more (a bare "Læs mere" in a <section aria-labelledby>, which is not a card), and the
+     "Læs mere" in the second and third card, which have different paths. vague-link-text-green.html is the same page with names that
+     say where each goes. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 40rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <p>Vi bygger køkkener og skabe i massivt træ. <a id="more-da" href="/priser">Læs mere →</a></p>
+  <p>Booking af værkstedet: <a id="here-da" href="/book">Klik her</a></p>
+  <p><a id="more-en" href="/en/prices">Read more…</a></p>
+  <p><button id="details-btn" type="button">Details</button></p>
+  <p><a id="label-vague" href="/om" aria-label="Læs mere">Om snedkeriet og værkstedet</a></p>
+  <section aria-labelledby="sect-h"><h2 id="sect-h">Åbningstider</h2><p>Hverdage 8-16.</p><a id="sect-more" href="/aabent">Læs mere</a></section>
+  <section><h2>Køkkener</h2><p>Massivt eg.</p><a class="more card-a" href="/koekkener">Læs mere</a></section>
+  <section><h2>Skabe</h2><p>Indbyggede skabe.</p><a class="more card-b" href="/skabe">Læs mere</a></section>
+</main>
+</body>
+</html>

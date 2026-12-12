@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alt-says-nothing: red</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-178: four images whose alt says nothing: a filename, a camera name, a generic English word, a generic Danish word with a
+     number. Invented names. The src is a data URI so the page makes no request. -->
+<style>
+  .acme-pic { display: block; width: 8rem; height: 5rem; margin-block: var(--space-4); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Acme gallery</h1>
+  <img class="acme-pic" id="file" alt="acme-team-photo.png" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23ccd'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="camera" alt="IMG_0042" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23cdc'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="word" alt="Screenshot" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23dcc'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="danish" alt="Skærmbillede 2" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23ddc'/%3E%3C/svg%3E">
+</main>
+</body>
+</html>

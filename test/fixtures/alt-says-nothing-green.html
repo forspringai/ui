@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alt-says-nothing: green</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-178: the same four images with an alt that says what they show, a decorative image with an empty alt, and an alt that holds a
+     generic word among others. Invented names. -->
+<style>
+  .acme-pic { display: block; width: 8rem; height: 5rem; margin-block: var(--space-4); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
+<main>
+  <h1>Acme gallery</h1>
+  <img class="acme-pic" id="file" alt="The Acme support team at the spring meeting" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23ccd'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="camera" alt="A support agent answering a call" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23cdc'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="word" alt="Screenshot of the Acme inbox with three open cases" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23dcc'/%3E%3C/svg%3E">
+  <img class="acme-pic" id="slug" alt="Team at the spring meeting" src="/img/team-at-the-spring-meeting.webp" width="8" height="5">
+  <img class="acme-pic" id="decor" alt="" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Crect width='8' height='5' fill='%23ddd'/%3E%3C/svg%3E">
+</main>
+</body>
+</html>
