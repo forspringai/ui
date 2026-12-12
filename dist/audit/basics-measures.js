@@ -2947,7 +2947,152 @@ export function chromeTone(root = document) {
     }
     return out;
 }
-/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
+/**
+ * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
+ * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
+ * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
+ * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
+ * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
+ */
+export function contentWidth(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    // the guideline's content width (brand/README.md, marketing.md: about 1200 px), the wide breakpoint, and a 1 px tolerance
+    const CONTENT = 1200;
+    const WIDE = 1280;
+    const TOLERANCE = 1;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    const win = typeof window === 'undefined' ? null : window;
+    if (!win || !(win.innerWidth >= WIDE))
+        return out;
+    const px = (v) => parseFloat(v) || 0;
+    const name = (el) => {
+        const label = el.getAttribute('aria-label')?.trim();
+        if (label)
+            return label.slice(0, 40);
+        const h = el.querySelector('h1, h2, h3, h4, h5, h6');
+        const t = (h?.textContent ?? '').replace(/\s+/g, ' ').trim();
+        return t ? t.slice(0, 40) : path(el);
+    };
+    // the content width of a box: its border box less its own padding and border
+    const content = (r, cs) => r.width -
+        px(cs.paddingLeft) -
+        px(cs.paddingRight) -
+        px(cs.borderLeftWidth) -
+        px(cs.borderRightWidth);
+    const visibleKids = (el) => [...el.children].filter((c) => {
+        if (c.matches('script, style, template'))
+            return false;
+        const cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')
+            return false;
+        return c.getBoundingClientRect().width > 0;
+    });
+    for (const main of root.querySelectorAll('main')) {
+        for (const el of main.children) {
+            if (out.length >= 20)
+                return out;
+            if (el.matches('script, style, template'))
+                continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.display === 'contents')
+                continue;
+            if (cs.position === 'absolute' || cs.position === 'fixed')
+                continue;
+            if (!el.checkVisibility({ visibilityProperty: true }))
+                continue;
+            const r = el.getBoundingClientRect();
+            const own = content(r, cs);
+            if (own <= CONTENT + TOLERANCE)
+                continue;
+            // a band (painted or not: the usual white-on-white section holding a .container): every visible in-flow child's content fits the content width
+            const kids = visibleKids(el);
+            if (kids.length > 0 &&
+                kids.every((k) => content(k.getBoundingClientRect(), getComputedStyle(k)) <= CONTENT + TOLERANCE))
+                continue;
+            out.push({
+                rule: 'content-width',
+                selector: path(el),
+                message: `block "${name(el)}" is ${r1(r.width)}px wide; content stops at about ${CONTENT}px`,
+                expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band, painted or not, may be full width if what is inside it stops at ${CONTENT}px)`,
+                note: 'content wider than about 1200 px at a desktop width pulls the eye across the window and reads as another site (brand/README.md, marketing.md)',
+                rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+                error: true,
+            });
+        }
+    }
+    return out;
+}
+/**
+ * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
+ * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
+ * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
+ * leaves it out for the same reason, so a product's own-frame check does not report every region as having no h1. Heading ORDER is
+ * skipped-heading's. Error, like text-wrap.
+ */
+export function oneH1(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const text = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const h1s = [...root.querySelectorAll('h1')].filter((h) => !h.closest('[data-ui-audit-specimen]') && h.checkVisibility({ visibilityProperty: true }));
+    if (h1s.length === 1)
+        return [];
+    // No h1 is a finding only for a PAGE (it has a main landmark); a document with no main is a fragment (a partial view, a fixture).
+    if (h1s.length === 0 && !root.querySelector('main, [role="main"]'))
+        return [];
+    const first = h1s[0];
+    const r = first ? first.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+    const named = h1s.slice(0, 2).map((h) => `"${text(h)}" (${path(h)})`);
+    return [
+        {
+            rule: 'one-h1',
+            selector: first ? path(first) : 'body',
+            message: h1s.length === 0
+                ? 'the page has no h1; a page has exactly one'
+                : `the page has ${h1s.length} h1 elements, the first two ${named.join(' and ')}; a page has exactly one`,
+            expected: 'exactly one visible h1, the page title; the other headings step down from it',
+            note: 'one h1 names the page for a reader, a screen reader and a search result (axe best-practice page-has-heading-one; heading order is skipped-heading)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        },
+    ];
+}
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export function basicsMeasures(root = document) {
     return [
         ...checkShape(root),
@@ -2980,7 +3125,522 @@ export function basicsMeasures(root = document) {
         ...blockGap(root),
         ...faceByRole(root),
         ...rowControlBaseline(root),
+        ...statusNeedsWord(root),
+        ...dollMinSize(root),
+        ...oneLockup(root),
+        ...vagueLinkText(root),
+        ...accentHeading(root),
+        // focusRing is not here: it moves focus on the page (blur and focus handlers run), so it is ui-audit only
+        ...altSaysNothing(root),
+        ...stretchedImage(root),
+        // contentWidth is not here: it is a site-profile rule (D-168), and basicsMeasures() stays the app profile
     ];
+}
+/**
+ * focus-ring (D-172): "focus is always visible, drawn with --ring" (brand/README.md section 7). Each focusable control (a[href],
+ * button, input except hidden, select, textarea, summary, [tabindex >= 0]) is focused in the page with keyboard modality
+ * (`focus({ focusVisible: true })`, so `:focus-visible` rules apply), its computed outline and box-shadow are read, and focus goes
+ * back to where it was. A visible indicator is an outline of 2 px or more in a colour that is not transparent, or an outer box-shadow
+ * layer with a spread of 2 px or more; and its colour is within 10 (largest sRGB channel difference) of `--ring`, or reaches 3:1
+ * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
+ * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
+ * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
+ * selector path. Always an error. Runs in one document. ui-audit only, not in basicsMeasures(): focus and blur handlers on the page
+ * do run (blur validation, a combobox that opens), so a product's own check on a live page must not call it. Focus, and the caret
+ * and selection of a field, go back afterwards.
+ */
+export function focusRing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // any CSS colour to [r, g, b, a] through a canvas pixel, so lab, oklch and color-mix come out as sRGB too
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const rgba = (value) => {
+        if (!g || !value)
+            return null;
+        g.clearRect(0, 0, 1, 1);
+        g.fillStyle = '#000';
+        g.fillStyle = value;
+        g.fillRect(0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data;
+        return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const lum = (c) => {
+        const [r, gg, b] = c.map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+    };
+    const ratio = (a, b) => {
+        const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+    };
+    // the token as the element sees it, resolved to a colour through a probe beside it, so light-dark() and var() chains come out as
+    // the colour in this theme, and a dark or light island (a section that sets its own --ring) gives its own ring, not the page's
+    const ringFor = (el) => {
+        const host = el.parentElement ?? document.body;
+        const tokenProbe = document.createElement('span');
+        tokenProbe.style.cssText = 'position:absolute;visibility:hidden;color:var(--ring, transparent)';
+        host.append(tokenProbe);
+        const c = rgba(getComputedStyle(tokenProbe).color);
+        tokenProbe.remove();
+        return c;
+    };
+    // the surface the indicator is drawn on: the nearest opaque background up the tree, else white. CSS draws an outline outside the
+    // border edge, so an outline with an offset of 0 or more, and an outer box-shadow ring, sit on the ground AROUND the element (start
+    // at its parent); only a negative outline-offset draws inside the box, against the element's own fill.
+    const surface = (el, around) => {
+        for (let n = around ? el.parentElement : el; n; n = n.parentElement) {
+            const c = rgba(getComputedStyle(n).backgroundColor);
+            if (c && c[3] >= 0.99)
+                return [c[0], c[1], c[2]];
+        }
+        return [255, 255, 255];
+    };
+    // the focus indicators the element draws now: the outline and every outer box-shadow layer with a spread of 2px or more (a
+    // Tailwind ring with an offset is two layers, the offset one in the background colour and the ring itself); empty when none
+    const indicators = (el) => {
+        const found = [];
+        const cs = getComputedStyle(el);
+        if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) {
+            const c = rgba(cs.outlineColor);
+            if (c && c[3] > 0)
+                found.push({
+                    colour: c,
+                    what: `outline ${cs.outlineWidth}`,
+                    around: parseFloat(cs.outlineOffset) >= 0,
+                });
+        }
+        // a computed box-shadow is a comma list; commas inside a colour function do not split it
+        for (const layer of cs.boxShadow.split(/,(?![^(]*\))/)) {
+            const s = layer.trim();
+            if (s === '' || s === 'none' || /\binset\b/.test(s))
+                continue;
+            const colourText = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/i.exec(s)?.[0] ?? '';
+            const [, , , spread = 0] = s
+                .replace(colourText, ' ')
+                .trim()
+                .split(/\s+/)
+                .map((t) => parseFloat(t))
+                .filter((v) => !Number.isNaN(v));
+            const c = rgba(colourText);
+            if (c && c[3] > 0 && spread >= 2)
+                found.push({ colour: c, what: `box-shadow spread ${spread}px`, around: true });
+        }
+        return found;
+    };
+    const indicator = (el) => indicators(el)[0] ?? null;
+    const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex^="-"])';
+    const before = document.activeElement;
+    // focus() restores the element but not the caret or selection of the field the person was in
+    const selection = (() => {
+        try {
+            const f = before;
+            return f && typeof f.selectionStart === 'number'
+                ? {
+                    start: f.selectionStart,
+                    end: f.selectionEnd ?? f.selectionStart,
+                    dir: f.selectionDirection,
+                }
+                : null;
+        }
+        catch {
+            return null;
+        }
+    })();
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll(FOCUSABLE)) {
+        if (out.length >= 20)
+            break;
+        if (el.matches(':disabled, [inert]') || el.closest('[inert]'))
+            continue;
+        if (!('focus' in el) || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const selector = path(el);
+        if (seen.has(selector))
+            continue;
+        el.focus({ focusVisible: true, preventScroll: true });
+        if (document.activeElement !== el)
+            continue;
+        const rect = el.getBoundingClientRect();
+        // a skip link still parked off the window or 1 px small once focused is not a control anyone sees
+        const hidden = rect.width <= 1 ||
+            rect.height <= 1 ||
+            rect.right <= 0 ||
+            rect.bottom <= 0 ||
+            rect.left >= document.documentElement.clientWidth;
+        if (hidden)
+            continue;
+        seen.add(selector);
+        const own = indicators(el);
+        let ok = false;
+        let reason = '';
+        if (own.length) {
+            // any layer that is the --ring colour or has 3:1 is a ring (the others may be a ring-offset layer in the background colour)
+            const ring = ringFor(el);
+            for (const layer of own) {
+                const near = ring
+                    ? Math.max(...layer.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i])))
+                    : 255;
+                if (near <= 10 || ratio(layer.colour, surface(el, layer.around)) >= 3)
+                    ok = true;
+            }
+            if (!ok)
+                reason = `its ${own[0].what} is not the --ring colour and has under 3:1 against the surface`;
+        }
+        else {
+            reason = 'it has no outline of 2px or more and no box-shadow ring';
+            if (el.matches('input, select, textarea')) {
+                // a field whose wrapper draws the ring: an ancestor in :focus-within with a ring of its own
+                for (let n = el.parentElement, i = 0; n && i < 3 && !ok; n = n.parentElement, i++)
+                    if (n.matches(':focus-within') && indicator(n))
+                        ok = true;
+                // or its label draws it (the kit's `.segmented-input:focus-visible + label`): the next sibling label, or label[for]
+                const sibling = el.nextElementSibling;
+                if (!ok && sibling?.tagName === 'LABEL' && indicator(sibling))
+                    ok = true;
+                if (!ok && el.id)
+                    for (const l of document.querySelectorAll('label'))
+                        if (l.htmlFor === el.id && indicator(l))
+                            ok = true;
+            }
+        }
+        if (ok)
+            continue;
+        const name = (el.getAttribute('aria-label') ||
+            el.textContent ||
+            el.getAttribute('placeholder') ||
+            el.getAttribute('name') ||
+            '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 40);
+        const tag = el.tagName.toLowerCase();
+        out.push({
+            rule: 'focus-ring',
+            selector,
+            message: `<${tag}>${name ? ` "${name}"` : ''} shows no focus ring: draw it with --ring (outline: 2px solid var(--ring)); ${reason}`,
+            expected: 'on :focus-visible, outline: 2px solid var(--ring) (or a box-shadow ring of 2px or more)',
+            note: 'a keyboard user cannot see where they are without it (brand/README.md section 7, D-172)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+            error: true,
+        });
+    }
+    const back = before;
+    if (back && back !== document.body && typeof back.focus === 'function') {
+        back.focus({ preventScroll: true });
+        try {
+            if (selection)
+                back.setSelectionRange(selection.start, selection.end, selection.dir ?? undefined);
+        }
+        catch {
+            // an input type without a selection
+        }
+    }
+    else
+        document.activeElement?.blur?.();
+    return out;
+}
+/**
+ * accent-heading (D-172): "the accent is for one thing per view: the action or the key word. Never decoration" (brand/README.md
+ * section 4). A heading (h1 to h6, [role=heading]) with text of its own whose computed colour is the product accent (`--primary`, or
+ * an `--accent-<name>` token the page defines; `--accent` itself is the kit's neutral hover surface and is not read) is a finding,
+ * when the heading's whole text is in it: the heading itself is in the accent and no child paints a different colour over a
+ * part of its text. A heading with one accented child (span, em, a, mark) among other text is the allowed key word and passes.
+ * Left out: a heading inside a notice or a tone-coloured label (`.notice`, `.tag`, `.signal`, `[data-tone]`), and a link heading
+ * (`a > h3`, an `a` around the heading, where the link colour is the accent). One finding per distinct selector path. Always an error.
+ */
+export function accentHeading(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const key = (value) => {
+        if (!g || !value)
+            return null;
+        g.clearRect(0, 0, 1, 1);
+        g.fillStyle = '#000';
+        g.fillStyle = value;
+        g.fillRect(0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data;
+        return d[3] === 0 ? null : `${d[0]},${d[1]},${d[2]}`;
+    };
+    // the accent tokens: --primary and every --accent-<name> a stylesheet defines on the page
+    const names = new Set(['--primary']);
+    for (const sheet of document.styleSheets) {
+        let rules;
+        try {
+            rules = sheet.cssRules;
+        }
+        catch {
+            continue;
+        }
+        const walk = (list) => {
+            for (const rule of list) {
+                const style = rule.style;
+                if (style)
+                    for (const p of style)
+                        if (/^--accent-(?!foreground$)/.test(p))
+                            names.add(p);
+                const inner = rule.cssRules;
+                if (inner)
+                    walk(inner);
+            }
+        };
+        walk(rules);
+    }
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden';
+    document.body.append(probe);
+    const accents = new Map();
+    for (const n of names) {
+        probe.style.color = `var(${n}, transparent)`;
+        const k = key(getComputedStyle(probe).color);
+        if (k && !accents.has(k))
+            accents.set(k, n);
+    }
+    probe.remove();
+    // a theme whose --primary is the text colour has no accent to misuse: every heading would be flagged
+    const bodyInk = key(getComputedStyle(document.body).color);
+    if (bodyInk)
+        accents.delete(bodyInk);
+    const TONE = '.notice, .tag, .signal, [data-tone]';
+    const colourOf = (el) => key(getComputedStyle(el).color);
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+        if (out.length >= 20)
+            break;
+        if (el.closest(TONE) || el.closest('a'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (text === '')
+            continue;
+        const own = colourOf(el);
+        const token = own ? accents.get(own) : undefined;
+        if (!token)
+            continue;
+        // a child that paints another colour over some of the text makes the accent the exception, not the whole
+        const other = [...el.querySelectorAll('*')].some((c) => (c.textContent ?? '').trim() !== '' && colourOf(c) !== own);
+        if (other)
+            continue;
+        const selector = path(el);
+        if (seen.has(selector))
+            continue;
+        seen.add(selector);
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'accent-heading',
+            selector,
+            message: `heading "${text.slice(0, 40)}" is wholly in the accent colour (${token}); use one accent word, never a whole heading`,
+            expected: 'the heading in --foreground, with at most one key word in the accent (a span, em or mark)',
+            note: 'the accent is for the action or one key word, never decoration (brand/README.md section 4, D-172)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * vague-link-text (D-174): a link or a button whose accessible name says nothing out of context ("Læs mere", "Click here"): a screen
+ * reader's list of links reads them one after the other, and WCAG 2.4.9 (Link Purpose, Link Only) asks for a purpose a reader can tell (brand/README.md: never
+ * "Klik her" or "Læs mere"). Read: a[href], [role=link], button, [role=button], input[type=button|submit|reset] by their accessible name
+ * (aria-labelledby, else aria-label, else the visible text with images' alt and a visually hidden suffix included, else the value of
+ * an input, else title), lower-cased, trimmed, a trailing arrow, chevron, ellipsis or full stop taken off, and compared with a short list,
+ * Danish and English: klik her, læs mere, læs mere her, se mere, mere, her, link, tryk her, kom i gang her, click here, read more, learn
+ * more, more, here, this link, details. So `<a>Læs mere <span class="sr-only">om priser</span></a>` is fine, and so is an aria-label or
+ * aria-labelledby that names the target. Left out: the kit's `.row-menu` kebab and any control with aria-haspopup (a menu button named
+ * "More" is the convention, and it says what it is); a control whose aria-describedby text is longer than its name and not vague itself, one
+ * inside an ancestor that points at its heading with aria-labelledby (a card), [data-slop-ok], a hidden one, and anything in a region's own
+ * kit ([data-kit] outside a [data-forspring-ui] island). One finding per distinct selector path and text on a page. Always an error.
+ */
+export function vagueLinkText(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const VAGUE = new Set([
+        'klik her',
+        'læs mere',
+        'læs mere her',
+        'se mere',
+        'mere',
+        'her',
+        'link',
+        'tryk her',
+        'kom i gang her',
+        'click here',
+        'read more',
+        'learn more',
+        'more',
+        'here',
+        'this link',
+        'details',
+    ]);
+    const norm = (s) => s
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s→←↗↘↦➜➔➝⟶›»>.…:]+$/u, '');
+    // the text a node gives a name: text nodes, an image's alt, a nested aria-label; not what is hidden (a hidden referenced element is
+    // read when it is the target of aria-labelledby, as the spec says)
+    const textOf = (node, force) => {
+        if (node.nodeType === 3)
+            return node.textContent ?? '';
+        if (node.nodeType !== 1)
+            return '';
+        const el = node;
+        if (!force) {
+            if (el.getAttribute('aria-hidden') === 'true')
+                return '';
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden')
+                return '';
+        }
+        if (el.tagName === 'IMG')
+            return el.getAttribute('alt') ?? '';
+        if (el.tagName === 'svg' || el.tagName === 'SVG') {
+            return el.getAttribute('aria-label') ?? el.querySelector('title')?.textContent ?? '';
+        }
+        const own = force ? '' : (el.getAttribute('aria-label') ?? '');
+        if (own.trim())
+            return ` ${own} `;
+        let text = '';
+        for (const c of el.childNodes)
+            text += textOf(c, false);
+        return text;
+    };
+    const byIds = (ids) => {
+        if (!ids)
+            return '';
+        return ids
+            .split(/\s+/)
+            .map((id) => {
+            const t = id ? document.getElementById(id) : null;
+            if (!t)
+                return '';
+            return (t.getAttribute('aria-label') ?? '').trim() || textOf(t, true);
+        })
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    };
+    const nameOf = (el) => {
+        const by = byIds(el.getAttribute('aria-labelledby'));
+        if (by)
+            return by;
+        const label = (el.getAttribute('aria-label') ?? '').trim();
+        if (label)
+            return label;
+        if (el.tagName === 'INPUT') {
+            const v = el.value.trim();
+            if (v)
+                return v;
+        }
+        else {
+            const t = textOf(el, true).replace(/\s+/g, ' ').trim();
+            if (t)
+                return t;
+        }
+        return (el.getAttribute('title') ?? '').trim();
+    };
+    const SELECTOR = 'a[href], [role="link"], button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]';
+    const seen = new Set();
+    const out = [];
+    for (const el of root.querySelectorAll(SELECTOR)) {
+        if (out.length >= 20)
+            break;
+        if (el.closest('[data-slop-ok]'))
+            continue;
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        // a row's folded-actions trigger, the "..." named "More" (the kit's `.row-menu`, D-138), or any button that opens a menu: the
+        // kebab's name is its role, and the menu it opens says what is in it
+        // and an in-place disclosure toggle ("Se mere" with aria-expanded): it is not a link, and 2.4.9 is about links
+        if (el.matches('.row-menu, [aria-haspopup]:not([aria-haspopup="false"]), button[aria-expanded]'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const name = nameOf(el);
+        if (!VAGUE.has(norm(name)))
+            continue;
+        // a longer, specific description, or a card whose heading the control sits under (aria-labelledby on the nearest card)
+        const desc = byIds(el.getAttribute('aria-describedby'));
+        if (desc && desc.length > name.length && !VAGUE.has(norm(desc)))
+            continue;
+        // only the nearest card (article, list item, .card) counts: a labelled <main>, <section> or <nav> must not exempt every link in it
+        const card = el.parentElement?.closest('article, li, [role="article"], [role="listitem"], .card');
+        const carded = !!card && !!byIds(card.getAttribute('aria-labelledby'));
+        if (carded)
+            continue;
+        const selector = path(el);
+        const key = `${selector} ${norm(name)}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        const r = el.getBoundingClientRect();
+        const kind = el.tagName === 'A'
+            ? '<a>'
+            : el.tagName === 'BUTTON'
+                ? '<button>'
+                : `<${el.tagName.toLowerCase()}>`;
+        out.push({
+            rule: 'vague-link-text',
+            selector,
+            message: `${kind} "${name}" says nothing out of context: name where it goes ("Læs om priserne")`,
+            expected: 'say where it goes or what it does in the link itself, or add a visually hidden suffix, aria-label or aria-labelledby that does',
+            note: 'a list of links read by a screen reader, or a person scanning the page, hears only the link text (WCAG 2.4.9; brand/README.md: never "Klik her" or "Læs mere", D-174)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
 }
 /**
  * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
@@ -3159,7 +3819,12 @@ export function blockGap(root = document) {
     const NOT_FLOW = 'nav, .bar, [role="navigation"], [role="banner"], [role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"], [popover], dialog, .popover, .menu, .toast, .tooltip, table, ul, ol, dl';
     const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"], hgroup, legend, caption';
     const SKIP = 'script, style, template, hr, br, wbr, [role="separator"], [hidden]';
-    const nearest = (gap) => STEPS.find((s) => Math.abs(s - gap) <= 1);
+    // "within 1 px" is judged on the gap rounded to 0.01 px (layout rounds to fractions of a px, and positions summed in floats
+    // drift by 1e-14: a gap of 49 can read 49.00000000000003), plus 1e-6 for the subtraction; a real 1.5 px miss is still a finding
+    const nearest = (gap) => {
+        const g = Math.round(gap * 100) / 100;
+        return STEPS.find((s) => Math.abs(s - g) <= 1 + 1e-6);
+    };
     const words = (el) => {
         const h = el.matches(HEADING) ? el : el.querySelector(HEADING);
         const text = ((h ?? el).textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -3650,6 +4315,109 @@ export function cardFlat(root = document) {
                 rect: box,
             });
         }
+    }
+    return out;
+}
+/**
+ * stretched-image (D-179): an image is drawn at its own proportions. A rendered raster `img` (not an svg file, which keeps its own proportions) whose content box
+ * has an aspect ratio more than 2 percent away from the image's natural one is a finding naming both ratios, unless `object-fit`
+ * is cover, contain, scale-down or none (each keeps the image's own proportions). An inline `svg` that is content (role img or a title, not aria-hidden) with a viewBox and
+ * `preserveAspectRatio="none"` is read the same way, against its viewBox. Not read: an image not yet loaded or broken (no natural
+ * size), an image with a box under 8 px a side, a hidden one. It catches a stretched doll, a squeezed logo and every other stretched
+ * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
+ */
+export function stretchedImage(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const KEEPS = ['cover', 'contain', 'scale-down', 'none'];
+    const out = [];
+    const seen = new Set();
+    for (const el of root.querySelectorAll('img, svg')) {
+        if (out.length >= 20)
+            break;
+        let nw = 0;
+        let nh = 0;
+        if (el.tagName === 'IMG') {
+            const img = el;
+            if (!img.complete)
+                continue;
+            // An svg file keeps its own proportions in any box (preserveAspectRatio defaults to meet) unless the file says none, which the
+            // page cannot read without a fetch: not read.
+            if (/\.svg([?#]|$)|^data:image\/svg\+xml/i.test(img.currentSrc || img.src))
+                continue;
+            nw = img.naturalWidth;
+            nh = img.naturalHeight;
+        }
+        else {
+            if (el.tagName.toLowerCase() !== 'svg' || el.closest('svg') !== el)
+                continue;
+            // preserveAspectRatio none is a deliberate stretch; only an svg that is content (a role of img, or a title) is read, never an
+            // aria-hidden decoration such as a wave divider.
+            if (el.getAttribute('aria-hidden') === 'true')
+                continue;
+            if (el.getAttribute('role') !== 'img' && !el.querySelector(':scope > title'))
+                continue;
+            if (!/^none\b/.test(el.getAttribute('preserveAspectRatio')?.trim() ?? ''))
+                continue;
+            const vb = (el.getAttribute('viewBox') ?? '')
+                .trim()
+                .split(/[\s,]+/)
+                .map(parseFloat);
+            if (vb.length !== 4)
+                continue;
+            nw = vb[2];
+            nh = vb[3];
+        }
+        if (!(nw > 0 && nh > 0))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cs = getComputedStyle(el);
+        if (KEEPS.includes(cs.objectFit))
+            continue;
+        const rect = el.getBoundingClientRect();
+        const side = (a, b) => parseFloat(cs.getPropertyValue(a)) + parseFloat(cs.getPropertyValue(b)) || 0;
+        const w = rect.width -
+            side('padding-left', 'padding-right') -
+            side('border-left-width', 'border-right-width');
+        const h = rect.height -
+            side('padding-top', 'padding-bottom') -
+            side('border-top-width', 'border-bottom-width');
+        if (w < 8 || h < 8)
+            continue;
+        const natural = nw / nh;
+        const box = w / h;
+        if (Math.abs(box / natural - 1) <= 0.02)
+            continue;
+        const selector = path(el);
+        const key = `${selector} ${r2(box)} ${r2(natural)}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        out.push({
+            rule: 'stretched-image',
+            selector,
+            message: `image ${selector} is drawn ${r1(w)} x ${r1(h)} px (ratio ${r2(box)}) but its natural size is ${nw} x ${nh} (ratio ${r2(natural)}): it is stretched by ${r1(Math.abs(box / natural - 1) * 100)} percent`,
+            expected: `a box of ratio ${r2(natural)} (within 2 percent), or object-fit: cover, contain or scale-down`,
+            note: 'a stretched image, a squeezed logo or a stretched doll reads as broken; set one dimension and let the other follow (height: auto) or fit it with object-fit (D-179)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+            error: true,
+        });
     }
     return out;
 }
@@ -4538,5 +5306,1174 @@ export function rowControlBaseline(root = document) {
             });
         }
     }
+    return out;
+}
+/**
+ * status-needs-word (D-176): a status is never colour alone (brand/README.md "a status is text or an icon with a word"). Two finds.
+ * (1) A STATUS MARK: an element at most 16 px wide and high (and at least 4), roughly round or square (side ratio 0.7 to 1.4),
+ * with a solid background (alpha 0.9 or more) equal, within 3 per channel, to a status colour read through a probe on the page's own
+ * custom properties (--success, --warning, --danger, --destructive, --signal-ok, --signal-warn, --signal-down, --signal-off,
+ * --strip-warn), that has no text of its own, no accessible name (aria-label, aria-labelledby, title, an img alt, an svg title), and
+ * no visible word beside it: the nearest ancestor within two levels (a table row, a list, a nav or main does not count) shows 2
+ * characters or more, or carries an aria-label or aria-labelledby (an icon-only button names its dot). A mark whose clip-path is
+ * not none is a shape (the kit's triangle and diamond), not a dot, and is left out.
+ * (2) An EMPTY PILL: `.tag`, `.pill`, `.badge`, `.signal` or `.notice` that is visible and shows no text and holds no labelled
+ * icon; an `[aria-live]`, `[role=status]` or `[aria-busy=true]` slot is left out. Left out: a swatch (`[data-swatch]`, `.swatch`, a
+ * class with "swatch"), a chart legend, `[data-slop-ok]`. Computed styles and boxes only, so it runs in the page and in each frame.
+ * Unlike the other basics it WRITES to the DOM: one probe span is appended beside a candidate mark (after the size and alpha
+ * gates) to resolve the status tokens there, and removed at once, so a page's MutationObserver may see it.
+ */
+export function statusNeedsWord(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const TOKENS = [
+        ['--success', 'green'],
+        ['--warning', 'amber'],
+        ['--danger', 'red'],
+        ['--destructive', 'red'],
+        ['--signal-ok', 'green'],
+        ['--signal-warn', 'amber'],
+        ['--signal-down', 'red'],
+        ['--signal-off', 'grey'],
+        ['--strip-warn', 'amber'],
+    ];
+    const PILL = '.tag, .pill, .badge, .signal, .notice';
+    const SKIP = 'html, body, img, svg, video, canvas, picture, iframe, object, embed, input, select, textarea, button, progress, meter, hr';
+    const EXEMPT = '[data-slop-ok], [data-swatch], .swatch, [class*="swatch"], .legend, [data-legend], [class*="legend"]';
+    // a row, a list or a region says nothing about one mark in it
+    const BOUNDARY = 'tr, table, tbody, thead, tfoot, ul, ol, dl, nav, main, body, html';
+    const rgba = (v) => {
+        const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(v);
+        if (!m)
+            return null;
+        const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+        return [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]), a];
+    };
+    // the words a person can see: text nodes that are rendered, not clipped to nothing, not in a visually-hidden helper
+    const shown = (el) => {
+        let n = 0;
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+            const s = (t.textContent ?? '').replace(/\s+/g, ' ').trim();
+            const p = t.parentElement;
+            if (s === '' || !p)
+                continue;
+            if (p.closest('.visually-hidden, .sr-only'))
+                continue;
+            if (!p.checkVisibility({ visibilityProperty: true }))
+                continue;
+            const b = p.getBoundingClientRect();
+            if (b.width <= 1 || b.height <= 1)
+                continue;
+            n += s.length;
+        }
+        return n;
+    };
+    const named = (el) => {
+        for (const a of [el, ...el.querySelectorAll('*')]) {
+            if ((a.getAttribute('aria-label') ?? '').trim() !== '')
+                return true;
+            if ((a.getAttribute('aria-labelledby') ?? '').trim() !== '')
+                return true;
+            if ((a.getAttribute('title') ?? '').trim() !== '')
+                return true;
+            if (a.tagName === 'IMG' && (a.getAttribute('alt') ?? '').trim() !== '')
+                return true;
+            if (a.tagName === 'svg' && (a.querySelector('title')?.textContent ?? '').trim() !== '')
+                return true;
+        }
+        return (el.textContent ?? '').trim() !== '';
+    };
+    const out = [];
+    const done = new Set();
+    // (2) the empty pill
+    for (const el of root.querySelectorAll(PILL)) {
+        if (out.length >= 20)
+            break;
+        if (el.closest(EXEMPT) || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        // an empty live region or a loading skeleton is a slot, not a status
+        if (el.matches('[aria-live], [role=status], [aria-busy=true]'))
+            continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2)
+            continue;
+        if (shown(el) > 0)
+            continue;
+        // an icon with a label is the other way to say it
+        if ([el, ...el.querySelectorAll('*')].some((a) => ['IMG', 'svg'].includes(a.tagName) && named(a)))
+            continue;
+        done.add(el);
+        const cls = [...el.classList].find((c) => /^(tag|pill|badge|signal|notice)$/.test(c)) ?? 'tag';
+        out.push({
+            rule: 'status-needs-word',
+            selector: path(el),
+            message: `an empty .${cls} pill carries a status by colour alone: put the word in it (or an icon with a label)`,
+            expected: 'a status is text, or an icon with a word',
+            note: 'a status shown by colour only is lost on a colour-blind reader and on a screen reader (brand/README.md, D-176)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+            error: true,
+        });
+    }
+    // (1) the bare status mark
+    let probe = null;
+    for (const el of root.querySelectorAll('*')) {
+        if (out.length >= 20)
+            break;
+        if (done.has(el) || el.matches(SKIP) || el.closest('svg') || el.closest(EXEMPT))
+            continue;
+        const rect = el.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w < 4 || h < 4 || w > 16 || h > 16 || w / h < 0.7 || w / h > 1.4)
+            continue;
+        const cs = getComputedStyle(el);
+        const bg = rgba(cs.backgroundColor);
+        if (!bg || bg[3] < 0.9 || cs.clipPath !== 'none')
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        if (named(el) || shown(el) > 0)
+            continue;
+        // the accompanying word: the nearest ancestor within two levels that shows 2 characters or more
+        let beside = false;
+        for (let a = el.parentElement, i = 0; a && i < 2 && !a.matches(BOUNDARY); a = a.parentElement, i++) {
+            if (shown(a) >= 2 ||
+                (a.getAttribute('aria-label') ?? '').trim() !== '' ||
+                (a.getAttribute('aria-labelledby') ?? '').trim() !== '') {
+                beside = true;
+                break;
+            }
+        }
+        if (beside)
+            continue;
+        // which status colour: the page's own tokens, read where the mark is (light-dark and [data-theme] resolve there)
+        const host = el.parentElement ?? document.body;
+        let hit = null;
+        try {
+            probe ??= document.createElement('span');
+            probe.style.cssText =
+                'position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';
+            host.appendChild(probe);
+            for (const [token, colour] of TOKENS) {
+                probe.style.backgroundColor = `var(${token})`;
+                const c = rgba(getComputedStyle(probe).backgroundColor);
+                if (c && c[3] > 0 && [0, 1, 2].every((k) => Math.abs(c[k] - bg[k]) <= 3)) {
+                    hit = colour;
+                    break;
+                }
+                probe.style.backgroundColor = '';
+            }
+        }
+        finally {
+            probe?.remove();
+        }
+        if (!hit)
+            continue;
+        const round = parseFloat(cs.borderTopLeftRadius) >= Math.min(w, h) / 2 - 0.5;
+        out.push({
+            rule: 'status-needs-word',
+            selector: path(el),
+            message: `a ${Math.round(Math.max(w, h))} px ${hit} ${round ? 'dot' : 'square'} carries a status by colour alone: add the word (or an icon with a label)`,
+            expected: 'a status is text, or an icon with a word: the word beside the mark, or an aria-label on an icon',
+            note: 'a status shown by colour only is lost on a colour-blind reader and on a screen reader (brand/README.md, D-176)',
+            rect: { x: r1(rect.x), y: r1(rect.y), width: r1(w), height: r1(h) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * doll-min-size (D-175): the smallest doll is 16 px tall on a screen (brand/README.md section 2, marketing.md section 5). A rendered
+ * doll or product mark under 16 px (0.5 px tolerance) is a finding. A mark is: an inline `svg.mark` (the kit's `mark()`), a
+ * `.product-mark` tile (measured as the tile, so the doll inside it is not read twice), anything marked `[data-forspring-mark]`, an
+ * `img` whose file is one of the kit's brand files (`/brand/<product>/mark|logo|icon-512`) or has "doll" as a word in its file name, and an element
+ * whose background image is one. Not a mark: a favicon `<link>`, an app's own logo (`.app-logo`, the customer's picture), an element
+ * that is not rendered (display none, no box), or one inside `defs`, `symbol`, `mask`, `clipPath` or `pattern`. Always an error.
+ * Runs in one document: ui-audit runs it in the page and in each of its frames.
+ */
+export function dollMinSize(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const MIN = 16;
+    const TOLERANCE = 0.5;
+    // the kit's brand files (dist/brand/<product>/mark.svg, logo.svg, icon-512.png) wherever a product serves them, or a file named doll
+    const BRAND_FILE = /\/brand\/[^/]+\/(?:mark|logo|icon-512)[^/]*$/i;
+    // "doll" as a word of the file's name (doll.svg, brand-doll@2x.png), not a substring (dollar.svg, dollhouse-hero.webp)
+    const DOLL_NAME = /(?:^|[_-])doll(?:[._@-]|$)/i;
+    const isBrandUrl = (v) => {
+        const file = v.split(/[?#]/)[0] ?? '';
+        return BRAND_FILE.test(file) || DOLL_NAME.test(file.split('/').pop() ?? '');
+    };
+    const out = [];
+    const seen = new Set();
+    for (const el of root.querySelectorAll('*')) {
+        if (out.length >= 20)
+            break;
+        if (el.closest('defs, symbol, mask, clipPath, pattern'))
+            continue;
+        // a region's own kit draws its own marks (D-112)
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        // a tile that holds a doll is read as the tile (the product mark), not as the doll inside it
+        if (el.matches('svg.mark') && el.closest('.product-mark'))
+            continue;
+        if (el.matches('.app-logo'))
+            continue;
+        let kind = '';
+        if (el.matches('.product-mark'))
+            kind = 'product mark';
+        else if (el.matches('svg.mark, [data-forspring-mark]'))
+            kind = 'doll';
+        else if (el.tagName === 'IMG') {
+            if (isBrandUrl(el.getAttribute('src') ?? ''))
+                kind = 'doll';
+        }
+        else {
+            const bg = getComputedStyle(el).backgroundImage;
+            if (bg.includes('url(') &&
+                isBrandUrl(bg.replace(/^.*?url\(["']?/, '').replace(/["']?\).*$/, '')))
+                kind = 'doll';
+        }
+        if (!kind || seen.has(el))
+            continue;
+        seen.add(el);
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0)
+            continue;
+        if (r.height >= MIN - TOLERANCE)
+            continue;
+        out.push({
+            rule: 'doll-min-size',
+            selector: path(el),
+            message: `the ${kind === 'doll' ? 'doll' : 'product mark'} is ${r1(r.height)} px tall; the smallest is ${MIN} px`,
+            expected: `at least ${MIN} px tall (--space-4): the doll is never drawn smaller`,
+            note: 'below 16 px the head, the eyes and the coil run together and the doll stops reading as one (brand/README.md section 2, D-175)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * one-lockup (D-175): one lockup per surface (brand/marketing.md section 5). A lockup is the doll plus the wordmark, or the wordmark
+ * alone: a `.brand` link holding a doll, an `img` of the kit's `logo` file (`/brand/<product>/logo.svg` or `-1200x300.png`), `[data-forspring-lockup]`,
+ * or the inline logo (`svg` with a `path.word`). A bare `.brand` or `.word` is not one: split-text headings and "brands we carry"
+ * grids use those names. A `.brand` counts when it holds the doll or an app icon. More than one in the page body is a finding naming the count and
+ * where they are. NOT counted: the bar's own (`.bar`, one by construction), the footer's (`footer`, `[role=contentinfo]`, whose suite row is
+ * a list of product names), a lockup shown as a sample (`[data-lockup-sample]`, the brand guide's light and dark pair), a region's own
+ * kit (`[data-kit]` outside a `[data-forspring-ui]` island), and the product marks of a suite grid (`.product-mark`, a tile with a
+ * doll and no wordmark: it is never a lockup here). A doll alone is not a lockup either, so only marks with a wordmark are counted.
+ * Hidden ones are not counted. Always an error. Runs in one document, so a region frame is its own surface.
+ */
+export function oneLockup(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // the kit's logo file, or a file whose name has "lockup" as a word (brand-lockup.svg), not a substring
+    const LOGO_FILE = /\/brand\/[^/]+\/logo[^/]*$/i;
+    const LOCKUP_NAME = /(?:^|[_-])lockup(?:[._@-]|$)/i;
+    const SKIP = '.bar, footer, [role="contentinfo"], [data-lockup-sample], .product-mark, defs, symbol, mask, clipPath, pattern';
+    const units = [
+        ...root.querySelectorAll('[data-forspring-lockup], .brand:has(> svg.mark, > .app-icon, > .app-logo), svg:has(> path.word), img'),
+    ].filter((el) => {
+        if (el.tagName === 'IMG') {
+            const file = (el.getAttribute('src') ?? '').split(/[?#]/)[0] ?? '';
+            return LOGO_FILE.test(file) || LOCKUP_NAME.test(file.split('/').pop() ?? '');
+        }
+        return true;
+    });
+    const lockups = units.filter((el) => {
+        // the outermost one only
+        if (units.some((o) => o !== el && o.contains(el)))
+            return false;
+        if (el.closest(SKIP))
+            return false;
+        if (el.closest('[data-kit]') && !el.closest('[data-forspring-ui]'))
+            return false;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+    });
+    if (lockups.length < 2)
+        return [];
+    const first = lockups[0];
+    const r = first.getBoundingClientRect();
+    return [
+        {
+            rule: 'one-lockup',
+            selector: path(first),
+            message: `${lockups.length} lockups in the page body, outside the bar and the footer (${lockups
+                .slice(0, 3)
+                .map(path)
+                .join(', ')}${lockups.length > 3 ? ', ...' : ''}); one per surface`,
+            expected: "one lockup per surface: the bar's own, or one in the body; say the rest in words (a product's page says it is part of Forspring, it does not add Forspring's lockup)",
+            note: 'two lockups on one surface say the brand twice and compete for the first look (brand/marketing.md section 5, D-175)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        },
+    ];
+}
+/**
+ * alt-says-nothing (D-178): an `img` whose alt is there but says nothing: a filename (ends in an image extension, or is a camera or
+ * export name such as IMG_0042), the same text as the src's file name (with or without its extension; only a short or numbered name: at most two words, or 3+ digits), or only a generic word
+ * (screenshot, image, picture, photo, logo, icon, graphic, and the Danish billede, skaermbillede, skærmbillede, foto, with an optional
+ * number after it: "Screenshot 2"). axe proves an alt exists; this reads it. An empty alt (a decorative image) is fine and so is an
+ * image that is hidden, aria-hidden, or has role presentation or none. An img with no alt attribute at all is axe's. The word list is
+ * the one `GENERIC` below, in one place. Always an error (D-157: a waiver by named entry only).
+ */
+export function altSaysNothing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // the one word list (English, then Danish); a word may be followed by a number ("screenshot 2") and nothing else
+    const GENERIC = [
+        'screenshot',
+        'image',
+        'picture',
+        'photo',
+        'logo',
+        'icon',
+        'graphic',
+        'img',
+        'billede',
+        'skaermbillede',
+        'skærmbillede',
+        'foto',
+        'ikon',
+        'grafik',
+        'banner',
+        'hero',
+        'placeholder',
+        'thumbnail',
+        'avatar',
+        'untitled',
+    ];
+    const EXT = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic|ico)$/i;
+    const CAMERA = /^(?:img|dsc|dscn|dscf|pxl|screenshot|image|photo|billede)[-_ ]?\d[\w-]*$/i;
+    // the OS screenshot default with a date-time tail: "Screenshot 2026-01-01 at 10.15.32" (needs a date or time, so "Screenshot 2" stays generic)
+    const SHOT = /^(?=.*\d{2}[.:-]\d{2})(?:screenshot|skærmbillede|skaermbillede)\b[\s\d.:-]*(?:at|kl\.?)?[\s\d.:-]*$/i;
+    const base = (src) => {
+        let s = src.split('#')[0].split('?')[0];
+        s = s.slice(s.lastIndexOf('/') + 1);
+        try {
+            s = decodeURIComponent(s);
+        }
+        catch {
+            // keep the raw name
+        }
+        return s;
+    };
+    const norm = (s) => s
+        .toLowerCase()
+        .replace(/[\s._-]+/g, ' ')
+        .trim();
+    const out = [];
+    for (const el of root.querySelectorAll('img')) {
+        if (out.length >= 20)
+            break;
+        const alt = el.getAttribute('alt');
+        if (alt === null || alt.trim() === '')
+            continue;
+        if (el.closest('[aria-hidden="true"], [hidden]'))
+            continue;
+        if (['presentation', 'none'].includes(el.getAttribute('role') ?? ''))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = alt.replace(/\s+/g, ' ').trim();
+        const srcAttr = el.getAttribute('src') ?? '';
+        // a data: or blob: URL has no file name
+        const file = /^(?:data|blob):/i.test(srcAttr.trim()) ? '' : base(srcAttr);
+        const noExt = file.replace(EXT, '');
+        let why = '';
+        // the src-name branch is for a CMS copying a meaningless name: at most two words, or a run of 3+ digits (hash, camera name);
+        // a descriptive slug (team-at-the-spring-meeting) with the same alt is a good alt
+        const meaningless = norm(noExt).split(' ').filter(Boolean).length <= 2 || /\d{3,}/.test(noExt);
+        if (EXT.test(text) ||
+            CAMERA.test(text) ||
+            SHOT.test(text) ||
+            /^[\w-]+\.(?:png|jpe?g|gif|webp|avif|svg)$/i.test(text))
+            why = 'a filename';
+        else if (file !== '' &&
+            meaningless &&
+            (norm(text) === norm(file) || (noExt !== '' && norm(text) === norm(noExt))))
+            why = `the same as the src's file name (${file})`;
+        else if (new RegExp(`^(?:${GENERIC.join('|')})(?: \\d+)?$`).test(norm(text)))
+            why = 'only a generic word';
+        if (!why)
+            continue;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'alt-says-nothing',
+            selector: path(el),
+            message: `alt="${text.slice(0, 60)}" is ${why}`,
+            expected: 'say what the image shows or means in this place (alt of a few words), or alt="" when it is only decoration',
+            note: 'a screen reader reads the alt in place of the image; a filename or "image" tells the listener nothing (D-178)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * page-head (D-177, site profile): the page's head names it for a search result and a shared link. `meta[name=description]` is there
+ * and 1 to 160 characters; `link[rel=canonical]` is there, on the page's origin, with no `.html` and no `index` in its path;
+ * `og:url` is there, absolute (http or https) and equals the canonical; `og:image` is there, absolute, not an SVG (no scraper draws
+ * one), and, read by loading it (no CORS needed for width and height; from the page's origin or one in `measureOrigins`, the origins the audit lets through: it never fetches another), at least 1200 px wide at a ratio of 1.91:1 (1200 x 630,
+ * or 2400 x 1260 for a 2x card). One finding per missing or wrong tag, named in the finding. Not read: that a description is unique
+ * across pages (needs a run over many pages). Async: it loads the image. Run in the page only, a frame has no head to hold.
+ */
+export async function pageHead(measureOrigins = []) {
+    const out = [];
+    const rect = { x: 0, y: 0, width: 0, height: 0 };
+    const add = (selector, message, expected, note) => out.push({ rule: 'page-head', selector, message, expected, note, rect, error: true });
+    const meta = (attr, name) => document.head?.querySelector(`meta[${attr}="${name}"]`) ?? null;
+    const origin = location.origin;
+    // document.baseURI, not location.href: a <base href> moves where a relative address points.
+    const resolve = (v) => {
+        try {
+            return new URL(v, document.baseURI || location.href);
+        }
+        catch {
+            return null;
+        }
+    };
+    const absolute = (v) => /^https?:\/\//i.test(v);
+    const desc = (meta('name', 'description')?.getAttribute('content') ?? '').trim();
+    if (!desc)
+        add('head > meta[name=description]', 'the page has no meta description', 'a meta description of 1 to 160 characters', 'a search result shows it under the title (D-177, site profile)');
+    else if (desc.length > 160)
+        add('head > meta[name=description]', `the meta description is ${desc.length} characters`, 'at most 160 characters', 'a search result cuts it off (D-177, site profile)');
+    const canonRaw = (document.head?.querySelector('link[rel="canonical"]') ?? null)
+        ?.getAttribute('href')
+        ?.trim();
+    const canon = canonRaw ? resolve(canonRaw) : null;
+    const canonSel = 'head > link[rel=canonical]';
+    if (!canonRaw)
+        add(canonSel, 'the page has no canonical link', 'a link rel=canonical to the page on its own origin', 'one address for the page, for a search engine and a shared link (D-177, site profile)');
+    else if (!canon || canon.origin !== origin)
+        add(canonSel, `the canonical ${canonRaw} is not on the page's origin (${origin})`, 'a canonical on the same origin as the page', 'a canonical on another origin hands the page to that site (D-177, site profile)');
+    else if (/\.html?$/i.test(canon.pathname) || /(^|\/)index(\.|\/|$)/i.test(canon.pathname))
+        add(canonSel, `the canonical path ${canon.pathname} has .html or index in it`, 'a path without .html or index: / or /name', 'the address people share is the clean one (D-177, site profile)');
+    const ogUrlRaw = (meta('property', 'og:url')?.getAttribute('content') ?? '').trim();
+    if (!ogUrlRaw)
+        add('head > meta[property="og:url"]', 'the page has no og:url', 'og:url equal to the canonical', 'a shared link names the page by it (D-177, site profile)');
+    else if (!absolute(ogUrlRaw))
+        add('head > meta[property="og:url"]', `og:url ${ogUrlRaw} must be an absolute URL`, 'og:url as a full http(s) address, equal to the canonical', 'Facebook, LinkedIn and Slack do not resolve a relative one (D-177, site profile)');
+    else if (canon && resolve(ogUrlRaw)?.href !== canon.href)
+        add('head > meta[property="og:url"]', `og:url ${ogUrlRaw} is not the canonical ${canon.href}`, 'og:url equal to the canonical', 'two addresses for one page split its shares (D-177, site profile)');
+    const imgSel = 'head > meta[property="og:image"]';
+    const imgRaw = (meta('property', 'og:image')?.getAttribute('content') ?? '').trim();
+    const img = imgRaw ? resolve(imgRaw) : null;
+    const shown = imgRaw.length > 80 ? `${imgRaw.slice(0, 77)}...` : imgRaw;
+    if (!imgRaw)
+        add(imgSel, 'the page has no og:image', 'og:image of at least 1200 px wide, ratio 1.91:1', 'a shared link shows it as the card picture (D-177, site profile)');
+    else if (!absolute(imgRaw) && !/^data:image\//i.test(imgRaw))
+        add(imgSel, `og:image ${shown} must be an absolute URL`, 'og:image as a full http(s) address', 'Facebook, LinkedIn and Slack do not resolve a relative one, so the card has no picture (D-177, site profile)');
+    else if (/^data:image\/svg\+xml/i.test(imgRaw) || (img && /\.svg$/i.test(img.pathname)))
+        add(imgSel, `og:image ${shown} is an SVG`, 'a png or jpeg (webp where supported)', 'no major scraper draws an SVG card image (D-177, site profile)');
+    else if (img &&
+        /^https?:$/.test(img.protocol) &&
+        [location.origin, ...measureOrigins].includes(img.origin)) {
+        const size = await new Promise((done) => {
+            const el = new Image();
+            const timer = setTimeout(() => done(null), 8000);
+            el.onload = () => {
+                clearTimeout(timer);
+                done({ w: el.naturalWidth, h: el.naturalHeight });
+            };
+            el.onerror = () => {
+                clearTimeout(timer);
+                done(null);
+            };
+            el.src = img.href;
+        });
+        if (size === null)
+            add(imgSel, `og:image ${shown} did not load`, 'an image of at least 1200 px wide, ratio 1.91:1', 'a shared link shows no picture (D-177, site profile)');
+        else if (size.w < 1200 || size.h === 0 || Math.abs(size.w / size.h - 1.905) > 0.02)
+            add(imgSel, `og:image ${shown} is ${size.w} x ${size.h} px`, 'at least 1200 px wide, ratio 1.91:1 (1200 x 630, or 2400 x 1260)', 'a shared link crops or shrinks any other size (D-177, site profile)');
+    }
+    return out;
+}
+/**
+ * asset-format (D-180, site profile): the files a page loads are the cheap kind. Two reads, no Lighthouse run.
+ * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
+ * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
+ * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more; the drawn width follows object-fit). The type is the
+ * one the server sent (resource timing) before the extension; a CDN format hint in the URL with no served type is left out. Faces of an icon
+ * font (icon, symbol, awesome, glyph in the family) may be font-display block and are left out. Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0, which includes a loading=lazy image the audit has not scrolled to), an svg or an
+ * unknown type for the size check. One finding per font face and per distinct
+ * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
+ */
+export function assetFormat(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    const none = { x: 0, y: 0, width: 0, height: 0 };
+    const faces = new Set();
+    for (const face of document.fonts) {
+        if (out.length >= 20)
+            break;
+        if (face.status !== 'loaded')
+            continue;
+        if (face.display === 'swap' || face.display === 'optional')
+            continue;
+        // an icon font is block on purpose (Font Awesome, Material Symbols): a ligature name must not flash as text
+        if (/icon|symbol|awesome|glyph/i.test(face.family))
+            continue;
+        const name = `${face.family.replace(/^["']|["']$/g, '')} ${face.weight} ${face.style}`;
+        if (faces.has(name))
+            continue;
+        faces.add(name);
+        out.push({
+            rule: 'asset-format',
+            selector: `@font-face "${name}"`,
+            message: `font "${name}" is loaded with font-display "${face.display}": the words wait for it or swap late`,
+            expected: 'font-display: swap (or optional) on every @font-face',
+            note: 'a font with display auto or block holds the text back until the file arrives (D-180, site profile)',
+            rect: none,
+            error: true,
+        });
+    }
+    const file = (src) => {
+        if (src.startsWith('data:'))
+            return { name: 'a data: image', ext: /^data:image\/([\w+.-]+)/i.exec(src)?.[1] ?? '' };
+        try {
+            const p = new URL(src, document.baseURI).pathname;
+            return {
+                name: decodeURIComponent(p.split('/').pop() || p),
+                ext: /\.([a-z0-9]+)$/i.exec(p)?.[1] ?? '',
+            };
+        }
+        catch {
+            return { name: src.slice(0, 60), ext: '' };
+        }
+    };
+    const OLD = /^(png|jpe?g|jfif|pjpeg|pjp|gif|bmp|apng|tiff?|ico|x-icon)$/i;
+    const MODERN = /^(svg|svg\+xml|webp|avif)$/i;
+    const seen = new Set();
+    for (const img of root.querySelectorAll('img')) {
+        if (out.length >= 20)
+            break;
+        const src = img.currentSrc;
+        if (!src || !img.complete || !img.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = img.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1)
+            continue;
+        const { name, ext: pathExt } = file(src);
+        // the served type wins over the path: an image CDN sends webp or avif for /hero.jpg?fm=webp. Chromium exposes it on the
+        // resource timing entry (empty or absent for a data: URL, or when the server hides it); then a CDN format hint in the URL
+        // says the file is negotiated and is left out; then the extension.
+        const served = performance.getEntriesByName(src)[0]?.contentType;
+        const servedExt = /^image\/([\w+.-]+)/i.exec(served ?? '')?.[1] ?? '';
+        const negotiated = !servedExt &&
+            !src.startsWith('data:') &&
+            /[?&/;,](fm|f|format|auto)=(?!jpe?g|png|gif)|[?&]auto=[^&]*format/i.test(src);
+        if (negotiated)
+            continue;
+        const ext = servedExt || pathExt;
+        const modern = MODERN.test(ext);
+        const rect = { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) };
+        if (OLD.test(ext)) {
+            const key = `format ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is a ${ext.toLowerCase().replace('x-icon', 'ico')} file (${img.naturalWidth}px wide, drawn ${r1(r.width)}px)`,
+                expected: 'an svg, webp or avif file',
+                note: 'a png or a jpeg is several times the weight of the same picture as webp or avif (D-180, site profile)',
+                rect,
+                error: true,
+            });
+            continue;
+        }
+        // the size check is for a raster file: an svg has no pixels to waste
+        if (modern && /^svg/i.test(ext))
+            continue;
+        // a type we cannot tell (no extension, no served type) may be an svg whose width says 2400: left out
+        if (!OLD.test(ext) && !/^(webp|avif)$/i.test(ext))
+            continue;
+        // the width the picture is drawn at, not the box: object-fit cover draws it past the box and crops
+        const nw = img.naturalWidth;
+        const nh = img.naturalHeight;
+        const fit = getComputedStyle(img).objectFit;
+        let scale = nw > 0 && nh > 0 ? r.width / nw : 1;
+        if (nw > 0 && nh > 0) {
+            if (fit === 'cover')
+                scale = Math.max(r.width / nw, r.height / nh);
+            else if (fit === 'contain')
+                scale = Math.min(r.width / nw, r.height / nh);
+            else if (fit === 'scale-down')
+                scale = Math.min(r.width / nw, r.height / nh, 1);
+            else if (fit === 'none')
+                scale = 1;
+        }
+        const drawn = nw * scale;
+        if (nw > 2 * drawn + 1) {
+            const key = `size ${src}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            out.push({
+                rule: 'asset-format',
+                selector: path(img),
+                message: `image ${name} is ${nw}px wide and drawn ${r1(drawn)}px: more than the 2x a screen shows (${Math.ceil(2 * drawn)}px)`,
+                expected: `a file at most ${Math.ceil(2 * drawn)}px wide for this size (2x), or a srcset`,
+                note: 'pixels past the screen density are bytes the visitor pays for and never sees (D-180, site profile)',
+                rect,
+                error: true,
+            });
+        }
+    }
+    return out;
+}
+/**
+ * one-cta (D-203, site profile): a page's primary-filled actions are one call to action, said one way. A call to action is a visible
+ * `a[href]`, `button` or `[role=button]` whose background is the element's own `--primary` (resolved by a hidden probe, channels
+ * within 2) and not transparent. Its key is its name (aria-label, else text; lower-cased, spaces collapsed, a trailing arrow, chevron or
+ * full stop removed) plus its destination (origin + path of the href, no trailing slash; '' for a button). Two or more distinct keys
+ * are one finding on the first call to action. The same one repeated (hero, middle, footer) is fine. Left out: the kit's
+ * `a.sign-in`, a submit button in a form (the form's own action), `[role=tab]`, `[aria-pressed]`, `[aria-current]`, `.lang-switch`,
+ * anything in a `[data-kit]` outside a `[data-forspring-ui]` island (D-112), and anything inside a dialog, `[role=dialog]`,
+ * `[role=alertdialog]` or `[aria-modal=true]`. A colour in any space compares as its computed string. The probe is appended to the
+ * element's parent and removed at once; a MutationObserver on the audited page sees that one insertion and removal.
+ */
+export function oneCta(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const channels = (c) => {
+        const m = /^rgba?\(([^)]*)\)$/.exec(c.trim());
+        if (!m)
+            return null;
+        const n = m[1]
+            .split(/[\s,/]+/)
+            .filter(Boolean)
+            .map(parseFloat);
+        return n.length >= 3 && n.every((v) => !Number.isNaN(v)) ? n : null;
+    };
+    // Equal colours serialise alike (both strings come from getComputedStyle), in rgb, oklch or color(srgb ...) alike; the channel
+    // tolerance applies only when both parse as rgb.
+    const same = (a, b) => {
+        if (a === b)
+            return true;
+        const x = channels(a);
+        const y = channels(b);
+        return !!x && !!y && [0, 1, 2].every((i) => Math.abs(x[i] - y[i]) <= 2);
+    };
+    const ctas = [];
+    for (const el of root.querySelectorAll('a[href], button, [role="button"], input[type="submit"], input[type="button"]')) {
+        if (el.matches('a.sign-in, [role="tab"], [aria-pressed], [aria-current]'))
+            continue;
+        if (el.closest('.lang-switch'))
+            continue;
+        // a site's own cookie banner or an open dialog has its own primary action: not the page's call to action
+        if (el.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]'))
+            continue;
+        if (el.closest('form') &&
+            el.matches('button[type="submit"], button:not([type]), input[type="submit"]'))
+            continue;
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')
+            continue;
+        const host = el.parentElement ?? el;
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:none;background-color:var(--primary)';
+        host.appendChild(probe);
+        const primary = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        if (!same(bg, primary))
+            continue;
+        const name = (el.getAttribute('aria-label') ?? el.textContent ?? '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/[\s→›»>❯.]+$/u, '');
+        let dest = '';
+        if (el.matches('a[href]')) {
+            try {
+                const u = new URL(el.href);
+                dest = (u.origin + u.pathname).replace(/\/+$/, '');
+            }
+            catch {
+                dest = el.getAttribute('href') ?? '';
+            }
+        }
+        ctas.push({ el, key: `${name.toLowerCase()}\n${dest}`, name, dest });
+    }
+    const groups = new Map();
+    for (const c of ctas) {
+        const g = groups.get(c.key);
+        if (g)
+            g.count++;
+        else
+            groups.set(c.key, { name: c.name, dest: c.dest, count: 1 });
+    }
+    if (groups.size < 2)
+        return [];
+    const shown = [...groups.values()].map((g) => {
+        let where = g.dest;
+        try {
+            if (g.dest)
+                where = new URL(g.dest).pathname || '/';
+        }
+        catch {
+            /* keep the raw destination */
+        }
+        return `"${g.name}" (${where || 'button'})${g.count > 1 ? ` x${g.count}` : ''}`;
+    });
+    const first = ctas[0].el;
+    const r = first.getBoundingClientRect();
+    return [
+        {
+            rule: 'one-cta',
+            selector: path(first),
+            message: `${groups.size} calls to action on the page: ${shown.join(', ')}: one call to action, the same words and destination wherever it appears`,
+            expected: 'one primary-filled action, said the same way',
+            note: 'one call to action per page, said the same way everywhere it appears: the same verb, the same words, the same destination (marketing.md section 9; D-203, site profile)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        },
+    ];
+}
+/**
+ * suite-row (D-201, site profile): the page's footer holds the suite row exactly as `suiteRow()` in src/suite.ts draws it: Forspring
+ * first, then every product in the suite's order, each linked to its site in the page's language, the page's own product plain text
+ * with aria-current="page". This function imports nothing: ui-audit passes the list in (`FORSPRING`, `SUITE`, and `current`, the
+ * page's own product when it is one of SUITE's), so the check and the generator are one list. The page's language is the html
+ * lang: 'en' when it starts with "en", else da. The footer is the last `footer` or `[role=contentinfo]` outside article, section and
+ * main. Left out: the row's colour and size (the kit's .suite-row sets them), a second language row on a bilingual page.
+ */
+export function suiteRowCheck(expected) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const rectOf = (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) };
+    };
+    const collapse = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const lang = document.documentElement.lang.toLowerCase().startsWith('en')
+        ? 'en'
+        : 'da';
+    const lead = `${lang === 'en' ? 'Part of' : 'En del af'} ${expected.forspring.name}`;
+    const names = expected.suite.map((p) => p.name);
+    const footers = [...document.querySelectorAll('footer, [role="contentinfo"]')].filter((f) => !f.closest('article, section, main'));
+    const footer = footers[footers.length - 1];
+    const note = 'the suite row names every product, so a reader finds the others (brand/marketing.md section 10, D-201, site profile)';
+    if (!footer)
+        return [
+            {
+                rule: 'suite-row',
+                selector: 'body',
+                message: 'page has no footer, so no suite row',
+                expected: `add a footer with suiteRow({ lang: '${lang}', current })`,
+                note,
+                rect: rectOf(document.body),
+                error: true,
+            },
+        ];
+    const row = [...footer.querySelectorAll('*')]
+        .filter((el) => collapse(el.textContent).startsWith(lead))
+        .pop();
+    if (!row)
+        return [
+            {
+                rule: 'suite-row',
+                selector: path(footer),
+                message: `footer has no suite row ("${lead}: ${names.join(' · ')}")`,
+                expected: 'add suiteRow() from @forspring/ui/suite',
+                note,
+                rect: rectOf(footer),
+                error: true,
+            },
+        ];
+    const fail = (message) => [
+        {
+            rule: 'suite-row',
+            selector: path(row),
+            message,
+            expected: `the row as suiteRow({ lang: '${lang}' }) draws it: ${names.join(', ')}, each linked to its ${lang} site, the page's own product plain text with aria-current="page"`,
+            note,
+            rect: rectOf(row),
+            error: true,
+        },
+    ];
+    // the row's items: the links and the aria-current spans, in document order, after the Forspring link
+    const href0 = (el) => {
+        const h = el.getAttribute('href');
+        if (h === null)
+            return null;
+        try {
+            return new URL(h, document.baseURI).href;
+        }
+        catch {
+            return h;
+        }
+    };
+    const forspringHref = new URL(expected.forspring.url).href;
+    const isForspring = (el) => href0(el) === forspringHref && collapse(el.textContent) === expected.forspring.name;
+    const all = [...row.querySelectorAll('a, [aria-current]')];
+    if (all.length && !isForspring(all[0]) && all.some(isForspring))
+        return fail(`${expected.forspring.name} is not first in the suite row`);
+    const items = all.filter((el) => !isForspring(el));
+    const got = items.map((el) => collapse(el.textContent));
+    const same = got.length === names.length && got.every((n, i) => n === names[i]);
+    if (!same)
+        return fail(`suite row lists ${got.join(', ') || 'no products'}; the suite's order is ${names.join(', ')}`);
+    for (const [i, p] of expected.suite.entries()) {
+        const el = items[i];
+        const own = p.key === expected.current;
+        const href = el.getAttribute('href');
+        if (own) {
+            if (href !== null || el.getAttribute('aria-current') !== 'page')
+                return fail(`${p.name} is the page's own product: plain text with aria-current="page", not a link`);
+            continue;
+        }
+        if (href === null || el.getAttribute('aria-current') === 'page')
+            return fail(`${p.name} has no link to ${p.url[lang]}`);
+        let actual;
+        try {
+            actual = new URL(href, document.baseURI).href;
+        }
+        catch {
+            actual = href;
+        }
+        const want = new URL(p.url[lang]).href;
+        if (actual !== want) {
+            const other = actual === new URL(p.url[lang === 'en' ? 'da' : 'en']).href;
+            return fail(`${p.name} links to ${actual}${other ? ` on ${lang === 'en' ? 'an English' : 'a Danish'} page` : ''}; expected ${want}`);
+        }
+    }
+    return [];
+}
+/**
+ * skip-link (D-200): a page with a header or nav starts its tab order with a working, visible skip link (brand/README.md section 9:
+ * "A skip link on every page"). Read only on a page that has a visible `header`, `nav`, `[role=banner]`, `[role=navigation]` or the
+ * kit's `.bar` outside `main`; a page with none (a single sign-in card) gets nothing. The tab order is the browser's: positive
+ * tabindex first (ascending), then document order of a[href], button, input (not hidden), select, textarea, summary,
+ * [tabindex="0"] and [contenteditable]; a disabled element, one under an `[inert]` ancestor, and one that is `display: none` or
+ * `visibility: hidden` are not tab stops. An element off the window is one (the kit's `.skip` waits at left: -9999px until
+ * :focus). Three findings, each an error: (A) the first tab stop is not an `a` whose href is `#` plus an id; (B) that id names no
+ * element; (C) focused, the link's box is outside the window or under 24 px wide or tall (it is focused for the reading and the
+ * previous focus is restored, and the scroll position too: it is read with the page at the top, where the kit's `.skip:focus`
+ * sits). Runs in the page only: a frame has its own tab order and no skip link is expected there. It reads the top document
+ * (getElementById, activeElement, innerWidth) and moves focus, so it is its own export, not part of `basicsMeasures()`.
+ */
+export function skipLink(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const visible = (el) => el.checkVisibility({ visibilityProperty: true });
+    // An open modal dialog makes the rest of the page inert: Tab cycles inside it and the skip link behind it cannot take focus, so
+    // its off-window position is not a finding. The same page without the dialog is read by its own run.
+    if (root.querySelector('dialog:modal'))
+        return [];
+    const landmark = [
+        ...root.querySelectorAll('header, nav, [role="banner"], [role="navigation"], .bar'),
+    ].some((el) => !el.closest('main') && visible(el));
+    if (!landmark)
+        return [];
+    const TABBABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
+    const stops = [];
+    let order = 0;
+    for (const el of root.querySelectorAll(TABBABLE)) {
+        order++;
+        const attr = el.getAttribute('tabindex');
+        const n = attr === null || attr.trim() === '' ? NaN : parseInt(attr, 10);
+        if (n < 0)
+            continue;
+        // a bare [tabindex] or [contenteditable] is a stop only where it says so; the rest are natively focusable
+        const native = el.matches('a[href], button, input:not([type="hidden"]), select, textarea, summary');
+        if (!native && !(n >= 0) && !el.matches('[contenteditable]:not([contenteditable="false"])'))
+            continue;
+        if (el.matches(':disabled') || el.closest('[inert]'))
+            continue;
+        if (!visible(el))
+            continue;
+        stops.push({ el, index: n > 0 ? n : 0, order });
+    }
+    stops.sort((a, b) => a.index > 0 && b.index > 0
+        ? a.index - b.index || a.order - b.order
+        : a.index > 0
+            ? -1
+            : b.index > 0
+                ? 1
+                : a.order - b.order);
+    const first = stops[0]?.el;
+    if (!first)
+        return [];
+    const name = (first.getAttribute('aria-label') || first.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 40);
+    const tag = first.tagName.toLowerCase();
+    const href = first.tagName === 'A' ? (first.getAttribute('href') ?? '') : '';
+    const box = (r) => ({ x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) });
+    const expected = 'a skip link as the first tab stop (page() draws one)';
+    const note = 'a keyboard user tabs through the whole header before the page starts; a skip link as the first stop is the way past it (brand/README.md section 9, D-200)';
+    if (!/^#.+/.test(href)) {
+        return [
+            {
+                rule: 'skip-link',
+                selector: path(first),
+                message: `the first tab stop is <${tag}>${name ? ` "${name}"` : ''}, not a skip link: put <a class="skip" href="#main">Spring til indhold</a> first in body`,
+                expected,
+                note,
+                rect: box(first.getBoundingClientRect()),
+                error: true,
+            },
+        ];
+    }
+    const id = href.slice(1);
+    let target = null;
+    try {
+        target = document.getElementById(decodeURIComponent(id));
+    }
+    catch {
+        target = null;
+    }
+    if (!target) {
+        return [
+            {
+                rule: 'skip-link',
+                selector: path(first),
+                message: `skip link "${name}" points at #${id}, which is not on the page`,
+                expected: 'a skip link whose #id is an element on the page (the main landmark)',
+                note,
+                rect: box(first.getBoundingClientRect()),
+                error: true,
+            },
+        ];
+    }
+    // focus it for the reading, then give focus back
+    // The kit's .skip:focus sits at the top of the document, so read it with the page at the top (a #fragment URL or scroll
+    // restoration would otherwise put it above the window); a real Tab would scroll it into view. Scroll is restored after.
+    const before = document.activeElement;
+    const { scrollX, scrollY } = window;
+    window.scrollTo(0, 0);
+    first.focus({ focusVisible: true, preventScroll: true });
+    const r = first.getBoundingClientRect();
+    if (before && before !== document.body && before !== first)
+        before.focus({ preventScroll: true });
+    else
+        first.blur();
+    window.scrollTo(scrollX, scrollY);
+    const off = r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight;
+    const small = r.width < 24 || r.height < 24;
+    if (!off && !small)
+        return [];
+    const where = r.right <= 0 || r.left >= window.innerWidth ? `x ${Math.round(r.x)}` : `y ${Math.round(r.y)}`;
+    return [
+        {
+            rule: 'skip-link',
+            selector: path(first),
+            message: off
+                ? `skip link "${name}" stays off the window when focused (${where}): show it on :focus`
+                : `skip link "${name}" is only ${Math.round(r.width)} x ${Math.round(r.height)} px when focused (24 px at least): show it at full size on :focus`,
+            expected: 'a skip link that is inside the window and at least 24 px wide and tall on :focus',
+            note: 'a skip link nobody can see is a trap for the keyboard user who tabs onto it (D-169 leaves this case to this rule, D-200)',
+            rect: box(r),
+            error: true,
+        },
+    ];
+}
+/**
+ * signin-link (D-202, only with --signin-url): the product's sign-in is linked from the header and from the footer. A link
+ * matches when it resolves to the same origin and the same path (a trailing slash, the query and the hash ignored). The header
+ * is the first `header`, `[role=banner]` or kit `.bar` outside main, article, section and aside; the footer the last `footer`
+ * or `[role=contentinfo]` outside them. A link counts when it is in the DOM and not inside `[hidden]`, `[aria-hidden=true]` or
+ * `[inert]`; it need not be visible at this width (a phone menu folds the header's links away). Compares hrefs only, fetches
+ * nothing. Always an error.
+ */
+export function signInLinks(arg) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const expected = new URL(arg.href, location.href);
+    const trim = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p) || '/';
+    const wantPath = trim(expected.pathname);
+    const matches = (a) => {
+        const h = a.getAttribute('href');
+        if (h === null)
+            return false;
+        let u;
+        try {
+            u = new URL(h, location.href);
+        }
+        catch {
+            return false;
+        }
+        return u.origin === expected.origin && trim(u.pathname) === wantPath;
+    };
+    const outside = (el) => !el.closest('main, article, section, aside, dialog, [role="dialog"]');
+    const hiddenAway = (el) => !!el.closest('[hidden], [aria-hidden="true"], [inert]');
+    const header = [...document.querySelectorAll('header, [role="banner"], .bar')].find(outside) ?? null;
+    const footers = [...document.querySelectorAll('footer, [role="contentinfo"]')].filter(outside);
+    const footer = footers[footers.length - 1] ?? null;
+    const out = [];
+    const check = (el, name) => {
+        const expectedText = `a link to ${arg.href} in the header and in the footer (signInButton() from @forspring/ui/suite draws the header's)`;
+        if (!el) {
+            out.push({
+                rule: 'signin-link',
+                selector: 'body',
+                message: `page has no ${name}, so no sign-in link in it`,
+                expected: expectedText,
+                note: "the product's own sign-in is linked from the header and the footer (D-202)",
+                rect: { x: 0, y: 0, width: 0, height: 0 },
+                error: true,
+            });
+            return;
+        }
+        const found = [...el.querySelectorAll('a[href]')].some((a) => matches(a) && !hiddenAway(a));
+        if (found)
+            return;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'signin-link',
+            selector: path(el),
+            message: `${name} has no link to the sign-in (${arg.href}): link "Log ind" / "Sign in" in the header and the footer`,
+            expected: expectedText,
+            note: "the product's own sign-in is linked from the header and the footer (D-202)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    };
+    check(header, 'header');
+    check(footer, 'footer');
     return out;
 }

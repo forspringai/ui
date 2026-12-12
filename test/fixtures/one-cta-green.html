@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da" data-product="sitespring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-cta: one call to action, three times</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-203: the green twin of one-cta-red.html. The same call to action three times (hero, middle, footer; a trailing arrow and a
+     trailing slash do not make it another), a ghost 'Se priser' link, a contact form whose filled submit says 'Send', and a header
+     a.sign-in. Invented names. -->
+<style>
+  section { padding-block: var(--space-5); }
+</style>
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme Energi"><span class="word">Acme</span></a><a class="button sign-in" href="/log-ind">Log ind</a></div></header>
+<main>
+  <h1>Acme Energi</h1>
+  <section id="hero"><p>Energi uden bøvl.</p><a class="button" href="/kontakt">Book et møde</a> <a class="button ghost" href="/priser">Se priser</a></section>
+  <section id="mid"><p>Se det i drift.</p><a class="button" href="/kontakt/">Book et møde →</a></section>
+  <section id="form">
+    <form action="/send" method="post"><label for="msg">Besked</label><input id="msg" name="msg"><button type="submit">Send</button></form>
+  </section>
+  <section id="foot"><p>Klar?</p><a class="button" href="/kontakt">Book et møde</a></section>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one-lockup: two lockups in the body</title>
+<!-- D-175, red. The bar's own lockup is one by construction and not counted; the body then shows a doll with a wordmark and the
+     brand's logo image: two lockups on one surface. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 40rem; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+  .brand .mark { width: 28px; height: 28px; }
+  .word { font-weight: 900; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-inner">
+  <a class="brand" href="/"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg><span class="word">Holm Snedkeri</span></a>
+</div></header>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <p><a id="body-lockup" class="brand" href="/"><svg class="mark" viewBox="-184 -160 368 368" aria-hidden="true"><circle r="160"/></svg><span class="word">Holm Snedkeri</span></a></p>
+  <p><img id="body-logo" src="../../brand/forspring/logo.svg" alt="Holm Snedkeri" width="240" height="60"></p>
+</main>
+</body>
+</html>
