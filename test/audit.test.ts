@@ -5856,7 +5856,9 @@ describe('head-unique (D-204)', () => {
     expect(f[0]!.value).toBe(
       'description is the same as on /test/fixtures/head-unique/a.html: "We build websites for small firms."',
     )
-    expect(f[1]!.value).toMatch(/^share image is the same as on \/test\/fixtures\/head-unique\/b\.html: /)
+    expect(f[1]!.value).toMatch(
+      /^share image is the same as on \/test\/fixtures\/head-unique\/b\.html: /,
+    )
     expect(f[1]!.expected).toBe('each page its own 1200 x 630 share image')
   }, 90_000)
 
@@ -5869,6 +5871,15 @@ describe('head-unique (D-204)', () => {
     const r = await audit(options([fx('a'), fx('e')], site), browser)
     expect(of(r)).toEqual([])
   }, 60_000)
+
+  test('f and g list each other as hreflang alternates: one share image is fine, a third page on it is not', async () => {
+    const two = await audit(options([fx('f'), fx('g')], site), browser)
+    expect(of(two)).toEqual([])
+    const three = await audit(options([fx('f'), fx('g'), fx('a')], site), browser)
+    expect(of(three)).toEqual([])
+    const same = await audit(options([fx('f'), fx('g'), fx('c')], site), browser)
+    expect(of(same)).toEqual([])
+  }, 90_000)
 
   test('the app profile does not run it', async () => {
     const r = await audit(

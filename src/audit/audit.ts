@@ -1841,13 +1841,16 @@ export function crawlTargets(links: readonly string[], from: string): string[] {
 }
 
 /** What head-unique (D-204) reads from a page's head. */
-type PageHead = { description: string; ogImage: string; canonical: string }
+type PageHead = { description: string; ogImage: string; canonical: string; alternates: string[] }
 
 /** `head-unique` findings: across the pages of one run, no two share a meta description or a share image. */
-function headUnique(read: Map<PageResult, PageHead>): void {
+function headUnique(pages: PageResult[], read: Map<PageResult, PageHead>): void {
   const seenCanonical = new Set<string>()
   const distinct: [PageResult, PageHead][] = []
-  for (const [p, h] of read) {
+  // Queue order (pages), not the order the parallel crawl finished in, so the page that carries the error is the same on every run.
+  for (const p of pages) {
+    const h = read.get(p)
+    if (!h) continue
     if (p.findings.some((f) => f.rule === 'page-load' && f.severity === 'error')) continue
     if (h.canonical) {
       if (seenCanonical.has(h.canonical)) continue
@@ -1863,17 +1866,30 @@ function headUnique(read: Map<PageResult, PageHead>): void {
       return u
     }
   }
+  // Language versions of one page list each other in link[rel=alternate][hreflang]; they may share one share image (the
+  // description is text and differs by language, so it is still compared).
+  const norm = (u: string) => {
+    try {
+      const x = new URL(u)
+      return `${x.origin}${x.pathname.replace(/\/$/, '')}`
+    } catch {
+      return u
+    }
+  }
+  const heads = new Map(distinct)
+  const sameWork = (a: PageResult, b: PageResult) =>
+    !!heads.get(a)?.alternates.some((u) => norm(u) === norm(b.url)) ||
+    !!heads.get(b)?.alternates.some((u) => norm(u) === norm(a.url))
   const cut = (v: string) => (v.length > 60 ? `${v.slice(0, 60)}...` : v)
   for (const kind of ['description', 'ogImage'] as const) {
-    const firstOf = new Map<string, PageResult>()
+    const seenOf = new Map<string, PageResult[]>()
     for (const [p, h] of distinct) {
       const v = h[kind]
       if (!v) continue
-      const f = firstOf.get(v)
-      if (!f) {
-        firstOf.set(v, p)
-        continue
-      }
+      const earlier = seenOf.get(v) ?? []
+      seenOf.set(v, [...earlier, p])
+      const f = kind === 'ogImage' ? earlier.find((e) => !sameWork(e, p)) : earlier[0]
+      if (!f) continue
       p.findings.push({
         rule: 'head-unique',
         severity: 'error',
@@ -2100,11 +2116,16 @@ async function auditPage(
         [...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).href),
       ))
         links.add(h)
+    // A page that a script took elsewhere is not the page asked for: say so rather than measure another page under its
+    // address (D-78). A change of fragment, or of the query alone by history.replaceState, is the same page.
+    const here = new URL(page.url())
+    const asked = new URL(res.url())
+    if (here.origin !== asked.origin || here.pathname !== asked.pathname)
+      throw new Error('because of a navigation')
     // head-unique (D-204): the head, read once per page, kept off the output.
     if (head) {
       const h = await page.evaluate(() => {
-        const attr = (sel: string, a: string) =>
-          document.querySelector(sel)?.getAttribute(a) ?? ''
+        const attr = (sel: string, a: string) => document.querySelector(sel)?.getAttribute(a) ?? ''
         const abs = (v: string) => {
           try {
             return v ? new URL(v, document.baseURI).href : ''
@@ -2116,16 +2137,13 @@ async function auditPage(
           description: attr('meta[name="description"]', 'content').replace(/\s+/g, ' ').trim(),
           ogImage: abs(attr('meta[property="og:image"]', 'content').trim()),
           canonical: abs(attr('link[rel="canonical"]', 'href').trim()),
+          alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) =>
+            abs(l.getAttribute('href')?.trim() ?? ''),
+          ),
         }
       })
       Object.assign(head, h)
     }
-    // A page that a script took elsewhere is not the page asked for: say so rather than measure another page under its
-    // address (D-78). A change of fragment, or of the query alone by history.replaceState, is the same page.
-    const here = new URL(page.url())
-    const asked = new URL(res.url())
-    if (here.origin !== asked.origin || here.pathname !== asked.pathname)
-      throw new Error('because of a navigation')
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
     const slopBlocks = await page.evaluate(collectSlopBlocks, {
@@ -2442,7 +2460,7 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     const found = depth < (opts.crawl ?? 0) ? new Set<string>() : undefined
     const mine: PageResult[] = []
     let first = true
-    const head: PageHead = { description: '', ogImage: '', canonical: '' }
+    const head: PageHead = { description: '', ogImage: '', canonical: '', alternates: [] }
     for (const width of opts.widths)
       for (const theme of opts.themes) {
         if (stopped) return { pages: mine, ...(found ? { found } : {}) }
@@ -2520,7 +2538,7 @@ export async function audit(opts: AuditOptions, browser: Browser): Promise<Audit
     })
   }
   // D-204: also after a crawl that stopped at CRAWL_CAP, the pages it audited are compared.
-  if (opts.profile === 'site') headUnique(heads)
+  if (opts.profile === 'site') headUnique(pages, heads)
   // D-157: the waivers mark the findings they name; the counts, the headline and ok come from every finding that is left.
   const result = conclude(pages, opts.waivers)
   if (opts.redlines) {
