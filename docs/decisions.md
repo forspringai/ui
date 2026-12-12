@@ -4577,6 +4577,7 @@ Context: Anders's draft product pages set `border-radius: 999px` on 20 to 23 but
 - **One fault, one finding.** A pill control is left out of the group comparison. The textarea rule and the skip for controls taller than 1.5 control heights are unchanged; marks, checkbox switches, a button-drawn switch or radio (`[role=switch]`, `[role=radio]`, shadcn's `data-slot` switch and radio-group-item: round by design, also out of the group comparison) and the multi-select box (`[data-control-box]`, its chip x inside) are exempt by the existing structure. The EXEMPT slot stays empty (D-155).
 - The `radius` rule's expected text now says 50% or a pill is for tags, badges and avatars only (text only; what it accepts is unchanged).
 - Tests: `test/fixtures/control-radius-pill-red.html` and `-green.html`; browser tests named D-217. A product with pill buttons gets new errors on bumping.
+- **Kit train 4 merge.** The D-155 property laws in test/control-geometry.property.test.ts generated 999px and 50% corners and held that controls sharing one corner give no finding; D-217 makes a shared pill a finding, so those laws now take square corners only and a third law says every pill control is exactly one finding on itself, whatever its neighbours.
 
 ## D-209: `marketing-motion`: animation duration, easing and off-screen loops on a marketing site (no version bump)
 
