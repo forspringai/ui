@@ -61,6 +61,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'skip-link',
   'content-width',
   'one-h1',
+  'one-language',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

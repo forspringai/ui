@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -278,6 +278,16 @@ export declare function contentWidth(root?: ParentNode): BasicsFinding[];
  * skipped-heading's. Error, like text-wrap.
  */
 export declare function oneH1(root?: ParentNode): BasicsFinding[];
+/**
+ * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
+ * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
+ * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
+ * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
+ * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
+ * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
+ * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
+ */
+export declare function oneLanguage(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**

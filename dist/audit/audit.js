@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, marketingMotion, oneCta, oneH1, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, marketingMotion, oneCta, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1900,6 +1900,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, headingColour, assetFormat, oneCta] : []),
             // content-width (D-168): a marketing-page rule (brand/README.md), the site profile only; main's blocks, in the page and each frame; an error
             ...(sc.profile === 'site' ? [contentWidth] : []),
+            // one-language (D-212): a review finding
+            oneLanguage,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {

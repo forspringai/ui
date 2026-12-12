@@ -66,6 +66,7 @@ import {
   marketingMotion,
   oneCta,
   oneH1,
+  oneLanguage,
   oneLockup,
   oneSidedBorder,
   orphanGlyph,
@@ -2318,6 +2319,8 @@ async function auditPage(
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, headingColour, assetFormat, oneCta] : []),
       // content-width (D-168): a marketing-page rule (brand/README.md), the site profile only; main's blocks, in the page and each frame; an error
       ...(sc.profile === 'site' ? [contentWidth] : []),
+      // one-language (D-212): a review finding
+      oneLanguage,
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

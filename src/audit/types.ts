@@ -89,6 +89,7 @@ type Rule =
   | 'skip-link'
   | 'content-width'
   | 'one-h1'
+  | 'one-language'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

@@ -95,6 +95,19 @@ measurements, is in <a href="https://ui.appspring.app/components">the component 
 
 // --- Voice ------------------------------------------------------------------------------------------------------------
 
+// Danish copy quoted in voice.md's English text, as it is written there. The English page marks each lang="da" (WCAG 3.1.2, D-212);
+// a phrase that is no longer in the text stops the build.
+const DANISH_QUOTES = [
+  'Spring er AI-kollegaen i jeres Slack, der udfører arbejdet ud fra det, virksomheden ved.',
+  'et sandt billede af forretningen og mindre manuelt arbejde',
+  'sat sammen af vores egne agentiske byggeklodser og betalt for resultater',
+  'DataSpring giver virksomheden ét sandt sæt tal, hentet fra de systemer, den allerede bruger.',
+  'SiteSpring driver virksomhedens hjemmeside: hurtig, let at finde og holdt opdateret af agenter.',
+  'BrainSpring samler det, virksomheden ved, ét sted: fakta, hvordan arbejdet gøres, og hvem der må se hvad.',
+  'Ejer, Administrator, Medlem, Læser',
+  'du er medlem',
+]
+
 export function voiceSection(voice: string, readme: string): Html {
   const who = between(voice, /^## 1\./m, /^## /m)
   const traits = [
@@ -163,7 +176,7 @@ the product is brief.</p>
 <details class="bg-full" data-slop-ok data-third-party-words>
 <summary>The voice and the brand rules in full</summary>
 <p class="bg-meta">The full texts quote the words they forbid.</p>
-<div class="bg-doc">${raw(markdown(publicText(voice.replace(/^# .*\n/, '')), { prefix: 'voice', shift: 2 }))}</div>
+<div class="bg-doc">${raw(markdown(publicText(voice.replace(/^# .*\n/, '')), { prefix: 'voice', shift: 2, da: DANISH_QUOTES }))}</div>
 <div class="bg-doc">${raw(markdown(publicText(readme.replace(/^# .*\n/, '')), { prefix: 'rules', shift: 2 }))}</div>
 </details>`
 }

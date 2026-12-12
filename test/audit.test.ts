@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import {
   createReadStream,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -4881,6 +4882,41 @@ describe('skip-link (D-200)', () => {
     for (const name of ['skip-link-green', 'skip-link-nonav-green'])
       expect(found(await run(name, [1280, 380]))).toEqual([])
   }, 60_000)
+})
+
+// D-212: one language per page: a block of 6 words or more in the other language (da or en) is a review finding.
+describe('one-language (D-212)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'one-language')
+  const run = (pages: string[]) =>
+    audit(options(pages, { widths: [1280], themes: ['light'] }), browser)
+
+  test('a bare English paragraph on a Danish page is a review finding; the Danish one and the lang="en" quote are not', async () => {
+    const r = await run([`${base}/test/fixtures/one-language-red.da.html`])
+    expect(found(r).map((f) => [f.severity, f.selector, f.value])).toEqual([
+      [
+        'review',
+        'p#bare',
+        '<p> "We build your" reads as English on a Danish page (lang=da): translate it or mark it lang="en"',
+      ],
+    ])
+  }, 60_000)
+
+  test("an identifier, English terms in a Danish sentence, code, and an English page with 'at least' give nothing", async () => {
+    const r = await run([
+      `${base}/test/fixtures/one-language-green.da.html`,
+      `${base}/test/fixtures/one-language-green.en.html`,
+    ])
+    expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('the 29 kit pages, the demo index and the brand guide give no finding', async () => {
+    const dir = join(process.cwd(), 'dist/demo/pages')
+    const pages = readdirSync(dir)
+      .filter((n) => n.endsWith('.html'))
+      .map((n) => `${base}/dist/demo/pages/${n}`)
+    const r = await run([...pages, `${base}/dist/demo/index.html`, `${base}/dist/demo/brand/`])
+    expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 300_000)
 })
 
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered

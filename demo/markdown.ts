@@ -39,7 +39,10 @@ const cells = (row: string) =>
     .map((c) => c.trim())
 
 /** Markdown to HTML. `prefix` namespaces heading ids; `shift` moves heading levels down (1 -> 1 + shift). */
-export function markdown(src: string, o: { prefix: string; shift?: number }): string {
+export function markdown(
+  src: string,
+  o: { prefix: string; shift?: number; da?: readonly string[] },
+): string {
   const lines = src.replace(/\r/g, '').split('\n')
   const out: string[] = []
   const shift = o.shift ?? 0
@@ -72,7 +75,11 @@ export function markdown(src: string, o: { prefix: string; shift?: number }): st
       for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]!); i++) rows.push(cells(lines[i]!))
       out.push(
         `<div class="table-wrap" tabindex="0"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows
-          .map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`)
+          .map(
+            (r) =>
+              // a column headed "Danish" holds Danish copy: its cells say so (WCAG 3.1.2, D-212)
+              `<tr>${r.map((c, k) => `<td${/^danish$/i.test(head[k] ?? '') ? ' lang="da"' : ''}>${inline(c)}</td>`).join('')}</tr>`,
+          )
           .join('')}</tbody></table></div>`,
       )
       continue
@@ -137,5 +144,13 @@ export function markdown(src: string, o: { prefix: string; shift?: number }): st
     }
     out.push(`<p>${inline(para.join(' '))}</p>`)
   }
-  return out.join('\n')
+  // Danish copy quoted in running text (a phrase as it is written in the source): marked lang="da" (WCAG 3.1.2, D-212)
+  let html = out.join('\n')
+  for (const phrase of o.da ?? []) {
+    const e = inline(phrase)
+    if (!html.includes(e))
+      throw new Error(`markdown: the Danish phrase is not in the text: ${phrase}`)
+    html = html.split(e).join(`<span lang="da">${e}</span>`)
+  }
+  return html
 }

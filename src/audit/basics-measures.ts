@@ -59,6 +59,7 @@ export type BasicsRule =
   | 'skip-link'
   | 'content-width'
   | 'one-h1'
+  | 'one-language'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3257,6 +3258,123 @@ export function oneH1(root: ParentNode = document): BasicsFinding[] {
   ]
 }
 
+/**
+ * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
+ * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
+ * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
+ * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
+ * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
+ * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
+ * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
+ */
+export function oneLanguage(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const page = (document.documentElement.lang || '').toLowerCase().split(/[-_]/)[0] ?? ''
+  if (page !== 'da' && page !== 'en') return []
+  const DA = new Set(
+    'og er det til på med for ikke vi du af der som har kan jeres din dit jer om fra eller skal vil når hvis en et'.split(
+      ' ',
+    ),
+  )
+  const EN = new Set(
+    'the and is to of in for with you we your not this that are it be can will or from if when our an'.split(
+      ' ',
+    ),
+  )
+  const NAMES = new Set([
+    'forspring',
+    'dataspring',
+    'sitespring',
+    'appspring',
+    'pulsespring',
+    'flowspring',
+    'spring',
+    'brainspring',
+  ])
+  const BLOCK =
+    'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label, button, a'
+  // a link or button inside a paragraph is part of its text, so it is a block only on its own (D-212)
+  const BIG = 'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label'
+  // data the product does not control, and quotes marked by hand, are not the page's own words (as product-name, chrome-tone)
+  const SKIP =
+    'code, pre, kbd, samp, [translate="no"], script, style, template, [data-user-content], [data-slop-ok], [data-third-party-words]'
+  const tongue = (el: Element) =>
+    (el.closest('[lang]')?.getAttribute('lang') || '').toLowerCase().split(/[-_]/)[0]
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // the block's own text: its text nodes and its inline descendants; not a nested block, a [lang] element, code or hidden text
+  const own = (el: Element): string => {
+    let s = ''
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) s += n.textContent ?? ''
+      else if (n.nodeType === 1) {
+        const c = n as Element
+        if (c.matches(BIG) || c.matches(SKIP) || c.hasAttribute('lang')) continue
+        if (!getComputedStyle(c).display.startsWith('inline')) continue
+        s += own(c)
+      }
+    }
+    return s
+  }
+  const words = (text: string) =>
+    text
+      .replace(/\b\w*[_./]\w*\b/g, ' ')
+      .replace(/\b[a-z]+[A-Z]\w*\b/g, ' ')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w !== '' && !/\d/.test(w))
+      .map((w) => w.toLowerCase())
+      .filter((w) => !NAMES.has(w))
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll(BLOCK)) {
+    if (out.length >= 30) break
+    if (el.closest(SKIP) || tongue(el) !== page) continue
+    if (
+      el.matches('a, button') &&
+      el.parentElement?.closest(BIG) &&
+      getComputedStyle(el).display.startsWith('inline')
+    )
+      continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const text = own(el).replace(/\s+/g, ' ').trim()
+    const ws = words(text)
+    if (ws.length < 6) continue
+    const da = ws.filter((w) => DA.has(w)).length
+    const en = ws.filter((w) => EN.has(w)).length
+    const [mine, other] = page === 'da' ? [da, en] : [en, da]
+    if (other < 2 || other < 2 * mine) continue
+    const [here, there] = page === 'da' ? ['Danish', 'English'] : ['English', 'Danish']
+    const lead = text.split(' ').slice(0, 3).join(' ')
+    out.push({
+      rule: 'one-language',
+      selector: path(el),
+      message: `<${el.tagName.toLowerCase()}> "${lead}" reads as ${there} on ${page === 'en' ? 'an' : 'a'} ${here} page (lang=${page}): translate it or mark it lang="${page === 'da' ? 'en' : 'da'}"`,
+      expected: `one language per page: ${here} here, or an element with its own lang`,
+      note: 'a stop-word count, so a review: a quote or a name can fool it; an element with its own lang is never read (brand/README.md section 7, WCAG 3.1.2, D-212)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
+    })
+  }
+  return out
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [
@@ -3287,6 +3405,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...textWrap(root),
     ...productName(root),
     ...chromeTone(root),
+    ...oneLanguage(root),
     ...blockGap(root),
     ...faceByRole(root),
     ...rowControlBaseline(root),
