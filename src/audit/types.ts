@@ -77,6 +77,7 @@ type Rule =
   | 'status-needs-word'
   | 'focus-ring'
   | 'accent-heading'
+  | 'alt-says-nothing'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

@@ -32,6 +32,7 @@ import {
 } from './alignment.js'
 import {
   accentHeading,
+  altSaysNothing,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
@@ -2166,6 +2167,8 @@ async function auditPage(
       skippedHeading,
       // status-needs-word (D-176): always an error
       statusNeedsWord,
+      // alt-says-nothing (D-178): always an error
+      altSaysNothing,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,

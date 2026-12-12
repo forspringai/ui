@@ -49,6 +49,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'status-needs-word',
   'focus-ring',
   'accent-heading',
+  'alt-says-nothing',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

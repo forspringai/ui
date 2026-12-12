@@ -4634,6 +4634,38 @@ describe('card-flat (D-158)', () => {
   }, 60_000)
 })
 
+// D-178: an img alt that says nothing (a file name, the src's file name, one generic word) is an error; axe proves only that an alt exists.
+describe('alt-says-nothing (D-178)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'alt-says-nothing')
+
+  test('a file name, a camera name, "Screenshot" and "Skærmbillede 2" as alt are errors that name the alt', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/alt-says-nothing-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ['error', 'img#file', 'alt="acme-team-photo.png" is a filename'],
+      ['error', 'img#camera', 'alt="IMG_0042" is a filename'],
+      ['error', 'img#word', 'alt="Screenshot" is only a generic word'],
+      ['error', 'img#danish', 'alt="Skærmbillede 2" is only a generic word'],
+    ])
+  }, 60_000)
+
+  test('real alts, a generic word among others and an empty alt on a decorative image give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/alt-says-nothing-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-176: a status is never colour alone (README: "a status is text or an icon with a word").
 describe('status-needs-word (D-176)', () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'status-needs-word')
