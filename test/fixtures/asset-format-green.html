@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
 <!-- D-175: the green twin of asset-format.html. "Acme Sans" swaps and "Acme Mono" is optional; the webp is 240 px drawn at 120 (exactly
-     2x), an svg is any size, and an img that is not drawn (display none) is not read. Invented names. -->
+     2x), an svg is any size, a webp in a cover box is read at its drawn width, and an img that is not drawn (display none) is not read. Invented names. -->
 <style>
   @font-face { font-family: "Acme Sans"; src: url("/fonts/archivo.woff2") format("woff2"); font-display: swap; }
   @font-face { font-family: "Acme Mono"; src: url("/fonts/space-mono.woff2") format("woff2"); font-display: optional; }
@@ -22,6 +22,7 @@
   <p class="mono">Cabinets made to measure.</p>
   <img id="banner" alt="The showroom" width="120" height="120">
   <img id="mark" alt="The mark" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='2400'%3E%3Crect width='2400' height='2400' fill='%23888'/%3E%3C/svg%3E">
+  <img id="hero" alt="The workshop" style="display: block; width: 100%; height: 400px; object-fit: cover">
   <img id="hidden" alt="" width="40" height="40" style="display: none">
 </main>
 <script>
@@ -31,6 +32,12 @@
   g.fillStyle = '#888'
   g.fillRect(0, 0, 240, 240)
   document.getElementById('banner').src = c.toDataURL('image/webp')
+  // 1000 x 563 in a full-width x 400 box, cover: at 380 px it is drawn at max(380/1000, 400/563) = 0.71, so 710 px of picture and 1420 px
+  // is 2x; judged by the box (2 * 380 = 760) it would be a false alarm
+  c.width = 1000
+  c.height = 563
+  g.fillRect(0, 0, 1000, 563)
+  document.getElementById('hero').src = c.toDataURL('image/webp')
   c.width = c.height = 40
   document.getElementById('hidden').src = c.toDataURL('image/png')
 </script>

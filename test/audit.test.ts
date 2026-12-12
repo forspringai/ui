@@ -79,6 +79,11 @@ beforeAll(async () => {
       path = path.slice('/private'.length)
     } else if (path.startsWith('/redirect/')) {
       return void res.writeHead(302, { location: path.slice('/redirect'.length) }).end()
+    } else if (path.startsWith('/cdn-img/')) {
+      // an image CDN (D-175): one picture, whose type follows ?fm= and not the path's extension
+      const fm = new URL(req.url ?? '/', 'http://x').searchParams.get('fm')
+      res.writeHead(200, { 'content-type': fm === 'webp' ? 'image/webp' : 'image/jpeg' })
+      return void res.end(Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64'))
     } else if (path === '/hop') {
       // An IP literal on a port nothing listens on: needs no resolving, so only the audit's own
       // record of the hop can catch it.
@@ -5766,6 +5771,11 @@ describe('asset-format, the site profile (D-175)', () => {
       /is 600px wide and drawn 120px: more than the 2x a screen shows \(240px\)/,
     )
     expect(f[2]!.expected).toMatch(/^a file at most 240px wide/)
+  }, 60_000)
+
+  test('D-175 red: a jpg path the server sends as jpeg is an error', async () => {
+    const r = await audit(options([fx('asset-format-cdn')], site), browser)
+    expect(of(r, 'asset-format').map((x) => x.selector)).toEqual(['img#plain'])
   }, 60_000)
 
   test('D-175 green: swap and optional fonts, a webp at 2x, an svg and an img not drawn give nothing', async () => {

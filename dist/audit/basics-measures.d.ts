@@ -361,8 +361,11 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
  * FONTS: every FontFace the document has loaded (`document.fonts`, status loaded) has `font-display` swap or optional; auto, block and
  * fallback hold the words back or swap late. IMAGES: every drawn `img` has a `currentSrc` that is svg, webp or avif (a png, jpeg, gif
  * or bmp is named by its extension, or by the mime type of a data: URL; a URL with no extension says nothing and is left out), and a
- * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more). Left out: an img not drawn
- * (display none, no box), one not loaded yet (natural width 0), an svg for the size check. One finding per font face and per distinct
+ * raster one's natural width is at most twice the width it is drawn at (a 2x screen shows no more; the drawn width follows object-fit). The type is the
+ * one the server sent (resource timing) before the extension; a CDN format hint in the URL with no served type is left out. Faces of an icon
+ * font (icon, symbol, awesome, glyph in the family) may be font-display block and are left out. Left out: an img not drawn
+ * (display none, no box), one not loaded yet (natural width 0, which includes a loading=lazy image the audit has not scrolled to), an svg or an
+ * unknown type for the size check. One finding per font face and per distinct
  * file and kind. A font finding names the face and has the rect of the document's root. Always an error. Runs in one document.
  */
 export declare function assetFormat(root?: ParentNode): BasicsFinding[];

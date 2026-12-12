@@ -31,6 +31,7 @@ import {
   symbolFindings,
 } from './alignment.js'
 import {
+  assetFormat,
   type BasicsFinding,
   barGapFindings,
   barOneLook,
@@ -48,7 +49,6 @@ import {
   hitArea,
   iconTileStack,
   kickerAboveHeading,
-  assetFormat,
   kitLeak,
   lineClip,
   looksLikeControl,
