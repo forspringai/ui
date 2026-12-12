@@ -331,7 +331,7 @@ export const VISUAL_STYLE = `
 .bg-ground{display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-1);padding:var(--space-6)}
 .bg-ground-name{font:900 var(--text-content-h2)/1 var(--font-display)}
 .bg-ground .bg-hex{color:inherit}
-.bg-legend .bg-hex{margin-inline-start:0;padding-inline:0}
+.bg-legend .bg-hex{margin-inline-start:0}
 .bg-hex{font:400 var(--text-chrome-meta)/1.3 var(--font-mono);color:var(--body-foreground);background:none;border:0;border-radius:var(--radius-button);padding:0 var(--space-3);margin-inline-start:calc(-1 * var(--space-3));min-height:var(--control-height-small);display:inline-flex;align-items:center;cursor:copy;text-align:left}
 @media (max-width:560px){.bg-hex{min-height:var(--control-touch)}}
 .bg-hex:hover{text-decoration:underline}
