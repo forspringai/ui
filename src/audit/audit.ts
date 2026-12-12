@@ -2277,8 +2277,8 @@ async function auditPage(
       // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
       accentHeading,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading, assetFormat, oneCta] : []),
-      // content-width (D-168): main's blocks, in the page and in each frame; always an error
-      contentWidth,
+      // content-width (D-168): a marketing-page rule (brand/README.md), the site profile only; main's blocks, in the page and each frame; an error
+      ...(sc.profile === 'site' ? [contentWidth] : []),
     ]) {
       basics.push(...(await inPage(measure)))
       for (const f of await framesInView(page, measure)) {

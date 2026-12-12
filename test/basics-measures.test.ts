@@ -450,8 +450,8 @@ test('stretched-image is always an error', async () => {
   expect(src).toMatch(/rule: 'stretched-image',[\s\S]{0,1200}?error: true,/)
 })
 
-// content-width and one-h1 (D-168) are errors without --basics-error, and one-h1 is a page rule: basicsMeasures leaves it out
-test('content-width and one-h1 are always errors, and one-h1 is not in basicsMeasures', async () => {
+// content-width and one-h1 (D-168) are errors without --basics-error; content-width is the site profile's and one-h1 a page rule: basicsMeasures leaves both out
+test('content-width and one-h1 are always errors, and neither is in basicsMeasures', async () => {
   const { basicsFindings } = await import('../src/audit/audit.ts')
   const f = (rule: 'content-width' | 'one-h1') => ({
     rule,
@@ -470,6 +470,7 @@ test('content-width and one-h1 are always errors, and one-h1 is not in basicsMea
   for (const rule of ['content-width', 'one-h1'])
     expect(src).toMatch(new RegExp(`rule: '${rule}',[\\s\\S]{0,1200}?error: true,`))
   expect(src).not.toMatch(/\.\.\.oneH1\(root\)/)
+  expect(src).not.toMatch(/\.\.\.contentWidth\(root\)/)
   const { BASICS_RULES } = await import('../src/audit/policy.ts')
   expect(BASICS_RULES).toEqual(expect.arrayContaining(['content-width', 'one-h1']))
 })

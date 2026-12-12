@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>content-width: the same page with every block held to 1200 px</title>
-<!-- D-168, green. content-width.html with #wide-block and #bare-band held to 1200 px and centred, so no block of main has more than 1200 px
+<!-- D-168, green (run under --profile site). content-width.html with #wide-block and #bare-band held to 1200 px and centred, so no block of main has more than 1200 px
      of content; the padded block, the full-bleed band with a held child and the fixed bar are as in the red page. Invented names. -->
 <style>
   body { margin: 0; font: 16px/1.5 sans-serif; }
@@ -15,6 +15,7 @@
   #band > div { max-width: 1200px; margin: 0 auto; }
   #bare-band { background: #efe; }
   #bare-band > p { max-width: 1200px; margin: 0 auto; }
+  #plain-band > .container { max-width: 1200px; margin: 0 auto; }
   #fixed-bar { position: fixed; top: 0; left: 0; width: 100%; height: 4px; }
 </style>
 </head>
@@ -25,6 +26,7 @@
   <section id="padded-block"><p>A block with 40 px side padding is 1200 px of content.</p></section>
   <section id="band"><div><p>A band that paints its own ground, with its content held to 1200 px.</p></div></section>
   <section id="bare-band"><p>A band whose text is held to 1200 px inside its ground.</p></section>
+  <section id="plain-band"><div class="container"><p>The usual site band: no ground of its own, a container held to 1200 px.</p></div></section>
   <div id="fixed-bar"></div>
 </main>
 </body>

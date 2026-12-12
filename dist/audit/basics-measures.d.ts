@@ -259,15 +259,17 @@ export declare function chromeTone(root?: ParentNode): BasicsFinding[];
  * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
  * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
  * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
- * is D-134's, so neither is repeated. A block that is a full-bleed band (it draws a background or an image, and everything visible
- * inside it fits the 1200) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
  * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
  * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
  */
 export declare function contentWidth(root?: ParentNode): BasicsFinding[];
 /**
  * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
- * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
  * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
  * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
  * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`

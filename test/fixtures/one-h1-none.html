@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>one-h1: a page with no h1</title>
-<!-- D-168, red. No h1 at all (the page title is an h2, and a hidden h1 and one inside role=presentation do not count). Invented names. -->
+<!-- D-168, red. No h1 at all (the page title is an h2, and a hidden h1 and one inside [data-ui-audit-specimen] do not count). Invented names. -->
 </head>
 <body>
 <main>
   <h2>Holm Snedkeri</h2>
   <h1 hidden>Hidden title</h1>
-  <div role="presentation"><h1>A specimen inside a presentation wrapper</h1></div>
+  <div data-ui-audit-specimen><h1>A specimen inside an audit-specimen wrapper</h1></div>
   <p>Open Monday to Friday.</p>
 </main>
 </body>

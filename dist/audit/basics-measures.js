@@ -2952,10 +2952,12 @@ export function chromeTone(root = document) {
  * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
  * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
  * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
- * is D-134's, so neither is repeated. A block that is a full-bleed band (it draws a background or an image, and everything visible
- * inside it fits the 1200) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
  * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
  * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
  */
 export function contentWidth(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -3022,23 +3024,16 @@ export function contentWidth(root = document) {
             const own = content(r, cs);
             if (own <= CONTENT + TOLERANCE)
                 continue;
-            // a band: it paints its own ground, and every visible child fits inside the content width
-            const paints = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
-                (cs.backgroundImage !== 'none' && cs.backgroundImage !== '');
+            // a band (painted or not: the usual white-on-white section holding a .container): every visible in-flow child's content fits the content width
             const kids = visibleKids(el);
-            if (paints &&
-                kids.length > 0 &&
-                kids.every((k) => {
-                    const kr = k.getBoundingClientRect();
-                    const kcs = getComputedStyle(k);
-                    return kr.width - px(kcs.marginLeft) - px(kcs.marginRight) <= CONTENT + TOLERANCE;
-                }))
+            if (kids.length > 0 &&
+                kids.every((k) => content(k.getBoundingClientRect(), getComputedStyle(k)) <= CONTENT + TOLERANCE))
                 continue;
             out.push({
                 rule: 'content-width',
                 selector: path(el),
                 message: `block "${name(el)}" is ${r1(r.width)}px wide; content stops at about ${CONTENT}px`,
-                expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band may be full width if what is inside it stops at ${CONTENT}px)`,
+                expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band, painted or not, may be full width if what is inside it stops at ${CONTENT}px)`,
                 note: 'content wider than about 1200 px at a desktop width pulls the eye across the window and reads as another site (brand/README.md, marketing.md)',
                 rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
                 error: true,
@@ -3049,7 +3044,7 @@ export function contentWidth(root = document) {
 }
 /**
  * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
- * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
  * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
  * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
  * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
@@ -3074,8 +3069,7 @@ export function oneH1(root = document) {
         return parts.join(' > ');
     };
     const text = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    const h1s = [...root.querySelectorAll('h1')].filter((h) => !h.closest('[role="presentation"], [role="none"]') &&
-        h.checkVisibility({ visibilityProperty: true }));
+    const h1s = [...root.querySelectorAll('h1')].filter((h) => !h.closest('[data-ui-audit-specimen]') && h.checkVisibility({ visibilityProperty: true }));
     if (h1s.length === 1)
         return [];
     // No h1 is a finding only for a PAGE (it has a main landmark); a document with no main is a fragment (a partial view, a fixture).
@@ -3139,7 +3133,7 @@ export function basicsMeasures(root = document) {
         // focusRing is not here: it moves focus on the page (blur and focus handlers run), so it is ui-audit only
         ...altSaysNothing(root),
         ...stretchedImage(root),
-        ...contentWidth(root),
+        // contentWidth is not here: it is a site-profile rule (D-168), and basicsMeasures() stays the app profile
     ];
 }
 /**

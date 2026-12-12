@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>one-h1: one visible h1, with a hidden h1 and a specimen that do not count</title>
-<!-- D-168, green. One visible h1; a hidden h1, one inside role=presentation and one in a region frame do not count. Invented names. -->
+<!-- D-168, green. One visible h1; a hidden h1, one inside an audit specimen ([data-ui-audit-specimen]) and one in a region frame do not count. Invented names. -->
 </head>
 <body>
 <main>
   <h1>Holm Snedkeri</h1>
   <h1 hidden>Hidden title</h1>
-  <div role="presentation"><h1>A specimen inside a presentation wrapper</h1></div>
+  <div data-ui-audit-specimen><h1>A specimen inside an audit-specimen wrapper</h1></div>
   <h2>Vinterpriser</h2>
   <iframe title="Region" srcdoc="<!doctype html><html lang='en'><body><p>A region with no h1 of its own.</p></body></html>"></iframe>
 </main>
