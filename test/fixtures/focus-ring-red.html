@@ -15,9 +15,9 @@
   #thin-link:focus-visible { outline: 1px solid var(--ring); }
   .skip { position: absolute; left: -9999px; top: 0; }
   .skip:focus { left: 8px; outline: 2px solid var(--ring); }
-  /* the same blue-filled button as in the green fixture, but the ring has offset 0: it sits on the button's own fill, 1:1 */
+  /* the same blue-filled button as in the green fixture, but the ring has offset -2px: it is drawn inside the box, on the button's own fill, 1:1 */
   #flush-button { background: #2f45c0; color: #fff; border: 0; }
-  #flush-button:focus-visible { outline: 2px solid #2f45c0; outline-offset: 0; }
+  #flush-button:focus-visible { outline: 2px solid #2f45c0; outline-offset: -2px; }
 </style>
 </head>
 <body>

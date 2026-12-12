@@ -5546,7 +5546,7 @@ describe('focus-ring and accent-heading (D-172)', () => {
     )
   }, 60_000)
 
-  test('focus-ring: --ring outlines, a box-shadow ring, a 3:1 outline, a wrapper that draws the ring and a skip link that shows have no finding', async () => {
+  test('focus-ring: --ring outlines, offset 0, a box-shadow ring, a ring after an offset layer, a label ring, a 3:1 outline, a wrapper that draws the ring and a skip link that shows have no finding', async () => {
     const r = await audit(
       options([fx('focus-ring-green')], { ...desk, themes: ['light', 'dark'] }),
       browser,

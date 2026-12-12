@@ -21,6 +21,15 @@
   /* a blue-filled button with a blue ring 2px OFF it: the ring is on the paper around the button, not on its fill (not --ring, 3:1 on paper) */
   #filled-button { background: #2f45c0; color: #fff; border: 0; }
   #filled-button:focus-visible { outline: 2px solid #2f45c0; outline-offset: 2px; }
+  /* offset 0 and an outer box-shadow ring are drawn outside the border edge, on the paper: a blue ring on a blue fill is seen */
+  #flush-button { background: #2f45c0; color: #fff; border: 0; }
+  #flush-button:focus-visible { outline: 2px solid #2f45c0; outline-offset: 0; }
+  /* a Tailwind ring with an offset: the first layer is the offset one in the background colour, the second is --ring */
+  #offset-button { background: #fff; color: #1f1e1c; border: 1px solid #c1bdb5; }
+  #offset-button:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ring); }
+  /* a custom radio at full size, invisible, with the ring on its label (the kit's .segmented-input:focus-visible + label) */
+  .pick { opacity: 0; width: 20px; height: 20px; margin: 0; }
+  .pick:focus-visible + label { outline: 2px solid var(--ring); outline-offset: 2px; }
   /* an island that sets its own --ring: the ring in force there is that one, not the page's */
   .island { background: #1f1e1c; padding: 8px; --ring: #7e9aff; }
 </style>
@@ -32,6 +41,8 @@
   <p><a id="ring-link" href="/pris">Pris</a> <a id="dark-link" href="/om">Om os</a></p>
   <p><button id="shadow-button" type="button">Gem</button> <button id="ring-button" type="button">Send</button></p>
   <p><button id="filled-button" type="button">Opret</button></p>
+  <p><button id="flush-button" type="button">Slet</button> <button id="offset-button" type="button">Annuller</button></p>
+  <p><input class="pick" type="radio" name="p" id="pick-a"><label for="pick-a">Mandag</label></p>
   <p class="island"><button id="island-button" type="button">Hent</button></p>
   <p><span class="field"><input id="wrapped-field" aria-label="Navn" placeholder="Navn"></span></p>
 </main>

@@ -2722,7 +2722,9 @@ export function textWrap(root = document) {
  * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
  * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
  * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
- * selector path. Always an error. Runs in one document. Focus handlers on the page do run: the measure blurs afterwards.
+ * selector path. Always an error. Runs in one document. ui-audit only, not in basicsMeasures(): focus and blur handlers on the page
+ * do run (blur validation, a combobox that opens), so a product's own check on a live page must not call it. Focus, and the caret
+ * and selection of a field, go back afterwards.
  */
 export function focusRing(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -2777,9 +2779,9 @@ export function focusRing(root = document) {
         tokenProbe.remove();
         return c;
     };
-    // the surface the indicator is drawn on: the nearest opaque background up the tree, else white. An outline with a positive
-    // outline-offset is drawn on the ground AROUND the element (start at its parent); an offset of 0 or less, or a box-shadow ring,
-    // is read against the element's own fill.
+    // the surface the indicator is drawn on: the nearest opaque background up the tree, else white. CSS draws an outline outside the
+    // border edge, so an outline with an offset of 0 or more, and an outer box-shadow ring, sit on the ground AROUND the element (start
+    // at its parent); only a negative outline-offset draws inside the box, against the element's own fill.
     const surface = (el, around) => {
         for (let n = around ? el.parentElement : el; n; n = n.parentElement) {
             const c = rgba(getComputedStyle(n).backgroundColor);
@@ -2788,17 +2790,19 @@ export function focusRing(root = document) {
         }
         return [255, 255, 255];
     };
-    // the focus indicator the element draws now: { colour, what } or null
-    const indicator = (el) => {
+    // the focus indicators the element draws now: the outline and every outer box-shadow layer with a spread of 2px or more (a
+    // Tailwind ring with an offset is two layers, the offset one in the background colour and the ring itself); empty when none
+    const indicators = (el) => {
+        const found = [];
         const cs = getComputedStyle(el);
         if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) {
             const c = rgba(cs.outlineColor);
             if (c && c[3] > 0)
-                return {
+                found.push({
                     colour: c,
                     what: `outline ${cs.outlineWidth}`,
-                    around: parseFloat(cs.outlineOffset) > 0,
-                };
+                    around: parseFloat(cs.outlineOffset) >= 0,
+                });
         }
         // a computed box-shadow is a comma list; commas inside a colour function do not split it
         for (const layer of cs.boxShadow.split(/,(?![^(]*\))/)) {
@@ -2814,12 +2818,29 @@ export function focusRing(root = document) {
                 .filter((v) => !Number.isNaN(v));
             const c = rgba(colourText);
             if (c && c[3] > 0 && spread >= 2)
-                return { colour: c, what: `box-shadow spread ${spread}px`, around: false };
+                found.push({ colour: c, what: `box-shadow spread ${spread}px`, around: true });
         }
-        return null;
+        return found;
     };
+    const indicator = (el) => indicators(el)[0] ?? null;
     const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex^="-"])';
     const before = document.activeElement;
+    // focus() restores the element but not the caret or selection of the field the person was in
+    const selection = (() => {
+        try {
+            const f = before;
+            return f && typeof f.selectionStart === 'number'
+                ? {
+                    start: f.selectionStart,
+                    end: f.selectionEnd ?? f.selectionStart,
+                    dir: f.selectionDirection,
+                }
+                : null;
+        }
+        catch {
+            return null;
+        }
+    })();
     const seen = new Set();
     const out = [];
     for (const el of root.querySelectorAll(FOCUSABLE)) {
@@ -2845,27 +2866,38 @@ export function focusRing(root = document) {
         if (hidden)
             continue;
         seen.add(selector);
-        const own = indicator(el);
+        const own = indicators(el);
         let ok = false;
         let reason = '';
-        if (own) {
-            const bg = surface(el, own.around);
+        if (own.length) {
+            // any layer that is the --ring colour or has 3:1 is a ring (the others may be a ring-offset layer in the background colour)
             const ring = ringFor(el);
-            const near = ring
-                ? Math.max(...own.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i])))
-                : 255;
-            if (near <= 10 || ratio(own.colour, bg) >= 3)
-                ok = true;
-            else
-                reason = `its ${own.what} is not the --ring colour and has under 3:1 against the surface`;
+            for (const layer of own) {
+                const near = ring
+                    ? Math.max(...layer.colour.slice(0, 3).map((v, i) => Math.abs(v - ring[i])))
+                    : 255;
+                if (near <= 10 || ratio(layer.colour, surface(el, layer.around)) >= 3)
+                    ok = true;
+            }
+            if (!ok)
+                reason = `its ${own[0].what} is not the --ring colour and has under 3:1 against the surface`;
         }
         else {
             reason = 'it has no outline of 2px or more and no box-shadow ring';
-            // a field whose wrapper draws the ring: an ancestor in :focus-within with a ring of its own
-            if (el.matches('input, select, textarea'))
+            if (el.matches('input, select, textarea')) {
+                // a field whose wrapper draws the ring: an ancestor in :focus-within with a ring of its own
                 for (let n = el.parentElement, i = 0; n && i < 3 && !ok; n = n.parentElement, i++)
                     if (n.matches(':focus-within') && indicator(n))
                         ok = true;
+                // or its label draws it (the kit's `.segmented-input:focus-visible + label`): the next sibling label, or label[for]
+                const sibling = el.nextElementSibling;
+                if (!ok && sibling?.tagName === 'LABEL' && indicator(sibling))
+                    ok = true;
+                if (!ok && el.id)
+                    for (const l of document.querySelectorAll('label'))
+                        if (l.htmlFor === el.id && indicator(l))
+                            ok = true;
+            }
         }
         if (ok)
             continue;
@@ -2889,8 +2921,16 @@ export function focusRing(root = document) {
         });
     }
     const back = before;
-    if (back && back !== document.body && typeof back.focus === 'function')
+    if (back && back !== document.body && typeof back.focus === 'function') {
         back.focus({ preventScroll: true });
+        try {
+            if (selection)
+                back.setSelectionRange(selection.start, selection.end, selection.dir ?? undefined);
+        }
+        catch {
+            // an input type without a selection
+        }
+    }
     else
         document.activeElement?.blur?.();
     return out;
@@ -2969,6 +3009,10 @@ export function accentHeading(root = document) {
             accents.set(k, n);
     }
     probe.remove();
+    // a theme whose --primary is the text colour has no accent to misuse: every heading would be flagged
+    const bodyInk = key(getComputedStyle(document.body).color);
+    if (bodyInk)
+        accents.delete(bodyInk);
     const TONE = '.notice, .tag, .signal, [data-tone]';
     const colourOf = (el) => key(getComputedStyle(el).color);
     const seen = new Set();
@@ -3031,8 +3075,8 @@ export function basicsMeasures(root = document) {
         ...controlHeight(root),
         ...cardFlat(root),
         ...textWrap(root),
-        ...focusRing(root),
         ...accentHeading(root),
+        // focusRing is not here: it moves focus on the page (blur and focus handlers run), so it is ui-audit only
     ];
 }
 /**

@@ -104,6 +104,14 @@ test('text-wrap is always an error', async () => {
   expect(src).toMatch(/rule: 'text-wrap',[\s\S]{0,1200}?error: true,/)
 })
 
+// focusRing moves focus on the page, so basicsMeasures() (a product's check on a live page) must not run it (D-172)
+test('basicsMeasures does not call focusRing', () => {
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  const body = src.slice(src.indexOf('export function basicsMeasures'))
+  expect(body).not.toMatch(/\.\.\.focusRing\(/)
+  expect(body).toMatch(/\.\.\.accentHeading\(/)
+})
+
 // focus-ring and accent-heading (D-172) are errors without --basics-error: every finding carries error: true
 test('focus-ring and accent-heading are always errors', async () => {
   const { basicsFindings } = await import('../src/audit/audit.ts')

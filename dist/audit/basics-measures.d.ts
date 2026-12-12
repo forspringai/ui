@@ -235,7 +235,9 @@ export declare function textWrap(root?: ParentNode): BasicsFinding[];
  * against the surface behind it. `outline: none` with no replacement is a finding. A field whose wrapper draws the ring (an ancestor
  * within three levels with `:focus-within` and an outline or box-shadow ring of its own) passes. A visually hidden control (a skip
  * link) is read once it is focused; one that is still parked off the window or 1 px small then is left out. One finding per distinct
- * selector path. Always an error. Runs in one document. Focus handlers on the page do run: the measure blurs afterwards.
+ * selector path. Always an error. Runs in one document. ui-audit only, not in basicsMeasures(): focus and blur handlers on the page
+ * do run (blur validation, a combobox that opens), so a product's own check on a live page must not call it. Focus, and the caret
+ * and selection of a field, go back afterwards.
  */
 export declare function focusRing(root?: ParentNode): BasicsFinding[];
 /**
