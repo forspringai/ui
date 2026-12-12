@@ -547,6 +547,15 @@ const DOM_RULES = [
   'blockGapMarketing',
   'faceByRole',
   'rowControlBaseline',
+  'statusNeedsWord',
+  'dollMinSize',
+  'oneLockup',
+  'vagueLinkText',
+  'focusRing',
+  'accentHeading',
+  'stretchedImage',
+  'contentWidth',
+  'oneH1',
   'basicsMeasures',
 ]
 

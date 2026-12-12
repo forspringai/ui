@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asset-format: a font with no display, a png, and a webp far wider than it is drawn</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-180: red (--profile site). "Acme Sans" is a @font-face with no font-display (auto) and is used, so it loads: one finding. #photo is a
+     png (the format), #banner a 600 px wide webp drawn at 120 px (the size). The images are made by the page itself on a canvas, so the
+     fixture holds no binary file. asset-format-green.html: swap, a webp at its size, an svg. Invented names. -->
+<style>
+  @font-face { font-family: "Acme Sans"; src: url("/fonts/archivo.woff2") format("woff2"); }
+  .acme { font-family: "Acme Sans", sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="acme">Holm Snedkeri</h1>
+  <p>Cabinets made to measure.</p>
+  <img id="photo" alt="A workshop bench" width="40" height="40">
+  <img id="banner" alt="The showroom" width="120" height="120">
+</main>
+<script>
+  const make = (size, type) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    const g = c.getContext('2d')
+    g.fillStyle = '#888'
+    g.fillRect(0, 0, size, size)
+    return c.toDataURL(type)
+  }
+  document.getElementById('photo').src = make(40, 'image/png')
+  document.getElementById('banner').src = make(600, 'image/webp')
+</script>
+</body>
+</html>

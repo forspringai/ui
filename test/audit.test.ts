@@ -53,6 +53,8 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.js': 'text/javascript',
   '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 }
 // Every product the demo can show (?product=), each audited with its own accent (--product).
 const PRODUCTS = tokens.products as readonly string[]
@@ -79,6 +81,11 @@ beforeAll(async () => {
       path = path.slice('/private'.length)
     } else if (path.startsWith('/redirect/')) {
       return void res.writeHead(302, { location: path.slice('/redirect'.length) }).end()
+    } else if (path.startsWith('/cdn-img/')) {
+      // an image CDN (D-180): one picture, whose type follows ?fm= and not the path's extension
+      const fm = new URL(req.url ?? '/', 'http://x').searchParams.get('fm')
+      res.writeHead(200, { 'content-type': fm === 'webp' ? 'image/webp' : 'image/jpeg' })
+      return void res.end(Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64'))
     } else if (path === '/hop') {
       // An IP literal on a port nothing listens on: needs no resolving, so only the audit's own
       // record of the hop can catch it.
@@ -149,6 +156,13 @@ beforeAll(async () => {
     } catch {
       return void res.writeHead(404).end()
     }
+    // D-177: the page-head fixtures carry absolute og addresses, so they name this server (and the API server) by a placeholder.
+    if (/\/page-head-[a-z0-9]+\.html$/.test(file)) {
+      res.writeHead(status, { 'content-type': TYPES['.html'] })
+      return void res.end(
+        readFileSync(file, 'utf8').replaceAll('__ORIGIN__', base).replaceAll('__API__', api),
+      )
+    }
     res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
     createReadStream(file).pipe(res)
   })
@@ -157,6 +171,11 @@ beforeAll(async () => {
   // Answers /api/me after 600 ms, like an API a page waits on, and only with the session.
   apiServer = createServer((req, res) => {
     const cors = { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' }
+    // D-177: an og:image on another origin, as a CDN serves it.
+    if (new URL(req.url ?? '/', 'http://x').pathname === '/og.png')
+      return void res
+        .writeHead(200, { 'content-type': 'image/png' })
+        .end(readFileSync(join(root, 'test/fixtures/og-2400x1260.png')))
     if (new URL(req.url ?? '/', 'http://x').pathname !== '/api/me')
       return void res.writeHead(404, cors).end()
     setTimeout(() => {
@@ -4634,6 +4653,199 @@ describe('card-flat (D-158)', () => {
   }, 60_000)
 })
 
+// D-178: an img alt that says nothing (a file name, the src's file name, one generic word) is an error; axe proves only that an alt exists.
+describe('alt-says-nothing (D-178)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'alt-says-nothing')
+
+  test('a file name, a camera name, "Screenshot" and "Skærmbillede 2" as alt are errors that name the alt', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/alt-says-nothing-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      ['error', 'img#file', 'alt="acme-team-photo.png" is a filename'],
+      ['error', 'img#camera', 'alt="IMG_0042" is a filename'],
+      ['error', 'img#word', 'alt="Screenshot" is only a generic word'],
+      ['error', 'img#danish', 'alt="Skærmbillede 2" is only a generic word'],
+    ])
+  }, 60_000)
+
+  test('real alts, a generic word among others and an empty alt on a decorative image give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/alt-says-nothing-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
+// D-176: a status is never colour alone (README: "a status is text or an icon with a word").
+describe('status-needs-word (D-176)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'status-needs-word')
+
+  test('an empty pill, a bare dot in a table cell, a bare square and a bare kit mark are each reported with the number and the colour', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/status-needs-word-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'error',
+        'span#empty-tag',
+        'an empty .tag pill carries a status by colour alone: put the word in it (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#cell-dot',
+        'a 10 px red dot carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#square',
+        'a 12 px green square carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#mark',
+        'a 10 px green dot carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+    ])
+  }, 60_000)
+
+  test('the same marks with a word beside them, a label, a shape, a swatch, a legend, data-slop-ok and a labelled icon give nothing, at 1280 and 380, light and dark', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/status-needs-word-green.html`], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
+// D-179: an image is drawn at its own proportions (within 2 percent) unless object-fit is cover, contain or scale-down.
+describe('stretched-image (D-179)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'stretched-image')
+
+  test('a raster doll at 200 x 100, a squeezed logo and a stretched content svg are errors naming both ratios', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/stretched-image-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'error',
+        'img#doll',
+        'image img#doll is drawn 200 x 100 px (ratio 2) but its natural size is 100 x 100 (ratio 1): it is stretched by 100 percent',
+      ],
+      [
+        'error',
+        'img#logo',
+        'image img#logo is drawn 80 x 40 px (ratio 2) but its natural size is 160 x 40 (ratio 4): it is stretched by 50 percent',
+      ],
+      [
+        'error',
+        'svg#mark',
+        'image svg#mark is drawn 120 x 60 px (ratio 2) but its natural size is 100 x 100 (ratio 1): it is stretched by 100 percent',
+      ],
+    ])
+  }, 60_000)
+
+  test('the same images at their own proportions, within 2 percent, or with object-fit cover, contain or scale-down, an svg file with a viewBox off-ratio and an aria-hidden svg none divider give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/stretched-image-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
+// D-200: a page with a header or nav starts its tab order with a working, visible skip link (brand/README.md section 9).
+describe('skip-link (D-200)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'skip-link')
+  const run = (name: string, widths = [1280]) =>
+    audit(options([`${base}/test/fixtures/${name}.html`], { widths, themes: ['light'] }), browser)
+
+  test('a header and nav with no skip link: the first tab stop is the logo', async () => {
+    const f = found(await run('skip-link-missing'))
+    expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
+      [
+        'error',
+        'header.bar.bar-one-row > div.wrap.bar-inner > a.brand',
+        'the first tab stop is <a> "Forspring", not a skip link: put <a class="skip" href="#main">Spring til indhold</a> first in body',
+        'a skip link as the first tab stop (page() draws one)',
+      ],
+    ])
+  }, 60_000)
+
+  test('a skip link whose fragment names no element', async () => {
+    const f = found(await run('skip-link-target'))
+    expect(f.map((x) => [x.severity, x.value])).toEqual([
+      ['error', 'skip link "Spring til indhold" points at #indhold, which is not on the page'],
+    ])
+  }, 60_000)
+
+  test('a skip link parked off the window with no :focus rule', async () => {
+    const f = found(await run('skip-link-hidden'))
+    expect(f.map((x) => [x.severity, x.value])).toEqual([
+      [
+        'error',
+        'skip link "Spring til indhold" stays off the window when focused (x -9999): show it on :focus',
+      ],
+    ])
+  }, 60_000)
+
+  test('a skip link that shows on focus but is only about 16 px tall gives the size message', async () => {
+    const f = found(await run('skip-link-small'))
+    expect(f.map((x) => [x.severity, x.selector, x.value, x.expected])).toEqual([
+      [
+        'error',
+        'body > a.skip',
+        expect.stringMatching(
+          /^skip link "Spring til indhold" is only \d+ x \d+ px when focused \(24 px at least\): show it at full size on :focus$/,
+        ),
+        'a skip link that is inside the window and at least 24 px wide and tall on :focus',
+      ],
+    ])
+  }, 60_000)
+
+  test("the kit's skip link on a page audited at #end, scrolled to the bottom: nothing", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/skip-link-scrolled-green.html#end`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test('a modal dialog open over a page whose skip link is hidden: nothing, the page behind is inert', async () => {
+    expect(found(await run('skip-link-modal-green'))).toEqual([])
+  }, 60_000)
+
+  test("the kit's skip link, and a page with no header or nav, give nothing, at 1280 and 380", async () => {
+    for (const name of ['skip-link-green', 'skip-link-nonav-green'])
+      expect(found(await run(name, [1280, 380]))).toEqual([])
+  }, 60_000)
+})
+
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
 // lines (one Range rect per character), so it holds whatever the font, the size or the column.
 describe('measure (D-134)', () => {
@@ -5777,6 +5989,142 @@ describe('product-name and chrome-tone (D-173)', () => {
   }, 120_000)
 })
 
+// doll-min-size and one-lockup (D-175): the smallest doll is 16 px tall; one lockup per surface. Always errors.
+describe('doll-min-size (D-175)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const one = { widths: [1280], themes: ['light' as const] }
+
+  test('a doll at 12 px, a brand image at 10 px and a product-mark tile at 14 px are errors naming their height', async () => {
+    const r = await audit(options([fx('doll-min-size')], one), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'doll-min-size')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => [x.selector.split(' > ').pop(), x.value])).toEqual([
+      ['svg#small-doll', 'the doll is 12 px tall; the smallest is 16 px'],
+      ['img#small-image', 'the doll is 10 px tall; the smallest is 16 px'],
+      ['span#small-tile', 'the product mark is 14 px tall; the smallest is 16 px'],
+    ])
+  }, 60_000)
+
+  test('16 px, 15.7 px, a 24 px tile, a doll not rendered, one in defs, an app logo and a favicon link give nothing', async () => {
+    const r = await audit(
+      options([fx('doll-min-size-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'doll-min-size')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo, button inventory and brand guide have no doll-min-size finding at 380 and 1280", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/brand/`,
+        ],
+        { widths: [380, 1280], themes: ['light'], marketing: true },
+      ),
+      browser,
+    )
+    expect(of(r, 'doll-min-size').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 180_000)
+})
+
+describe('one-lockup (D-175)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const one = { widths: [1280], themes: ['light' as const] }
+
+  test('a doll with a wordmark and a logo image in the body, beside the bar lockup, are two lockups: one error naming the count', async () => {
+    const r = await audit(options([fx('one-lockup')], one), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'one-lockup')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(/^2 lockups in the page body, outside the bar and the footer/)
+    expect(f[0]!.value).toContain('a#body-lockup')
+  }, 60_000)
+
+  test('the bar lockup, one in the body, the footer with its suite row and a data-lockup-sample pair give nothing', async () => {
+    const r = await audit(
+      options([fx('one-lockup-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'one-lockup')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo, button inventory and brand guide (its lockup sample is marked) have no one-lockup finding at 380 and 1280", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/brand/`,
+        ],
+        { widths: [380, 1280], themes: ['light'], marketing: true },
+      ),
+      browser,
+    )
+    expect(of(r, 'one-lockup').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
+// vague-link-text (D-174): a link or button named "Læs mere", "Click here" and the like says nothing out of context (WCAG 2.4.9).
+// Always an error; the accessible name is computed, so a hidden suffix, an aria-label or aria-labelledby fixes it.
+describe('vague-link-text (D-174)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('vague names are errors naming the element and the text, one per selector path and text', async () => {
+    const r = await audit(options([fx('vague-link-text')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'vague-link-text')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#here-da',
+      'a#label-vague',
+      'a#more-da',
+      'a#more-en',
+      'a#sect-more',
+      'a.more.card-a',
+      'a.more.card-b',
+      'button#details-btn',
+    ])
+    const d = f.find((x) => x.selector.endsWith('a#more-da'))!
+    expect(d.value).toBe(
+      '<a> "Læs mere →" says nothing out of context: name where it goes ("Læs om priserne")',
+    )
+    expect(f.find((x) => x.selector.endsWith('button#details-btn'))!.value).toMatch(
+      /^<button> "Details"/,
+    )
+    // the aria-label that is vague wins over the longer visible text
+    expect(f.find((x) => x.selector.endsWith('a#label-vague'))!.value).toMatch(/^<a> "Læs mere"/)
+  }, 60_000)
+
+  test('a name that says where it goes, a hidden suffix, aria-label, labelledby, describedby, a card heading, data-slop-ok and a region kit are fine', async () => {
+    const r = await audit(
+      options([fx('vague-link-text-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'vague-link-text')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no vague-link-text finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'vague-link-text').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
 // D-163: five rules the rule catalogue of Impeccable inspired (see NOTICE), written in this engine. Always errors, with or without
 // --basics-error; each has a red page and a green twin in test/fixtures/.
 describe('oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163)', () => {
@@ -5970,6 +6318,322 @@ describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', (
   }, 120_000)
 })
 
+// D-177: page-head (site profile): description, canonical, og:url, og:image (absolute, not an SVG, at least 1200 wide at 1.91:1).
+describe('page-head, the site profile (D-177)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'page-head')
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('page-head: a description over 160, a canonical ending .html, an og:url that is not the canonical and an og:image of 800 x 400 are one error each', async () => {
+    const r = await audit(options([fx('page-head-red')], site), browser)
+    expect(of(r).map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error head > meta[name=description]',
+      'error head > link[rel=canonical]',
+      'error head > meta[property="og:url"]',
+      'error head > meta[property="og:image"]',
+    ])
+    expect(of(r).map((x) => x.value.replaceAll(base, ''))).toEqual([
+      expect.stringMatching(/^the meta description is 2\d\d characters$/),
+      'the canonical path /test/fixtures/page-head-red.html has .html or index in it',
+      'og:url /bakeriet-nordlys is not the canonical /test/fixtures/page-head-red.html',
+      'og:image /test/fixtures/og-800x400.png is 800 x 400 px',
+    ])
+  }, 60_000)
+
+  test('page-head: the complete head gives nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('page-head-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('page-head: a 2400 x 1260 og:image is a correct 2x card, and one on an allowed other origin is measured', async () => {
+    const r = await audit(options([fx('page-head-2x')], site), browser)
+    expect(of(r)).toEqual([])
+    const c = await audit(options([fx('page-head-cdn')], { ...site, allowOrigins: [api] }), browser)
+    expect(of(c)).toEqual([])
+  }, 60_000)
+
+  test('page-head: a relative og:url and a relative og:image are one error each', async () => {
+    const r = await audit(options([fx('page-head-relative')], site), browser)
+    expect(of(r).map((x) => `${x.severity} ${x.selector}: ${x.value}`)).toEqual([
+      'error head > meta[property="og:url"]: og:url /bakeriet-nordlys must be an absolute URL',
+      'error head > meta[property="og:image"]: og:image /test/fixtures/og-1200x630.svg must be an absolute URL',
+    ])
+  }, 60_000)
+
+  test('page-head: off in the default profile (app): the red page gives no finding', async () => {
+    const r = await audit(
+      options([fx('page-head-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  // The kit's demo and brand pages are specimens, not marketing pages: they carry no description, canonical or og tags, so the site
+  // profile names all four on each. Listed here as the known false alarms (D-177); a product's own site must not have them.
+  test("page-head: ui's demo and brand pages under the site profile give exactly the four missing-tag findings each, which this test names", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/brand/index.html`,
+          `${base}/dist/demo/brand/one-page.html`,
+        ],
+        site,
+      ),
+      browser,
+    )
+    const missing = [
+      'head > meta[name=description]: the page has no meta description',
+      'head > link[rel=canonical]: the page has no canonical link',
+      'head > meta[property="og:url"]: the page has no og:url',
+      'head > meta[property="og:image"]: the page has no og:image',
+    ]
+    expect(of(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([
+      ...missing,
+      ...missing,
+      ...missing,
+    ])
+  }, 120_000)
+})
+
+// D-180: asset-format, the site profile: fonts swap, images are svg, webp or avif at display size
+describe('asset-format, the site profile (D-180)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('D-180 red: a font with no display, a png and an oversized webp are three errors naming the file and sizes', async () => {
+    const r = await audit(options([fx('asset-format')], site), browser)
+    const f = of(r, 'asset-format')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error @font-face "Acme Sans normal normal"',
+      'error img#photo',
+      'error img#banner',
+    ])
+    expect(f[0]!.value).toMatch(/font-display "auto"/)
+    expect(f[1]!.value).toMatch(/is a png file \(40px wide, drawn 40px\)/)
+    expect(f[2]!.value).toMatch(
+      /is 600px wide and drawn 120px: more than the 2x a screen shows \(240px\)/,
+    )
+    expect(f[2]!.expected).toMatch(/^a file at most 240px wide/)
+  }, 60_000)
+
+  test('D-180 red: a jpg path the server sends as jpeg is an error', async () => {
+    const r = await audit(options([fx('asset-format-cdn')], site), browser)
+    expect(of(r, 'asset-format').map((x) => x.selector)).toEqual(['img#plain'])
+  }, 60_000)
+
+  test('D-180 green: swap and optional fonts, a webp at 2x, an svg and an img not drawn give nothing', async () => {
+    const r = await audit(
+      options([fx('asset-format-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test('D-180: off in the default profile (app)', async () => {
+    const r = await audit(
+      options([fx('asset-format')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'asset-format')).toEqual([])
+  }, 60_000)
+
+  test("D-180: ui's demo and brand guide have no asset-format finding under the site profile", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/brand/index.html`,
+          `${base}/dist/demo/brand/one-page.html`,
+          `${base}/dist/demo/buttons.html`,
+        ],
+        { ...site, widths: [1280, 380], themes: ['light'] },
+      ),
+      browser,
+    )
+    expect(of(r, 'asset-format').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
+// D-203: one-cta, the site profile
+describe('one-cta (D-203)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280, 380],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    product: 'sitespring' as const,
+  }
+
+  test('three distinct calls to action are one error on the first, naming each', async () => {
+    const r = await audit(options([fx('one-cta-red')], site), browser)
+    const f = of(r, 'one-cta')
+    expect(f.filter((x) => x.width === 1280)).toHaveLength(1)
+    expect(f.filter((x) => x.width === 380)).toHaveLength(1)
+    expect(f).toHaveLength(2)
+    expect(f.every((x) => x.severity === 'error')).toBe(true)
+    expect(f[0]!.value).toBe(
+      '3 calls to action on the page: "Book et møde" (/kontakt) x2, "Book en demo" (/kontakt), "Book et møde" (/demo): one call to action, the same words and destination wherever it appears',
+    )
+    expect(f[0]!.expected).toBe('one primary-filled action, said the same way')
+  }, 60_000)
+
+  test('the same call to action three times, a ghost link, a form submit and the sign-in give nothing', async () => {
+    const r = await audit(options([fx('one-cta-green')], site), browser)
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+
+  test('a --primary in oklch() still counts: two keys are one error', async () => {
+    const r = await audit(options([fx('one-cta-oklch')], site), browser)
+    expect(of(r, 'one-cta')).toHaveLength(2)
+  }, 60_000)
+
+  test('a primary action in a dialog or a cookie banner is not a second call to action', async () => {
+    const r = await audit(options([fx('one-cta-dialog')], site), browser)
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+
+  test('the red page gives nothing under the app profile', async () => {
+    const r = await audit(
+      options([fx('one-cta-red')], { widths: [1280], themes: ['light'], product: 'sitespring' }),
+      browser,
+    )
+    expect(of(r, 'one-cta')).toEqual([])
+  }, 60_000)
+})
+
+describe('head-unique (D-204)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/head-unique/${name}.html`
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'head-unique')
+
+  test('a, b, c: b repeats a description, c repeats a share image', async () => {
+    const r = await audit(options([fx('a'), fx('b'), fx('c')], site), browser)
+    const f = of(r)
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error meta[name="description"]',
+      'error meta[property="og:image"]',
+    ])
+    expect(f[0]!.value).toBe(
+      'description is the same as on /test/fixtures/head-unique/a.html: "We build websites for small firms."',
+    )
+    expect(f[1]!.value).toMatch(
+      /^share image is the same as on \/test\/fixtures\/head-unique\/b\.html: /,
+    )
+    expect(f[1]!.expected).toBe('each page its own 1200 x 630 share image')
+  }, 90_000)
+
+  test('a and d share nothing', async () => {
+    const r = await audit(options([fx('a'), fx('d')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('a and e are one page under two addresses (same canonical): nothing', async () => {
+    const r = await audit(options([fx('a'), fx('e')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('f and g list each other as hreflang alternates: one share image is fine, a third page on it is not', async () => {
+    const two = await audit(options([fx('f'), fx('g')], site), browser)
+    expect(of(two)).toEqual([])
+    const three = await audit(options([fx('f'), fx('g'), fx('a')], site), browser)
+    expect(of(three)).toEqual([])
+    const same = await audit(options([fx('f'), fx('g'), fx('c')], site), browser)
+    expect(of(same)).toEqual([])
+  }, 90_000)
+
+  test('the app profile does not run it', async () => {
+    const r = await audit(
+      options([fx('a'), fx('b')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('a single page gives nothing', async () => {
+    const r = await audit(options([fx('a')], site), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+})
+
+// D-201: the footer holds the suite row exactly as suiteRow() draws it (site profile only)
+describe('suite-row (D-201)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    product: 'sitespring',
+  }
+
+  test('the green rows, Danish and English, give nothing', async () => {
+    const r = await audit(
+      options([fx('suite-row-green.da'), fx('suite-row-green.en')], site),
+      browser,
+    )
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+
+  test('a footer with links and no row is one error', async () => {
+    const r = await audit(options([fx('suite-row-missing.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error body > footer'])
+    expect(f[0]!.value).toMatch(/^footer has no suite row \("En del af Forspring: DataSpring · /)
+    expect(f[0]!.expected).toBe('add suiteRow() from @forspring/ui/suite')
+  }, 60_000)
+
+  test('names out of order: one error naming the list and the suite order', async () => {
+    const r = await audit(options([fx('suite-row-wrong.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.severity)).toEqual(['error'])
+    expect(f[0]!.value).toBe(
+      "suite row lists DataSpring, AppSpring, SiteSpring, PulseSpring, FlowSpring; the suite's order is DataSpring, SiteSpring, AppSpring, PulseSpring, FlowSpring",
+    )
+  }, 60_000)
+
+  test('a Danish address on an English page: one error naming the link and the expected address', async () => {
+    const r = await audit(options([fx('suite-row-wrong.en')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.severity)).toEqual(['error'])
+    expect(f[0]!.value).toBe(
+      'AppSpring links to https://appspring.app/ on an English page; expected https://appspring.app/en/',
+    )
+  }, 60_000)
+
+  test('a Forspring link with a trailing slash is still the Forspring link', async () => {
+    const r = await audit(options([fx('suite-row-green-slash.da')], site), browser)
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+
+  test('Forspring after the products: one error saying it is not first', async () => {
+    const r = await audit(options([fx('suite-row-forspring-last.da')], site), browser)
+    const f = of(r, 'suite-row')
+    expect(f.map((x) => x.value)).toEqual(['Forspring is not first in the suite row'])
+  }, 60_000)
+
+  test('the same pages under the default app profile give no suite-row finding', async () => {
+    const r = await audit(
+      options(
+        [
+          fx('suite-row-green.da'),
+          fx('suite-row-missing.da'),
+          fx('suite-row-wrong.da'),
+          fx('suite-row-wrong.en'),
+        ],
+        { widths: [1280], themes: ['light'], product: 'sitespring' },
+      ),
+      browser,
+    )
+    expect(of(r, 'suite-row')).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {
@@ -6018,5 +6682,229 @@ describe('row-control-baseline (D-161)', () => {
       browser,
     )
     expect(found(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// focus-ring and accent-heading (D-172): "focus is always visible, drawn with --ring" and "the accent is for one thing per view".
+// Both always errors, one finding per selector path.
+describe('focus-ring and accent-heading (D-172)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('focus-ring: a link, a button and a field with outline none, a faint ring and a 1px ring are errors; the parked skip link is not', async () => {
+    const r = await audit(options([fx('focus-ring-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'focus-ring')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#bare-link',
+      'a#faint-link',
+      'a#thin-link',
+      'button#bare-button',
+      'button#flush-button',
+      'input#bare-field',
+    ])
+    const link = f.find((x) => x.selector.endsWith('a#bare-link'))!
+    expect(link.value).toMatch(
+      /^<a> "Pris" shows no focus ring: draw it with --ring \(outline: 2px solid var\(--ring\)\)/,
+    )
+  }, 60_000)
+
+  test('focus-ring: --ring outlines, offset 0, a box-shadow ring, a ring after an offset layer, a label ring, a 3:1 outline, a wrapper that draws the ring and a skip link that shows have no finding', async () => {
+    const r = await audit(
+      options([fx('focus-ring-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'focus-ring').map((f) => `${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('accent-heading: a heading wholly in the accent is an error; one accent word, a notice heading and a link heading are not', async () => {
+    const r = await audit(options([fx('accent-heading-red')], desk), browser)
+    const f = of(r, 'accent-heading')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'div#role',
+      'h1#whole',
+      'h2#teal',
+      'h2#whole-child',
+    ])
+    const h = f.find((x) => x.selector.endsWith('h1#whole'))!
+    expect(h.value).toBe(
+      'heading "Holm Snedkeri builds the kitchen" is wholly in the accent colour (--primary); use one accent word, never a whole heading',
+    )
+  }, 60_000)
+
+  test('accent-heading: headings in ink with one accent word have no finding', async () => {
+    const r = await audit(
+      options([fx('accent-heading-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'accent-heading')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no focus-ring or accent-heading finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'focus-ring' || f.rule === 'accent-heading')
+        .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 240_000)
+})
+
+// D-202: the product's sign-in linked from the header and the footer, only with --signin-url
+describe('signin-link (D-202)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+
+  test('red with --signin-url /login: the header and the footer each have no link to it', async () => {
+    const r = await audit(
+      options([fx('signin-link-red')], {
+        widths: [1280],
+        themes: ['light'],
+        signinUrl: '/login',
+      }),
+      browser,
+    )
+    const f = of(r, 'signin-link')
+    // the selector is the element's path from body, as the other basics rules write it
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error body > header.bar.bar-one-row',
+      'error body > footer',
+    ])
+    expect(f[0]!.value).toMatch(/^header has no link to the sign-in \(\/login\)/)
+    expect(f[1]!.value).toMatch(/^footer has no link to the sign-in \(\/login\)/)
+    expect(f[0]!.expected).toMatch(/^a link to \/login in the header and in the footer/)
+  }, 60_000)
+
+  test('green: the kit sign-in link in the header and /login?next= in the footer give nothing at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('signin-link-green')], {
+        widths: [1280, 380],
+        themes: ['light'],
+        signinUrl: '/login',
+      }),
+      browser,
+    )
+    expect(of(r, 'signin-link')).toEqual([])
+  }, 60_000)
+
+  test('red without --signin-url: the rule is silent', async () => {
+    const r = await audit(
+      options([fx('signin-link-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'signin-link')).toEqual([])
+  }, 60_000)
+
+  test('--signin-url takes a path or an http(s) URL; javascript: and ftp: are refused', async () => {
+    const { parseArgs } = await import('../src/audit/args.ts')
+    const ok = (a: string[]) => parseArgs(['http://127.0.0.1:1/', ...a], ['forspring'])
+    expect((ok(['--signin-url', '/login']) as { opts: AuditOptions }).opts.signinUrl).toBe('/login')
+    expect(
+      (ok(['--signin-url', 'https://app.example.com/login']) as { opts: AuditOptions }).opts
+        .signinUrl,
+    ).toBe('https://app.example.com/login')
+    expect((ok([]) as { opts: AuditOptions }).opts.signinUrl).toBeUndefined()
+    for (const v of [
+      'javascript:alert(1)',
+      'ftp://example.com/login',
+      'login',
+      '//evil.example/x',
+    ]) {
+      const bad = ok(['--signin-url', v])
+      expect('refusal' in bad && bad.refusal.reason).toBe('invalid_signin_url')
+    }
+  })
+})
+
+// content-width (D-168): at 1280 a direct child block of main has at most about 1200 px of content plus its own padding; a full-bleed
+// band whose content is held to 1200 is fine. A site-profile rule (--profile site): it is not run by default. Always an error. Nothing counts at 380.
+describe('content-width (D-168)', () => {
+  const site = { profile: 'site' as const }
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+
+  test('a full-width block and a bare band are errors naming the block and its width; the padded block, the held band and the fixed bar are not; side margins do not shrink a child', async () => {
+    const r = await audit(
+      options([fx('content-width')], { widths: [1280, 380], themes: ['light'], ...site }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r, 'content-width')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.every((x) => x.width === 1280)).toBe(true)
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'section#bare-band',
+      'section#margin-band',
+      'section#wide-block',
+    ])
+    const w = f.find((x) => x.selector.endsWith('section#wide-block'))!
+    expect(w.value).toMatch(/^block "Vinterpriser" is 1280px wide; content stops at about 1200px/)
+  }, 60_000)
+
+  test('in the default (app) profile the red page has no content-width finding: a product with a full-width main is fine', async () => {
+    const r = await audit(
+      options([fx('content-width')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'content-width')).toEqual([])
+  }, 60_000)
+
+  test('the same page with every block held to 1200 px, and a band with no ground holding a 1200 px container, has no finding, in both themes', async () => {
+    const r = await audit(
+      options([fx('content-width-green')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+        ...site,
+      }),
+      browser,
+    )
+    expect(of(r, 'content-width')).toEqual([])
+  }, 60_000)
+})
+
+// one-h1 (D-168): exactly one visible h1 per page document; a hidden one, one in an [data-ui-audit-specimen] and a frame's own do not count (role=presentation does not).
+describe('one-h1 (D-168)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a page with no h1 is an error that says so (a hidden h1 and an audit specimen do not count)', async () => {
+    const r = await audit(options([fx('one-h1-none')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toBe('the page has no h1; a page has exactly one')
+  }, 60_000)
+
+  test('two visible h1 are one error naming the count and the first two; the hidden third is not counted', async () => {
+    const r = await audit(options([fx('one-h1-two')], desk), browser)
+    const f = of(r, 'one-h1')
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(
+      /^the page has 2 h1 elements, the first two "Holm Snedkeri" \(h1#first\) and "Vinterpriser" \(h1#second\)/,
+    )
+  }, 60_000)
+
+  test('a fragment (no main landmark) with no h1 has no finding', async () => {
+    const r = await audit(options([fx('one-h1-fragment')], desk), browser)
+    expect(of(r, 'one-h1')).toEqual([])
+  }, 60_000)
+
+  test('one visible h1, with a hidden one, an audit specimen and a region frame with none, has no finding', async () => {
+    const r = await audit(
+      options([fx('one-h1-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'one-h1')).toEqual([])
   }, 60_000)
 })

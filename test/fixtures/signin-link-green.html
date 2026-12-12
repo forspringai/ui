@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>signin-link: green</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-202: with --signin-url /login, the kit's sign-in link (what signInButton() draws) in the header, and a footer link to /login with a query. -->
+</head>
+<body>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/" aria-label="Acme CRM"><span class="word">Acme</span><span class="sub">Support</span></a><nav aria-label="Main"><a href="/priser">Priser</a> <a href="/kontakt">Kontakt</a></nav><a class="sign-in" href="/login" data-session="https://app.example.com/api/session" data-signed-in-label="Go to Acme">Log ind</a></div></header>
+<main>
+  <h1>Acme prices</h1>
+  <p>Per month, billed yearly.</p>
+</main>
+<footer><p>Acme ApS</p><a href="/login?next=%2F">Log ind</a></footer>
+</body>
+</html>

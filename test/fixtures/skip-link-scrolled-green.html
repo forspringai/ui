@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skip-link: scrolled</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-200: the kit's skip link first in body, a header, a main tall enough to scroll, audited at #end. -->
+</head>
+<body>
+<a class="skip" href="#main">Spring til indhold</a>
+<header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/">Forspring</a><nav aria-label="Main"><a href="/a">Oversigt</a></nav></div></header>
+<main id="main" style="min-height:300vh;position:relative">
+  <h1>Oversigt</h1>
+  <p>Content of the page.</p>
+  <p id="end" style="position:absolute;bottom:0">End of the page.</p>
+</main>
+</body>
+</html>
