@@ -72,6 +72,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'suiteRowCheck',
     'signInLinks',
     'headingColour',
+    'marketingMotion',
     'productName',
     'chromeTone',
     'blockGap',

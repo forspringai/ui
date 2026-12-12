@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneCta, oneH1, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, marketingMotion, oneCta, oneH1, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1594,6 +1594,36 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             await context.routeWebSocket((u) => !hosts.has(u.host), (ws) => ws.close());
         }
         const page = await context.newPage();
+        // marketing-motion (D-209): record each CSS animation as it starts, so a short one without fill-mode forwards (gone from
+        // document.getAnimations() by the time the rule reads) is still seen
+        if (opts.profile === 'site' && opts.marketing)
+            await page.addInitScript(() => {
+                const w = window;
+                w.__fsAnimations = [];
+                document.addEventListener('animationstart', (e) => {
+                    const t = e.target;
+                    if (!t || !t.getAnimations)
+                        return;
+                    for (const a of t.getAnimations()) {
+                        if (a.animationName !== e.animationName)
+                            continue;
+                        const fx = a.effect;
+                        if (!fx)
+                            continue;
+                        const d = fx.getTiming().duration;
+                        w.__fsAnimations.push({
+                            el: t,
+                            name: a.animationName,
+                            duration: typeof d === 'number' ? d : 0,
+                            iterations: fx.getTiming().iterations,
+                            easings: fx
+                                .getKeyframes()
+                                .slice(0, -1)
+                                .map((k) => String(k.easing)),
+                        });
+                    }
+                }, true);
+            });
         // Open requests and the time of the last network event, for settled().
         const open = new Set();
         let lastNet = Date.now();
@@ -1721,6 +1751,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             });
         if (opts.settle)
             await page.waitForTimeout(opts.settle);
+        // marketing-motion (D-209) reads document.getAnimations() in one synchronous pass: let the animations start (the settle above
+        // is 300 ms of quiet, and a running animation is no DOM change)
+        if (opts.profile === 'site' && opts.marketing)
+            await page.waitForTimeout(1000);
         // --crawl: the links this page, as drawn, leads to (D-87).
         if (links)
             for (const h of await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.href)))
@@ -1854,6 +1888,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             statusNeedsWord,
             // alt-says-nothing (D-178): always an error
             altSaysNothing,
+            // marketing-motion (D-209): the site profile with --marketing only
+            ...(sc.profile === 'site' && sc.marketing ? [marketingMotion] : []),
             // product-name and chrome-tone (D-173): always errors
             productName,
             chromeTone,

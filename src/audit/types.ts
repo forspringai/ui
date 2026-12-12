@@ -74,6 +74,7 @@ type Rule =
   | 'suite-row'
   | 'signin-link'
   | 'heading-colour'
+  | 'marketing-motion'
   | 'product-name'
   | 'chrome-tone'
   | 'block-gap'

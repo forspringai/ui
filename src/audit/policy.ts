@@ -47,6 +47,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'suite-row',
   'signin-link',
   'heading-colour',
+  'marketing-motion',
   'product-name',
   'chrome-tone',
   'face-by-role',

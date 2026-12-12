@@ -34,6 +34,7 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'marketing-motion'
   | 'one-cta'
   | 'suite-row'
   | 'signin-link'
@@ -6762,6 +6763,139 @@ export function headingColour(root: ParentNode = document): BasicsFinding[] {
       rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
       advisory: true,
     })
+  }
+  return out
+}
+
+/**
+ * marketing-motion (D-209, site profile with --marketing): the page's running animations, read with `document.getAnimations()`.
+ * Check 1 (error): an animation that is not chrome lasts 400 to 1200 ms inclusive and eases out (`ease-out`, the motion.ease.out
+ * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with y1 >= x1, x2 < 1 and y2 >= 0.95). The easing is read from
+ * `getKeyframes()[].easing`, never `getTiming().easing` (always 'linear' for a CSS animation); the last keyframe is left out, as no
+ * interval follows it. `steps()` easings and zero-duration animations are skipped. Check 2 (advisory, review): an infinite animation
+ * on a target whose top is more than 2 x innerHeight down the page. Chrome is left out by two tests, either one enough: an animation
+ * name starting `forspring-`, or a target inside a button, link, menu, tab, field, label, summary, nav, dialog, `.toast`,
+ * `.spinner` or `.skeleton`. Transitions are not read: they exist only after a state change. A bounce easing is bounce-easing's
+ * (D-163) and is reported there, not here. One finding per target and kind. The caller waits for the animations to start.
+ */
+export function marketingMotion(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const own = (el: Element): string => {
+    let seg = el.tagName.toLowerCase()
+    if (el.id) return `${seg}#${el.id}`
+    const classes = [...el.classList].slice(0, 2)
+    if (classes.length) seg += '.' + classes.join('.')
+    return seg
+  }
+  const CHROME =
+    'button, a:not(:has(h1, h2, h3, h4, p, img)), [role="button"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="status"], [role="switch"], [role="tab"], input, select, textarea, label, summary, nav, dialog, .toast, .spinner, .skeleton'
+  const easesOut = (e: string): boolean => {
+    const s = e.trim().toLowerCase()
+    if (s === 'ease-out') return true
+    const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(s)
+    if (!m) return false
+    const [x1, y1, x2, y2] = [m[1], m[2], m[3], m[4]].map((v) => parseFloat(v!)) as [
+      number,
+      number,
+      number,
+      number,
+    ]
+    // an ease-out starts no slower than linear and lands flat; ease-in, ease-in-out, linear and `ease` fail
+    return y1 >= x1 && x2 < 1 && y2 >= 0.95
+  }
+  // a curve with y outside [0, 1] overshoots: bounce-easing's (D-163), not reported here
+  const overshoots = (e: string): boolean => {
+    const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(
+      e.trim().toLowerCase(),
+    )
+    if (!m) return false
+    return [m[2], m[4]].some((v) => {
+      const n = parseFloat(v!)
+      return n < 0 || n > 1
+    })
+  }
+  const out: BasicsFinding[] = []
+  const seen = new Set<string>()
+  const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY
+  const add = (el: Element, kind: string, f: Omit<BasicsFinding, 'rule' | 'selector' | 'rect'>) => {
+    const key = `${path(el)}|${kind}`
+    if (seen.has(key)) return
+    seen.add(key)
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'marketing-motion',
+      selector: path(el),
+      rect: { x: r1(r.x), y: r1(r.y + window.scrollY), width: r1(r.width), height: r1(r.height) },
+      ...f,
+    })
+  }
+  type Rec = { el: Element; name: string; duration: number; iterations: number; easings: string[] }
+  const recs: Rec[] = []
+  for (const a of document.getAnimations()) {
+    const effect = a.effect as KeyframeEffect | null
+    const el = effect?.target
+    if (!effect || !el) continue
+    const t = effect.getTiming()
+    recs.push({
+      el,
+      name: (a as CSSAnimation).animationName ?? '',
+      duration: typeof t.duration === 'number' ? t.duration : 0,
+      iterations: t.iterations ?? 1,
+      easings: effect
+        .getKeyframes()
+        .slice(0, -1)
+        .map((k) => String(k.easing)),
+    })
+  }
+  // animations recorded as they started (audit.ts's init script), deduped by target and name
+  const started = (window as unknown as { __fsAnimations?: Rec[] }).__fsAnimations ?? []
+  for (const r of started) if (!recs.some((x) => x.el === r.el && x.name === r.name)) recs.push(r)
+  for (const { el, name, duration, iterations, easings: all } of recs) {
+    if (!root.contains(el) || !el.isConnected) continue
+    if (name.startsWith('forspring-') || el.closest(CHROME)) continue
+    if (duration > 0) {
+      if (duration < 400 || duration > 1200)
+        add(el, 'duration', {
+          message: `${own(el)} animates ${Math.round(duration)} ms; marketing motion is 400 to 1200 ms (brand/marketing.md)`,
+          expected: 'a duration of 400 to 1200 ms',
+          note: 'marketing motion is slow enough to read and short enough not to wait for (D-209)',
+          error: true,
+        })
+      const easings = all.filter((e) => !/^steps\(|^step-(start|end)$/.test(e) && !overshoots(e))
+      const bad = easings.find((e) => !easesOut(e))
+      if (bad !== undefined)
+        add(el, 'easing', {
+          message: `${own(el)} eases ${bad}; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)`,
+          expected: 'ease-out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+          note: 'things arrive fast and settle; linear and ease-in start slow and stop hard (D-209)',
+          error: true,
+        })
+    }
+    if (iterations === Infinity && top(el) > 2 * window.innerHeight)
+      add(el, 'loop', {
+        message: `${own(el)} loops forever ${Math.round(top(el))} px down the page (more than one screen below the fold); stop a loop that is off screen or run it once`,
+        expected: 'a loop that is on screen, or one that runs once',
+        note: 'an off-screen loop spends the battery for nobody (D-209; review: scroll-triggered starts are not measured)',
+        advisory: true,
+      })
   }
   return out
 }

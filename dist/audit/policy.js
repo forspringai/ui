@@ -43,6 +43,7 @@ export const BASICS_RULES = [
     'suite-row',
     'signin-link',
     'heading-colour',
+    'marketing-motion',
     'product-name',
     'chrome-tone',
     'face-by-role',
