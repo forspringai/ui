@@ -11,6 +11,10 @@ Apps built on AppSpring follow this file too, through AppSpring's renderer:
 [brand/appspring-apps.md](../brand/appspring-apps.md) says which Spring UI element draws like which
 helper here, and how a customer's theme changes the screen.
 
+A single-page app that draws its own components and cannot call the helpers uses the kit's CSS classes
+directly: [spa-classes.md](spa-classes.md) lists, per control, the markup, classes, states, sizes, tokens
+and audit rules.
+
 `test/usage.test.ts` fails when a helper a product calls is not named here, so a new helper comes
 with its guidance.
 
