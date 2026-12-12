@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ladder-role: green</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-208: each role on its step (set from the tokens), an .approval-title h2 at 18 (it sets its own step, D-162), and a th at 12 and a td
+     at 15 (not read: the README and the kit disagree on them). -->
+<style>
+  #title { font-size: var(--text-content-h1); }
+  #section { font-size: var(--text-content-h2); }
+  #block { font-size: var(--text-content-h3); }
+  #tag { font-size: var(--text-chrome-meta); }
+  #tag-label { font-size: var(--text-chrome-label); }
+  #hint { font-size: var(--text-chrome-title); }
+  #legal { font-size: var(--text-chrome-meta); }
+  #proposal { font-size: 18px; }
+  #head { font-size: 12px; }
+  #cell { font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Reports</h1>
+  <section>
+    <h2 id="section">Spring vil opdatere appen</h2>
+    <h3 id="block">Navn</h3>
+    <p><span class="tag" id="tag">Ny</span> <span class="tag" id="tag-label">Gammel</span></p>
+    <p class="hint" id="hint">Brug det fulde navn.</p>
+  </section>
+  <section class="approval" aria-labelledby="proposal">
+    <h2 class="approval-title" id="proposal">Spring wants to update the app Sales</h2>
+  </section>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Prices"><table><thead><tr><th id="head">Plan</th><th>Price</th></tr></thead><tbody><tr><td id="cell">Basic</td><td>9</td></tr></tbody></table></div>
+</main>
+<footer><p id="legal">Acme ApS</p></footer>
+</body>
+</html>

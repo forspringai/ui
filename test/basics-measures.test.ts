@@ -40,6 +40,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'kickerAboveHeading',
     'productName',
     'chromeTone',
+    'ladderRole',
+    'ladderRoleMarketing',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
