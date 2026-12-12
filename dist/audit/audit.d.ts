@@ -114,7 +114,8 @@ export declare function scale(browser: Browser, opts: AuditOptions, root?: strin
 export declare const ratio: (a: readonly number[], b: readonly number[]) => number;
 /**
  * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
- * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review; block-gap is a warning (D-159). A false alarm is
+ * waived in .forspring-ui-allow.json.
  */
 export declare function basicsFindings(list: readonly BasicsFinding[]): Finding[];
 export declare function findings(obs: Observations, sc: Scale, width: number, theme?: Theme): Finding[];

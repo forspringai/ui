@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -270,6 +270,25 @@ export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
  * author's element (an error with --basics-error). Runs in one document.
  */
 export declare function oneSidedBorder(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap (D-159): the drawn vertical gap between two consecutive blocks of a section, article, aside, form, main, card or panel is
+ * one of the rhythm tokens (rhythm.help 4, field 8 and actions 8, stack 16, flow 24, section 48; within 1 px), and the gaps of one
+ * container are one token ("16 here, 24 there" is a finding too). Measured on the boxes, so a margin collapse is read as drawn. Two
+ * blocks are compared with the token set, not with each other.
+ * Blocks: the in-flow, visible, block-level element children of the container. Left out: a pair that is side by side or wrapped
+ * (no horizontal overlap, or the next starts before the previous ends), a gap of 1 px or less (blocks that touch), the gap after a
+ * heading (the kit sets a heading's margin), a rule (`hr`, a separator), a container the kit draws as a table or list, a floating layer
+ * (a menu, popover, tooltip, dialog), a bar or a nav, and a container whose free space is shared out (justify-content space-between,
+ * space-around or space-evenly). Runs in one document: ui-audit runs it in the page and in each frame.
+ * Severity: ui-audit reports it as a warning, whatever --basics-error says, until the count per product is known.
+ */
+export declare function blockGap(root?: ParentNode): BasicsFinding[];
+/**
+ * block-gap, marketing (D-159): under --marketing, a section's own padding above and below is 64 px on a wide window and 40 px on a
+ * phone (560 px and under), each side within 1 px (space.16, space.10). A section is a `section` that is a direct child of main or
+ * body; a side with no padding of its own is left to the section's content. ui-audit runs it only with --marketing.
+ */
+export declare function blockGapMarketing(root?: ParentNode): BasicsFinding[];
 /** What bar-gap reads in one document (the page or one frame): see barProbe(). */
 export type BarProbe = {
     /** True in a frame: there is no bar to look for, the search starts at the frame's top. */
@@ -384,3 +403,26 @@ export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
  * marketing `eyebrow` class when it is the page's only one.
  */
 export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * face-by-role (D-160): each face has one job (brand README section 5, marketing.md). Archivo Condensed is for display: headings at
+ * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
+ * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
+ * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
+ * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
+ */
+export declare function faceByRole(root?: ParentNode): BasicsFinding[];
+/**
+ * row-control-baseline (D-161): a row of controls shares one baseline. Controls (button, input, select, combobox, a `.button` or a
+ * `[role=button]`, a link drawn as a button, a pressable chip) in one container whose boxes overlap on the vertical axis and are at most
+ * 24 px apart horizontally are one ROW; the label's ink centre (cap top to baseline, the ink `control-text-centre` measures; an
+ * icon-only control uses its icon's centre, an input or select its box's middle) of each is compared, and a row whose centres are more
+ * than 1 px apart is one finding, naming the lowest and the highest. Controls on different lines of a wrapping row do not overlap
+ * vertically, so they are not one row (D-126); controls stacked within 24 px and overlapping horizontally are a column of fields and
+ * are not compared. Left out: controls that touch (gap under 1 px: a segmented control or button group drawn as one box) and a
+ * container that is one (a `role=group|radiogroup|tablist|toolbar`, `.segmented`, `.button-group`, or a box framed on four sides);
+ * a `.small` control beside a normal one (a height finding, not a baseline one); a textarea and a control whose label runs over more
+ * than one line. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export declare function rowControlBaseline(root?: ParentNode): BasicsFinding[];

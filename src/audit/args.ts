@@ -30,8 +30,8 @@ Audits each page at 1280 and 380 px wide, in light and dark, against @forspring/
                           refuses a reason under 20 characters or saying "kit noise", "false alarm" or "by design",
                           and an entry with no owner or no tick; a waiver that matches nothing is listed as stale
   --basics-error          accepted and changes nothing: the UI basics findings (check-shape, row-action-centre, ...,
-                          one-sided-border) are errors by default (D-157); kit-class stays for review. No option drops
-                          a basics rule or makes it a warning: waive the one finding instead
+                          one-sided-border) are errors by default (D-157); kit-class stays for review; block-gap is a
+                          warning (D-159). No option drops a basics rule or makes it a warning: waive the one finding instead
   --profile <app|site>    app (the default) is the kit's own screens. site is a marketing site on SiteSpring and adds
                           icon-tile-stack (3 cards with an icon tile above the heading) and kicker-above-heading (a small
                           label above the heading in 2 sections or more), always errors (D-164). Never for a product screen

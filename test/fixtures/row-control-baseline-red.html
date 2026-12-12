@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>row-control-baseline: two controls on two baselines</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-161: the sign-in shape side by side at wide width: a provider button drawn 40 px high beside a 44 px button, tops aligned, so the
+     two labels sit on two baselines. Invented names. -->
+<style>
+  .acme-row { display: flex; align-items: flex-start; gap: var(--space-4); }
+  .acme-provider { box-sizing: border-box; height: 40px; padding: 0 var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-button); font: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Log ind</h1>
+  <div class="acme-row" id="signin">
+    <button type="button" class="acme-provider" id="provider">Fortsæt</button>
+    <button type="button" class="button" id="send">Send</button>
+  </div>
+</main>
+</body>
+</html>

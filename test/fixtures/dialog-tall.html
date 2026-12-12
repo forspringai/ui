@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A modal dialog over a tall page (D-183)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  /* the page is 4000 px tall whatever its content: the backdrop must not follow it */
+  body { min-height: 4000px; }
+</style>
+</head>
+<body>
+<main id="main">
+  <h1>A long page</h1>
+  <p><button type="button" id="open">Open the dialog</button></p>
+  <p>Text on the page behind the dialog. It runs for 4000 px so that the viewport can be scrolled to the top, the middle and the very bottom.</p>
+  <p><a href="#main" id="behind">A link on the page behind</a></p>
+  <dialog class="dialog" id="delete-site" role="alertdialog" aria-labelledby="delete-site-title" aria-describedby="delete-site-body"><h2 class="dialog-title" id="delete-site-title">Delete bakery.example?</h2><form class="dialog-form" method="post" action="#"><div class="dialog-body" id="delete-site-body"><p>This removes 181 pages, 4 forms and 62 redirects. <strong>It cannot be undone.</strong></p></div><div class="dialog-actions"><button type="submit" class="ghost" form="delete-site-close" value="close" autofocus>Keep the site</button><button class="danger" type="submit">Delete the site</button></div></form><form method="dialog" id="delete-site-close"></form></dialog>
+</main>
+<script>
+document.getElementById("open").addEventListener("click", () => document.getElementById("delete-site").showModal());
+</script>
+</body>
+</html>
