@@ -3714,7 +3714,8 @@ export function sectionGrounds(root = document) {
         return [d[0], d[1], d[2], d[3] / 255];
     };
     const probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:0;background-color:var(--muted,transparent)';
+    probe.style.cssText =
+        'position:absolute;visibility:hidden;pointer-events:none;width:0;height:0;background-color:var(--muted,transparent)';
     document.documentElement.appendChild(probe);
     const mutedCss = getComputedStyle(probe).backgroundColor;
     probe.remove();
