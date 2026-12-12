@@ -28,6 +28,8 @@ test('section 4 has its tables', () => expect(rows.length).toBeGreaterThanOrEqua
 
 // Sections 5 and 6 (D-205): the few sentences with a number are pinned one by one. Each regex must match, so
 // rewording a sentence fails its test (it names the sentence) instead of skipping it.
+for (const h of ['## 4. Colour', '## 5. Type', '## 6. Layout and geometry', '## 7. '])
+  expect(md.indexOf(h), `README heading missing (renamed?): ${h}`).toBeGreaterThan(0)
 const sec5 = md.slice(md.indexOf('## 5. Type'), md.indexOf('## 6. Layout and geometry'))
 const sec6 = md.slice(md.indexOf('## 6. Layout and geometry'), md.indexOf('## 7. '))
 const flat = (s: string) => s.replace(/\s+/g, ' ')
@@ -39,7 +41,9 @@ const found = (text: string, re: RegExp, sentence: string): RegExpExecArray => {
 const nums = (x: RegExpExecArray, from = 1) => x.slice(from).map(Number)
 
 describe('section 5 (Type) is the tokens', () => {
-  const ladderRows = sec5.split('\n').filter((l) => /^\|[^|]+\|\s*\d+\s*\|[^|]+\|\s*[\d ]+(to \d+)?\s*\|$/.test(l))
+  const ladderRows = sec5
+    .split('\n')
+    .filter((l) => /^\|[^|]+\|\s*\d+\s*\|[^|]+\|\s*[\d ]+(to \d+)?\s*\|$/.test(l))
 
   test('the ladder table has its rows', () => expect(ladderRows.length).toBe(5))
 
@@ -60,7 +64,11 @@ describe('section 5 (Type) is the tokens', () => {
   })
 
   test('ladder table: "h1 (phone to wide) | 30 to 40" equals text.content.h1-min and h1', () => {
-    const x = found(sec5, /\| h1 \(phone to wide\) \| (\d+) to (\d+) \|/, 'h1 (phone to wide) | 30 to 40')
+    const x = found(
+      sec5,
+      /\| h1 \(phone to wide\) \| (\d+) to (\d+) \|/,
+      'h1 (phone to wide) | 30 to 40',
+    )
     expect(nums(x)).toEqual([m.text.content!['h1-min'], m.text.content!.h1])
   })
 
@@ -89,23 +97,43 @@ describe('section 5 (Type) is the tokens', () => {
     const chrome = m.leading.chrome!
     // figure is a metric value: one line in its own box, like leading.solid, so the chrome range leaves it out
     // and the sentence names it (D-205).
-    const rest = Object.entries(chrome).filter(([k]) => k !== 'figure').map(([, v]) => v)
+    const rest = Object.entries(chrome)
+      .filter(([k]) => k !== 'figure')
+      .map(([, v]) => v)
     const headings = ['content', 'marketing'].flatMap((l) =>
-      Object.entries(m.leading[l]!).filter(([k]) => /^h\d/.test(k)).map(([, v]) => v),
+      Object.entries(m.leading[l]!)
+        .filter(([k]) => /^h\d/.test(k))
+        .map(([, v]) => v),
     )
-    expect(nums(x)).toEqual([m.leading.content!.body, Math.min(...rest), Math.max(...rest), chrome.figure, Math.min(...headings)])
+    expect(nums(x)).toEqual([
+      m.leading.content!.body,
+      Math.min(...rest),
+      Math.max(...rest),
+      chrome.figure,
+      Math.min(...headings),
+    ])
   })
 })
 
 describe('section 6 (Layout and geometry) is the tokens', () => {
   test('"Radii: control 3 px ..., card 6 px, panel 10 px" equals radius.*', () => {
-    const x = found(sec6, /Radii:\*\* control (\d+) px.*?, card (\d+) px, panel (\d+) px/, 'Radii: control 3 px, card 6 px, panel 10 px')
+    const x = found(
+      sec6,
+      /Radii:\*\* control (\d+) px.*?, card (\d+) px, panel (\d+) px/,
+      'Radii: control 3 px, card 6 px, panel 10 px',
+    )
     expect(nums(x)).toEqual([m.radius.control, m.radius.card, m.radius.panel])
   })
 
   test('"Spacing: ... 4, 8, 12, ... 64 px (space.1 to space.16)" equals the space scale in order', () => {
-    const x = found(sec6, /Spacing:\*\*.*?: ((?:\d+, )+\d+) px \(`space\.(\d+)` to `space\.(\d+)`\)/, 'Spacing: 4, 8, ... 64 px (space.1 to space.16)')
-    const steps = Object.keys(m.space).map(Number).sort((a, b) => a - b)
+    const x = found(
+      sec6,
+      /Spacing:\*\*.*?: ((?:\d+, )+\d+) px \(`space\.(\d+)` to `space\.(\d+)`\)/,
+      'Spacing: 4, 8, ... 64 px (space.1 to space.16)',
+    )
+    const steps = Object.keys(m.space)
+      .map(Number)
+      .sort((a, b) => a - b)
     expect(x[1]!.split(', ').map(Number)).toEqual(steps.map((k) => m.space[k]))
     expect([Number(x[2]), Number(x[3])]).toEqual([steps[0], steps.at(-1)])
   })
@@ -120,7 +148,11 @@ describe('section 6 (Layout and geometry) is the tokens', () => {
   })
 
   test('"shadow.overlay (0 4 16 px)" and "shadow.raised (0 1 2 px)" equal tokens/shadow.json', () => {
-    const x = found(sec6, /`shadow\.overlay` \((\d+) (\d+) (\d+) px\).*?`shadow\.raised` \((\d+) (\d+) (\d+) px\)/, 'shadow.overlay (0 4 16 px), shadow.raised (0 1 2 px)')
+    const x = found(
+      sec6,
+      /`shadow\.overlay` \((\d+) (\d+) (\d+) px\).*?`shadow\.raised` \((\d+) (\d+) (\d+) px\)/,
+      'shadow.overlay (0 4 16 px), shadow.raised (0 1 2 px)',
+    )
     const geom = (name: string) => {
       const g = /^(\d+)(?:px)? (\d+)px (\d+)px/.exec(m.shadow[name]!.light)
       expect(g, `shadow.${name} as CSS: ${m.shadow[name]!.light}`).toBeTruthy()
@@ -130,7 +162,11 @@ describe('section 6 (Layout and geometry) is the tokens', () => {
   })
 
   test('"phone 560 px", "tablet 800 px", "wide 1280 px" equal breakpoint.*', () => {
-    const x = found(sec6, /phone (\d+) px .*?tablet (\d+) px .*?wide (\d+) px/, 'phone 560 px, tablet 800 px, wide 1280 px')
+    const x = found(
+      sec6,
+      /phone (\d+) px .*?tablet (\d+) px .*?wide (\d+) px/,
+      'phone 560 px, tablet 800 px, wide 1280 px',
+    )
     expect(nums(x)).toEqual([m.breakpoint.phone, m.breakpoint.tablet, m.breakpoint.wide])
   })
 
