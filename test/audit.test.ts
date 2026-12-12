@@ -1138,19 +1138,19 @@ describe('.cards (D-119)', () => {
     }
   }
 
-  test('at 1280 the seven cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
+  test('at 1280 the five cards sit three or more to a row; at 380 they are one column, with no sideways scroll and no margin on the second card', async () => {
     const wide = await geometry(1280)
     expect(wide.firstRow).toBeGreaterThanOrEqual(3)
     expect(wide.secondMarginTop).toBe('0px')
     expect(wide.gap).toBe('24px')
     const narrow = await geometry(380)
     expect(narrow.firstRow).toBe(1)
-    expect(narrow.rows).toBe(7)
+    expect(narrow.rows).toBe(5)
     expect(narrow.scrollW).toBeLessThanOrEqual(narrow.innerW)
     expect(narrow.secondMarginTop).toBe('0px')
   }, 60_000)
 
-  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (seven cards, three columns)', async () => {
+  test('ui-audit on the cards page: no error; grid-orphan advises on a last row of one at 1280 (five cards, four columns)', async () => {
     const r = await audit(
       options([`${base}/test/fixtures/cards.html`], {
         widths: [1280, 380],
@@ -1159,16 +1159,15 @@ describe('.cards (D-119)', () => {
       browser,
     )
     expect(all(r).filter((f) => f.severity === 'error')).toEqual([])
-    // grid-orphan advises (review, not an error) on seven cards in three columns at 1280: the last row holds one. The page
-    // keeps main at 1200 px (content-width, D-168), so 18rem columns fit three, not four. That is the rule doing its job on a
-    // count of seven; a page chooses a count that fits, or accepts the advice (D-119).
+    // grid-orphan advises (review, not an error) on five cards in four columns at 1280: the last row holds one. That is the
+    // rule doing its job on a count of five; a page with a fifth card chooses a count that fits, or accepts the advice (D-119).
     expect(
       all(r)
         .filter((f) => f.rule === 'grid-orphan')
         .map((f) => `${f.width} ${f.theme}: ${f.value}`),
     ).toEqual([
-      '1280 light: 7 items in 3 columns: the last row holds one',
-      '1280 dark: 7 items in 3 columns: the last row holds one',
+      '1280 light: 5 items in 4 columns: the last row holds one',
+      '1280 dark: 5 items in 4 columns: the last row holds one',
     ])
   }, 120_000)
 })
@@ -1358,6 +1357,39 @@ describe('form-rhythm', () => {
       browser,
     )
     expect(rhythm(r).map((f) => `${f.selector} @${f.width}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  // D-154: a composite control's drawn box ([data-control-box], the multi-select's .mc-field) is the control: its label is
+  // measured to the box, the field is the element that holds it, and its parts (the chips' x buttons, the input) are one control.
+  test('a composite marked data-control-box is one control: no form-rhythm, control-gap, control-radius or control-height finding; unmarked, it is measured by its parts', async () => {
+    const one = { widths: [380, 1280], themes: ['light' as const] }
+    const green = await audit(
+      options([`${base}/test/fixtures/form-rhythm-composite.html`], one),
+      browser,
+    )
+    const rules = ['form-rhythm', 'control-gap', 'control-radius', 'control-height']
+    expect(
+      all(green)
+        .filter((f) => rules.includes(f.rule))
+        .map((f) => `${f.rule} ${f.selector} @${f.width}: ${f.value}`),
+    ).toEqual([])
+    const red = await audit(
+      options([`${base}/test/fixtures/form-rhythm-composite-red.html`], one),
+      browser,
+    )
+    expect(
+      rhythm(red).some(
+        (f) =>
+          /^\d+px from its label to its control: .*label\.mc-label.* \| .*input#u-many-input$/.test(
+            f.value,
+          ) && f.width === 1280,
+      ),
+    ).toBe(true)
+    expect(
+      all(red).some(
+        (f) => f.rule === 'control-gap' && f.width === 380 && f.selector.includes('mc-chip-remove'),
+      ),
+    ).toBe(true)
   }, 60_000)
 
   test("ui's own demo pages have no form-rhythm finding, at 380 and 1280, light and dark", async () => {
@@ -5014,6 +5046,33 @@ describe('looks-like-control (D-138)', () => {
     expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 
+  test("the kit's segmented control (a bordered box of real radios and their labels) gives nothing, at 1280 and 380, light and dark (D-171)", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/looks-like-control-segmented.html`], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(found(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a segmented look made of spans, a styled div and a radio box holding a stray span are still errors (D-171)', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/looks-like-control-segmented-fake.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((f) => f.selector)).toEqual([
+      'span#fake-seg',
+      'div#fake-btn',
+      'span#fake-radio-seg',
+    ])
+    expect(new Set(found(r).map((f) => f.severity))).toEqual(new Set(['error']))
+  }, 60_000)
+
   test("the kit's bare icon control has no border, a wash on hover and a 44 px hit area at 380; the badge has no border and no button radius", async () => {
     const page = await browser.newPage({ viewport: { width: 380, height: 800 } })
     await page.goto(`${base}/test/fixtures/looks-like-control-green.html`)
@@ -5431,6 +5490,24 @@ describe('control-radius and control-height (D-155)', () => {
     expect(of(r, 'control-radius')).toEqual([])
   }, 60_000)
 
+  test('D-166: the kit org list rows (64 px) beside a 44 px button are no control-height finding', async () => {
+    const r = await audit(options([fx('org-picker-rows')], desk), browser)
+    expect(of(r, 'control-height')).toEqual([])
+  }, 60_000)
+
+  test('D-166: two rows of one org list, divided by the 1px list border, are no control-gap finding', async () => {
+    const r = await audit(options([fx('org-picker-rows')], desk), browser)
+    expect(of(r, 'control-gap').filter((f) => f.selector.includes('org-picker-row'))).toEqual([])
+  }, 60_000)
+
+  test('D-166: a real 64 px control (not an org-picker row) beside a 44 px button still gets control-height', async () => {
+    const r = await audit(options([fx('org-picker-rows-control')], desk), browser)
+    const f = of(r, 'control-height')
+    expect(f.length).toBeGreaterThan(0)
+    expect(f.every((x) => x.selector.endsWith('div#tall'))).toBe(true)
+    expect(f[0]!.value).toMatch(/^64px tall beside .*button#small-plan at 44px/)
+  }, 60_000)
+
   test("ui's own demo and button inventory have no control-radius or control-height finding at 380 and 1280, light and dark", async () => {
     const r = await audit(
       options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
@@ -5503,15 +5580,293 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
+// product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
+// Always errors; the measures run in the page and its frames.
+describe('product-name and chrome-tone (D-173)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('product-name: each wrong spelling is an error naming the wrong and the right one, once per spelling', async () => {
+    const r = await audit(options([fx('product-name-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'product-name')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.value)).toEqual([
+      'text says "Sitespring"; write SiteSpring',
+      'text says "SITESPRING"; write SiteSpring',
+      'text says "Data Spring"; write DataSpring',
+      'text says "Pulse spring"; write PulseSpring',
+      'text says "Flow spring"; write FlowSpring',
+      'text says "app-spring"; write AppSpring',
+      'text says "forspring"; write Forspring',
+    ])
+  }, 60_000)
+
+  test('product-name: right spellings, "for spring", an address, a command, a flag, a link to the lower-case form, code, data-slop-ok and user content are left out', async () => {
+    const r = await audit(options([fx('product-name-green')], desk), browser)
+    expect(of(r, 'product-name')).toEqual([])
+    const red = await audit(options([fx('product-name-red')], desk), browser)
+    const sel = of(red, 'product-name').map((x) => x.selector)
+    for (const left of ['right', 'english', 'address', 'link', 'flag', 'cmd', 'code', 'ok', 'user'])
+      expect(sel.filter((s) => s.endsWith(`#${left}`))).toEqual([])
+  }, 90_000)
+
+  test('chrome-tone: a button, a link, a table head, a label, a notice and a toast with a mark are errors naming the element', async () => {
+    const r = await audit(options([fx('chrome-tone-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'chrome-tone')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.value)).toEqual([
+      'button "Gem!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'a "Kom i gang 🚀" has an emoji; product text has none (brand/README.md section 7)',
+      'th "Pris!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'label "Navn!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'notice "Tilbuddet er sendt!" has an exclamation mark; product text has none (brand/README.md section 7)',
+      'status "Gemt ✅" has an emoji; product text has none (brand/README.md section 7)',
+    ])
+  }, 60_000)
+
+  test('chrome-tone: the plain twin, user content, data-slop-ok, body copy, code and text-style symbols give nothing', async () => {
+    const r = await audit(options([fx('chrome-tone-green')], desk), browser)
+    expect(of(r, 'chrome-tone')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no product-name or chrome-tone finding", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      [...of(r, 'product-name'), ...of(r, 'chrome-tone')].map(
+        (f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`,
+      ),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// D-163: five rules the rule catalogue of Impeccable inspired (see NOTICE), written in this engine. Always errors, with or without
+// --basics-error; each has a red page and a green twin in test/fixtures/.
+describe('oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+  const both = { widths: [1280, 380], themes: ['light' as const, 'dark' as const] }
+
+  test('oversized-h1: a 96 px h1 of 95 characters is an error naming its size, length and share of the screen', async () => {
+    const r = await audit(options([fx('oversized-h1')], desk), browser)
+    const f = of(r, 'oversized-h1')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error h1#title'])
+    expect(f[0]!.value).toMatch(
+      /^h1 is 96px, 9\d characters and fills (4[6-9]|[5-9]\d)% of the screen \(above the marketing ladder's 72px; taller than 45% of the screen; over 90 characters at 40px or more\)$/,
+    )
+    expect(f[0]!.expected).toBe(
+      'shorten it or set it on the marketing ladder (--text-marketing-h1)',
+    )
+    expect(r.ok).toBe(false)
+  }, 60_000)
+
+  test('oversized-h1: a short h1 at the marketing ladder, and a long h2, give nothing, at 1280 and 380, light and dark', async () => {
+    const r = await audit(options([fx('oversized-h1-green')], both), browser)
+    expect(of(r, 'oversized-h1')).toEqual([])
+  }, 60_000)
+
+  test('gradient-text: a clipped linear and a clipped radial gradient with a transparent fill are errors, once each', async () => {
+    const r = await audit(options([fx('gradient-text')], desk), browser)
+    const f = of(r, 'gradient-text')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error span#word',
+      'error p#wordmark',
+    ])
+    expect(f[1]!.value).toContain(
+      'paints its text with a gradient (background-clip: text over linear-gradient)',
+    )
+    expect(f[1]!.expected).toBe('use a solid colour (--foreground or a role)')
+  }, 60_000)
+
+  test('gradient-text: solid text, a gradient behind it, and a clip with a solid fill give nothing', async () => {
+    const r = await audit(options([fx('gradient-text-green')], both), browser)
+    expect(of(r, 'gradient-text')).toEqual([])
+  }, 60_000)
+
+  test('bounce-easing: an overshooting transition, an undershooting animation and a linear() curve are errors naming the curve', async () => {
+    const r = await audit(options([fx('bounce-easing')], desk), browser)
+    const f = of(r, 'bounce-easing')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector).sort()).toEqual(['div#card', 'p#pop', 'p#spring'])
+    const at = (sel: string) => f.find((x) => x.selector.endsWith(sel))!
+    expect(at('#card').value).toBe(
+      'easing overshoots (cubic-bezier(0.34, 1.6, 0.5, 1)) on transition transform',
+    )
+    expect(at('#pop').value).toBe(
+      'easing overshoots (cubic-bezier(0.3, -0.4, 0.6, 1)) on animation pop',
+    )
+    expect(at('#spring').value).toMatch(
+      /^easing overshoots \(linear\(.*1\.2.*\)\) on transition opacity$/,
+    )
+    expect(at('#card').expected).toBe("use the kit's --motion-ease-out")
+  }, 60_000)
+
+  test('bounce-easing: the kit ease-out, a plain ease, a rotating spinner on a bouncy curve and a curve with no duration give nothing', async () => {
+    const r = await audit(options([fx('bounce-easing-green')], both), browser)
+    expect(of(r, 'bounce-easing')).toEqual([])
+  }, 60_000)
+
+  test('tight-leading: a paragraph and a list item at 1.25 and a cell at 1.2 are errors naming the ratio and the lines', async () => {
+    const r = await audit(
+      options([fx('tight-leading')], { widths: [380], themes: ['light'] }),
+      browser,
+    )
+    const f = of(r, 'tight-leading')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error p#tight',
+      'error li#tight-li',
+      'error td#tight-td',
+    ])
+    expect(f[0]!.value).toMatch(
+      /^line-height 1\.25x on running text \(\d+(\.\d+)?px over \d+(\.\d+)?px, \d+ lines\)$/,
+    )
+    expect(f[2]!.value).toMatch(/^line-height 1\.2x /)
+    expect(f[0]!.expected).toBe('use --leading-content-body (1.55) or at least 1.3')
+  }, 60_000)
+
+  test('tight-leading: the kit leading, exactly 1.3, one tight line and a tight big heading give nothing', async () => {
+    const r = await audit(
+      options([fx('tight-leading-green')], { widths: [380, 1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'tight-leading')).toEqual([])
+  }, 60_000)
+
+  test('skipped-heading: a first heading at h3, an h2 then h4 and an h3 then h6 are reported once each with both texts; hidden headings are not read', async () => {
+    const r = await audit(options([fx('skipped-heading')], desk), browser)
+    const f = of(r, 'skipped-heading')
+    expect(f.map((x) => `${x.severity} ${x.value}`)).toEqual([
+      'error the first heading is h3 "Lead in"',
+      'error h4 "Examples of the words" follows h2 "Voice and words": h3 is skipped',
+      'error h6 "A footnote title" follows h3 "A sub-part": h4 is skipped',
+    ])
+    expect(f[1]!.expected).toBe('go down one level at a time (h2, then h3)')
+  }, 60_000)
+
+  test('skipped-heading: one level at a time, a way back up and hidden headings give nothing', async () => {
+    const r = await audit(options([fx('skipped-heading-green')], both), browser)
+    expect(of(r, 'skipped-heading')).toEqual([])
+  }, 60_000)
+
+  test("the five are errors without --basics-error (no flag needed), and ui's demo gives none of them at 380 and 1280, light and dark", async () => {
+    const rules = [
+      'oversized-h1',
+      'gradient-text',
+      'bounce-easing',
+      'tight-leading',
+      'skipped-heading',
+    ]
+    const r = await audit(options([`${base}/dist/demo/index.html`], both), browser)
+    expect(
+      all(r)
+        .filter((f) => rules.includes(f.rule))
+        .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// D-164: the site profile (--profile site): two more rules for a marketing site on SiteSpring, not for the kit's own screens.
+describe('icon-tile-stack and kicker-above-heading, the site profile (D-164)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = { widths: [1280], themes: ['light' as const], profile: 'site' as const }
+
+  test('icon-tile-stack: three cards with a tile above the heading are one error; two cards and the kit .product-mark are not', async () => {
+    const r = await audit(options([fx('icon-tile-stack')], site), browser)
+    const f = of(r, 'icon-tile-stack')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error div#three > div.card'])
+    expect(f[0]!.value).toMatch(/^3 cards put an icon tile above the heading \(/)
+    expect(f[0]!.expected).toBe('put the icon beside the heading or drop it')
+  }, 60_000)
+
+  test('icon-tile-stack: the icon beside the heading, one tile, a bare icon and a round avatar give nothing', async () => {
+    const r = await audit(
+      options([fx('icon-tile-stack-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'icon-tile-stack')).toEqual([])
+  }, 60_000)
+
+  test('kicker-above-heading: a small tracked label over the heading of three sections is one error naming the count', async () => {
+    const r = await audit(options([fx('kicker-above-heading')], site), browser)
+    const f = of(r, 'kicker-above-heading')
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual(['error span#k1'])
+    expect(f[0]!.value).toMatch(/^a small label sits above the heading in 3 sections \(/)
+    expect(f[0]!.expected).toBe('let the heading carry it')
+  }, 60_000)
+
+  test('kicker-above-heading: one hero eyebrow, a kit notice label, plain paragraphs and a label beside its heading give nothing', async () => {
+    const r = await audit(
+      options([fx('kicker-above-heading-green')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'kicker-above-heading')).toEqual([])
+  }, 60_000)
+
+  test('both are off in the default profile (app): the same red pages give no finding', async () => {
+    const r = await audit(
+      options([fx('icon-tile-stack'), fx('kicker-above-heading')], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(of(r, 'icon-tile-stack')).toEqual([])
+    expect(of(r, 'kicker-above-heading')).toEqual([])
+  }, 60_000)
+
+  test("ui's demo has no icon-tile-stack or kicker-above-heading under the site profile, except what this test names", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`], {
+        ...site,
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'icon-tile-stack' || f.rule === 'kicker-above-heading')
+        .map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// D-164: --profile on the command line
+describe('--profile (D-164)', () => {
+  test('site and app parse; another value is a refusal; the default carries no profile', async () => {
+    const { parseArgs } = await import('../src/audit/args.ts')
+    const ok = (a: string[]) => parseArgs(['http://127.0.0.1:1/', ...a], ['forspring'])
+    expect(
+      'opts' in ok(['--profile', 'site']) &&
+        (ok(['--profile', 'site']) as { opts: AuditOptions }).opts.profile,
+    ).toBe('site')
+    expect((ok([]) as { opts: AuditOptions }).opts.profile).toBeUndefined()
+    expect((ok(['--profile=app']) as { opts: AuditOptions }).opts.profile).toBeUndefined()
+    const bad = ok(['--profile', 'shop'])
+    expect('refusal' in bad && bad.refusal.reason).toBe('invalid_profile')
+  })
+})
+
 // content-width (D-168): at 1280 a direct child block of main has at most about 1200 px of content plus its own padding; a full-bleed
-// band whose content is held to 1200 is fine. Always an error. Nothing counts at 380.
+// band whose content is held to 1200 is fine. A site-profile rule (--profile site): it is not run by default. Always an error. Nothing counts at 380.
 describe('content-width (D-168)', () => {
+  const site = { profile: 'site' as const }
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
 
-  test('a full-width block and a bare band are errors naming the block and its width; the padded block, the held band and the fixed bar are not', async () => {
+  test('a full-width block and a bare band are errors naming the block and its width; the padded block, the held band and the fixed bar are not; side margins do not shrink a child', async () => {
     const r = await audit(
-      options([fx('content-width')], { widths: [1280, 380], themes: ['light'] }),
+      options([fx('content-width')], { widths: [1280, 380], themes: ['light'], ...site }),
       browser,
     )
     expect(r.ok).toBe(false)
@@ -5520,17 +5875,27 @@ describe('content-width (D-168)', () => {
     expect(f.every((x) => x.width === 1280)).toBe(true)
     expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
       'section#bare-band',
+      'section#margin-band',
       'section#wide-block',
     ])
     const w = f.find((x) => x.selector.endsWith('section#wide-block'))!
     expect(w.value).toMatch(/^block "Vinterpriser" is 1280px wide; content stops at about 1200px/)
   }, 60_000)
 
-  test('the same page with every block held to 1200 px has no finding, in both themes', async () => {
+  test('in the default (app) profile the red page has no content-width finding: a product with a full-width main is fine', async () => {
+    const r = await audit(
+      options([fx('content-width')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r, 'content-width')).toEqual([])
+  }, 60_000)
+
+  test('the same page with every block held to 1200 px, and a band with no ground holding a 1200 px container, has no finding, in both themes', async () => {
     const r = await audit(
       options([fx('content-width-green')], {
         widths: [1280, 380],
         themes: ['light', 'dark'],
+        ...site,
       }),
       browser,
     )
@@ -5538,13 +5903,13 @@ describe('content-width (D-168)', () => {
   }, 60_000)
 })
 
-// one-h1 (D-168): exactly one visible h1 per page document; a hidden one, one in role=presentation and a frame's own do not count.
+// one-h1 (D-168): exactly one visible h1 per page document; a hidden one, one in an [data-ui-audit-specimen] and a frame's own do not count (role=presentation does not).
 describe('one-h1 (D-168)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
   const desk = { widths: [1280], themes: ['light' as const] }
 
-  test('a page with no h1 is an error that says so (a hidden h1 and a presentation wrapper do not count)', async () => {
+  test('a page with no h1 is an error that says so (a hidden h1 and an audit specimen do not count)', async () => {
     const r = await audit(options([fx('one-h1-none')], desk), browser)
     const f = of(r, 'one-h1')
     expect(f).toHaveLength(1)
@@ -5567,7 +5932,7 @@ describe('one-h1 (D-168)', () => {
     expect(of(r, 'one-h1')).toEqual([])
   }, 60_000)
 
-  test('one visible h1, with a hidden one, a presentation specimen and a region frame with none, has no finding', async () => {
+  test('one visible h1, with a hidden one, an audit specimen and a region frame with none, has no finding', async () => {
     const r = await audit(
       options([fx('one-h1-green')], { ...desk, themes: ['light', 'dark'] }),
       browser,

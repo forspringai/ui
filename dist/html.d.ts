@@ -1,5 +1,5 @@
 import { ICON_NAMES, type IconName } from './icons/lucide.ts';
-import { BUTTON_SCRIPT } from './page-scripts.ts';
+import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.ts';
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.ts';
 export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.ts';
 export { ICON_NAMES, type IconName };
@@ -690,6 +690,42 @@ export type SegmentedOptions = {
  * height, so the hit area is the drawn box; the chosen one is filled with the ink, the focus ring is the kit's.
  */
 export declare function segmented(o: SegmentedOptions): Html;
+export type MultiComboboxOption = {
+    value: string;
+    label: string;
+    hint?: string;
+    disabled?: boolean;
+};
+export type MultiComboboxOptions = {
+    /** The form field's name: one hidden input `name=value` per chosen value, in order of choice, so a plain form POST or GET
+     *  sends the whole chosen set (with no script too, for the values drawn chosen). */
+    name: string;
+    /** The visible label, the combobox's name. Required: a blank one is refused. */
+    label: string;
+    options: MultiComboboxOption[];
+    /** The chosen values. Unknown ones and repeats are dropped, and at most `max` are kept. */
+    selected?: string[];
+    /** The ids' base: `${id}-input`, `${id}-list`, `${id}-help`. The name by default (characters an id cannot hold become "-"). */
+    id?: string;
+    placeholder?: string;
+    /** A line under the field, the input's description. */
+    help?: string;
+    /** The control's words; Danish by default. */
+    lang?: Lang;
+    disabled?: boolean;
+    /** At least one value: the input is `required` while none is chosen (the script keeps it so). */
+    required?: boolean;
+    /** At most this many chosen: the others are drawn disabled, and the list says why. */
+    max?: number;
+};
+/**
+ * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
+ * chip inside the field with its own remove button. The chosen values are hidden inputs, so the form works with no script for
+ * what was drawn chosen; multiComboboxScript() (MULTI_COMBOBOX_SCRIPT) makes it live (the APG editable combobox with list
+ * autocomplete, multi-select). An option with a blank label is drawn with its value and marked `mc-option-unnamed`, never blank.
+ * Duplicate values keep the first; labels are text.
+ */
+export declare function multiCombobox(o: MultiComboboxOptions): Html;
 /** A header that sorts: a link to the page in that order, and the order it is in now, if any. */
 export type ColumnSort = {
     href: string;
@@ -928,6 +964,12 @@ export declare function dialogTrigger(o: {
 export declare const DIALOG_SCRIPT = "(() => {\n  if (typeof HTMLDialogElement !== \"function\") return;\n  document.addEventListener(\"click\", (e) => {\n    const t = e.target instanceof Element ? e.target.closest(\"[data-dialog-open]\") : null;\n    if (!t || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;\n    const d = document.getElementById(t.getAttribute(\"data-dialog-open\"));\n    if (!(d instanceof HTMLDialogElement) || d.open) return;\n    e.preventDefault();\n    d.addEventListener(\"close\", () => {\n      d.querySelectorAll(\"form\").forEach((f) => f.reset());\n      t.focus();\n    }, { once: true });\n    d.showModal();\n  });\n})();";
 /** DIALOG_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare function dialogScript(nonce?: string): Html;
+/** The React dialog's default safe-action words (ActionDialog, D-170), from the tables the kit already has: the
+ *  confirm's "Behold" / "Keep" for a destructive choice, the help panel's "Luk" / "Close" for the rest. */
+export declare function dialogWords(lang: Lang): {
+    keep: string;
+    close: string;
+};
 export type ConfirmDestructiveOptions = {
     lang: Lang;
     /** The dialog's id, unique on the page; a dialogTrigger() names it. */
@@ -1371,6 +1413,9 @@ export declare function googleButton(label: Content): Html;
 export { BUTTON_SCRIPT };
 /** BUTTON_SCRIPT in a <script> tag, with the page's CSP nonce when it has one. */
 export declare const buttonScript: (nonce?: string) => Html;
+export { MULTI_COMBOBOX_SCRIPT };
+/** MULTI_COMBOBOX_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a multiCombobox(). */
+export declare const multiComboboxScript: (nonce?: string) => Html;
 /**
  * 2. A value that just changed (changedValue()). A table cell or a stat gets a tint that fades out
  * over the pulse duration; under reduced motion the tint is static and clears after the same time

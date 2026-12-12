@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kicker-above-heading: one hero eyebrow, a notice label, and plain text above headings</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-164: the green twin of kicker-above-heading.html. The hero's one marketing eyebrow over the h1, a kit notice with its label above
+     an h2, ordinary 16 px paragraphs above headings in two sections, and an upper-case label that sits beside its heading. -->
+<style>
+  .eyebrow { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; margin-block-end: var(--space-2); }
+  .row { display: flex; align-items: baseline; gap: var(--space-3); }
+  .tag { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><span class="eyebrow">Brand guide</span><h1>Plain tools</h1></section>
+  <section id="plain-one"><p>A normal paragraph of ordinary size and case, set above the heading.</p><h2>Three steps</h2></section>
+  <section id="plain-two"><p>Another ordinary paragraph.</p><h2>One price</h2></section>
+  <section id="beside"><div class="row"><span class="tag">Beta</span><h2>Beside, not above</h2></div></section>
+  <section id="notice"><div class="notice"><div class="notice-body"><span class="notice-label">Fejl</span><h2>Fix these fields</h2></div></div></section>
+</main>
+</body>
+</html>

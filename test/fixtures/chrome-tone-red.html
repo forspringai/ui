@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chrome-tone: an exclamation mark and an emoji in product chrome</title>
+<!-- D-173, red. Findings: button "Gem!", a link with a rocket emoji, a table head with "!", the label "Navn!", a notice title with
+     "!", a toast with an emoji. Left out, no finding: the same marks in a customer's comment (data-user-content), in a data-slop-ok
+     line, in code, in a paragraph of body copy (not chrome), and symbols that draw as text (copyright sign, arrow, check mark).
+     chrome-tone-green.html is the same page without them. Invented names only. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <button id="save" type="button">Gem!</button>
+  <a id="rocket" href="/start">Kom i gang 🚀</a>
+  <table>
+    <thead><tr><th id="head">Pris!</th><th>Antal</th></tr></thead>
+    <tbody><tr><td>Bord</td><td>3</td></tr></tbody>
+  </table>
+  <form><label id="lbl" for="n">Navn!</label> <input id="n" type="text"></form>
+  <div class="notice" id="note"><p class="notice-title">Tilbuddet er sendt!</p><p class="notice-body">Kunden får en mail.</p></div>
+  <div class="toast" id="toast" role="status">Gemt ✅</div>
+  <!-- left out -->
+  <button id="quiet" type="button">Gem</button>
+  <a id="arrow" href="/next">Næste →</a>
+  <a id="legal" href="/terms">Vilkår © Holm Snedkeri ™</a>
+  <p id="copy">Welcome to the workshop! We are glad you are here.</p>
+  <blockquote id="user" data-user-content><a href="/c/1">Fantastic work!</a> said the customer 🎉</blockquote>
+  <button id="ok" type="button" data-slop-ok>Wow!</button>
+  <p>Type <code>!important</code> in the CSS.</p>
+</main>
+</body>
+</html>

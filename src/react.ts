@@ -7,7 +7,13 @@
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
 
-import { createElement, type ReactElement, useEffect } from 'react'
+import {
+  type ComponentPropsWithRef,
+  createElement,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+} from 'react'
 import { type ConnectPanelOptions, connectPanel } from './connect.ts'
 import {
   type ActionsOptions,
@@ -42,6 +48,8 @@ import {
   type IconName,
   icon,
   type Lang,
+  type MultiComboboxOptions,
+  multiCombobox,
   type PaginationOptions,
   type ProgressOptions,
   pagination,
@@ -49,6 +57,7 @@ import {
   type RevisionsOptions,
   revisions,
   type SegmentedOptions,
+  safeHref,
   segmented,
   type TableOptions,
   type ToastOptions,
@@ -69,6 +78,9 @@ import {
   type RefusedOptions,
   refusedPage,
 } from './pages.ts'
+import { type ButtonVariant, buttonClasses, slot } from './react-button.ts'
+
+export { ActionButton, type ActionButtonProps, type ButtonVariant } from './react-button.ts'
 
 const UNESCAPE: Record<string, string> = {
   '&amp;': '&',
@@ -211,6 +223,12 @@ export const Approval = (props: ApprovalOptions): ReactElement => fromHtml(appro
  *  handlers; put it in a form with a submit. */
 export const Segmented = (props: SegmentedOptions): ReactElement => fromHtml(segmented(props))
 
+/** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
+ *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
+ *  chosen values from the form (its hidden inputs), not from React state. */
+export const MultiCombobox = (props: MultiComboboxOptions): ReactElement =>
+  fromHtml(multiCombobox(props))
+
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export const Revisions = (props: RevisionsOptions): ReactElement => fromHtml(revisions(props))
 
@@ -260,6 +278,28 @@ export const ErrorSummary = (props: ErrorSummaryOptions): ReactElement | null =>
  *  button when the work ends. */
 export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(props))
 
+export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
+  variant?: ButtonVariant
+  size?: 'default' | 'small'
+} & ({ iconOnly: true; 'aria-label': string } | { iconOnly?: false }) &
+  (
+    | { asChild?: false; href: string; children?: ReactNode }
+    /** The child is the link (a router's Link, an <a>): it takes `class="button ..."` and the props, and keeps its own
+     *  href, so a router's Link is still the router's. */
+    | { asChild: true; href?: undefined; children?: ReactElement }
+  )
+
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-169), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
+ *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
+export function LinkButton(props: LinkButtonProps): ReactElement {
+  const { children, variant, size, iconOnly, className, href, asChild, ...rest } = props
+  const more = buttonClasses(variant, size, iconOnly, className)
+  const cls = more ? `button ${more}` : 'button'
+  if (asChild) return slot(children, { ...rest, className: cls })
+  return createElement('a', { ...rest, className: cls, href: safeHref(href) }, children)
+}
+
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export const ChangedValue = (
   props: ChangedValueOptions & { children: Html | string | number },
@@ -274,3 +314,28 @@ export const Cutoff = (props: CutoffOptions): ReactElement => fromHtml(cutoff(pr
 
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export const Progress = (props: ProgressOptions): ReactElement => fromHtml(progress(props))
+
+// The controlled dialog for a single-page app (D-170): dialog()'s markup with open, onOpenChange and onConfirm, no page
+// script. In a file of its own, as react-button.ts.
+export { ActionDialog, type ActionDialogProps } from './react-dialog.ts'
+// The stateful parts for a single-page app (D-165): a menu button and tabs, real components with handlers, in files of
+// their own that import only React.
+export {
+  Menu,
+  MenuItem,
+  type MenuItemProps,
+  type MenuProps,
+  MenuSeparator,
+  MenuTrigger,
+  type MenuTriggerProps,
+} from './react-menu.ts'
+export {
+  Tab,
+  TabList,
+  type TabListProps,
+  TabPanel,
+  type TabPanelProps,
+  type TabProps,
+  Tabs,
+  type TabsProps,
+} from './react-tabs.ts'

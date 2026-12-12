@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'card-flat' | 'text-wrap' | 'content-width' | 'one-h1';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'content-width' | 'one-h1';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; content-width and one-h1, D-168). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; content-width and one-h1, D-168). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -167,6 +167,7 @@ export declare function hitArea(root?: ParentNode): BasicsFinding[];
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
  * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
  * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * A box whose children are only radio inputs and labels with a for (a segmented control, D-171) is a group of controls and is left out.
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -227,19 +228,48 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
 /**
+ * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
+ * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
+ * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
+ * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
+ * "spring" alone are left alone (a valid name, a season), and so is "Springs". Left out: text in code, pre, kbd, samp, script, style,
+ * template, noscript, svg, textarea, option, [data-slop-ok] (the slop lint's skip rules) and [data-user-content] (a customer's own
+ * words); attribute values and URLs (only text nodes are read); a word that is an address, a path, an e-mail, a flag, a repo or
+ * package name (it holds a dot and a letter after it, a slash, an @, a colon, a hyphen or an underscore beside the name, or starts with
+ * $ ~ or --); a command, a text node that is all lower case, starts with the name and has at most five words and no sentence
+ * punctuation (`sitespring deploy`); and the text of a link whose href holds the lower-case form (`<a href="https://sitespring.app">
+ * sitespring.app</a>`). One finding per distinct (spelling found, right spelling) on a page, naming the first element. Always an
+ * error. Runs in one document.
+ */
+export declare function productName(root?: ParentNode): BasicsFinding[];
+/**
+ * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
+ * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
+ * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
+ * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
+ * [data-slop-ok] and [data-third-party-words]; the skip list is slop.ts's SLOP_SKIP_SELECTOR, a test holds the two the same). A
+ * paragraph in a page body, a heading, a table cell or a card's text is not chrome by this rule (marketing copy has the slop lint). An
+ * emoji is an emoji presentation character or a pictograph with the emoji variation selector: (c), (R), TM, arrows, check marks and
+ * other symbols that draw as text are not. One finding per distinct (selector path, text). Em dashes are the slop lint's. Always an
+ * error. Runs in one document.
+ */
+export declare function chromeTone(root?: ParentNode): BasicsFinding[];
+/**
  * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
  * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
  * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
  * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
- * is D-134's, so neither is repeated. A block that is a full-bleed band (it draws a background or an image, and everything visible
- * inside it fits the 1200) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
  * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
  * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
  */
 export declare function contentWidth(root?: ParentNode): BasicsFinding[];
 /**
  * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
- * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
  * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
  * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
  * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
@@ -247,7 +277,7 @@ export declare function contentWidth(root?: ParentNode): BasicsFinding[];
  * skipped-heading's. Error, like text-wrap.
  */
 export declare function oneH1(root?: ParentNode): BasicsFinding[];
-/** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
  * one-sided-border (D-144): no accent bar. A box whose border is drawn on ONE side only (a card with `border-left: 3px solid amber`, a
@@ -328,3 +358,52 @@ export declare function barGapFindings(main: BarProbe, frames: {
  * runs it in the page and in each frame.
  */
 export declare function cardFlat(root?: ParentNode): BasicsFinding[];
+/**
+ * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
+ * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of
+ * 95 characters filled 57% of the screen on a customer's site. The kit's own h1 (content ladder, up to 40 px; marketing, up to 72 px)
+ * never reaches any of the three. Each visible h1 is read.
+ */
+export declare function oversizedH1(root?: ParentNode): BasicsFinding[];
+/**
+ * gradient-text (D-163): text painted with a gradient. `background-clip: text` (or the -webkit- form) over a `background-image` that
+ * is a gradient of any type, with a transparent text fill. The text takes its colour from a gradient the audit cannot measure
+ * for contrast, and the look is a template's. An element inside one that is already reported is not reported again.
+ */
+export declare function gradientText(root?: ParentNode): BasicsFinding[];
+/**
+ * bounce-easing (D-163): a CSS animation or transition whose timing function overshoots. `cubic-bezier(x1, y1, x2, y2)` with y1 or
+ * y2 outside 0 to 1, or a `linear()` curve with a stop outside 0 to 1, read from the computed `animation-timing-function` and
+ * `transition-timing-function` of an element (and its ::before and ::after) that actually runs one (a duration above 0). Per-keyframe
+ * easing inside @keyframes is not read. A spinner, an infinite animation of keyframes that only rotate, is left alone.
+ */
+export declare function bounceEasing(root?: ParentNode): BasicsFinding[];
+/**
+ * tight-leading (D-163): running text of two lines or more (p, li, dd, blockquote, figcaption, td) whose computed line-height is
+ * below 1.3 times its font size. Headings and one-line chrome are left out (the kit sets 1.05 on big headings on purpose), and so
+ * is `line-height: normal`, which is the font's own and not a number to read. A box that holds other blocks (a list item with a
+ * sub-list) is not read; its blocks are.
+ */
+export declare function tightLeading(root?: ParentNode): BasicsFinding[];
+/**
+ * skipped-heading (D-163): going down the document a heading level jumps by more than one (an h2, then an h4), and the page's first
+ * heading is below level 2. Each jump is reported once, with both headings' texts. Left out: headings inside `[role=presentation]`,
+ * hidden ones (display none, the hidden attribute, aria-hidden) and those in a closed `details` (outside its summary). A level
+ * back up (h4 to h2) is fine. A region frame that starts at h3 is read as its own document and reported: give it its h2.
+ */
+export declare function skippedHeading(root?: ParentNode): BasicsFinding[];
+/**
+ * icon-tile-stack (D-164, site profile): a small (24 to 64 px), rounded-square box that holds an icon and no words, with a fill or a
+ * border of its own, sitting directly above a heading (the heading starts within 48 px under it and overlaps it across), repeated in
+ * three or more sibling cards. One is a design; three is the template. Reported once per group of cards. Left out: the kit's own
+ * `.product-mark`, and anything in a nav, menu or tab list.
+ */
+export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
+/**
+ * kicker-above-heading (D-164, site profile): a small label in its own block directly above an h1 to h3, repeated over two sections
+ * or more. The label is short (at most 40 characters), small (at most 15 px, or under 0.65 of the heading's size), and tracked
+ * (letter-spacing of 0.06em or more) or upper-case, and the heading starts within 40 px under it. A section is the nearest section,
+ * article, header, footer, aside or region. Left out: the kit's notices (`.notice`, `.notice-label`), and one hero label in the
+ * marketing `eyebrow` class when it is the page's only one.
+ */
+export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];

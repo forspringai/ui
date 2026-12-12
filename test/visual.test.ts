@@ -64,6 +64,7 @@ const SECTIONS: Record<string, string> = {
   Tabeller: 'tables',
   'Tabel med mange rækker': 'table-at-scale',
   Formular: 'form',
+  'Flervalg med søgning': 'multi-combobox',
   'Tomt, henter og fejl': 'states',
   'Dialog og bekræftelse før sletning': 'dialog',
   'Små bevægelser': 'micro',
@@ -72,6 +73,8 @@ const SECTIONS: Record<string, string> = {
   'Forbind en agent': 'connect',
   'Sider omkring log ind': 'standard-pages',
   'Log ind': 'sign-in',
+  'Menu og faner': 'menu-tabs',
+  'React-knap og dialog': 'react-dialog',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }

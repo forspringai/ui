@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>form-rhythm and control-gap on a composite control (D-154)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- The kit's multi-select combobox (multiCombobox(), D-154) as it draws it, in a .form: the field's box (.mc-field) is one
+     control, marked data-control-box, with chips' x buttons and a text input inside it. Green (#boxed): the label is 8px over the
+     box, the fields 16px apart, and the chips' 44px phone overhang (D-65) is inside one control. The input sits 5px inside the box
+     and below chips that wrap, so measured by the input (before the fix) the label was 13px or 85px from its control, the fields
+     21px apart, and on a phone the x buttons' overhang met the input (control-gap). The red twin, the same markup with no
+     data-control-box, is form-rhythm-composite-red.html. -->
+<style>
+  .narrow { max-width: 16rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Approvers</h1>
+
+  <form id="boxed" class="form" method="get" action="#">
+    <div class="multi-combobox" data-multi-combobox="" data-name="b-empty"><label class="mc-label" for="b-empty-input">Approvers</label><div class="mc-field" data-control-box><ul class="mc-chips" aria-label="Approvers, selected"></ul><input class="mc-input" id="b-empty-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" placeholder="Type a name"></div><p class="mc-help" id="b-empty-help">Choose who signs off.</p></div>
+    <div class="multi-combobox narrow" data-multi-combobox="" data-name="b-many"><label class="mc-label" for="b-many-input">Participants</label><div class="mc-field" data-control-box><ul class="mc-chips" aria-label="Participants, selected"><li class="mc-chip"><span class="mc-chip-label">Ines Andersen</span><button type="button" class="mc-chip-remove" aria-label="Remove Ines Andersen">×</button></li><li class="mc-chip"><span class="mc-chip-label">Mette Bak</span><button type="button" class="mc-chip-remove" aria-label="Remove Mette Bak">×</button></li><li class="mc-chip"><span class="mc-chip-label">Ole Christensen</span><button type="button" class="mc-chip-remove" aria-label="Remove Ole Christensen">×</button></li><li class="mc-chip"><span class="mc-chip-label">Anna Dahl</span><button type="button" class="mc-chip-remove" aria-label="Remove Anna Dahl">×</button></li></ul><input class="mc-input" id="b-many-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" autocomplete="off"></div><input type="hidden" name="b-many" value="ines"><input type="hidden" name="b-many" value="mette"><input type="hidden" name="b-many" value="ole"><input type="hidden" name="b-many" value="anna"></div>
+    <div class="multi-combobox" data-multi-combobox="" data-name="b-one"><label class="mc-label" for="b-one-input">Contacts</label><div class="mc-field" data-control-box><ul class="mc-chips" aria-label="Contacts, selected"><li class="mc-chip"><span class="mc-chip-label">Jens</span><button type="button" class="mc-chip-remove" aria-label="Remove Jens">×</button></li><li class="mc-chip"><span class="mc-chip-label">Ines</span><button type="button" class="mc-chip-remove" aria-label="Remove Ines">×</button></li></ul><input class="mc-input" id="b-one-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" autocomplete="off"></div><input type="hidden" name="b-one" value="jens"><input type="hidden" name="b-one" value="ines"></div>
+    <div class="actions"><button type="submit">Save</button></div>
+  </form>
+
+</main>
+</body>
+</html>

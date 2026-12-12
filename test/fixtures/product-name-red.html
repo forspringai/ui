@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>product-name: the suite's names written the wrong way</title>
+<!-- D-173, red. Findings (one per distinct spelling): "Sitespring", "SITESPRING", "Data Spring", "Pulse spring", "Flow spring",
+     "app-spring", "forspring". Left out, no finding: the right spellings, "for spring" (English), "Spring" and "spring" alone,
+     an address, a command, a path, a link to the lower-case form, code, pre, an attribute value, data-slop-ok and
+     data-user-content. product-name-green.html is the same page with every name right. Invented names only. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; }</style>
+</head>
+<body>
+<main>
+  <h1 id="h">Holm Snedkeri now runs on Sitespring</h1>
+  <p id="upper">The booking page is part of SITESPRING and the reports of Data Spring.</p>
+  <p id="split">Pulse spring watches the saw; Flow spring moves the orders.</p>
+  <p id="hyphen">Ask app-spring about the quote.</p>
+  <p id="joined">Everything starts at forspring for the whole team.</p>
+  <p id="again">Sitespring again on the same page is the same finding.</p>
+  <!-- left out -->
+  <p id="right">SiteSpring, DataSpring, AppSpring, PulseSpring, FlowSpring, BrainSpring, Forspring and Spring are written right.</p>
+  <p id="english">We open for spring on the first of April, and the spring sale runs for two weeks. Springs are not names.</p>
+  <p id="address">Visit sitespring.app or mail hello@sitespring.app, or read github.com/holm/sitespring-ui and ~/dev/dataspring/notes.</p>
+  <p id="link"><a href="https://sitespring.app/guide">sitespring</a> has a guide.</p>
+  <p id="flag">Run it with --sitespring-debug when asked.</p>
+  <p id="cmd-wrap"><span id="cmd">sitespring deploy</span></p>
+  <p id="code">Run <code>Sitespring.deploy()</code> and see <kbd>Sitespring</kbd>.</p>
+  <pre>Data Spring and Pulse spring in a pre</pre>
+  <p id="ok" data-slop-ok>A quoted line: "Sitespring is our favourite".</p>
+  <blockquote id="user" data-user-content>A customer wrote: Sitespring is great, said Flow spring.</blockquote>
+  <img alt="Sitespring doll" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" title="Sitespring">
+</main>
+</body>
+</html>

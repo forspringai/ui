@@ -1,7 +1,9 @@
-import { type ReactElement } from 'react';
+import { type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react';
 import { type ConnectPanelOptions } from './connect.ts';
-import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
+import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type MultiComboboxOptions, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
 import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from './pages.ts';
+import { type ButtonVariant } from './react-button.ts';
+export { ActionButton, type ActionButtonProps, type ButtonVariant } from './react-button.ts';
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export declare function fromHtml(h: Html, key?: string): ReactElement;
 /** The help panel's options and the product's callbacks together (D-136): submit, list and capture as props. */
@@ -56,6 +58,10 @@ export declare const Approval: (props: ApprovalOptions) => ReactElement;
 /** One choice among a few as a segmented control (segmented() in @forspring/ui/html, D-148): real radios, so it needs no
  *  handlers; put it in a form with a submit. */
 export declare const Segmented: (props: SegmentedOptions) => ReactElement;
+/** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
+ *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
+ *  chosen values from the form (its hidden inputs), not from React state. */
+export declare const MultiCombobox: (props: MultiComboboxOptions) => ReactElement;
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export declare const Revisions: (props: RevisionsOptions) => ReactElement;
 /** A change to fields or text, as the caller computed it (diff()). */
@@ -93,6 +99,30 @@ export declare const ErrorSummary: (props: ErrorSummaryOptions) => ReactElement 
  *  (D-53): put buttonScript() (or BUTTON_SCRIPT) on the page once, and send `ui:button-done` on the
  *  button when the work ends. */
 export declare const Button: (props: ButtonOptions) => ReactElement;
+export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
+    variant?: ButtonVariant;
+    size?: 'default' | 'small';
+} & ({
+    iconOnly: true;
+    'aria-label': string;
+} | {
+    iconOnly?: false;
+}) & ({
+    asChild?: false;
+    href: string;
+    children?: ReactNode;
+}
+/** The child is the link (a router's Link, an <a>): it takes `class="button ..."` and the props, and keeps its own
+ *  href, so a router's Link is still the router's. */
+ | {
+    asChild: true;
+    href?: undefined;
+    children?: ReactElement;
+});
+/** A link that looks like a button (`<a class="button ...">`, button() with `href`, D-169), for navigation in an app. The href
+ *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
+ *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
+export declare function LinkButton(props: LinkButtonProps): ReactElement;
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export declare const ChangedValue: (props: ChangedValueOptions & {
     children: Html | string | number;
@@ -103,3 +133,6 @@ export declare const HoldToConfirm: (props: HoldToConfirmOptions) => ReactElemen
 export declare const Cutoff: (props: CutoffOptions) => ReactElement;
 /** An honest progress bar (progress(), D-53): empty at 0, full only at max. */
 export declare const Progress: (props: ProgressOptions) => ReactElement;
+export { ActionDialog, type ActionDialogProps } from './react-dialog.ts';
+export { Menu, MenuItem, type MenuItemProps, type MenuProps, MenuSeparator, MenuTrigger, type MenuTriggerProps, } from './react-menu.ts';
+export { Tab, TabList, type TabListProps, TabPanel, type TabPanelProps, type TabProps, Tabs, type TabsProps, } from './react-tabs.ts';

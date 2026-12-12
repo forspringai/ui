@@ -2051,6 +2051,7 @@ export function hitArea(root = document) {
  * radio, option), a tabindex or an onclick; an element inside one is its part. Drawn like a control: a border of at least 1 px on all
  * four sides, in a colour that shows, and a corner radius of the button's (--radius-control, D-155, or the older --radius-button, read
  * from the page's tokens, 3 px if it has none), and small, 48 px tall at most and 12 em wide at most (a button's size, so a card, a panel, a code block or a pill is not one).
+ * A box whose children are only radio inputs and labels with a for (a segmented control, D-171) is a group of controls and is left out.
  * A pill (999 px, ui's .tag and .chip) and a card's 10 px are not the button's radius. A span drawn with ui's .button class or aria-disabled (a disabled step) stands in for a button on purpose. Left out: a tooltip, a dialog, a menu and a
  * popover (they float and are not tapped), code, kbd and samp. The shell's org mark beside its switcher (a bordered chip with the button's radius with
  * role=img that did nothing, RCA D3) is the case: use ui's orgBadge() or a plain label. Runs in one document.
@@ -2123,6 +2124,10 @@ export function looksLikeControl(root = document) {
             continue;
         // a disabled step drawn as a span (ui's pagination) is a button's own stand-in, not a pretender
         if (el.matches('.button, [aria-disabled="true"]'))
+            continue;
+        // D-171: a box that holds only radio inputs and the labels of them (a segmented control) is a group of real controls, not a pretender
+        if (el.querySelector('input[type="radio"]') &&
+            [...el.children].every((c) => c.matches('input[type="radio"]') || (c.tagName === 'LABEL' && c.hasAttribute('for'))))
             continue;
         if (!el.checkVisibility({ visibilityProperty: true }))
             continue;
@@ -2423,10 +2428,17 @@ export function controlRadius(root = document) {
     const controlHeight = parseFloat(pcs.height) || 44;
     probe.remove();
     const groups = new Map();
-    for (const el of root.querySelectorAll(CONTROL)) {
-        if (el.matches('input') &&
-            NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase()))
+    const seen = new Set();
+    for (const part of root.querySelectorAll(CONTROL)) {
+        if (part.matches('input') &&
+            NOT_A_FIELD.includes((part.getAttribute('type') ?? '').trim().toLowerCase()))
             continue;
+        // A composite's parts drawn in one box ([data-control-box]: the multi-select's field, D-154) are one control, and the box is
+        // its corner: the input inside has none, the chips' x buttons are round marks.
+        const el = part.closest('[data-control-box]') ?? part;
+        if (seen.has(el))
+            continue;
+        seen.add(el);
         if (el.closest(MARK) || el.parentElement?.closest(CONTROL))
             continue;
         if (EXEMPT.some((s) => el.matches(s)))
@@ -2553,18 +2565,29 @@ export function controlHeight(root = document) {
     const small = parseFloat(pcs.width) || 32;
     probe.remove();
     const groups = new Map();
-    for (const el of root.querySelectorAll(CONTROL)) {
-        if (el.matches('input') &&
-            NOT_A_FIELD.includes((el.getAttribute('type') ?? '').trim().toLowerCase()))
+    const seen = new Set();
+    for (const part of root.querySelectorAll(CONTROL)) {
+        if (part.matches('input') &&
+            NOT_A_FIELD.includes((part.getAttribute('type') ?? '').trim().toLowerCase()))
             continue;
-        if (el.matches('textarea'))
+        if (part.matches('textarea'))
             continue;
-        if (el.matches('select') &&
-            (el.getAttribute('multiple') !== null || Number(el.getAttribute('size') ?? 0) > 1))
+        if (part.matches('select') &&
+            (part.getAttribute('multiple') !== null || Number(part.getAttribute('size') ?? 0) > 1))
             continue;
+        // A composite's parts drawn in one box ([data-control-box]: the multi-select's field, D-154) are one control: the box is its
+        // height, and the box says it is the kit's. Chips wrapped to a second row make it a block (over 1.5 heights, below).
+        const box = part.closest('[data-control-box]');
+        const el = box ?? part;
+        if (seen.has(el))
+            continue;
+        seen.add(el);
         if (el.closest(MARK) || el.parentElement?.closest(CONTROL))
             continue;
-        if (![...el.classList].every((c) => KIT.has(c)))
+        // an org list's choice row (D-166) is a two-line list row, not a control box
+        if (el.matches('.org-picker-row'))
+            continue;
+        if (!box && ![...el.classList].every((c) => KIT.has(c)))
             continue;
         if (!el.checkVisibility({ visibilityProperty: true }))
             continue;
@@ -2711,14 +2734,224 @@ export function textWrap(root = document) {
     return out;
 }
 /**
+ * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
+ * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
+ * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
+ * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
+ * "spring" alone are left alone (a valid name, a season), and so is "Springs". Left out: text in code, pre, kbd, samp, script, style,
+ * template, noscript, svg, textarea, option, [data-slop-ok] (the slop lint's skip rules) and [data-user-content] (a customer's own
+ * words); attribute values and URLs (only text nodes are read); a word that is an address, a path, an e-mail, a flag, a repo or
+ * package name (it holds a dot and a letter after it, a slash, an @, a colon, a hyphen or an underscore beside the name, or starts with
+ * $ ~ or --); a command, a text node that is all lower case, starts with the name and has at most five words and no sentence
+ * punctuation (`sitespring deploy`); and the text of a link whose href holds the lower-case form (`<a href="https://sitespring.app">
+ * sitespring.app</a>`). One finding per distinct (spelling found, right spelling) on a page, naming the first element. Always an
+ * error. Runs in one document.
+ */
+export function productName(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // the right spelling of each joined name by its lower-case key; "for" never takes a space
+    const NAMES = {
+        forspring: 'Forspring',
+        sitespring: 'SiteSpring',
+        dataspring: 'DataSpring',
+        appspring: 'AppSpring',
+        pulsespring: 'PulseSpring',
+        flowspring: 'FlowSpring',
+        brainspring: 'BrainSpring',
+    };
+    const SKIP = 'code, kbd, samp, pre, script, style, template, noscript, svg, math, textarea, option, head, [data-slop-ok], [data-user-content]';
+    const NAME = /(?<![\p{L}\p{N}])(for|site|data|app|pulse|flow|brain)([  -]?)spring(?![\p{L}\p{N}])/giu;
+    const seen = new Set();
+    const out = [];
+    const body = root.body ?? root;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (out.length >= 20)
+            break;
+        const parent = node.parentElement;
+        const raw = node.nodeValue ?? '';
+        if (!parent || !/spring/i.test(raw))
+            continue;
+        if (parent.closest(SKIP))
+            continue;
+        if (!parent.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const link = parent.closest('a[href]');
+        const text = raw.replace(/\s+/g, ' ').trim();
+        // a command: all lower case, starts with the name, a few words, no sentence punctuation
+        const words = text.split(' ');
+        if (text === text.toLowerCase() &&
+            /^(site|data|app|pulse|flow|brain|for)spring$/.test(words[0]) &&
+            words.length <= 5 &&
+            !/[.!?,;]$/.test(text))
+            continue;
+        for (const m of text.matchAll(NAME)) {
+            const found = m[0];
+            const key = (m[1] + 'spring').toLowerCase();
+            // "for spring" is English; only the joined "forspring" is the name
+            if (key === 'forspring' && m[2] !== '')
+                continue;
+            const right = NAMES[key];
+            if (found === right)
+                continue;
+            // the word the match sits in, to read an address, a path, a flag or a package name
+            const at = m.index ?? 0;
+            let from = at;
+            while (from > 0 && !/\s/.test(text[from - 1]))
+                from--;
+            let to = at + found.length;
+            while (to < text.length && !/\s/.test(text[to]))
+                to++;
+            const token = text.slice(from, to).replace(/[.,;:!?)"'”’»]+$/, '');
+            const rest = token.replace(found, '');
+            if (/[/@:_\\]|\.[a-z]|^[$~]|^--/i.test(token) || rest.includes('-'))
+                continue;
+            if (link && link.getAttribute('href').toLowerCase().includes(key))
+                continue;
+            const id = `${found} ${right}`;
+            if (seen.has(id))
+                continue;
+            seen.add(id);
+            const r = parent.getBoundingClientRect();
+            out.push({
+                rule: 'product-name',
+                selector: path(parent),
+                message: `text says "${found}"; write ${right}`,
+                expected: `${right}: one word, a capital S in the middle (the suite's product names)`,
+                note: 'a product name is written the same way everywhere, never lower case, upper case or split in two (brand/README.md section 2, D-173); an address, a command or a link to the lower-case form is not read',
+                rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+                error: true,
+            });
+        }
+    }
+    return out;
+}
+/**
+ * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
+ * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
+ * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
+ * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
+ * [data-slop-ok] and [data-third-party-words]; the skip list is slop.ts's SLOP_SKIP_SELECTOR, a test holds the two the same). A
+ * paragraph in a page body, a heading, a table cell or a card's text is not chrome by this rule (marketing copy has the slop lint). An
+ * emoji is an emoji presentation character or a pictograph with the emoji variation selector: (c), (R), TM, arrows, check marks and
+ * other symbols that draw as text are not. One finding per distinct (selector path, text). Em dashes are the slop lint's. Always an
+ * error. Runs in one document.
+ */
+export function chromeTone(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const SKIP = 'code, kbd, samp, pre, script, style, template, noscript, svg, math, select, option, textarea, head, [data-third-party-words], [data-slop-ok], [data-user-content]';
+    const CHROME = [
+        'button',
+        'a[href]',
+        '[role="button"]',
+        '[role="tab"]',
+        '[role="menuitem"]',
+        'th',
+        '[role="columnheader"]',
+        'label',
+        'legend',
+        'summary',
+        'caption',
+        '.notice',
+        '.toast',
+        '[role="alert"]',
+        '[role="status"]',
+        '.dialog-title',
+        '.sheet-title',
+        'dialog h1, dialog h2, dialog h3',
+        '.data-state',
+        '.tab',
+        '.chip',
+        '.tag',
+    ].join(', ');
+    const BANG = /[!！]/;
+    const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u;
+    const seen = new Set();
+    const out = [];
+    const body = root.body ?? root;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (out.length >= 20)
+            break;
+        const parent = node.parentElement;
+        const raw = node.nodeValue ?? '';
+        if (!parent || !(BANG.test(raw) || EMOJI.test(raw)))
+            continue;
+        if (parent.closest(SKIP))
+            continue;
+        const chrome = parent.closest(CHROME);
+        if (!chrome)
+            continue;
+        if (!parent.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = raw.replace(/\s+/g, ' ').trim();
+        const bang = BANG.test(text);
+        const selector = path(chrome);
+        const key = `${selector} ${text}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        // the element's name: its role or tag, and its own label
+        const kind = chrome.getAttribute('role') ||
+            (chrome.matches('.notice') ? 'notice' : '') ||
+            (chrome.matches('.toast') ? 'toast' : '') ||
+            (chrome.matches('.data-state') ? 'empty state' : '') ||
+            chrome.tagName.toLowerCase();
+        const label = text.length > 40 ? text.slice(0, 39) + '…' : text;
+        const r = chrome.getBoundingClientRect();
+        out.push({
+            rule: 'chrome-tone',
+            selector,
+            message: `${kind} "${label}" has ${bang ? 'an exclamation mark' : 'an emoji'}; product text has none (brand/README.md section 7)`,
+            expected: 'plain words in product chrome: no exclamation mark, no emoji',
+            note: 'the product speaks calmly and plainly; a customer’s own text (data-user-content) and marketing copy are not read (D-173)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
  * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own
  * side padding and border. No token holds the 1200 (the wide breakpoint's description says "about 1200 px"), so it is a named constant
  * here, as the guideline gives it. Only the BLOCK is read: the length of a LINE is `measure`'s (80 characters), and the paragraph width
- * is D-134's, so neither is repeated. A block that is a full-bleed band (it draws a background or an image, and everything visible
- * inside it fits the 1200) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
+ * is D-134's, so neither is repeated. A block that is a full-bleed band (everything visible inside it, in flow, has at most the 1200 of content; it
+ * need not paint a ground) is the page's band-and-container pattern and is left out; so is anything out of flow (absolute, fixed),
  * hidden, display: contents, or a script, style or template. A block is named by its aria-label or first heading, else its path.
  * Runs in one document; nothing to read when there is no main. Error, like text-wrap.
+ * A SITE-profile rule (D-168): brand/README.md lists it under marketing pages, so ui-audit runs it only with `--profile site`, and
+ * it is not in `basicsMeasures()`, which stays the app profile.
  */
 export function contentWidth(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -2785,23 +3018,16 @@ export function contentWidth(root = document) {
             const own = content(r, cs);
             if (own <= CONTENT + TOLERANCE)
                 continue;
-            // a band: it paints its own ground, and every visible child fits inside the content width
-            const paints = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
-                (cs.backgroundImage !== 'none' && cs.backgroundImage !== '');
+            // a band (painted or not: the usual white-on-white section holding a .container): every visible in-flow child's content fits the content width
             const kids = visibleKids(el);
-            if (paints &&
-                kids.length > 0 &&
-                kids.every((k) => {
-                    const kr = k.getBoundingClientRect();
-                    const kcs = getComputedStyle(k);
-                    return kr.width - px(kcs.marginLeft) - px(kcs.marginRight) <= CONTENT + TOLERANCE;
-                }))
+            if (kids.length > 0 &&
+                kids.every((k) => content(k.getBoundingClientRect(), getComputedStyle(k)) <= CONTENT + TOLERANCE))
                 continue;
             out.push({
                 rule: 'content-width',
                 selector: path(el),
                 message: `block "${name(el)}" is ${r1(r.width)}px wide; content stops at about ${CONTENT}px`,
-                expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band may be full width if what is inside it stops at ${CONTENT}px)`,
+                expected: `at most ${CONTENT}px of content plus the block's own side padding, centred (a band, painted or not, may be full width if what is inside it stops at ${CONTENT}px)`,
                 note: 'content wider than about 1200 px at a desktop width pulls the eye across the window and reads as another site (brand/README.md, marketing.md)',
                 rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
                 error: true,
@@ -2812,7 +3038,7 @@ export function contentWidth(root = document) {
 }
 /**
  * one-h1 (D-168): exactly one h1 on a page. Counted in the page document: an h1 that is hidden (display or visibility, so no
- * checkVisibility) or inside [role=presentation] or [role=none] does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
+ * checkVisibility) or inside [data-ui-audit-specimen] (a specimen the page shows, such as the demo's sign-in card; role=presentation does not remove an h1 from the accessibility tree, so it is no exemption) does not count. Two or more is always the finding; no h1 is the finding only for a page, a document with a main landmark
  * (`main` or `[role=main]`), and a document with no main is a fragment (a partial view) and is exempt from it; it names the
  * count and the first two (a page with none says so). The finding's rect is the first h1's, else the window's top. A page-level rule:
  * ui-audit runs it on the page only, never in a frame (a frame is a region of a page that has its own h1), and `basicsMeasures`
@@ -2837,8 +3063,7 @@ export function oneH1(root = document) {
         return parts.join(' > ');
     };
     const text = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    const h1s = [...root.querySelectorAll('h1')].filter((h) => !h.closest('[role="presentation"], [role="none"]') &&
-        h.checkVisibility({ visibilityProperty: true }));
+    const h1s = [...root.querySelectorAll('h1')].filter((h) => !h.closest('[data-ui-audit-specimen]') && h.checkVisibility({ visibilityProperty: true }));
     if (h1s.length === 1)
         return [];
     // No h1 is a finding only for a PAGE (it has a main landmark); a document with no main is a fragment (a partial view, a fixture).
@@ -2861,7 +3086,7 @@ export function oneH1(root = document) {
         },
     ];
 }
-/** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
+/** All of them, in one list (what ui-audit runs, and what a product's check runs). */
 export function basicsMeasures(root = document) {
     return [
         ...checkShape(root),
@@ -2882,9 +3107,15 @@ export function basicsMeasures(root = document) {
         ...barOneLook(root),
         ...controlRadius(root),
         ...controlHeight(root),
+        ...oversizedH1(root),
+        ...gradientText(root),
+        ...bounceEasing(root),
+        ...tightLeading(root),
+        ...skippedHeading(root),
         ...cardFlat(root),
         ...textWrap(root),
-        ...contentWidth(root),
+        ...productName(root),
+        ...chromeTone(root),
     ];
 }
 /**
@@ -3380,4 +3611,584 @@ export function cardFlat(root = document) {
         }
     }
     return out;
+}
+// ---------------------------------------------------------------------------------------------------------------------------
+// The rule catalogue of Impeccable (https://github.com/pbakaus/impeccable, Apache-2.0) inspired the seven measures below (D-163,
+// D-164, see NOTICE). Each is written here from the idea of the rule and our own trial pages, in this engine: computed styles and
+// boxes of one document, our thresholds, our words. No code was taken. All seven are errors, with or without --basics-error (D-157).
+// ---------------------------------------------------------------------------------------------------------------------------
+/**
+ * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
+ * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of
+ * 95 characters filled 57% of the screen on a customer's site. The kit's own h1 (content ladder, up to 40 px; marketing, up to 72 px)
+ * never reaches any of the three. Each visible h1 is read.
+ */
+export function oversizedH1(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const MAX_SIZE = 72;
+    const MAX_SHARE = 0.45;
+    const MAX_CHARS = 90;
+    const out = [];
+    for (const el of root.querySelectorAll('h1')) {
+        if (out.length >= 20)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1)
+            continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        const chars = (el.textContent ?? '').replace(/\s+/g, ' ').trim().length;
+        const share = r.height / (window.innerHeight || 800);
+        const why = [];
+        if (size > MAX_SIZE + 0.5)
+            why.push(`above the marketing ladder's ${MAX_SIZE}px`);
+        if (share > MAX_SHARE)
+            why.push(`taller than ${Math.round(MAX_SHARE * 100)}% of the screen`);
+        if (chars > MAX_CHARS && size >= 40)
+            why.push(`over ${MAX_CHARS} characters at 40px or more`);
+        if (!why.length)
+            continue;
+        out.push({
+            rule: 'oversized-h1',
+            selector: path(el),
+            message: `h1 is ${r1(size)}px, ${chars} characters and fills ${Math.round(share * 100)}% of the screen (${why.join('; ')})`,
+            expected: 'shorten it or set it on the marketing ladder (--text-marketing-h1)',
+            note: 'a headline that fills the first screen pushes the page itself below the fold (D-163)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * gradient-text (D-163): text painted with a gradient. `background-clip: text` (or the -webkit- form) over a `background-image` that
+ * is a gradient of any type, with a transparent text fill. The text takes its colour from a gradient the audit cannot measure
+ * for contrast, and the look is a template's. An element inside one that is already reported is not reported again.
+ */
+export function gradientText(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // a colour is transparent when its alpha is 0: rgba(0, 0, 0, 0), the keyword, or color(... / 0)
+    const clear = (c) => c === 'transparent' || /^rgba?\([^)]*[, /]\s*0\)$/.test(c) || /\/\s*0(?:%|)\)$/.test(c);
+    const seen = [];
+    const out = [];
+    for (const el of root.querySelectorAll('*')) {
+        if (out.length >= 20)
+            break;
+        const cs = getComputedStyle(el);
+        const clip = cs.backgroundClip || cs.webkitBackgroundClip;
+        if (clip !== 'text')
+            continue;
+        if (!/gradient\(/.test(cs.backgroundImage))
+            continue;
+        const fill = cs.webkitTextFillColor ?? cs.color;
+        if (!clear(fill) && !clear(cs.color))
+            continue;
+        if (!(el.textContent ?? '').trim())
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        if (seen.some((s) => s.contains(el)))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1)
+            continue;
+        seen.push(el);
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        out.push({
+            rule: 'gradient-text',
+            selector: path(el),
+            message: `${path(el)} ("${text.length > 40 ? text.slice(0, 39) + '…' : text}") paints its text with a gradient (background-clip: text over ${cs.backgroundImage.split('(')[0]})`,
+            expected: 'use a solid colour (--foreground or a role)',
+            note: "text in a gradient has no one colour to hold to 4.5:1, and it is a template's look (D-163)",
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * bounce-easing (D-163): a CSS animation or transition whose timing function overshoots. `cubic-bezier(x1, y1, x2, y2)` with y1 or
+ * y2 outside 0 to 1, or a `linear()` curve with a stop outside 0 to 1, read from the computed `animation-timing-function` and
+ * `transition-timing-function` of an element (and its ::before and ::after) that actually runs one (a duration above 0). Per-keyframe
+ * easing inside @keyframes is not read. A spinner, an infinite animation of keyframes that only rotate, is left alone.
+ */
+export function bounceEasing(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // a list of timing functions, split on the commas outside parentheses
+    const split = (s) => {
+        const parts = [];
+        let depth = 0;
+        let cur = '';
+        for (const ch of s) {
+            if (ch === '(')
+                depth++;
+            if (ch === ')')
+                depth--;
+            if (ch === ',' && depth === 0) {
+                parts.push(cur.trim());
+                cur = '';
+            }
+            else
+                cur += ch;
+        }
+        if (cur.trim())
+            parts.push(cur.trim());
+        return parts;
+    };
+    const secs = (s) => (s.endsWith('ms') ? parseFloat(s) / 1000 : parseFloat(s));
+    const overshoots = (fn) => {
+        const bez = /^cubic-bezier\(([^)]*)\)$/.exec(fn);
+        if (bez) {
+            const n = bez[1].split(',').map(Number);
+            return n.length === 4 && [n[1], n[3]].some((y) => y < -0.001 || y > 1.001);
+        }
+        const lin = /^linear\((.*)\)$/.exec(fn);
+        if (lin)
+            return split(lin[1]).some((stop) => {
+                const v = parseFloat(stop);
+                return Number.isFinite(v) && (v < -0.001 || v > 1.001);
+            });
+        return false;
+    };
+    // an infinite animation whose keyframes only rotate is a spinner, not a bounce
+    const spinner = (name) => {
+        for (const sheet of document.styleSheets) {
+            let rules;
+            try {
+                rules = sheet.cssRules;
+            }
+            catch {
+                continue;
+            }
+            for (const rule of rules) {
+                if (!(rule instanceof CSSKeyframesRule) || rule.name !== name)
+                    continue;
+                return [...rule.cssRules].every((k) => {
+                    const style = k.style;
+                    const props = [...style].filter((p) => p !== 'animation-timing-function');
+                    return props.length === 1 && props[0] === 'transform' && /^rotate/.test(style.transform);
+                });
+            }
+        }
+        return false;
+    };
+    const out = [];
+    const seen = new Set();
+    for (const el of root.querySelectorAll('*')) {
+        for (const pseudo of [null, '::before', '::after']) {
+            if (out.length >= 20)
+                return out;
+            const cs = pseudo ? getComputedStyle(el, pseudo) : getComputedStyle(el);
+            const hits = [];
+            const names = split(cs.animationName);
+            const aDur = split(cs.animationDuration);
+            const aFn = split(cs.animationTimingFunction);
+            const aIter = split(cs.animationIterationCount);
+            names.forEach((name, i) => {
+                if (name === 'none' || !(secs(aDur[i % aDur.length]) > 0))
+                    return;
+                const fn = aFn[i % aFn.length];
+                if (!overshoots(fn))
+                    return;
+                if (aIter[i % aIter.length] === 'infinite' && spinner(name))
+                    return;
+                hits.push({ what: `animation ${name}`, fn });
+            });
+            const props = split(cs.transitionProperty);
+            const tDur = split(cs.transitionDuration);
+            const tFn = split(cs.transitionTimingFunction);
+            props.forEach((prop, i) => {
+                if (prop === 'none' || !(secs(tDur[i % tDur.length]) > 0))
+                    return;
+                const fn = tFn[i % tFn.length];
+                if (overshoots(fn))
+                    hits.push({ what: `transition ${prop}`, fn });
+            });
+            for (const h of hits) {
+                const key = `${path(el)}${pseudo ?? ''} ${h.fn}`;
+                if (seen.has(key))
+                    continue;
+                seen.add(key);
+                const r = el.getBoundingClientRect();
+                out.push({
+                    rule: 'bounce-easing',
+                    selector: path(el) + (pseudo ?? ''),
+                    message: `easing overshoots (${h.fn}) on ${h.what}`,
+                    expected: "use the kit's --motion-ease-out",
+                    note: 'an easing that goes past its end and back reads as a toy and moves text under the pointer (D-163)',
+                    rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+                    error: true,
+                });
+            }
+        }
+    }
+    return out;
+}
+/**
+ * tight-leading (D-163): running text of two lines or more (p, li, dd, blockquote, figcaption, td) whose computed line-height is
+ * below 1.3 times its font size. Headings and one-line chrome are left out (the kit sets 1.05 on big headings on purpose), and so
+ * is `line-height: normal`, which is the font's own and not a number to read. A box that holds other blocks (a list item with a
+ * sub-list) is not read; its blocks are.
+ */
+export function tightLeading(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const MIN = 1.3;
+    const out = [];
+    for (const el of root.querySelectorAll('p, li, dd, blockquote, figcaption, td')) {
+        if (out.length >= 20)
+            break;
+        if (el.querySelector('p, ul, ol, dl, div, table, blockquote, li, figure'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        if (!(el.textContent ?? '').trim())
+            continue;
+        const cs = getComputedStyle(el);
+        const size = parseFloat(cs.fontSize);
+        const lh = parseFloat(cs.lineHeight);
+        if (!Number.isFinite(lh) || !(size > 0))
+            continue;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const tops = new Set();
+        for (const q of range.getClientRects())
+            if (q.width > 0)
+                tops.add(Math.round(q.top / 3));
+        if (tops.size < 2)
+            continue;
+        const ratio = lh / size;
+        if (ratio >= MIN - 0.005)
+            continue;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'tight-leading',
+            selector: path(el),
+            message: `line-height ${Math.round(ratio * 100) / 100}x on running text (${r1(lh)}px over ${r1(size)}px, ${tops.size} lines)`,
+            expected: 'use --leading-content-body (1.55) or at least 1.3',
+            note: 'lines set closer than 1.3 times the size read as a block, not as sentences (D-163)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * skipped-heading (D-163): going down the document a heading level jumps by more than one (an h2, then an h4), and the page's first
+ * heading is below level 2. Each jump is reported once, with both headings' texts. Left out: headings inside `[role=presentation]`,
+ * hidden ones (display none, the hidden attribute, aria-hidden) and those in a closed `details` (outside its summary). A level
+ * back up (h4 to h2) is fine. A region frame that starts at h3 is read as its own document and reported: give it its h2.
+ */
+export function skippedHeading(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const short = (el) => {
+        const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        return t.length > 40 ? t.slice(0, 39) + '…' : t;
+    };
+    const levelOf = (el) => {
+        const n = Number(el.getAttribute('aria-level'));
+        if (el.getAttribute('role') === 'heading' && n >= 1 && n <= 6)
+            return n;
+        return Number(el.tagName[1]);
+    };
+    const counted = (el) => {
+        if (el.closest('[role="presentation"], [role="none"], [aria-hidden="true"], [hidden]'))
+            return false;
+        for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+            if (!d.open && !el.closest('summary'))
+                return false;
+        }
+        return el.checkVisibility({ visibilityProperty: true });
+    };
+    const out = [];
+    let prev = null;
+    for (const el of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+        if (out.length >= 20)
+            break;
+        if (!counted(el) || !(el.textContent ?? '').trim())
+            continue;
+        const level = levelOf(el);
+        const tag = el.tagName.toLowerCase();
+        const r = el.getBoundingClientRect();
+        const rect = { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) };
+        if (!prev && level > 2)
+            out.push({
+                rule: 'skipped-heading',
+                selector: path(el),
+                message: `the first heading is ${tag === 'div' ? `level ${level}` : tag} "${short(el)}"`,
+                expected: 'start at h1 (or h2 inside a region): the first heading sets the outline',
+                note: 'a screen reader user navigates by heading level; an outline that starts low or jumps has missing parts (D-163)',
+                rect,
+                error: true,
+            });
+        else if (prev && level > prev.level + 1)
+            out.push({
+                rule: 'skipped-heading',
+                selector: path(el),
+                message: `h${level} "${short(el)}" follows h${prev.level} "${short(prev.el)}": h${prev.level + 1} is skipped`,
+                expected: `go down one level at a time (h${prev.level}, then h${prev.level + 1})`,
+                note: 'a screen reader user navigates by heading level; an outline that starts low or jumps has missing parts (D-163)',
+                rect,
+                error: true,
+            });
+        prev = { level, el };
+    }
+    return out;
+}
+/**
+ * icon-tile-stack (D-164, site profile): a small (24 to 64 px), rounded-square box that holds an icon and no words, with a fill or a
+ * border of its own, sitting directly above a heading (the heading starts within 48 px under it and overlaps it across), repeated in
+ * three or more sibling cards. One is a design; three is the template. Reported once per group of cards. Left out: the kit's own
+ * `.product-mark`, and anything in a nav, menu or tab list.
+ */
+export function iconTileStack(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const lca = (a, b) => {
+        for (let n = a; n; n = n.parentElement)
+            if (n.contains(b))
+                return n;
+        return null;
+    };
+    const headings = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+    const groups = new Map();
+    for (const tile of root.querySelectorAll('div, span, a, i, figure')) {
+        const r = tile.getBoundingClientRect();
+        if (r.width < 24 || r.width > 64 || r.height < 24 || r.height > 64)
+            continue;
+        const aspect = r.height / r.width;
+        if (aspect < 0.8 || aspect > 1.25)
+            continue;
+        if (tile.closest('.product-mark, nav, [role="menu"], [role="tablist"]'))
+            continue;
+        if (!tile.querySelector('svg, img, i, [data-icon]') || (tile.textContent ?? '').trim())
+            continue;
+        if (!tile.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cs = getComputedStyle(tile);
+        const radius = parseFloat(cs.borderTopLeftRadius);
+        if (!(radius >= 2) || radius >= r.width * 0.45)
+            continue;
+        const bg = cs.backgroundColor;
+        const filled = bg !== 'transparent' && !/[, /]\s*0\)$/.test(bg);
+        const bordered = parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none';
+        if (!filled && !bordered)
+            continue;
+        const heading = headings.find((h) => {
+            if (!(tile.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING))
+                return false;
+            if (tile.contains(h))
+                return false;
+            const q = h.getBoundingClientRect();
+            const across = Math.min(q.right, r.right) - Math.max(q.left, r.left);
+            return q.top >= r.bottom - 1 && q.top - r.bottom <= 48 && across >= r.width / 2;
+        });
+        if (!heading)
+            continue;
+        const card = lca(tile, heading);
+        if (!card || !card.parentElement || card === root)
+            continue;
+        const list = groups.get(card.parentElement) ?? [];
+        if (!list.includes(card))
+            list.push(card);
+        groups.set(card.parentElement, list);
+    }
+    const out = [];
+    for (const cards of groups.values()) {
+        if (cards.length < 3)
+            continue;
+        const r = cards[0].getBoundingClientRect();
+        out.push({
+            rule: 'icon-tile-stack',
+            selector: path(cards[0]),
+            message: `${cards.length} cards put an icon tile above the heading (${cards
+                .slice(0, 3)
+                .map(path)
+                .join(', ')}${cards.length > 3 ? ', ...' : ''})`,
+            expected: 'put the icon beside the heading or drop it',
+            note: 'one icon tile is a design; the same tile over every card is the template (D-164, site profile)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * kicker-above-heading (D-164, site profile): a small label in its own block directly above an h1 to h3, repeated over two sections
+ * or more. The label is short (at most 40 characters), small (at most 15 px, or under 0.65 of the heading's size), and tracked
+ * (letter-spacing of 0.06em or more) or upper-case, and the heading starts within 40 px under it. A section is the nearest section,
+ * article, header, footer, aside or region. Left out: the kit's notices (`.notice`, `.notice-label`), and one hero label in the
+ * marketing `eyebrow` class when it is the page's only one.
+ */
+export function kickerAboveHeading(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const pairs = [];
+    for (const h of root.querySelectorAll('h1, h2, h3')) {
+        if (!h.checkVisibility({ visibilityProperty: true }))
+            continue;
+        // the label is the heading's previous sibling, or the previous sibling of the heading's wrapper when it is the wrapper's first child
+        let anchor = h;
+        let kicker = anchor.previousElementSibling;
+        if (!kicker && h.parentElement && h.parentElement.firstElementChild === h) {
+            anchor = h.parentElement;
+            kicker = anchor.previousElementSibling;
+        }
+        if (!kicker || /^H[1-6]$/.test(kicker.tagName))
+            continue;
+        if (kicker.closest('.notice, .notice-label'))
+            continue;
+        const text = (kicker.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (text.length < 2 || text.length > 40)
+            continue;
+        if (kicker.querySelector('h1, h2, h3, h4, h5, h6, p, ul, ol, img, svg, button, a'))
+            continue;
+        if (!kicker.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cs = getComputedStyle(kicker);
+        if (cs.display === 'inline')
+            continue;
+        const size = parseFloat(cs.fontSize);
+        const hSize = parseFloat(getComputedStyle(h).fontSize);
+        if (size > 15 || size >= hSize * 0.65)
+            continue;
+        const tracking = parseFloat(cs.letterSpacing) / size;
+        const upper = cs.textTransform === 'uppercase' || (text === text.toUpperCase() && /[A-ZÆØÅ]{3}/.test(text));
+        if (!(tracking >= 0.06) && !upper)
+            continue;
+        const k = kicker.getBoundingClientRect();
+        const q = anchor.getBoundingClientRect();
+        if (k.height <= 1 || q.top < k.bottom - 1 || q.top - k.bottom > 40)
+            continue;
+        const section = kicker.closest('section, article, header, footer, aside, [role="region"]') ??
+            kicker.parentElement ??
+            kicker;
+        pairs.push({ kicker, section, eyebrow: /eyebrow/.test(String(kicker.className)) });
+    }
+    // one marketing eyebrow on the page (the hero's) is the token used as meant
+    const eyebrows = pairs.filter((p) => p.eyebrow);
+    const counted = eyebrows.length === 1 ? pairs.filter((p) => !p.eyebrow) : pairs;
+    const sections = [...new Set(counted.map((p) => p.section))];
+    // a label above the page's one eyebrow counts when it is not alone: keep the hero's eyebrow out only when it is the only one
+    if (sections.length < 2)
+        return [];
+    const first = counted[0].kicker;
+    const r = first.getBoundingClientRect();
+    return [
+        {
+            rule: 'kicker-above-heading',
+            selector: path(first),
+            message: `a small label sits above the heading in ${sections.length} sections (${counted
+                .slice(0, 3)
+                .map((p) => path(p.kicker))
+                .join(', ')}${counted.length > 3 ? ', ...' : ''})`,
+            expected: 'let the heading carry it',
+            note: 'one small label over a hero heading is a design; the same label over every section is the template (D-164, site profile)',
+            rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        },
+    ];
 }

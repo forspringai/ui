@@ -541,6 +541,8 @@ const DOM_RULES = [
   'oneSidedBorder',
   'cardFlat',
   'textWrap',
+  'productName',
+  'chromeTone',
   'contentWidth',
   'oneH1',
   'basicsMeasures',
