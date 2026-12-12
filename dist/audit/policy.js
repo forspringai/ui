@@ -42,10 +42,17 @@ export const BASICS_RULES = [
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
-const REASON_MIN = 20;
+export const REASON_MIN = 20;
 /** Phrases that say nothing about the finding; a reason holding one is refused. */
-const REFUSED_PHRASES = ['kit noise', 'false alarm', 'by design'];
+export const REFUSED_PHRASES = ['kit noise', 'false alarm', 'by design'];
 const text = (v) => typeof v === 'string' && v.trim() !== '';
+/** A real calendar date written YYYY-MM-DD (D-194). */
+export function isDate(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v))
+        return false;
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
 /**
  * Reads the audit's waivers from the allow file: the entries with a `page` (an entry with a `file` is a forspring-ui-check
  * rule's). Problems for each waiver the CLI refuses: no rule, page or selector; a reason under REASON_MIN characters or with a
@@ -92,6 +99,8 @@ export function readWaivers(path) {
             own.push('no owner (who answers for the waiver)');
         if (!text(e.tick))
             own.push('no tick; every waiver names the tick that removes it');
+        if ('expiry' in e && e.expiry !== undefined && !isDate(e.expiry))
+            own.push('expiry must be YYYY-MM-DD');
         if (own.length)
             problems.push(`${at}: ${own.join('; ')}`);
         else
@@ -102,6 +111,7 @@ export function readWaivers(path) {
                 reason: e.reason.trim(),
                 owner: e.owner,
                 tick: e.tick,
+                ...(isDate(e.expiry) ? { expiry: e.expiry } : {}),
             });
     });
     return { waivers, problems };
@@ -144,7 +154,11 @@ export function headline(t) {
  * The run's result from its pages: each waiver marks the findings it names (same rule, page and selector) as waived, the
  * waivers that matched nothing are stale, and the run is ok when no finding that is not waived is an error.
  */
-export function conclude(pages, waivers = []) {
+export function conclude(pages, allWaivers = [], today = new Date()) {
+    // A waiver whose expiry is before today is not applied (D-194): its findings count again.
+    const day = today.toISOString().slice(0, 10);
+    const expired = allWaivers.filter((w) => w.expiry !== undefined && w.expiry < day);
+    const waivers = allWaivers.filter((w) => !expired.includes(w));
     const matched = new Map(waivers.map((w) => [w, 0]));
     const out = pages.map((p) => ({
         ...p,
@@ -153,7 +167,15 @@ export function conclude(pages, waivers = []) {
             if (!w)
                 return f;
             matched.set(w, matched.get(w) + 1);
-            return { ...f, waived: { reason: w.reason, owner: w.owner, tick: w.tick } };
+            return {
+                ...f,
+                waived: {
+                    reason: w.reason,
+                    owner: w.owner,
+                    tick: w.tick,
+                    ...(w.expiry ? { expiry: w.expiry } : {}),
+                },
+            };
         }),
     }));
     const counts = tally(out);
@@ -166,6 +188,7 @@ export function conclude(pages, waivers = []) {
                 .filter((w) => matched.get(w) > 0)
                 .map((w) => ({ ...w, matched: matched.get(w) })),
             stale: waivers.filter((w) => matched.get(w) === 0),
+            expired,
         },
         pages: out,
     };
@@ -175,5 +198,9 @@ export function waiverLines(result) {
     return [
         ...result.waivers.applied.map((w) => `waived  ${w.rule} ${w.page} ${w.selector}: ${w.reason} (owner ${w.owner}, tick ${w.tick}; ${w.matched} finding${w.matched === 1 ? '' : 's'})`),
         ...result.waivers.stale.map((w) => `warning stale waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): it matched nothing in this run; remove it`),
+        ...result.waivers.applied
+            .filter((w) => !w.expiry)
+            .map((w) => `waiver without expiry: ${w.rule} ${w.page} ${w.selector}: add one (D-194)`),
+        ...(result.waivers.expired ?? []).map((w) => `expired waiver ${w.rule} ${w.page} ${w.selector} (owner ${w.owner}, tick ${w.tick}): fix the cause or ask lead-brand to renew it`),
     ];
 }
