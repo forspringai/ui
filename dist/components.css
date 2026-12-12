@@ -2574,7 +2574,7 @@
 
   /* A failed submit's summary (D-30): the error notice with a real heading, at the notice title's
      size, and one link per error. It takes focus, so the ring shows where the page landed. */
-  .error-summary > .notice-title {
+  .error-summary .notice-title {
     font: 600 var(--text-content-body)/var(--leading-content-body) var(--font-sans);
     letter-spacing: normal;
     margin: 0 0 var(--space-2);

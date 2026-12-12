@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
+import { barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, measure as textMeasure, textWrap, tightLeading, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -340,12 +340,13 @@ const px = (n) => `${Math.round(n * 100) / 100}px`;
 const colourText = (c) => toHex(c) + (c[3] < 1 ? ` at ${Math.round(c[3] * 100)}%` : '');
 /**
  * The UI basics measures as findings: errors, on an author's element as on a platform-drawn part (D-157; before, a warning
- * unless --basics-error, D-110, D-144); kit-class (advisory) is review. A false alarm is waived in .forspring-ui-allow.json.
+ * unless --basics-error, D-110, D-144); kit-class (advisory) is review; block-gap is a warning (D-159). A false alarm is
+ * waived in .forspring-ui-allow.json.
  */
 export function basicsFindings(list) {
     return list.map((b) => ({
         rule: b.rule,
-        severity: b.advisory ? 'review' : 'error',
+        severity: b.advisory ? 'review' : b.rule === 'block-gap' ? 'warning' : 'error',
         selector: b.selector,
         value: b.message,
         expected: b.expected,
@@ -1757,6 +1758,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             // product-name and chrome-tone (D-173): always errors
             productName,
             chromeTone,
+            faceByRole,
+            rowControlBaseline,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
@@ -1774,6 +1777,26 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             }
         }
         found.push(...basicsFindings(basics));
+        // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
+        // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
+        const gaps = [];
+        for (const measure of sc.marketing ? [blockGap, blockGapMarketing] : [blockGap]) {
+            gaps.push(...(await inPage(measure)));
+            for (const f of await framesInView(page, measure)) {
+                if (f.result.length === 0)
+                    continue;
+                const at = await page.evaluate((i) => {
+                    const el = document.querySelectorAll('iframe')[i];
+                    if (!el)
+                        return 'iframe';
+                    return el.id
+                        ? `iframe#${el.id}`
+                        : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`;
+                }, f.index);
+                gaps.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+            }
+        }
+        found.push(...basicsFindings(gaps));
         found.push(...layoutFindings(await page.evaluate(collectLayout), sc.layout));
         await page.addScriptTag({ content: axe });
         const violations = await page.evaluate(async (tags) => {
