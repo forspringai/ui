@@ -47,6 +47,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'face-by-role',
   'row-control-baseline',
   'status-needs-word',
+  'focus-ring',
+  'accent-heading',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

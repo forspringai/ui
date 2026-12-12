@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, controlHeight, controlPadding, controlRadius, controlWrap, faceByRole, dollMinSize, gradientText, focusRing, hitArea, iconTileStack, kickerAboveHeading, kitLeak, lineClip, looksLikeControl, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, skippedHeading, statusNeedsWord, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1767,6 +1767,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             chromeTone,
             faceByRole,
             rowControlBaseline,
+            // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
+            accentHeading,
         ]) {
             basics.push(...(await inPage(measure)));
             for (const f of await framesInView(page, measure)) {
@@ -1829,6 +1831,23 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                     expected: 'no violation',
                     note: `${v.help} (${v.impact})`,
                 });
+        // focus-ring (D-172): always an error. Last of the DOM measures, since it focuses every control and so runs the page's focus and
+        // blur handlers; layout and axe have read the page as it was drawn. The page's and each direct frame's, named under its iframe.
+        const ringFindings = [...(await inPage(focusRing))];
+        for (const f of await framesInView(page, focusRing)) {
+            if (f.result.length === 0)
+                continue;
+            const at = await page.evaluate((i) => {
+                const el = document.querySelectorAll('iframe')[i];
+                if (!el)
+                    return 'iframe';
+                return el.id
+                    ? `iframe#${el.id}`
+                    : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`;
+            }, f.index);
+            ringFindings.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+        }
+        found.push(...basicsFindings(ringFindings));
         // consent-headers (D-77): a page with a choice list (one click gives consent or picks the org to
         // sign in with) is never framed and never stored. Checked once the page has drawn, since a console
         // may insert its rows by script. A list whose forms post to "#" (ui's own demo sample, which the

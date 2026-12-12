@@ -551,6 +551,8 @@ const DOM_RULES = [
   'dollMinSize',
   'oneLockup',
   'vagueLinkText',
+  'focusRing',
+  'accentHeading',
   'basicsMeasures',
 ]
 

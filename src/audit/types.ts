@@ -75,6 +75,8 @@ type Rule =
   | 'face-by-role'
   | 'row-control-baseline'
   | 'status-needs-word'
+  | 'focus-ring'
+  | 'accent-heading'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
