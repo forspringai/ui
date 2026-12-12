@@ -209,4 +209,6 @@ export { ActionDialog } from './react-dialog.js';
 // The stateful parts for a single-page app (D-165): a menu button and tabs, real components with handlers, in files of
 // their own that import only React.
 export { Menu, MenuItem, MenuSeparator, MenuTrigger, } from './react-menu.js';
+// The multi-select combobox for a single-page app (D-154's model): controlled, the same markup as multiCombobox(), no page script.
+export { ControlledMultiCombobox, } from './react-multi-combobox.js';
 export { Tab, TabList, TabPanel, Tabs, } from './react-tabs.js';

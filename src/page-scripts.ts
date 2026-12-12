@@ -307,8 +307,10 @@ function wire() {
         li.setAttribute('data-value', o.value);
         li.classList.toggle('mc-chip-unnamed', isUnnamed(o));
         const label = li.querySelector('.mc-chip-label');
-        if (label)
+        if (label) {
             label.textContent = textOf(o);
+            label.toggleAttribute('data-mono', isUnnamed(o));
+        }
         li.querySelector('.mc-chip-remove')?.setAttribute('aria-label', fill(live(root).model.words.remove, { label: textOf(o) }));
         return li;
     };

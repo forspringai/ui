@@ -1449,8 +1449,15 @@ const fillWords = (t: string, vars: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
 
 // An id from any value: letters, digits, "-" stay; every other character is "_" and its code, so two values never share an id.
-const idPart = (v: string): string =>
+export const idPart = (v: string): string =>
   v.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0)!.toString(16)}`)
+
+/** The multi-select combobox's words for a language, and its "required" mark: what the React ControlledMultiCombobox
+ *  (src/react-multi-combobox.ts) draws the same as multiCombobox() does. */
+export const multiComboboxText = (lang: Lang) => ({
+  ...MULTI_COMBOBOX[lang],
+  requiredWord: FORM[lang].required,
+})
 
 /**
  * A multi-select combobox (D-154): a labelled field where a person types to filter a list, picks several, and sees each pick as a
@@ -1500,11 +1507,11 @@ export function multiCombobox(o: MultiComboboxOptions): Html {
   const remove = (op: MultiComboboxOption) =>
     html`<button${raw(attrs({ type: 'button', class: 'mc-chip-remove', 'aria-label': fillWords(t.remove, { label: textOf(op) }), disabled: o.disabled }))}>${icon('x')}</button>`
   const chip = (op: MultiComboboxOption) =>
-    html`<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span class="mc-chip-label">${textOf(op)}</span>${remove(op)}</li>`
+    html`<li${raw(attrs({ class: cls('mc-chip', op.label.trim() === '' && 'mc-chip-unnamed'), 'data-value': op.value }))}><span${raw(attrs({ class: 'mc-chip-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${remove(op)}</li>`
   const option = (op: MultiComboboxOption, i: number) => {
     const isChosen = chosen.includes(op)
     const off = op.disabled || (full && !isChosen)
-    return html`<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span class="mc-option-label">${textOf(op)}</span>${op.hint ? html`<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`
+    return html`<li${raw(attrs({ class: cls('mc-option', op.label.trim() === '' && 'mc-option-unnamed'), id: `${id}-opt-${idPart(op.value)}`, role: 'option', 'aria-selected': String(isChosen), 'aria-disabled': off ? 'true' : undefined, 'data-disabled': op.disabled, 'data-value': op.value, hidden: i >= MC_SHOWN_MAX }))}><span${raw(attrs({ class: 'mc-option-label', 'data-mono': op.label.trim() === '' }))}>${textOf(op)}</span>${op.hint ? html`<span class="mc-option-hint">${op.hint}</span>` : ''}</li>`
   }
   const more = Math.max(0, options.length - MC_SHOWN_MAX)
   const input = html`<input${raw(
@@ -3414,7 +3421,7 @@ export function diff(o: DiffOptions): Html {
       return html`<li class="diff-line"><span class="diff-sign" aria-hidden="true"></span><span class="diff-text">${l.text}</span></li>`
     const added = l.kind === 'added'
     const tagName = added ? 'ins' : 'del'
-    return html`<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`
+    return html`<li class="${`diff-line ${l.kind}`}"><span class="diff-sign" data-mono aria-hidden="true">${added ? '+' : '−'}</span>${raw(`<${tagName} class="diff-text">`)}<span class="visually-hidden">${added ? t.added : t.removed} </span>${l.text}${raw(`</${tagName}>`)}</li>`
   }
   const lines = o.lines?.length ? html`<ul class="diff-lines">${o.lines.map(line)}</ul>` : ''
   return html`<figure class="diff">${o.label ? html`<figcaption class="diff-label">${o.label}</figcaption>` : ''}${fields}${lines}</figure>`
