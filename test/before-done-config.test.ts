@@ -1,7 +1,7 @@
 // The page list file of forspring-ui-before-done (D-191): the reader's refusals, the page source, the static server, the schema.
 // Node only, no browser. Names in the fixtures are invented (D-55).
 
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -148,6 +148,9 @@ describe('readCheckConfig', () => {
     expect(problemOf({ globs: { include: [1] } })).toContain('"globs.include"')
     expect(problemOf({ globs: { exclude: 'x' } })).toContain('"globs.exclude"')
     expect(problemOf({ budgetJs: 'big' })).toContain('"budgetJs"')
+    // as strict as the schema: no capitals, no surrounding space
+    expect(problemOf({ budgetJs: '20KB' })).toContain('"budgetJs"')
+    expect(problemOf({ budgetJs: ' 20kb ' })).toContain('"budgetJs"')
     expect(problemOf({ product: 'Not A Key' })).toContain('"product"')
     expect(problemOf({ marketing: 'yes' })).toContain('"marketing"')
     expect(problemOf({ richApp: 1 })).toContain('"richApp"')
@@ -271,6 +274,19 @@ describe('resolvePages', () => {
     expect(stale.note).toBe(
       'dist/ is older than your change: build first, or this audits old output',
     )
+    // dist/ newer than the change: no note
+    const older = new Date('2025-01-01T00:00:00Z')
+    utimesSync(join(d, 'index.html'), older, older)
+    const newer = await resolvePages(c, d, { changedPaths: ['index.html'] })
+    if ('problem' in newer) throw new Error(newer.problem)
+    stops.push(newer.stop)
+    expect(newer.note).toBeUndefined()
+    // a broken symlink in dist/ does not crash the walk
+    symlinkSync(join(d, 'nowhere'), join(d, 'dist', 'broken'))
+    const linked = await resolvePages(c, d, { changedPaths: ['index.html'] })
+    if ('problem' in linked) throw new Error(linked.problem)
+    stops.push(linked.stop)
+    expect(linked.note).toBeUndefined()
     const fresh = await resolvePages(c, d, { changedPaths: [] })
     if ('problem' in fresh) throw new Error(fresh.problem)
     stops.push(fresh.stop)

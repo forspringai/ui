@@ -158,10 +158,7 @@ export function readCheckConfig(
   if (!stringList(exclude)) return bad('globs.exclude', 'must be an array of glob strings')
   if (
     raw.budgetJs !== undefined &&
-    !(
-      typeof raw.budgetJs === 'string' &&
-      /^\d+(?:\.\d+)?\s*(b|kb|k|mb|m)?$/i.test(raw.budgetJs.trim())
-    )
+    !(typeof raw.budgetJs === 'string' && /^\d+(\.\d+)?\s*(b|kb|k|mb|m)?$/.test(raw.budgetJs))
   )
     return bad('budgetJs', 'takes a size such as 0, 20kb or 300kb')
   if (
@@ -196,7 +193,7 @@ export function readCheckConfig(
   if (typeof raw.start === 'string') config.start = raw.start
   if (typeof raw.cookieEnv === 'string') config.cookieEnv = raw.cookieEnv
   if (typeof raw.waitFor === 'string') config.waitFor = raw.waitFor
-  if (typeof raw.budgetJs === 'string') config.budgetJs = raw.budgetJs.trim()
+  if (typeof raw.budgetJs === 'string') config.budgetJs = raw.budgetJs
   if (typeof raw.product === 'string') config.product = raw.product
   if (typeof raw.observeUntil === 'string') config.observeUntil = raw.observeUntil
   return { config }
@@ -353,7 +350,7 @@ export async function resolvePages(
     }
     const out: Resolved = { base, urls: urlsFor(config, base), stop: server.stop }
     const pending = newestMtime(repoRoot, opts.changedPaths ?? [])
-    if (pending > newestInTree(dist))
+    if (pending > 0 && pending > newestInTree(dist))
       out.note = 'dist/ is older than your change: build first, or this audits old output'
     return out
   }
@@ -515,7 +512,11 @@ function newestInTree(dir: string): number {
   let newest = 0
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name)
-    newest = Math.max(newest, e.isDirectory() ? newestInTree(p) : statSync(p).mtimeMs)
+    try {
+      newest = Math.max(newest, e.isDirectory() ? newestInTree(p) : statSync(p).mtimeMs)
+    } catch {
+      // a broken symlink has no time; it must not stop the run
+    }
   }
   return newest
 }
