@@ -272,20 +272,61 @@ describe('D-216: x-not-y after a semicolon or colon in a long block is a definit
   const ids = (t: string, l: string) => findSlop(t, l).map((h) => h.id)
   test('English: skipped after ; or : in more than 12 words', () => {
     expect(
-      ids('A filter chip: a toggle that stays pressed, so a control, not a pill; 500 at 14px, a filter, not an action.', 'en'),
+      ids(
+        'A filter chip: a toggle that stays pressed, so a control, not a pill; 500 at 14px, a filter, not an action.',
+        'en',
+      ),
     ).not.toContain('x-not-y')
-    expect(ids('Status badge: shows where an invoice stands and never takes a click, a label, not a button.', 'en')).not.toContain('x-not-y')
+    expect(
+      ids(
+        'Status badge: shows where an invoice stands and never takes a click, a label, not a button.',
+        'en',
+      ),
+    ).not.toContain('x-not-y')
   })
   test('Danish: skipped after ; in more than 12 words', () => {
     expect(
-      ids('Filterchip: en knap der bliver trykket ned og bliver stående, så den er en kontrol; 500 ved 14px, et filter, ikke en handling.', 'da'),
+      ids(
+        'Filterchip: en knap der bliver trykket ned og bliver stående, så den er en kontrol; 500 ved 14px, et filter, ikke en handling.',
+        'da',
+      ),
     ).not.toContain('x-ikke-y')
+  })
+  test('a colon in an earlier sentence, a time or a URL does not switch the rule off', () => {
+    const cases: [string, string, string][] = [
+      [
+        'Pricing: three plans for every team, billed monthly. We sell results, not promises.',
+        'en',
+        'x-not-y',
+      ],
+      [
+        'Open 9:00 to 17:00 every weekday for your whole team. Built for people, not paperwork.',
+        'en',
+        'x-not-y',
+      ],
+      [
+        'Read more at https://example.com about our company and our team. Software for humans, not machines.',
+        'en',
+        'x-not-y',
+      ],
+      [
+        'Fra kl. 9:00 til 17:00 hver hverdag for hele dit team og dig. Bygget til mennesker, ikke papirarbejde.',
+        'da',
+        'x-ikke-y',
+      ],
+    ]
+    for (const [t, l, id] of cases) expect(ids(t, l)).toContain(id)
   })
   test('still fires in a short block, and when the clause opens the block', () => {
     expect(ids('Note: fast, not slow.', 'en')).toContain('x-not-y')
     expect(ids('Fast, not slow.', 'en')).toContain('x-not-y')
     expect(ids('Tools, not toys', 'en')).toContain('x-not-y')
-    expect(ids('We sell results, not promises. Then: a long tail of plain words follows here to pass twelve words in total.', 'en')).toContain('x-not-y')
+    expect(
+      ids(
+        'We sell results, not promises. Then: a long tail of plain words follows here to pass twelve words in total.',
+        'en',
+      ),
+    ).toContain('x-not-y')
   })
 })
 

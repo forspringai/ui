@@ -677,6 +677,34 @@
       "why": "specifikationslinje: ', ikke'-leddet står efter et semikolon i en lang linje (D-216)"
     },
     {
+      "id": "en-s92",
+      "lang": "en",
+      "label": "slop",
+      "text": "Pricing: three plans for every team, billed monthly. We sell results, not promises.",
+      "why": "a label colon in an earlier sentence is no spec break for the cadence (D-216)"
+    },
+    {
+      "id": "en-s93",
+      "lang": "en",
+      "label": "slop",
+      "text": "Open 9:00 to 17:00 every weekday for your whole team. Built for people, not paperwork.",
+      "why": "a clock time is not a break (D-216)"
+    },
+    {
+      "id": "en-s94",
+      "lang": "en",
+      "label": "slop",
+      "text": "Read more at https://example.com about our company and our team. Software for humans, not machines.",
+      "why": "a URL's :// is not a break (D-216)"
+    },
+    {
+      "id": "da-s90",
+      "lang": "da",
+      "label": "slop",
+      "text": "Fra kl. 9:00 til 17:00 hver hverdag for hele dit team og dig. Bygget til mennesker, ikke papirarbejde.",
+      "why": "et klokkeslæt er ikke et brud (D-216)"
+    },
+    {
       "id": "en-s90",
       "lang": "en",
       "label": "slop",

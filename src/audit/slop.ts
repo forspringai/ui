@@ -192,9 +192,22 @@ export type SlopRule = {
   skipIf?: (flat: string, index: number) => boolean
 }
 
-/** D-216: a 'X, not Y' clause after a ';' or ':' in a block of more than 12 words is a definition in a spec line. */
-const afterSpecBreak = (flat: string, index: number): boolean =>
-  /[;:]/u.test(flat.slice(0, index)) && flat.split(' ').filter(Boolean).length > 12
+/**
+ * D-216: a 'X, not Y' clause after a ';' or ':' in the same sentence, a sentence of more than 12 words, is a definition
+ * in a spec line. The sentence is the one holding the match (it runs from the last '. ', '! ' or '? ' before it to the
+ * next end mark); a colon in a time (9:00) or a URL (://) is not a break.
+ */
+const afterSpecBreak = (flat: string, index: number): boolean => {
+  const ends = [...flat.slice(0, index).matchAll(/[.!?]\s/gu)].map((m) => m.index + 2)
+  const start = Math.max(0, ...ends)
+  const sentence = flat.slice(start, index)
+  const tail = flat.slice(index).search(/[.!?](\s|$)/u)
+  const words = flat
+    .slice(start, tail < 0 ? undefined : index + tail + 1)
+    .split(' ')
+    .filter(Boolean).length
+  return /;|:(?!\/\/)/u.test(sentence.replace(/\d:\d/gu, '')) && words > 12
+}
 
 const w = (words: string[]) => words.join('|')
 
