@@ -71,6 +71,7 @@ type Rule =
   | 'block-gap'
   | 'face-by-role'
   | 'row-control-baseline'
+  | 'status-needs-word'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

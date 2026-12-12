@@ -39,6 +39,7 @@ export const BASICS_RULES = [
     'chrome-tone',
     'face-by-role',
     'row-control-baseline',
+    'status-needs-word',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

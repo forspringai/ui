@@ -43,6 +43,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'chrome-tone',
   'face-by-role',
   'row-control-baseline',
+  'status-needs-word',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

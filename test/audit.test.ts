@@ -4634,6 +4634,54 @@ describe('card-flat (D-158)', () => {
   }, 60_000)
 })
 
+// D-176: a status is never colour alone (README: "a status is text or an icon with a word").
+describe('status-needs-word (D-176)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'status-needs-word')
+
+  test('an empty pill, a bare dot in a table cell, a bare square and a bare kit mark are each reported with the number and the colour', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/status-needs-word-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'error',
+        'span#empty-tag',
+        'an empty .tag pill carries a status by colour alone: put the word in it (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#cell-dot',
+        'a 10 px red dot carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#square',
+        'a 12 px green square carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+      [
+        'error',
+        'span#mark',
+        'a 10 px green dot carries a status by colour alone: add the word (or an icon with a label)',
+      ],
+    ])
+  }, 60_000)
+
+  test('the same marks with a word beside them, a label, a shape, a swatch, a legend, data-slop-ok and a labelled icon give nothing, at 1280 and 380, light and dark', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/status-needs-word-green.html`], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
 // lines (one Range rect per character), so it holds whatever the font, the size or the column.
 describe('measure (D-134)', () => {

@@ -41,6 +41,7 @@ export type BasicsRule =
   | 'block-gap'
   | 'face-by-role'
   | 'row-control-baseline'
+  | 'status-needs-word'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3082,6 +3083,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...blockGap(root),
     ...faceByRole(root),
     ...rowControlBaseline(root),
+    ...statusNeedsWord(root),
   ]
 }
 
@@ -4611,6 +4613,190 @@ export function rowControlBaseline(root: ParentNode = document): BasicsFinding[]
         },
       })
     }
+  }
+  return out
+}
+
+/**
+ * status-needs-word (D-176): a status is never colour alone (brand/README.md "a status is text or an icon with a word"). Two finds.
+ * (1) A STATUS MARK: an element at most 16 px wide and high (and at least 4), roughly round or square (side ratio 0.7 to 1.4),
+ * with a solid background (alpha 0.9 or more) equal, within 3 per channel, to a status colour read through a probe on the page's own
+ * custom properties (--success, --warning, --danger, --destructive, --signal-ok, --signal-warn, --signal-down, --signal-off,
+ * --strip-warn), that has no text of its own, no accessible name (aria-label, aria-labelledby, title, an img alt, an svg title), and
+ * no visible word beside it: the nearest ancestor within two levels (a table row, a list, a nav or main does not count) shows 2
+ * characters or more, or carries an aria-label or aria-labelledby (an icon-only button names its dot). A mark whose clip-path is
+ * not none is a shape (the kit's triangle and diamond), not a dot, and is left out.
+ * (2) An EMPTY PILL: `.tag`, `.pill`, `.badge`, `.signal` or `.notice` that is visible and shows no text and holds no labelled
+ * icon; an `[aria-live]`, `[role=status]` or `[aria-busy=true]` slot is left out. Left out: a swatch (`[data-swatch]`, `.swatch`, a
+ * class with "swatch"), a chart legend, `[data-slop-ok]`. Computed styles and boxes only, so it runs in the page and in each frame.
+ * Unlike the other basics it WRITES to the DOM: one probe span is appended beside a candidate mark (after the size and alpha
+ * gates) to resolve the status tokens there, and removed at once, so a page's MutationObserver may see it.
+ */
+export function statusNeedsWord(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const TOKENS: [string, string][] = [
+    ['--success', 'green'],
+    ['--warning', 'amber'],
+    ['--danger', 'red'],
+    ['--destructive', 'red'],
+    ['--signal-ok', 'green'],
+    ['--signal-warn', 'amber'],
+    ['--signal-down', 'red'],
+    ['--signal-off', 'grey'],
+    ['--strip-warn', 'amber'],
+  ]
+  const PILL = '.tag, .pill, .badge, .signal, .notice'
+  const SKIP =
+    'html, body, img, svg, video, canvas, picture, iframe, object, embed, input, select, textarea, button, progress, meter, hr'
+  const EXEMPT =
+    '[data-slop-ok], [data-swatch], .swatch, [class*="swatch"], .legend, [data-legend], [class*="legend"]'
+  // a row, a list or a region says nothing about one mark in it
+  const BOUNDARY = 'tr, table, tbody, thead, tfoot, ul, ol, dl, nav, main, body, html'
+  const rgba = (v: string): number[] | null => {
+    const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(
+      v,
+    )
+    if (!m) return null
+    const a =
+      m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4])
+    return [parseFloat(m[1]!), parseFloat(m[2]!), parseFloat(m[3]!), a]
+  }
+  // the words a person can see: text nodes that are rendered, not clipped to nothing, not in a visually-hidden helper
+  const shown = (el: Element): number => {
+    let n = 0
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const s = (t.textContent ?? '').replace(/\s+/g, ' ').trim()
+      const p = t.parentElement
+      if (s === '' || !p) continue
+      if (p.closest('.visually-hidden, .sr-only')) continue
+      if (!p.checkVisibility({ visibilityProperty: true })) continue
+      const b = p.getBoundingClientRect()
+      if (b.width <= 1 || b.height <= 1) continue
+      n += s.length
+    }
+    return n
+  }
+  const named = (el: Element): boolean => {
+    for (const a of [el, ...el.querySelectorAll('*')]) {
+      if ((a.getAttribute('aria-label') ?? '').trim() !== '') return true
+      if ((a.getAttribute('aria-labelledby') ?? '').trim() !== '') return true
+      if ((a.getAttribute('title') ?? '').trim() !== '') return true
+      if (a.tagName === 'IMG' && (a.getAttribute('alt') ?? '').trim() !== '') return true
+      if (a.tagName === 'svg' && (a.querySelector('title')?.textContent ?? '').trim() !== '')
+        return true
+    }
+    return (el.textContent ?? '').trim() !== ''
+  }
+  const out: BasicsFinding[] = []
+  const done = new Set<Element>()
+  // (2) the empty pill
+  for (const el of root.querySelectorAll(PILL)) {
+    if (out.length >= 20) break
+    if (el.closest(EXEMPT) || !el.checkVisibility({ visibilityProperty: true })) continue
+    // an empty live region or a loading skeleton is a slot, not a status
+    if (el.matches('[aria-live], [role=status], [aria-busy=true]')) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 2 || rect.height < 2) continue
+    if (shown(el) > 0) continue
+    // an icon with a label is the other way to say it
+    if (
+      [el, ...el.querySelectorAll('*')].some((a) => ['IMG', 'svg'].includes(a.tagName) && named(a))
+    )
+      continue
+    done.add(el)
+    const cls = [...el.classList].find((c) => /^(tag|pill|badge|signal|notice)$/.test(c)) ?? 'tag'
+    out.push({
+      rule: 'status-needs-word',
+      selector: path(el),
+      message: `an empty .${cls} pill carries a status by colour alone: put the word in it (or an icon with a label)`,
+      expected: 'a status is text, or an icon with a word',
+      note: 'a status shown by colour only is lost on a colour-blind reader and on a screen reader (brand/README.md, D-176)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      error: true,
+    })
+  }
+  // (1) the bare status mark
+  let probe: HTMLElement | null = null
+  for (const el of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (done.has(el) || el.matches(SKIP) || el.closest('svg') || el.closest(EXEMPT)) continue
+    const rect = el.getBoundingClientRect()
+    const w = rect.width
+    const h = rect.height
+    if (w < 4 || h < 4 || w > 16 || h > 16 || w / h < 0.7 || w / h > 1.4) continue
+    const cs = getComputedStyle(el)
+    const bg = rgba(cs.backgroundColor)
+    if (!bg || bg[3]! < 0.9 || cs.clipPath !== 'none') continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    if (named(el) || shown(el) > 0) continue
+    // the accompanying word: the nearest ancestor within two levels that shows 2 characters or more
+    let beside = false
+    for (
+      let a = el.parentElement, i = 0;
+      a && i < 2 && !a.matches(BOUNDARY);
+      a = a.parentElement, i++
+    ) {
+      if (
+        shown(a) >= 2 ||
+        (a.getAttribute('aria-label') ?? '').trim() !== '' ||
+        (a.getAttribute('aria-labelledby') ?? '').trim() !== ''
+      ) {
+        beside = true
+        break
+      }
+    }
+    if (beside) continue
+    // which status colour: the page's own tokens, read where the mark is (light-dark and [data-theme] resolve there)
+    const host = el.parentElement ?? document.body
+    let hit: string | null = null
+    try {
+      probe ??= document.createElement('span')
+      probe.style.cssText =
+        'position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px'
+      host.appendChild(probe)
+      for (const [token, colour] of TOKENS) {
+        probe.style.backgroundColor = `var(${token})`
+        const c = rgba(getComputedStyle(probe).backgroundColor)
+        if (c && c[3]! > 0 && [0, 1, 2].every((k) => Math.abs(c[k]! - bg[k]!) <= 3)) {
+          hit = colour
+          break
+        }
+        probe.style.backgroundColor = ''
+      }
+    } finally {
+      probe?.remove()
+    }
+    if (!hit) continue
+    const round = parseFloat(cs.borderTopLeftRadius) >= Math.min(w, h) / 2 - 0.5
+    out.push({
+      rule: 'status-needs-word',
+      selector: path(el),
+      message: `a ${Math.round(Math.max(w, h))} px ${hit} ${round ? 'dot' : 'square'} carries a status by colour alone: add the word (or an icon with a label)`,
+      expected:
+        'a status is text, or an icon with a word: the word beside the mark, or an aria-label on an icon',
+      note: 'a status shown by colour only is lost on a colour-blind reader and on a screen reader (brand/README.md, D-176)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(w), height: r1(h) },
+      error: true,
+    })
   }
   return out
 }

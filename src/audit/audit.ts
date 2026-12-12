@@ -64,6 +64,7 @@ import {
   rowActionSize,
   rowControlBaseline,
   skippedHeading,
+  statusNeedsWord,
   measure as textMeasure,
   textWrap,
   tightLeading,
@@ -2153,6 +2154,8 @@ async function auditPage(
       bounceEasing,
       tightLeading,
       skippedHeading,
+      // status-needs-word (D-176): always an error
+      statusNeedsWord,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,

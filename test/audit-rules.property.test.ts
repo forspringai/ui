@@ -547,6 +547,7 @@ const DOM_RULES = [
   'blockGapMarketing',
   'faceByRole',
   'rowControlBaseline',
+  'statusNeedsWord',
   'basicsMeasures',
 ]
 
