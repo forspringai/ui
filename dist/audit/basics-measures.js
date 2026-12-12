@@ -2393,8 +2393,9 @@ export function barOneLook(root = document) {
  * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
  * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
  * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
- * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
- * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ * radii and both elements. A pill (a corner of half the height or more, or 999 px, above the token) on a control is a finding on its
+ * own, alone or in a group of pills (D-217); a button-drawn switch or radio ([role=switch], [role=radio]) is round by design and
+ * left out. Always an error: radius-consistency leaves controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function controlRadius(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -2419,6 +2420,9 @@ export function controlRadius(root = document) {
     const CONTROL = 'button, a.button, a.chip, input, select, textarea, [role="button"]';
     const NOT_A_FIELD = ['hidden', 'checkbox', 'radio', 'range', 'color', 'image'];
     const MARK = '.tag, .badge, .avatar, [data-slot="badge"], [data-slot="avatar"]';
+    // Round by design (D-217): a switch and a radio drawn on a button (shadcn's Switch and RadioGroupItem) are pills like the
+    // kit's own .switch .track; they leave the group comparison too.
+    const ROUND_BY_DESIGN = '[role="switch"], [role="radio"], [data-slot="switch"], [data-slot="radio-group-item"]';
     const probe = document.createElement('span');
     probe.style.cssText =
         'position:absolute;visibility:hidden;height:var(--control-height, 44px);border-radius:var(--radius-control, var(--radius-button, 3px))';
@@ -2440,6 +2444,8 @@ export function controlRadius(root = document) {
             continue;
         seen.add(el);
         if (el.closest(MARK) || el.parentElement?.closest(CONTROL))
+            continue;
+        if (el.matches(ROUND_BY_DESIGN))
             continue;
         if (EXEMPT.some((s) => el.matches(s)))
             continue;
@@ -2467,10 +2473,13 @@ export function controlRadius(root = document) {
     // It is left out of the group comparison below, so one fault gives one finding.
     for (const [key, all] of groups) {
         const list = all.filter((c) => {
-            if (!(c.value >= c.rect.height / 2 - 0.5 || c.value >= 999))
+            // a corner at the token is never a pill, however short the control (a 6 px grip, a dot pager)
+            if (!(c.value >= c.rect.height / 2 - 0.5 || c.value >= 999) || c.value <= token + 0.5)
                 return true;
             if (out.length < 20) {
-                const label = (c.el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+                const label = ((c.el.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+                    c.el.getAttribute('aria-label') ||
+                    c.el.tagName.toLowerCase()).slice(0, 30);
                 out.push({
                     rule: 'control-radius',
                     selector: path(c.el),
