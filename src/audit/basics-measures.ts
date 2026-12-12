@@ -4350,7 +4350,7 @@ export function cardFlat(root: ParentNode = document): BasicsFinding[] {
   const PHRASING = 'span, strong, em, b, i, small, code, kbd, abbr, br, wbr, svg, svg *, img'
   // what floats, by meaning, whatever its position
   const FLOATS =
-    'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet'
+    'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover], .dialog, .popover, .menu, .toast, .tooltip, .sheet'
   const floats = (el: Element) => {
     for (let e: Element | null = el; e; e = e.parentElement) {
       const ps: string = getComputedStyle(e).position

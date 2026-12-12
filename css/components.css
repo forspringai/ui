@@ -176,7 +176,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -3763,6 +3763,162 @@
     border-top: 1px solid var(--border);
   }
 
+  /* --- Select: one choice from a list the app draws (D-197) ------------------------------------- */
+
+  /* The trigger: a real button that looks like the native select's field (the field's box, its chevron, --input border) and
+     opens a .select-listbox. The role (combobox) and aria-expanded are the app's; the look is here. The class is on the button box
+     list (D-109) and these rules, in the components layer, override the base layer's button fill and hover. The chevron is the select's two strokes, kept in
+     one custom property so hover can restate it (the hover rule's `background` shorthand would drop it). */
+  button.select-trigger {
+    --_select-chevron:
+      linear-gradient(45deg, transparent calc(50% - 1.25px), var(--muted-foreground) calc(50% - 0.5px), var(--muted-foreground) calc(50% + 0.5px), transparent calc(50% + 1.25px)),
+      linear-gradient(135deg, transparent calc(50% - 1.25px), var(--muted-foreground) calc(50% - 0.5px), var(--muted-foreground) calc(50% + 0.5px), transparent calc(50% + 1.25px));
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: var(--space-3);
+    padding-inline-end: var(--space-8);
+    overflow: hidden;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-control);
+    background-color: var(--card);
+    background-image: var(--_select-chevron);
+    background-size: 5px 5px;
+    background-position:
+      right calc(var(--space-3) + 5px) center,
+      right var(--space-3) center;
+    background-repeat: no-repeat;
+    color: var(--foreground);
+    font: 400 var(--text-content-body)/var(--_control-line) var(--font-sans);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  button.select-trigger:dir(rtl) {
+    background-position:
+      left var(--space-3) center,
+      left calc(var(--space-3) + 5px) center;
+  }
+
+  button.select-trigger.small {
+    display: block;
+    min-height: var(--control-height-small);
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3) var(--space-8);
+    font-size: var(--text-content-small);
+    line-height: var(--_control-line-small);
+  }
+
+  button.select-trigger:hover:not(:disabled) {
+    background-color: var(--card);
+    background-image: var(--_select-chevron);
+    border-color: var(--input);
+    color: var(--foreground);
+  }
+
+  /* Nothing chosen yet: the placeholder's words, muted (an app marks it with data-placeholder). */
+  button.select-trigger[data-placeholder],
+  button.select-trigger[data-placeholder]:hover:not(:disabled) {
+    color: var(--muted-foreground);
+  }
+
+  button.select-trigger[aria-expanded="true"],
+  button.select-trigger[aria-expanded="true"]:hover:not(:disabled) {
+    border-color: var(--ring);
+  }
+
+  button.select-trigger[aria-invalid="true"],
+  button.select-trigger[aria-invalid="true"]:hover:not(:disabled) {
+    border-color: var(--danger);
+  }
+
+  button.select-trigger:disabled {
+    background-color: var(--muted);
+    border-color: var(--border);
+    color: var(--muted-foreground);
+    cursor: not-allowed;
+  }
+
+  /* Drawn in flow right under its trigger, the panel keeps one space step from it. */
+  button.select-trigger + .select-listbox {
+    margin-top: var(--space-1);
+  }
+
+  /* The panel (role="listbox"): the menu's surface, a floating thing, so the overlay shadow. The app places it (a popover, a
+     portal or in flow); a list longer than eight rows scrolls inside itself. */
+  .select-listbox {
+    min-width: 12rem;
+    max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+    max-block-size: calc(8 * var(--control-height-small) + 2 * var(--space-1) + 2px);
+    margin: 0;
+    padding: var(--space-1);
+    overflow-y: auto;
+    list-style: none;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-overlay);
+    font: 400 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+  }
+
+  /* A row (role="option"): the menu row's height, corner and inset (menu-row-inset); the panel's padding is the only inset. The
+     tick column is always there, so the words line up; the chosen row shows a check mark and a heavier weight, never colour alone. */
+  .select-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height-small);
+    margin: 0;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--popover-foreground);
+    cursor: pointer;
+  }
+
+  .select-option::before {
+    content: "";
+    flex: none;
+    inline-size: var(--space-4);
+    text-align: center;
+  }
+
+  .select-option[aria-selected="true"]::before {
+    content: "✓";
+  }
+
+  .select-option[aria-selected="true"] {
+    font-weight: 600;
+  }
+
+  .select-option:hover {
+    background: var(--muted);
+  }
+
+  /* Reached with the arrows, chosen never: muted words and no pointer. */
+  .select-option[aria-disabled="true"] {
+    color: var(--muted-foreground);
+    cursor: not-allowed;
+  }
+
+  .select-option[aria-disabled="true"]:hover {
+    background: transparent;
+  }
+
+  /* The active row (aria-activedescendant, set by the app): the hover wash, and the ring inside it since focus stays on the trigger. */
+  .select-option[data-active],
+  .select-option[data-active][aria-disabled="true"]:hover {
+    background: var(--muted);
+  }
+
+  .select-option[data-active] {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
   /* --- Tabs: a row that switches the panel under it (D-165) ------------------------------------- */
 
   /* The connect panel's tab look (D-19), for any app: muted words, ink and a 2 px accent edge rule under the chosen one
@@ -3829,8 +3985,20 @@
 
   /* On a phone or a touch screen every row and tab is the touch floor tall, and a tab at least as wide. */
   @media (pointer: coarse), (max-width: 560px) {
-    :is(button, a).menu-item {
+    :is(button, a).menu-item,
+    .select-option {
       min-height: var(--control-touch);
+    }
+
+    button.select-trigger,
+    button.select-trigger.small {
+      min-height: var(--control-touch);
+      padding-block: var(--space-3);
+      line-height: calc(var(--control-touch) - 2 * var(--space-3) - 2px);
+    }
+
+    .select-listbox {
+      max-block-size: calc(8 * var(--control-touch) + 2 * var(--space-1) + 2px);
     }
 
     .tab {
@@ -4612,7 +4780,7 @@
     /* Small, ghost and icon-only buttons and chips keep their drawn box here (D-138); their hit area grows to the touch floor
        instead, see the hit area block below. Default-size buttons, fields and the bar's controls grow to it, as before. A product's
        own classed button keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     button.small.help-trigger,

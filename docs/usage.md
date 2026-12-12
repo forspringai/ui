@@ -424,6 +424,15 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   last, after a separator; prefer leaving an item out to showing it `disabled`, and if you show it, say why in its words.
   The classes (`.menu-panel`, `.menu-item`, `.menu-item-danger`, `.menu-separator`) are the kit's: an app that draws its
   own menu uses them, not a look of its own.
+- **A Select whose list the app draws** (D-197), for a single-page app (a shadcn Select): classes only, no helper and no script,
+  because a server-rendered page keeps the native `<select>` (`field({ control: "select" })`). **`button.select-trigger`** is a real
+  button with the native select's look (the field's box, the chevron, 44 px; `.small` is 32 px). The app sets `role="combobox"`,
+  `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`; the kit draws `aria-invalid="true"` as the danger border,
+  `disabled` muted, and `data-placeholder` (nothing chosen) in the muted words. **`.select-listbox`** (`role="listbox"`) is the
+  menu panel's surface (`--popover`, `--radius-card`, the overlay shadow), eight rows at most and then it scrolls; the app places
+  it. **`.select-option`** (`role="option"`) is a row with the menu row's height, corner and inset: `aria-selected="true"` shows a
+  check mark and a heavier weight (never colour alone), `aria-disabled="true"` the muted words, and the row the app marks
+  `data-active` (the arrows, `aria-activedescendant`) the menu's wash and a ring. No search and no typing in the trigger.
 - **`Tabs`** (`@forspring/ui/react`, D-165) switch between views of one thing on one page (a customer's overview,
   contacts, invoices), never between pages (that is the nav) and never a setting (that is `segmented()`).
   `<Tabs value onValueChange>` holds a **`TabList`** (`aria-label` or `aria-labelledby`) of **`Tab`**s (`value`) and a
