@@ -5873,5 +5873,14 @@ describe('kit rhythm (D-213)', () => {
     ).toEqual([])
     const buttons = await audit(options([`${base}/dist/demo/buttons.html`], one), browser)
     expect(all(buttons).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+    // the theme-preview page: its form and its controls row (D-213); 380 px waits for D-215
+    const preview = await audit(options([`${base}/dist/demo/theme-preview.html`], one), browser)
+    expect(
+      all(preview).filter(
+        (f) =>
+          f.rule === 'form-rhythm' &&
+          (f.selector.includes('form#tp-form') || f.selector.includes('tp-controls')),
+      ),
+    ).toEqual([])
   }, 120_000)
 })
