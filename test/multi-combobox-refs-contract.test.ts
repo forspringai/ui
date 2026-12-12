@@ -57,7 +57,7 @@ describe('refs contract (D-187): options = refs, value = id', () => {
         new RegExp(`<li class="mc-option mc-option-unnamed" id="[^"]*" [^>]*data-value="${id}"`),
       )
       expect(h).toContain(
-        `<li class="mc-chip mc-chip-unnamed" data-value="${id}"><span class="mc-chip-label">${id}</span>`,
+        `<li class="mc-chip mc-chip-unnamed" data-value="${id}"><span class="mc-chip-label" data-mono>${id}</span>`,
       )
     }
     expect(h.match(/mc-option-unnamed/g)).toHaveLength(2)
