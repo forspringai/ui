@@ -44,6 +44,7 @@ export type BasicsRule =
   | 'text-wrap'
   | 'product-name'
   | 'chrome-tone'
+  | 'ladder-role'
   | 'block-gap'
   | 'face-by-role'
   | 'row-control-baseline'
@@ -3403,6 +3404,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...tightLeading(root),
     ...skippedHeading(root),
     ...cardFlat(root),
+    ...ladderRole(root),
     ...textWrap(root),
     ...productName(root),
     ...chromeTone(root),
@@ -4684,6 +4686,200 @@ export function stretchedImage(root: ParentNode = document): BasicsFinding[] {
       note: 'a stretched image, a squeezed logo or a stretched doll reads as broken; set one dimension and let the other follow (height: auto) or fit it with object-fit (D-179)',
       rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
       error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * ladder-role (D-208, review): six roles whose type step is certain sit on it, within 0.5 px. `.tag` on the chrome label or meta
+ * step (11 or 12 px), `.hint` on chrome title (13), text a `footer` element owns on chrome meta (12), `h1` on the content h1 range
+ * (30 to 40), `h2` in main or in a .card, dialog, aside, nav or form on content h2 (21), `h3` in main on content h3 (18). The sizes
+ * are read from the tokens through a hidden probe span per token (`font-size: var(--text-chrome-label, 0px)` and so on), never
+ * copied; a probe that resolves to 0 (a page without the kit's tokens) falls back to the spike's px (11, 12, 13, 30 to 40, 21, 18).
+ * Left out: hidden, zero-size and `.visually-hidden` elements; a region's own kit ([data-kit] outside a [data-forspring-ui]
+ * island, D-112); an h2 or h3 with a D-162 title class (`.notice-title`, `.data-state-title`, `.dialog-title`, `.sheet-title`,
+ * `.approval-title`, which set their own step) or `.card-title`; a footer inside an article, dialog, card, section, aside or main (its
+ * actions), a control's text in a footer, and a footer's nav headings. th, td, .meta, .chip and every p are not read (the README and the
+ * kit disagree on them). One finding per selector path and role; always review (advisory). Runs in one document. Under
+ * --marketing ui-audit runs `ladderRoleMarketing` instead.
+ */
+export function ladderRole(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const probe = (token: string, fallback: number): number => {
+    const span = document.createElement('span')
+    span.style.cssText = `position:absolute;visibility:hidden;font-size:var(${token}, 0px)`
+    ;(document.body ?? document.documentElement).appendChild(span)
+    const v = parseFloat(getComputedStyle(span).fontSize)
+    span.remove()
+    return v > 0 ? v : fallback
+  }
+  const label = probe('--text-chrome-label', 11)
+  const meta = probe('--text-chrome-meta', 12)
+  const title = probe('--text-chrome-title', 13)
+  const h1Max = probe('--text-content-h1', 40)
+  const h1Min = Math.min(probe('--text-content-h1-min', 30), h1Max)
+  const h2Step = probe('--text-content-h2', 21)
+  const h3Step = probe('--text-content-h3', 18)
+  const TOL = 0.5
+  const TITLE_CLASS =
+    '.notice-title, .data-state-title, .dialog-title, .sheet-title, .approval-title, .card-title'
+  const text = (el: Element) => {
+    const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    return t.length > 40 ? t.slice(0, 39) + '…' : t
+  }
+  const hasOwnText = (el: Element) =>
+    [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '')
+  // the footer role is the page footer's: a footer inside an article, dialog, card, section, aside or main holds that block's
+  // actions (a kit button at its own size), and a control's text has its own step
+  const CONTROL = 'button, a.button, [role=button], input, select, textarea, label, .chip'
+  const isPageFooter = (f: Element | null) =>
+    f !== null && !f.parentElement?.closest('article, dialog, .card, section, aside, main')
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('h1, h2, h3, .tag, .hint, footer, footer *')) {
+    if (out.length >= 20) break
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (el.closest('.visually-hidden, .sr-only')) continue
+    const tag = el.tagName.toLowerCase()
+    // the role: the element's own rule first; a footer's text only when nothing else claims the element
+    let role: 'h1' | 'h2' | 'h3' | 'tag' | 'hint' | 'footer' | null = null
+    if (tag === 'h1') role = 'h1'
+    else if (tag === 'h2')
+      role =
+        !el.matches(TITLE_CLASS) &&
+        !el.closest('footer') &&
+        el.closest('main, .card, dialog, aside, nav, form')
+          ? 'h2'
+          : null
+    else if (tag === 'h3')
+      role = !el.matches(TITLE_CLASS) && !el.closest('footer') && el.closest('main') ? 'h3' : null
+    else if (el.matches('.tag')) role = 'tag'
+    else if (el.matches('.hint')) role = 'hint'
+    else if (isPageFooter(el.closest('footer')) && !el.closest(CONTROL) && hasOwnText(el))
+      role = 'footer'
+    if (!role) continue
+    if (role !== 'footer' && text(el) === '') continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    const on = (v: number) => Math.abs(size - v) <= TOL
+    let message = ''
+    let expected = ''
+    if (role === 'h1' && !(size >= h1Min - TOL && size <= h1Max + TOL)) {
+      message = `<h1> "${text(el)}" is ${r1(size)} px; a page title is the content h1 step, ${r1(h1Min)} to ${r1(h1Max)} px (--text-content-h1-min to --text-content-h1)`
+      expected = 'font-size: var(--text-content-h1), 30 to 40 px (fluid)'
+    } else if (role === 'h2' && !on(h2Step)) {
+      message = `<h2> "${text(el)}" is ${r1(size)} px; a page section heading is the content h2 step, ${r1(h2Step)} px (--text-content-h2)`
+      expected = 'font-size: var(--text-content-h2)'
+    } else if (role === 'h3' && !on(h3Step)) {
+      message = `<h3> "${text(el)}" is ${r1(size)} px; a block heading is the content h3 step, ${r1(h3Step)} px (--text-content-h3)`
+      expected = 'font-size: var(--text-content-h3)'
+    } else if (role === 'tag' && !on(label) && !on(meta)) {
+      message = `.tag "${text(el)}" is ${r1(size)} px; a tag is the chrome label or meta step, ${r1(label)} or ${r1(meta)} px`
+      expected = 'font-size: var(--text-chrome-label) or var(--text-chrome-meta)'
+    } else if (role === 'hint' && !on(title)) {
+      message = `.hint "${text(el)}" is ${r1(size)} px; a hint is the chrome title step, ${r1(title)} px (--text-chrome-title)`
+      expected = 'font-size: var(--text-chrome-title)'
+    } else if (role === 'footer' && !on(meta)) {
+      message = `<footer> text is ${r1(size)} px; footer text is the chrome meta step, ${r1(meta)} px (--text-chrome-meta)`
+      expected = 'font-size: var(--text-chrome-meta)'
+    }
+    if (!message) continue
+    const selector = path(el)
+    const key = `${role} ${selector}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      rule: 'ladder-role',
+      selector,
+      message,
+      expected,
+      note: 'each role has one type step in the kit (brand/README.md section 5); a size on another step reads as a second look (D-208)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
+    })
+  }
+  return out
+}
+
+/**
+ * ladder-role under --marketing (D-208): the marketing ladder maps by class, which is not built here, so only the h1 is read, against
+ * the marketing h1 range (--text-marketing-h1-min to --text-marketing-h1, 48 to 72 px; the same fallback as ladderRole when the
+ * probe resolves to 0). Same left-outs, same review severity.
+ */
+export function ladderRoleMarketing(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const probe = (token: string, fallback: number): number => {
+    const span = document.createElement('span')
+    span.style.cssText = `position:absolute;visibility:hidden;font-size:var(${token}, 0px)`
+    ;(document.body ?? document.documentElement).appendChild(span)
+    const v = parseFloat(getComputedStyle(span).fontSize)
+    span.remove()
+    return v > 0 ? v : fallback
+  }
+  const max = probe('--text-marketing-h1', 72)
+  const min = Math.min(probe('--text-marketing-h1-min', 48), max)
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('h1')) {
+    if (out.length >= 20) break
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (el.closest('.visually-hidden, .sr-only')) continue
+    const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (t === '' || !el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    if (size >= min - 0.5 && size <= max + 0.5) continue
+    const selector = path(el)
+    if (seen.has(selector)) continue
+    seen.add(selector)
+    out.push({
+      rule: 'ladder-role',
+      selector,
+      message: `<h1> "${t.length > 40 ? t.slice(0, 39) + '…' : t}" is ${r1(size)} px; a marketing page title is the marketing h1 step, ${r1(min)} to ${r1(max)} px (--text-marketing-h1-min to --text-marketing-h1)`,
+      expected: 'font-size: var(--text-marketing-h1), 48 to 72 px (fluid)',
+      note: 'each role has one type step in the kit (brand/README.md section 5); a size on another step reads as a second look (D-208)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
     })
   }
   return out

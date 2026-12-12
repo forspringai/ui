@@ -63,6 +63,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'content-width',
   'one-h1',
   'one-language',
+  'ladder-role',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

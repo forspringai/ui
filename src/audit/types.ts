@@ -91,6 +91,7 @@ type Rule =
   | 'content-width'
   | 'one-h1'
   | 'one-language'
+  | 'ladder-role'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

@@ -61,6 +61,8 @@ import {
   iconTileStack,
   kickerAboveHeading,
   kitLeak,
+  ladderRole,
+  ladderRoleMarketing,
   lineClip,
   looksLikeControl,
   marketingMotion,
@@ -2312,6 +2314,8 @@ async function auditPage(
       ...(sc.profile === 'site' && sc.marketing ? [marketingMotion] : []),
       // marketing-type (D-218): an error, --marketing only
       ...(sc.marketing ? [marketingType] : []),
+      // ladder-role (D-208): review; under --marketing only the h1, against the marketing range
+      sc.marketing || sc.profile === 'site' ? ladderRoleMarketing : ladderRole,
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,

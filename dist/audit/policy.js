@@ -59,6 +59,7 @@ export const BASICS_RULES = [
     'content-width',
     'one-h1',
     'one-language',
+    'ladder-role',
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */

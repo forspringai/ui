@@ -3706,7 +3706,8 @@ describe("a rich app's primitives (--rich-app)", () => {
       browser,
     )
     expect(r.pages).toHaveLength(4)
-    expect(all(r)).toEqual([])
+    // its Reports h1 at 18 px is ladder-role's one review finding (D-208), pinned in that rule's own test
+    expect(all(r).filter((f) => f.rule !== 'ladder-role')).toEqual([])
     expect(r.ok).toBe(true)
   }, 120_000)
 
@@ -3716,7 +3717,8 @@ describe("a rich app's primitives (--rich-app)", () => {
     // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them, and
     // the restyled field and button disagree in radius and height, which control-radius and control-height (D-155) rightly flag; and
     // its 8px literal (the old input radius) is no longer a token value (radius.control is 3px), so the generic radius rule names it too
-    const own = ['radius-consistency', 'control-radius', 'control-height', 'radius']
+    // and ladder-role (D-208, review) reads its restyled headings
+    const own = ['radius-consistency', 'control-radius', 'control-height', 'radius', 'ladder-role']
     expect(all(without).filter((f) => f.severity !== 'review' && !own.includes(f.rule))).toEqual([])
 
     const r = await audit(
@@ -4688,6 +4690,127 @@ describe('card-flat (D-158)', () => {
       browser,
     )
     expect(found(r)).toEqual([])
+  }, 60_000)
+})
+
+// D-208: six roles whose type step is certain sit on it (review severity; the sizes are read from the tokens).
+describe('ladder-role (D-208)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'ladder-role')
+
+  test('an h1 at 18, an h2 at 18, an h3 at 21, a .tag at 14, a .hint at 15 and a footer p at 14 are six review findings, each naming its numbers and the token', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/ladder-role-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'review',
+        'h1#title',
+        '<h1> "Reports" is 18 px; a page title is the content h1 step, 30 to 40 px (--text-content-h1-min to --text-content-h1)',
+      ],
+      [
+        'review',
+        'h2#section',
+        '<h2> "Spring vil opdatere appen" is 18 px; a page section heading is the content h2 step, 21 px (--text-content-h2)',
+      ],
+      [
+        'review',
+        'h3#block',
+        '<h3> "Navn" is 21 px; a block heading is the content h3 step, 18 px (--text-content-h3)',
+      ],
+      [
+        'review',
+        'span#tag',
+        '.tag "Ny" is 14 px; a tag is the chrome label or meta step, 11 or 12 px',
+      ],
+      [
+        'review',
+        'p#hint',
+        '.hint "Brug det fulde navn." is 15 px; a hint is the chrome title step, 13 px (--text-chrome-title)',
+      ],
+      [
+        'review',
+        'p#legal',
+        '<footer> text is 14 px; footer text is the chrome meta step, 12 px (--text-chrome-meta)',
+      ],
+    ])
+    expect(r.ok).toBe(true)
+  }, 60_000)
+
+  test('each role on its step, an .approval-title h2 at 18, a th at 12 and a td at 15 give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/ladder-role-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test("the seven product demos, buttons.html and every demo page give no ladder-role finding; shadcn's Reports h1 at 18 is the one finding under --rich-app", async () => {
+    const pages = readdirSync(join(root, 'dist/demo/pages'))
+      .filter((p) => p.endsWith('.html'))
+      .map((p) => `${base}/dist/demo/pages/${p}`)
+    const kit = await audit(
+      options(
+        [
+          ...PRODUCTS.map((p) => `${base}/dist/demo/?product=${p}`),
+          `${base}/dist/demo/buttons.html`,
+          ...pages,
+        ],
+        { widths: [380, 1280], themes: ['light'] },
+      ),
+      browser,
+    )
+    expect(found(kit).map((f) => `@${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+    const shadcn = await audit(
+      options([`${base}/test/fixtures/shadcn.html`], {
+        richApp: true,
+        product: 'dataspring',
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(shadcn).map((f) => f.value)).toEqual([
+      '<h1> "Reports" is 18 px; a page title is the content h1 step, 30 to 40 px (--text-content-h1-min to --text-content-h1)',
+    ])
+  }, 600_000)
+
+  test('under --marketing only the h1 is read, against 48 to 72 px', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/marketing.html`], {
+        marketing: true,
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test('under --marketing and under --profile site an h1 at 36 is one finding against 48 to 72; the h2 at 18 is not read', async () => {
+    for (const o of [{ marketing: true }, { profile: 'site' as const }]) {
+      const r = await audit(
+        options([`${base}/test/fixtures/ladder-role-marketing-red.html`], {
+          ...o,
+          widths: [1280],
+          themes: ['light'],
+        }),
+        browser,
+      )
+      expect(found(r).map((f) => [f.severity, f.selector, f.value])).toEqual([
+        [
+          'review',
+          'h1#hero',
+          '<h1> "Sites that ship" is 36 px; a marketing page title is the marketing h1 step, 48 to 72 px (--text-marketing-h1-min to --text-marketing-h1)',
+        ],
+      ])
+    }
   }, 60_000)
 })
 

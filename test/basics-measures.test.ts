@@ -91,6 +91,8 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'contentWidth',
     'oneH1',
     'oneLanguage',
+    'ladderRole',
+    'ladderRoleMarketing',
     'basicsMeasures',
   ])
     expect(typeof mod[f]).toBe('function')
