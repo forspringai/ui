@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
 <!-- D-176: the same marks with their word. A dot beside "Active" (decoration inside text), a dot with an aria-label, the kit's signal
-     with its words, a diamond (a shape, not a dot), a swatch, a legend swatch, a dot with data-slop-ok, a tag with a word and a tag
-     holding a labelled icon. Invented names. -->
+     with its words, a diamond (a shape, not a dot), a swatch, a legend swatch, a dot with data-slop-ok, a tag with a word, a tag
+     holding a labelled icon, a dot inside an icon-only button with an aria-label, and empty live or busy tag slots. Invented names. -->
 <style>
   .holm-dot { display: inline-block; inline-size: 10px; block-size: 10px; border-radius: 999px; background: var(--danger); }
   .holm-sw { display: inline-block; inline-size: 12px; block-size: 12px; background: var(--success); }
@@ -28,6 +28,8 @@
   <p class="legend"><span class="holm-sw" aria-hidden="true"></span></p>
   <p><span class="holm-dot" data-slop-ok></span></p>
   <p><span class="tag success">Paid</span> <span class="tag"><svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Paid"><title>Paid</title><circle cx="8" cy="8" r="6"/></svg></span></p>
+  <p><button type="button" aria-label="Notifications, 3 unread"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg><span class="holm-dot"></span></button></p>
+  <p><span class="tag" aria-live="polite"></span> <span class="tag" aria-busy="true"></span></p>
 </main>
 </body>
 </html>

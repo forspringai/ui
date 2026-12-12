@@ -3840,10 +3840,13 @@ export function kickerAboveHeading(root = document) {
  * custom properties (--success, --warning, --danger, --destructive, --signal-ok, --signal-warn, --signal-down, --signal-off,
  * --strip-warn), that has no text of its own, no accessible name (aria-label, aria-labelledby, title, an img alt, an svg title), and
  * no visible word beside it: the nearest ancestor within two levels (a table row, a list, a nav or main does not count) shows 2
- * characters or more. A mark whose clip-path is not none is a shape (the kit's triangle and diamond), not a dot, and is left out.
+ * characters or more, or carries an aria-label or aria-labelledby (an icon-only button names its dot). A mark whose clip-path is
+ * not none is a shape (the kit's triangle and diamond), not a dot, and is left out.
  * (2) An EMPTY PILL: `.tag`, `.pill`, `.badge`, `.signal` or `.notice` that is visible and shows no text and holds no labelled
- * icon. Left out: a swatch (`[data-swatch]`, `.swatch`, a class with "swatch"), a chart legend, `[data-slop-ok]`. Computed styles
- * and boxes only, so it runs in the page and in each frame.
+ * icon; an `[aria-live]`, `[role=status]` or `[aria-busy=true]` slot is left out. Left out: a swatch (`[data-swatch]`, `.swatch`, a
+ * class with "swatch"), a chart legend, `[data-slop-ok]`. Computed styles and boxes only, so it runs in the page and in each frame.
+ * Unlike the other basics it WRITES to the DOM: one probe span is appended beside a candidate mark (after the size and alpha
+ * gates) to resolve the status tokens there, and removed at once, so a page's MutationObserver may see it.
  */
 export function statusNeedsWord(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -3928,6 +3931,9 @@ export function statusNeedsWord(root = document) {
             break;
         if (el.closest(EXEMPT) || !el.checkVisibility({ visibilityProperty: true }))
             continue;
+        // an empty live region or a loading skeleton is a slot, not a status
+        if (el.matches('[aria-live], [role=status], [aria-busy=true]'))
+            continue;
         const rect = el.getBoundingClientRect();
         if (rect.width < 2 || rect.height < 2)
             continue;
@@ -3971,7 +3977,9 @@ export function statusNeedsWord(root = document) {
         // the accompanying word: the nearest ancestor within two levels that shows 2 characters or more
         let beside = false;
         for (let a = el.parentElement, i = 0; a && i < 2 && !a.matches(BOUNDARY); a = a.parentElement, i++) {
-            if (shown(a) >= 2) {
+            if (shown(a) >= 2 ||
+                (a.getAttribute('aria-label') ?? '').trim() !== '' ||
+                (a.getAttribute('aria-labelledby') ?? '').trim() !== '') {
                 beside = true;
                 break;
             }
@@ -3983,7 +3991,8 @@ export function statusNeedsWord(root = document) {
         let hit = null;
         try {
             probe ??= document.createElement('span');
-            probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';
+            probe.style.cssText =
+                'position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';
             host.appendChild(probe);
             for (const [token, colour] of TOKENS) {
                 probe.style.backgroundColor = `var(${token})`;

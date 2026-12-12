@@ -4640,20 +4640,24 @@ describe('status-needs-word (D-176)', () => {
       }),
       browser,
     )
-    expect(found(r).map((x) => [x.selector, x.value])).toEqual([
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
       [
+        'error',
         'span#empty-tag',
         'an empty .tag pill carries a status by colour alone: put the word in it (or an icon with a label)',
       ],
       [
+        'error',
         'span#cell-dot',
         'a 10 px red dot carries a status by colour alone: add the word (or an icon with a label)',
       ],
       [
+        'error',
         'span#square',
         'a 12 px green square carries a status by colour alone: add the word (or an icon with a label)',
       ],
       [
+        'error',
         'span#mark',
         'a 10 px green dot carries a status by colour alone: add the word (or an icon with a label)',
       ],
