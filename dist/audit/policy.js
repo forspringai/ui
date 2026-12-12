@@ -35,6 +35,7 @@ export const BASICS_RULES = [
     'skipped-heading',
     'icon-tile-stack',
     'kicker-above-heading',
+    'marketing-type',
     'product-name',
     'chrome-tone',
     'face-by-role',

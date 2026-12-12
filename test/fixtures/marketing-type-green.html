@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>marketing-type: as the brand sets it</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-218 green: the eyebrow in Space Mono 13 px upper case muted-foreground; h1, h2, h3 in the display face at 900, 800, 700. -->
+<style>
+.eyebrow { font: 400 var(--text-marketing-eyebrow)/var(--leading-marketing-eyebrow) var(--font-mono); text-transform: uppercase; color: var(--muted-foreground); }
+h1 { font: 900 48px/1.1 var(--font-display); }
+h2 { font: 800 32px/1.2 var(--font-display); }
+h3 { font: 700 24px/1.2 var(--font-display); }
+/* not eyebrows (the class only contains the word), and headings on the kit's content ladder: left alone */
+.hero-eyebrow-row { font-family: var(--font-sans); color: var(--foreground); }
+.plain-h1 { font: 800 32px/1.2 var(--font-display); }
+.plain-h3 { font: 600 18px/1.3 var(--font-sans); }
+</style>
+</head>
+<body>
+<main id="main">
+<p class="eyebrow">SiteSpring</p>
+<h1>Sites that ship</h1>
+<h2>Built on the tokens</h2>
+<h3>One feature</h3>
+<div class="hero-eyebrow-row"><p class="eyebrow">Row</p></div>
+<h1 class="plain-h1">Content-ladder h1</h1>
+<h3 class="plain-h3">Content-ladder h3</h3>
+<section data-specimen><h2 style="font:400 32px var(--font-sans)">A type specimen</h2></section>
+</main>
+</body>
+</html>

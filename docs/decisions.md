@@ -4422,3 +4422,14 @@ Context: the React `MultiCombobox` (D-154) draws the server markup once; an app 
 - **Test.** `test/react-multi-combobox.test.ts`: happy-dom, and `renderToStaticMarkup` equal to `multiCombobox()` for the same inputs.
 - **Known gap.** `multiComboboxText(lang)` returns a new object on each call, so the words and the model are rebuilt on every render; memoising on `lang` is tick-sized and does not change output.
 - Number: D-220, lead-ui's range for new entries after D-206 (D-207 to D-219 are lead-brand's).
+
+## D-218: marketing-type, the marketing roles' face, weight and colour (`--marketing` only)
+
+Context: nothing checked the marketing roles' face and weight. The drafts set display headings in Archivo 500 at 46 px; the kit's marketing display is Archivo Condensed 700 to 900 (brand/marketing.md).
+- **Rule.** `marketing-type`, an error, only with `--marketing` (`marketingType` in basics-measures, gated in audit.ts on `sc.marketing`; exported, not in `basicsMeasures()`). Every visible `.eyebrow` or `[data-eyebrow]` (the selector of D-160, not a substring match) is the mono face (`--font-mono`) and `--muted-foreground` (within 2 per channel when both are `rgb()`, equal strings otherwise). An h1, h2 or h3 set ON THE MARKETING LADDER is the display face (`--font-display`) at weight 900, 800 and 700 or more: h1 at `--text-marketing-h1-min` or more, h2 from `--text-marketing-h2-min` to `--text-marketing-h2`, h3 at `--text-marketing-h3` or more (each within 0.5 px). Tokens resolve through probe spans; a face matches when the first family equals the probe's. One finding per element, listing every miss.
+- **Content-ladder headings are left out.** The kit's own bare h1 (Condensed 800) and h3 (Archivo 600) in `components.css` are on the content ladder, below those sizes; they are face-by-role's (D-160), so a page built from kit markup alone does not fail under `--marketing`.
+- **Dropped.** The eyebrow's size and case: face-by-role (D-160) errors on an `.eyebrow` that is not upper case at 13 px, and on a Condensed heading under 700; reporting them again doubled each finding.
+- **Exemptions.** `[data-specimen]` (as face-by-role); headings inside `[data-kit]` outside a `[data-forspring-ui]` island (D-112).
+- **Tokens not loaded.** If `--font-display` is empty on the root, every `var()` probe would fall back to the element's own value and all checks would pass; the measure gives one finding, "tokens not loaded", instead.
+- **Fixtures.** `marketing-type-red.html` (Archivo 500 h1, h2 in Archivo 800, two eyebrows: wrong face, foreground colour), `marketing-type-green.html` (also a `hero-eyebrow-row` wrapper, content-ladder h1 and h3, a `[data-specimen]`). `marketing.html`: its eyebrow sets `color: var(--muted-foreground)`, its h3 uses `--font-display`.
+- **Open.** marketing.html sets the eyebrow at weight 600 while brand/marketing.md says Space Mono 400; the rule does not check weight. A tick for the brand lead.

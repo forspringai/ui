@@ -66,6 +66,7 @@ type Rule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'marketing-type'
   | 'product-name'
   | 'chrome-tone'
   | 'block-gap'
