@@ -55,6 +55,7 @@ import {
   kitLeak,
   lineClip,
   looksLikeControl,
+  marketingType,
   oneSidedBorder,
   orphanGlyph,
   oversizedH1,
@@ -2154,6 +2155,8 @@ async function auditPage(
       tightLeading,
       skippedHeading,
       ...(sc.profile === 'site' ? [iconTileStack, kickerAboveHeading] : []),
+      // marketing-type (D-218): an error, --marketing only
+      ...(sc.marketing ? [marketingType] : []),
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,

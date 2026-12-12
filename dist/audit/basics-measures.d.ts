@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -426,3 +426,13 @@ export declare function faceByRole(root?: ParentNode): BasicsFinding[];
  * than one line. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function rowControlBaseline(root?: ParentNode): BasicsFinding[];
+/**
+ * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
+ * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and
+ * case belong to face-by-role (D-160). An h1, h2 or h3 SET ON THE MARKETING LADDER (h1 at --text-marketing-h1-min or more, h2 from
+ * --text-marketing-h2-min to --text-marketing-h2, h3 at --text-marketing-h3 or more, each within 0.5 px) is the display face at weight
+ * 900, 800 and 700 or more; a heading on the content ladder (the kit's own h1 to h6) is left to face-by-role. Left out: `[data-specimen]`,
+ * and headings in a [data-kit] outside a [data-forspring-ui] island (D-112). If the tokens are not loaded (empty --font-display) the
+ * measure gives one finding, "tokens not loaded", since every check would otherwise pass. One finding per element, listing every miss.
+ */
+export declare function marketingType(root?: ParentNode): BasicsFinding[];
