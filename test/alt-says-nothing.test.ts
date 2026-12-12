@@ -60,6 +60,9 @@ test('red: a filename, a camera name, the src file name and a generic word are f
     new Fake('Logo'),
     new Fake('  Foto  '),
     new Fake('Billede'),
+    new Fake('Screenshot 2026-01-01 at 10.15.32'),
+    new Fake('Hero'),
+    new Fake('Team 2024 photo', '/img/team-2024-photo.webp'),
   ])
   expect(f.map((x) => x.message)).toEqual([
     'alt="acme-team-photo.png" is a filename',
@@ -72,6 +75,9 @@ test('red: a filename, a camera name, the src file name and a generic word are f
     'alt="Logo" is only a generic word',
     'alt="Foto" is only a generic word',
     'alt="Billede" is only a generic word',
+    'alt="Screenshot 2026-01-01 at 10.15.32" is a filename',
+    'alt="Hero" is only a generic word',
+    `alt="Team 2024 photo" is the same as the src's file name (team-2024-photo.webp)`,
   ])
   expect(f.every((x) => x.rule === 'alt-says-nothing' && x.error === true)).toBe(true)
 })
@@ -83,6 +89,8 @@ test('green: a real alt, a generic word among others, an empty alt, no alt give 
       new Fake('Screenshot of the Acme inbox with three open cases'),
       new Fake('Acme logo, a spring in a circle'),
       new Fake('Acme'),
+      new Fake('Team at the spring meeting', '/img/team-at-the-spring-meeting.webp'),
+      new Fake('Acme', "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/Acme'/>"),
       new Fake(''),
       new Fake('   '),
       new Fake(null),

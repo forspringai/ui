@@ -358,7 +358,7 @@ export declare function iconTileStack(root?: ParentNode): BasicsFinding[];
 export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
 /**
  * alt-says-nothing (D-178): an `img` whose alt is there but says nothing: a filename (ends in an image extension, or is a camera or
- * export name such as IMG_0042), the same text as the src's file name (with or without its extension), or only a generic word
+ * export name such as IMG_0042), the same text as the src's file name (with or without its extension; only a short or numbered name: at most two words, or 3+ digits), or only a generic word
  * (screenshot, image, picture, photo, logo, icon, graphic, and the Danish billede, skaermbillede, skærmbillede, foto, with an optional
  * number after it: "Screenshot 2"). axe proves an alt exists; this reads it. An empty alt (a decorative image) is fine and so is an
  * image that is hidden, aria-hidden, or has role presentation or none. An img with no alt attribute at all is axe's. The word list is

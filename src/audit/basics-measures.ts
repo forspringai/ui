@@ -3918,7 +3918,7 @@ export function kickerAboveHeading(root: ParentNode = document): BasicsFinding[]
 
 /**
  * alt-says-nothing (D-178): an `img` whose alt is there but says nothing: a filename (ends in an image extension, or is a camera or
- * export name such as IMG_0042), the same text as the src's file name (with or without its extension), or only a generic word
+ * export name such as IMG_0042), the same text as the src's file name (with or without its extension; only a short or numbered name: at most two words, or 3+ digits), or only a generic word
  * (screenshot, image, picture, photo, logo, icon, graphic, and the Danish billede, skaermbillede, skærmbillede, foto, with an optional
  * number after it: "Screenshot 2"). axe proves an alt exists; this reads it. An empty alt (a decorative image) is fine and so is an
  * image that is hidden, aria-hidden, or has role presentation or none. An img with no alt attribute at all is axe's. The word list is
@@ -3960,9 +3960,18 @@ export function altSaysNothing(root: ParentNode = document): BasicsFinding[] {
     'foto',
     'ikon',
     'grafik',
+    'banner',
+    'hero',
+    'placeholder',
+    'thumbnail',
+    'avatar',
+    'untitled',
   ]
   const EXT = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic|ico)$/i
   const CAMERA = /^(?:img|dsc|dscn|dscf|pxl|screenshot|image|photo|billede)[-_ ]?\d[\w-]*$/i
+  // the OS screenshot default with a date-time tail: "Screenshot 2026-01-01 at 10.15.32" (needs a date or time, so "Screenshot 2" stays generic)
+  const SHOT =
+    /^(?=.*\d{2}[.:-]\d{2})(?:screenshot|skærmbillede|skaermbillede)\b[\s\d.:-]*(?:at|kl\.?)?[\s\d.:-]*$/i
   const base = (src: string): string => {
     let s = src.split('#')[0]!.split('?')[0]!
     s = s.slice(s.lastIndexOf('/') + 1)
@@ -3987,12 +3996,26 @@ export function altSaysNothing(root: ParentNode = document): BasicsFinding[] {
     if (['presentation', 'none'].includes(el.getAttribute('role') ?? '')) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const text = alt.replace(/\s+/g, ' ').trim()
-    const file = base(el.getAttribute('src') ?? '')
+    const srcAttr = el.getAttribute('src') ?? ''
+    // a data: or blob: URL has no file name
+    const file = /^(?:data|blob):/i.test(srcAttr.trim()) ? '' : base(srcAttr)
     const noExt = file.replace(EXT, '')
     let why = ''
-    if (EXT.test(text) || CAMERA.test(text) || /^[\w-]+\.(?:png|jpe?g|gif|webp|avif|svg)$/i.test(text))
+    // the src-name branch is for a CMS copying a meaningless name: at most two words, or a run of 3+ digits (hash, camera name);
+    // a descriptive slug (team-at-the-spring-meeting) with the same alt is a good alt
+    const meaningless = norm(noExt).split(' ').filter(Boolean).length <= 2 || /\d{3,}/.test(noExt)
+    if (
+      EXT.test(text) ||
+      CAMERA.test(text) ||
+      SHOT.test(text) ||
+      /^[\w-]+\.(?:png|jpe?g|gif|webp|avif|svg)$/i.test(text)
+    )
       why = 'a filename'
-    else if (file !== '' && (norm(text) === norm(file) || (noExt !== '' && norm(text) === norm(noExt))))
+    else if (
+      file !== '' &&
+      meaningless &&
+      (norm(text) === norm(file) || (noExt !== '' && norm(text) === norm(noExt)))
+    )
       why = `the same as the src's file name (${file})`
     else if (new RegExp(`^(?:${GENERIC.join('|')})(?: \\d+)?$`).test(norm(text)))
       why = 'only a generic word'
