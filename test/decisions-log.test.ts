@@ -3,13 +3,13 @@ import { describe, expect, test } from 'vitest'
 
 // D-219: a decision number is used once. To find the next free number:
 //   rg '^## D-' docs/decisions.md | tail -1
-// and take the number above it. Parallel lanes have used one number twice
+// and take the number above it. Parallel lanes had used one number twice
 // (D-169, D-170, D-174, D-175); this test is the net.
 
 // The six inversions already on main (measured on e6a32a0), frozen as
 // "number after the heading above it". The file is not reordered: open lane
 // PRs append near the end and a reorder would conflict with every one.
-export const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
+const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [118, 119],
   [122, 123],
   [121, 124],
@@ -18,14 +18,20 @@ export const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [169, 173],
 ]
 
-export type Heading = { level: 2 | 3; n: number; suffix: string; id: string; line: number }
+type Heading = { level: 2 | 3; n: number; suffix: string; id: string; line: number }
 
-export function parseHeadings(text: string): Heading[] {
+function parseHeadings(text: string): Heading[] {
   const out: Heading[] = []
   text.split('\n').forEach((raw, i) => {
     const m2 = /^## D-(\d+)([a-z]?)/.exec(raw)
     if (m2) {
-      out.push({ level: 2, n: Number(m2[1]), suffix: m2[2] ?? '', id: `${m2[1]}${m2[2] ?? ''}`, line: i + 1 })
+      out.push({
+        level: 2,
+        n: Number(m2[1]),
+        suffix: m2[2] ?? '',
+        id: `${m2[1]}${m2[2] ?? ''}`,
+        line: i + 1,
+      })
       return
     }
     const m3 = /^### D-(\d+)/.exec(raw)
@@ -34,7 +40,7 @@ export function parseHeadings(text: string): Heading[] {
   return out
 }
 
-export function problems(text: string, frozen = KNOWN_INVERSIONS): string[] {
+function problems(text: string, frozen = KNOWN_INVERSIONS): string[] {
   const found: string[] = []
   const heads = parseHeadings(text)
   const seen = new Map<string, number>()
@@ -49,11 +55,17 @@ export function problems(text: string, frozen = KNOWN_INVERSIONS): string[] {
     }
     const before = seen.get(h.id)
     if (before !== undefined) {
-      found.push(`D-${h.id} is used twice: lines ${before} and ${h.line}; take the next free number`)
+      found.push(
+        `D-${h.id} is used twice: lines ${before} and ${h.line}; take the next free number`,
+      )
     } else {
       seen.set(h.id, h.line)
     }
-    if (prev && (h.n < prev.n || (h.n === prev.n && h.suffix <= prev.suffix)) && before === undefined) {
+    if (
+      prev &&
+      (h.n < prev.n || (h.n === prev.n && h.suffix <= prev.suffix)) &&
+      before === undefined
+    ) {
       const ok = frozen.some(([a, b]) => a === h.n && b === prev!.n)
       if (!ok) {
         found.push(
@@ -75,7 +87,9 @@ describe('docs/decisions.md numbering (D-219)', () => {
 
   test('a duplicated heading is named with both lines', () => {
     const text = ['## D-1 a', '## D-2 b', '## D-2 c'].join('\n')
-    expect(problems(text, [])).toEqual(['D-2 is used twice: lines 2 and 3; take the next free number'])
+    expect(problems(text, [])).toEqual([
+      'D-2 is used twice: lines 2 and 3; take the next free number',
+    ])
   })
 
   test('a heading below the last one is named with the one above it', () => {
@@ -87,7 +101,9 @@ describe('docs/decisions.md numbering (D-219)', () => {
 
   test('a follow-up needs its heading above it; a suffix is its own id', () => {
     expect(problems(['### D-5, 0.1.1: x', '## D-5 a'].join('\n'), [])).toHaveLength(1)
-    expect(problems(['## D-5 a', '### D-5, 0.1.1: x', '## D-5a b', '## D-6 c'].join('\n'), [])).toEqual([])
+    expect(
+      problems(['## D-5 a', '### D-5, 0.1.1: x', '## D-5a b', '## D-6 c'].join('\n'), []),
+    ).toEqual([])
   })
 
   test('the frozen list is exactly the inversions on main', () => {
