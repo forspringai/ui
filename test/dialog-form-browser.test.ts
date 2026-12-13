@@ -1,5 +1,5 @@
 // A dialog that holds a form fits the window (D-235): at most 90% of its height with the body scrolling inside and the actions
-// always in view, 720px (92%) wide on a wide window, full width on a bottom edge on a phone, text areas from 3 to 6 lines, and
+// always in view, 720px (92%) wide on a wide window, full width on a bottom edge on a phone, text areas from the kit minimum to 6 lines, and
 // short fields side by side from 560px up. Runs in Chromium (pnpm test:browser; ui-ci has no browser).
 import { createReadStream, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -119,7 +119,7 @@ test('390px: full width, on the bottom edge, scrolling inside', async () => {
   }
 }, 60_000)
 
-test('a text area starts at 3 lines and grows to 6, then scrolls', async () => {
+test('a text area starts at the kit minimum, grows to 6 lines, then scrolls', async () => {
   const page = await open(1280, 1400)
   try {
     const h = () =>
@@ -128,9 +128,10 @@ test('a text area starts at 3 lines and grows to 6, then scrolls', async () => {
       parseFloat(getComputedStyle(document.getElementById('f-summary') as Element).lineHeight),
     )
     const empty = await h()
+    // the kit's textarea minimum (twice --space-16, held by field-shape), never taller than the 6-line cap
     expect(empty).toBeGreaterThanOrEqual(line * 3)
-    expect(empty).toBeLessThan(line * 4 + 30)
-    await page.fill('#f-summary', Array.from({ length: 4 }, (_, i) => `line ${i}`).join('\n'))
+    expect(empty).toBeLessThanOrEqual(line * 6 + 30)
+    await page.fill('#f-summary', Array.from({ length: 6 }, (_, i) => `line ${i}`).join('\n'))
     expect(await h()).toBeGreaterThan(empty)
     await page.fill('#f-summary', Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n'))
     const capped = await h()
