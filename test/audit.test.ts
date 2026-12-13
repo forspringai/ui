@@ -5892,6 +5892,7 @@ describe('face-by-role (D-160)', () => {
       'p#eyebrow-bad',
       'p#mono-para',
       'p#para',
+      'td#mono-cell',
     ])
     expect(byId['p#para']).toContain('p uses Archivo Condensed (display only')
     expect(byId['label#lbl']).toContain('label uses Space Mono (code and identifiers only)')

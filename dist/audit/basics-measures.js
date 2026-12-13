@@ -5360,7 +5360,7 @@ export function kickerAboveHeading(root = document) {
  * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
  * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
  * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
- * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]` and a measure quoted in a table cell (a few short lines, none a sentence, one with a digit: "height 44px"; a word label in a cell is a finding), except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
  * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
  * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
  */
@@ -5386,6 +5386,16 @@ export function faceByRole(root = document) {
         .trim()
         .replace(/^["']|["']$/g, '')
         .toLowerCase();
+    function quotesMeasure(text) {
+        const lines = text
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+        return (lines.length > 0 &&
+            lines.length <= 8 &&
+            lines.every((l) => l.length <= 40 && !/[.!?]$/.test(l)) &&
+            /\d/.test(text));
+    }
     const DISPLAY_ONLY = 'display only: headings 700 to 900';
     const MONO_ONLY = 'code and identifiers only';
     const out = [];
@@ -5463,6 +5473,10 @@ export function faceByRole(root = document) {
         }
         // Space Mono
         if (el.closest('code, kbd, samp, pre, [data-mono]'))
+            continue;
+        // a measure quoted in a spec table cell ("height 44px", "rgb(58, 79, 209)"): a value to copy, like code
+        const cell = el.closest('td, th, [role="cell"], [role="gridcell"]');
+        if (cell && quotesMeasure(cell.textContent ?? ''))
             continue;
         if (el.closest('.eyebrow, [data-eyebrow]')) {
             const size = parseFloat(cs.fontSize);
