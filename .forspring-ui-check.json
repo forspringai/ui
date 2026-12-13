@@ -2,7 +2,11 @@
   "base": "http://127.0.0.1:{port}",
   "start": "node scripts/demo.ts",
   "ready": "/dist/demo/",
-  "pages": ["/dist/demo/pages/choose-org.da.html", "/dist/demo/pages/lead.en.html"],
+  "pages": [
+    "/dist/demo/pages/choose-org.da.html",
+    "/dist/demo/pages/lead.en.html",
+    "/dist/demo/buttons.html"
+  ],
   "budgetJs": "20kb",
   "globs": {
     "include": [
