@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notice-touch, green: a notice after a card, in a block, a flex column and a grid</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- The notice-touch rule's green page, and the component test's fixture (test/notice-flow-browser.test.ts). It is the markup of a
+     transfer page that draws a status notice straight after a list card (a card, then <p class="notice success" role="status">), in
+     the three parents a product uses: a block, a flex column whose items hug the start, and a grid whose items hug the start. The kit
+     gives the notice its flow gap and the container's width, so no page margin or width is needed. #empty is a status notice with
+     no text: it draws nothing. Invented names. -->
+<style>
+  body { margin: 0; padding: 24px; }
+  .block { margin: 0 0 48px; }
+  #in-flex { display: flex; flex-direction: column; align-items: flex-start; }
+  #in-grid { display: grid; justify-items: start; }
+  /* the list card fills its container, as a console's cards do; the notice must match it with no width of its own */
+  #in-flex > .card, #in-grid > .card { inline-size: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <section class="block" id="in-block">
+    <div class="card" id="block-card"><h2>Flyt websites</h2><p>Nordlys Tømrer asks to move two websites to your organisation.</p></div>
+    <p class="notice success" id="block-notice" role="status">The transfer is accepted.</p>
+  </section>
+  <section class="block" id="in-flex">
+    <div class="card" id="flex-card"><h2>Flyt websites</h2><p>Holm Snedkeri asks to move one website to your organisation.</p></div>
+    <p class="notice success" id="flex-notice" role="status">The transfer is accepted.</p>
+  </section>
+  <section class="block" id="in-grid">
+    <div class="card" id="grid-card"><h2>Flyt websites</h2><p>Acme Energi asks to move three websites to your organisation.</p></div>
+    <p class="notice success" id="grid-notice" role="status">The transfer is accepted.</p>
+  </section>
+  <section class="block" id="in-empty">
+    <div class="card" id="empty-card"><h2>Flyt websites</h2><p>Nothing is waiting.</p></div>
+    <p class="notice success" id="empty" role="status"></p>
+  </section>
+</main>
+</body>
+</html>

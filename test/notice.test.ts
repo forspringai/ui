@@ -230,6 +230,25 @@ test('the plain notice and the primary tag take no accent fill or outline', () =
   )
 })
 
+// D-233: the notice in the flow. The kit gives it the flow step from what is above it and its container's whole width, so a page needs
+// no margin or width of its own; test/notice-flow-browser.test.ts measures it in Chromium.
+describe('the notice in the flow (D-233)', () => {
+  test('it takes the container width in a block, a flex column and a grid, and is not held to the paragraph measure', () => {
+    const own = rules.get('.notice')!
+    expect(own['inline-size']).toBe('100%')
+    expect(own['align-self']).toBe('stretch')
+    expect(own['justify-self']).toBe('stretch')
+    expect(own['max-inline-size']).toBe('none')
+  })
+  test('it keeps the flow step from what precedes it, and an empty status notice draws nothing', () => {
+    expect(rules.get('* + .notice')!['margin-block-start']).toBe('var(--rhythm-flow)')
+    const empty = rules.get('.notice[role="status"]:empty')!
+    expect(empty.padding).toBe('0')
+    expect(empty['block-size']).toBe('0')
+    expect(empty.display).not.toBe('none')
+  })
+})
+
 describe('the warning is filled amber (D-143)', () => {
   const own = rules.get('.notice.warning')!
   for (const mode of MODES) {
