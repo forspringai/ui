@@ -867,34 +867,45 @@ describe('the wiring on a stand-in page', () => {
     expect(chip.querySelector('.mc-chip-label')!.textContent).toBe('x-1')
     expect(p.status()).toBe('x-1 selected, 1 selected')
   })
-  test('5000 options: 30 type actions and 10 picks stay fast, with no Array.find over the options', () => {
-    const N = 5000
-    const options = Array.from({ length: N }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }))
-    const p = page(drawn({ options }))
-    const realFind = Array.prototype.find
-    let bigFinds = 0
-    Array.prototype.find = function (this: unknown[], ...args: Parameters<typeof realFind>) {
-      if (this.length >= N) bigFinds++
-      return realFind.apply(this, args)
-    } as typeof realFind
-    const t0 = performance.now()
-    try {
-      for (let i = 0; i < 30; i++) p.type(i % 2 === 0 ? `Item ${i * 7}` : 'Ite')
-      for (let i = 0; i < 10; i++) {
-        p.type(`Item ${i * 11 + 1}`)
-        p.key('ArrowDown')
-        p.key('Enter')
+  test('5000 options: 30 type actions and 10 picks scale linearly, with no Array.find over the options', () => {
+    // Load-proof (the old test held a 4 s wall clock and failed on a loaded CI machine): the property is "no work per option
+    // per key that grows with the options squared", so the run is measured at 1000 and at 5000 options in the same test, the
+    // best of several runs each (a load spike hits one run, not all), and compared: linear work costs about 5x, the old O(n^2)
+    // code about 25x. A wall clock only backstops a hang. The Array.find count is exact and needs no clock.
+    const work = (N: number) => {
+      const options = Array.from({ length: N }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }))
+      const p = page(drawn({ options }))
+      const realFind = Array.prototype.find
+      let bigFinds = 0
+      Array.prototype.find = function (this: unknown[], ...args: Parameters<typeof realFind>) {
+        if (this.length >= N) bigFinds++
+        return realFind.apply(this, args)
+      } as typeof realFind
+      const t0 = performance.now()
+      try {
+        for (let i = 0; i < 30; i++) p.type(i % 2 === 0 ? `Item ${i * 7}` : 'Ite')
+        for (let i = 0; i < 10; i++) {
+          p.type(`Item ${i * 11 + 1}`)
+          p.key('ArrowDown')
+          p.key('Enter')
+        }
+      } finally {
+        Array.prototype.find = realFind
       }
-    } finally {
-      Array.prototype.find = realFind
+      const ms = performance.now() - t0
+      expect(bigFinds).toBe(0)
+      expect(p.chips()).toHaveLength(10)
+      expect(p.values()).toHaveLength(10)
+      return ms
     }
-    const ms = performance.now() - t0
-    expect(bigFinds).toBe(0)
-    expect(p.chips()).toHaveLength(10)
-    expect(p.values()).toHaveLength(10)
-    // About 0.3 s alone, 1.7 s under a loaded full run; the O(n^2) code took 8 s.
-    expect(ms).toBeLessThan(4000)
-  })
+    const best = (N: number, runs: number) =>
+      Math.min(...Array.from({ length: runs }, () => work(N)))
+    const small = best(1000, 3)
+    const big = best(5000, 3)
+    // 5x the options: linear is about 5x the time, n^2 about 25x; 15 leaves room for noise, a hang is caught by the backstop.
+    expect(big / Math.max(small, 1)).toBeLessThan(15)
+    expect(big).toBeLessThan(30_000)
+  }, 60_000)
 })
 
 describe('multiCombobox(): error (D-184)', () => {
