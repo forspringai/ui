@@ -857,10 +857,10 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   is a UI file (a stylesheet, template or component; not tests, docs, `node_modules`, `dist`), once per path. It opens no
   browser, takes a few milliseconds, never blocks, and tells the agent on stdout that the file was noted. Add
   `.forspring-ui-check.pending` to `.gitignore`.
-- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and reports what it finds. Blocking (exit 2 while
-  something is wrong) arrives with the block-mode change (tick bd-block); today every audit outcome exits 0, see observe mode
-  below. It exits 2, never 1 (exit 1 does not block in Claude Code), for a host refusal, an unreadable pending file or a
-  failure of the hook itself; an audit that could not run prints `audit could not run (...). This is not a pass.` and exits 0 in observe mode.
+- `run` (Stop) audits the pages for the noted files with this package's own `ui-audit` and reports what it finds. It exits 2,
+  never 1 (exit 1 does not block in Claude Code), for a host refusal, an unreadable pending file or a failure of the hook
+  itself; in block mode (below) also for an unwaived error or an audit that could not run. An audit that could not run prints
+  `audit could not run (...). This is not a pass.`; in observe mode it exits 0.
 - `run` in observe mode (tick bd-observe, cos decision 2: observe for one week, then block): it audits at most 5 pages, one
   `ui-audit` per page (`--format json` plus the page list file's `profile`, `cookieEnv`, `allowOrigins`, `waitFor`, `budgetJs`,
   `product`, `marketing`, `richApp`, `allowStatus`), 60 s for a page and 90 s for the run. It prints at most 20 lines on stderr
@@ -868,6 +868,13 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   with owner, tick and expiry as `<fill>`), always exits 0 for an audit outcome, and empties `.forspring-ui-check.pending` after a
   clean run only. In observe mode a Stop hook that exits 0 shows its stderr in the user's transcript, not to the agent: only
   the log and the transcript carry the report. Over budget: `before-done: skipped, over 90 s (audited 2 of 4 pages: /, /priser). Not a pass.`
+- **Block mode (tick bd-block, D-231):** `observeUntil` in the page list file (YYYY-MM-DD, at most 14 days ahead) is the only mode
+  switch. On or before that local date `run` is in observe mode: the report goes to stderr, the exit is 0, and the last line says
+  `before-done: observe mode until <date>; from <date+1> this blocks`. After it, or with no `observeUntil`, `run` blocks: exit 2
+  with the report on stderr for an unwaived error, `could not run`, `no page to audit`, a refused waiver or other invalid input.
+  Warnings and review findings exit 0. An over-budget skip exits 0 only when no unwaived error was found. The second block in a
+  session adds `second block: fix or waive, do not retry unchanged`; the third `could not run` adds `ask a person` (counts in
+  `forspring-ui-check.state` in the git common dir, per `session_id`, reset by `stop_hook_active` false or a clean run).
 - The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,
   never committed; `UI_CHECK_LOG` overrides): time, repo, host, session, mode, pages, audited, counts, rules, ms, outcome
   (`clean`, `findings`, `skip-budget`, `could-not-run`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
