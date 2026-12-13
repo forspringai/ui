@@ -531,6 +531,25 @@ export type ErrorSummaryOptions = {
  * Nothing when there are no errors.
  */
 export declare function errorSummary(o: ErrorSummaryOptions): Html;
+export type ErrorStateOptions = {
+    lang: Lang;
+    /** What happened, in one plain sentence ("Vi kunne ikke gemme dine ændringer."). Never a stack trace or a status code. */
+    text: Content;
+    /** The failed request's trace id (32 hex, or the platform's short ref): folded under "Detaljer" / "Details". */
+    trace: string;
+    /** "Prøv igen" / "Try again", a link to repeat the action. Drawn only when `safe` is true: the caller says that
+     *  repeating it cannot do harm (a read, or a write with an idempotency key). Never retry a payment or a send by default. */
+    retry?: {
+        href: string;
+        safe: boolean;
+    };
+};
+/**
+ * The one error component (D-232): the error notice with a plain line on what happened, a closed fold with the trace id
+ * (the same id the auto-filed support case carries, HelpBody kind "error"), and a retry only for an action the caller
+ * says is safe. An alert, so a screen reader reads it at once.
+ */
+export declare function errorState(o: ErrorStateOptions): Html;
 /** A monitored thing's state: the signal's mark (a shape as well as a colour) and the word (D-13). */
 export declare function signal(text: Content, s: Signal): Html;
 /** Where the page sits: its parents as links, before the h1. The page itself is the h1, not a crumb. */

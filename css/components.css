@@ -4304,11 +4304,11 @@
 
   /* "Why it did that": a fold, closed, its summary a full control's height to tap. An approval's technical details (D-148) are
      the same fold. */
-  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  details:is(.explain, .approval-details, .error-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
   }
 
-  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary {
+  details:is(.explain, .approval-details, .error-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -4319,11 +4319,11 @@
     list-style: none;
   }
 
-  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::-webkit-details-marker {
+  details:is(.explain, .approval-details, .error-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::-webkit-details-marker {
     display: none;
   }
 
-  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::before {
+  details:is(.explain, .approval-details, .error-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) > summary::before {
     content: "";
     width: 6px;
     height: 6px;
@@ -4333,8 +4333,18 @@
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  details:is(.explain, .approval-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)[open] > summary::before {
+  details:is(.explain, .approval-details, .error-details):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)[open] > summary::before {
     transform: translateY(-2px) rotate(45deg);
+  }
+
+  /* The error component's fold (D-232): a little air above it, and the ref line inside needs no top margin of its own. */
+  .error-state .error-details {
+    margin-top: var(--space-3);
+  }
+
+  .error-state .error-details > .error-ref {
+    margin-top: 0;
+    padding-bottom: var(--space-2);
   }
 
   /* An approval's ids (D-148): label beside value as the facts are, the values in the mono face, broken anywhere so a long id

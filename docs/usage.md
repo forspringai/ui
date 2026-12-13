@@ -223,6 +223,9 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   for them. A platform error passes its `ref` (section 5).
 - **`errorRef()`** is the ref line alone ("Fejlkode: 4bf92f35", and to quote it to support), for an
   error drawn without `notice()`, `state()` or `refusedPage()`, which take `ref` and draw it themselves.
+- **`errorState()`** (D-232) is the one error component: `text` says what happened in a plain sentence, `trace` is the failed
+  request's trace id, folded under "Detaljer" / "Details", and `retry: { href, safe }` draws "Prøv igen" only when `safe` is
+  true (a read, or a write with an idempotency key; never a payment or a send). Use it in place of a hand-built error notice.
 - **`toast()`** reports the result of the request the page is answering, drawn at the start of `main`.
   Its tones are `success`, `warning`, `danger` and `info` (not notice's `error`): a form's errors are
   never a toast. Several at once go in **`toastRegion()`**. Add **`toastScript()`** (or serve
