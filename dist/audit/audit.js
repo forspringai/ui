@@ -1531,6 +1531,17 @@ function headUnique(pages, read) {
         }
     }
 }
+/** The measures only `--profile site` runs, in the page and each frame (D-164 on). SITE_PROFILE_RULES in policy.ts names the same rules, in the same order. */
+export const SITE_MEASURES = [
+    iconTileStack,
+    kickerAboveHeading,
+    headingColour,
+    assetFormat,
+    oneCta,
+    contentWidth,
+];
+/** The site-profile measures that run only with `--marketing` too (D-209). */
+export const SITE_MARKETING_MEASURES = [marketingMotion];
 async function auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots = [], links, head) {
     const origin = new URL(url).origin;
     // The page's own origin and the ones the run allows (its API on another port): requests to these
@@ -1878,7 +1889,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             vagueLinkText,
             // stretched-image (D-179): always an error too
             stretchedImage,
-            // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; icon-tile-stack, kicker-above-heading (D-164): the site profile only
+            // oversized-h1, gradient-text, bounce-easing, tight-leading, skipped-heading (D-163): errors; the site profile's rules are SITE_MEASURES below (keep SITE_PROFILE_RULES in policy.ts in step: --help and a test read it)
             oversizedH1,
             gradientText,
             bounceEasing,
@@ -1889,7 +1900,7 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             // alt-says-nothing (D-178): always an error
             altSaysNothing,
             // marketing-motion (D-209): the site profile with --marketing only
-            ...(sc.profile === 'site' && sc.marketing ? [marketingMotion] : []),
+            ...(sc.profile === 'site' && sc.marketing ? SITE_MARKETING_MEASURES : []),
             // marketing-type (D-218): an error, --marketing only
             ...(sc.marketing ? [marketingType] : []),
             // ladder-role (D-208): review; under --marketing only the h1, against the marketing range
@@ -1901,11 +1912,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             rowControlBaseline,
             // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
             accentHeading,
-            ...(sc.profile === 'site'
-                ? [iconTileStack, kickerAboveHeading, headingColour, assetFormat, oneCta]
-                : []),
-            // content-width (D-168): a marketing-page rule (brand/README.md), the site profile only; main's blocks, in the page and each frame; an error
-            ...(sc.profile === 'site' ? [contentWidth] : []),
+            // icon-tile-stack, kicker-above-heading, heading-colour, asset-format, one-cta, content-width (D-168, a marketing-page rule,
+            // brand/README.md): the site profile only, in the page and each frame; errors
+            ...(sc.profile === 'site' ? SITE_MEASURES : []),
             // one-language (D-212): a review finding
             oneLanguage,
         ]) {

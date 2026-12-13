@@ -1,5 +1,5 @@
 import type { Browser, Page } from 'playwright';
-import { type BasicsFinding } from './basics-measures.js';
+import { type BasicsFinding, contentWidth, marketingMotion } from './basics-measures.js';
 import { type ButtonObservation, type ButtonTokens, type FieldObservation, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from './page.js';
 import type { AuditOptions, AuditResult, Finding, Theme } from './types.js';
 export type { AuditOptions, AuditResult, Finding, PageResult, Tally, Waiver } from './types.js';
@@ -257,4 +257,8 @@ export declare const CRAWL_CAP = 50;
  * navigated to. In the order the links stand, each once.
  */
 export declare function crawlTargets(links: readonly string[], from: string): string[];
+/** The measures only `--profile site` runs, in the page and each frame (D-164 on). SITE_PROFILE_RULES in policy.ts names the same rules, in the same order. */
+export declare const SITE_MEASURES: (typeof contentWidth)[];
+/** The site-profile measures that run only with `--marketing` too (D-209). */
+export declare const SITE_MARKETING_MEASURES: (typeof marketingMotion)[];
 export declare function audit(opts: AuditOptions, browser: Browser): Promise<AuditResult>;
