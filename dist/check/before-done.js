@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // forspring-ui-before-done (D-190): the design check an agent's Stop hook runs. Subcommands: note (PostToolUse: records a
 // touched UI file), run (Stop: audits what was noted), settings (prints the hooks block a product pastes into
-// .claude/settings.json). Hook JSON arrives on stdin. This tick has note, settings, --help and the shell of run (the host
-// refusal and the top-level guard); the audit run itself is tick bd-observe.
+// .claude/settings.json). Hook JSON arrives on stdin. run audits the noted pages (observe until observeUntil, D-193; block
+// after it, D-231) and logs one line per run.
 //
 // Exit codes: 0 is a pass or nothing to do; 2 blocks in Claude Code (exit 1 does not), so a failure of `run` is always 2.
 // `note` never blocks: any error exits 0 with one stderr line (a broken note must not stop editing; the Stop hook catches
@@ -25,8 +25,9 @@ const HELP = `forspring-ui-before-done <note|run|settings> (D-190)
   note       PostToolUse hook: reads the hook JSON on stdin, and if the edited file is a UI file adds it to
              ${PENDING} in the repo root. Never opens a browser, never blocks.
   run        Stop hook: audits the pages for the noted files. Exit 2 blocks the agent; exit 0 passes.
-             Observe mode: every audit outcome is printed on stderr and exits 0, and one JSON line is logged
-             (UI_CHECK_LOG, default <git common dir>/forspring-ui-check.log).
+             Observe mode (until observeUntil): every audit outcome is printed on stderr and exits 0. After observeUntil,
+             or with no observeUntil, an unwaived error, could-not-run, no page or invalid input exits 2 (block mode).
+             One JSON line is logged per run (UI_CHECK_LOG, default <git common dir>/forspring-ui-check.log).
              Refuses on a host named in UI_CHECK_REFUSE_HOSTS (comma list, default "ralph").
   settings   Prints the .claude/settings.json block that wires both hooks.
 
@@ -227,7 +228,11 @@ root) {
         }
         const res = await spawner(auditArgs(url, config, root), Math.min(PAGE_MS, left));
         if (res.timedOut) {
-            cut = left < PAGE_MS ? 'skipped, over 90 s' : `${path} did not finish in ${PAGE_MS / 1000} s`;
+            if (left >= PAGE_MS) {
+                // One page hung for its own 60 s: that is an audit that could not run, not a budget cut (D-231).
+                return stop('could-not-run', `before-done: ${path} did not finish in ${PAGE_MS / 1000} s. This is not a pass.`);
+            }
+            cut = 'skipped, over 90 s';
             break;
         }
         const json = parseJson(res.stdout);
@@ -274,48 +279,118 @@ function writeLog(root, line, redact) {
         process.stderr.write(`before-done: log not written (${firstLine(e)})\n`);
     }
 }
-async function runAudit(root, files, session) {
+function statePath(root) {
+    const common = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return join(resolve(root, common), 'forspring-ui-check.state');
+}
+function readState(root) {
+    try {
+        const v = JSON.parse(readFileSync(statePath(root), 'utf8'));
+        return typeof v === 'object' && v !== null && !Array.isArray(v)
+            ? v
+            : {};
+    }
+    catch {
+        return {};
+    }
+}
+function writeState(root, state) {
+    try {
+        writeFileSync(statePath(root), JSON.stringify(state));
+    }
+    catch (e) {
+        process.stderr.write(`before-done: retry state not written (${firstLine(e)})\n`);
+    }
+}
+const pad = (n) => String(n).padStart(2, '0');
+/** A date as YYYY-MM-DD in local time: observeUntil is compared with today's local date (D-191). */
+const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayAfter = (ymd) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+/** D-191: on or before observeUntil the run observes; after it, or with no key, it blocks. */
+function modeFor(config, now = new Date()) {
+    return config?.observeUntil && localDate(now) <= config.observeUntil ? 'observe' : 'block';
+}
+/** Block mode: anything but a clean run blocks, except an over-budget skip that found no unwaived error. */
+export function blocksIn(mode, outcome, errorsFound) {
+    return mode === 'block' && (outcome === 'skip-budget' ? errorsFound : outcome !== 'clean');
+}
+async function runAudit(root, files, hook) {
+    const { session, stopActive } = hook;
     const t0 = Date.now();
-    const base = {
-        time: new Date().toISOString(),
-        repo: basename(root),
-        host: shortHost(),
-        session,
-        mode: 'observe',
-        ms: 0,
-        blocked: false,
-        retry: 0,
-    };
     const empty = { errors: 0, warnings: 0, review: 0, waived: 0 };
     let redact = (t) => t;
-    const finish = (outcome, extra = {}) => writeLog(root, {
-        ...base,
-        ms: Date.now() - t0,
-        outcome,
-        pages: extra.pages ?? 0,
-        audited: extra.audited ?? 0,
-        counts: extra.counts ?? empty,
-        rules: extra.rules ?? {},
-        waiversApplied: extra.waiversApplied ?? 0,
-    }, redact);
+    let mode = 'block';
+    let observeUntil;
     const say = (...lines) => {
         for (const l of lines)
             process.stderr.write(`${redact(l)}\n`);
     };
+    // Retry bounds: a Stop that is not a retry (stop_hook_active false) starts the session's counts again.
+    const before = (!stopActive ? undefined : readState(root)[session]) ?? {
+        blocks: 0,
+        couldNotRun: 0,
+    };
+    /** Logs the run, applies the mode and the retry bounds, and returns the exit code. */
+    const conclude = (outcome, extra = {}) => {
+        // Block mode: anything but a clean run blocks, except an over-budget skip that found no unwaived error.
+        const blocks = blocksIn(mode, outcome, extra.errorsFound === true);
+        // Re-read: another session may have written since this run began; change only this session's entry.
+        const fresh = readState(root);
+        if (blocks) {
+            const now = {
+                blocks: before.blocks + 1,
+                couldNotRun: before.couldNotRun + (outcome === 'could-not-run' || outcome === 'no-page' ? 1 : 0),
+            };
+            fresh[session] = now;
+            if (now.blocks >= 2)
+                say('second block: fix or waive, do not retry unchanged');
+            if (now.couldNotRun >= 3)
+                say('ask a person');
+        }
+        else if (outcome === 'clean')
+            delete fresh[session];
+        else if (!stopActive)
+            delete fresh[session];
+        writeState(root, fresh);
+        if (mode === 'observe' && observeUntil)
+            say(`before-done: observe mode until ${observeUntil}; from ${dayAfter(observeUntil)} this blocks`);
+        writeLog(root, {
+            time: new Date(t0).toISOString(),
+            repo: basename(root),
+            host: shortHost(),
+            session,
+            mode,
+            ms: Date.now() - t0,
+            outcome,
+            blocked: blocks,
+            retry: before.blocks,
+            pages: extra.pages ?? 0,
+            audited: extra.audited ?? 0,
+            counts: extra.counts ?? empty,
+            rules: extra.rules ?? {},
+            waiversApplied: extra.waiversApplied ?? 0,
+        }, redact);
+        return blocks ? 2 : 0;
+    };
     const read = readCheckConfig(root);
     if ('problem' in read) {
+        // Without a readable file there is no observeUntil: the run blocks.
         say(read.problem);
-        finish('invalid-input');
-        return 0;
+        return conclude('invalid-input');
     }
     const config = read.config;
+    mode = modeFor(config);
+    observeUntil = config.observeUntil;
     redact = redactor(config.cookieEnv ? process.env[config.cookieEnv] : undefined);
     const picked = choosePages(config, files);
     const resolved = await resolvePages(config, root, { changedPaths: files });
     if ('problem' in resolved) {
         say(resolved.problem);
-        finish('no-page', { pages: picked.pages.length });
-        return 0;
+        return conclude('no-page', { pages: picked.pages.length });
     }
     try {
         const origin = resolved.base.replace(/\/+$/, '');
@@ -335,7 +410,10 @@ async function runAudit(root, files, session) {
             say(...report.lines);
         else if (!out.messages.length)
             say(...report.lines);
-        finish(out.outcome, {
+        // After a clean run nothing is pending; after anything else the files stay noted.
+        if (out.outcome === 'clean')
+            writeFileSync(join(root, PENDING), '');
+        return conclude(out.outcome, {
             pages: picked.pages.length,
             audited: out.runs.length,
             counts: {
@@ -346,11 +424,8 @@ async function runAudit(root, files, session) {
             },
             rules: report.summary.rules,
             waiversApplied: report.summary.waiversApplied,
+            errorsFound: !report.summary.clean,
         });
-        // After a clean run nothing is pending; after anything else the files stay noted.
-        if (out.outcome === 'clean')
-            writeFileSync(join(root, PENDING), '');
-        return 0;
     }
     finally {
         await resolved.stop();
@@ -377,12 +452,14 @@ async function run() {
                     encoding: 'utf8',
                     stdio: ['ignore', 'pipe', 'ignore'],
                 }).trim();
+                const read = readCheckConfig(root);
+                const refusedConfig = 'config' in read ? read.config : undefined;
                 writeLog(root, {
                     time: new Date().toISOString(),
                     repo: basename(root),
                     host,
                     session,
-                    mode: 'observe',
+                    mode: modeFor(refusedConfig),
                     pages: 0,
                     audited: 0,
                     counts: { errors: 0, warnings: 0, review: 0, waived: 0 },
@@ -415,7 +492,7 @@ async function run() {
         }
         if (files.length === 0)
             return 0;
-        return await runAudit(root, files, session);
+        return await runAudit(root, files, { session, stopActive: hook.stop_hook_active === true });
     }
     catch (e) {
         process.stderr.write(`before-done: audit could not run (${firstLine(e)}). This is not a pass.\n`);

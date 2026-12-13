@@ -67,3 +67,5 @@ export type LogLine = {
 };
 /** Where the log goes: UI_CHECK_LOG, else forspring-ui-check.log in the git common dir (shared by every worktree). */
 export declare function logPath(root: string, env?: NodeJS.ProcessEnv): string;
+/** Block mode: anything but a clean run blocks, except an over-budget skip that found no unwaived error. */
+export declare function blocksIn(mode: 'observe' | 'block', outcome: Outcome, errorsFound: boolean): boolean;

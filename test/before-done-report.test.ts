@@ -8,6 +8,8 @@ import { describe, expect, test } from 'vitest'
 import type { AuditResult } from '../src/audit/types.js'
 import {
   auditArgs,
+  blocksIn,
+  type Outcome,
   runChild,
   runPages,
   type Spawner,
@@ -341,11 +343,24 @@ describe('runPages: the budget and the exit codes', () => {
     expect(limits).toEqual([60_000, 45_000])
   })
 
-  test('a killed page is a cut, not a pass', async () => {
+  test('a page that hits its 60 s is could-not-run, not a budget cut (D-231)', async () => {
     const spawner: Spawner = async () => ({ code: null, stdout: '', timedOut: true })
-    const out = await runPages(urls, config(), spawner)
+    const out = await runPages(urls.slice(0, 1), config(), spawner)
+    expect(out.outcome).toBe('could-not-run')
+    expect(out.runs).toEqual([])
+    expect(out.messages).toEqual(['before-done: / did not finish in 60 s. This is not a pass.'])
+    expect(blocksIn('block', out.outcome, false)).toBe(true)
+  })
+
+  test('a page killed because the 90 s are nearly used up is a budget cut', async () => {
+    let t = 0
+    const spawner: Spawner = async (_a, limit) => {
+      t += limit === 60_000 ? 50_000 : limit
+      return limit === 60_000 ? ok(clean) : { code: null, stdout: '', timedOut: true }
+    }
+    const out = await runPages(urls, config(), spawner, () => t)
     expect(out.outcome).toBe('skip-budget')
-    expect(out.messages[0]).toContain('audited 0 of 4 pages')
+    expect(out.messages[0]).toContain('audited 1 of 4 pages')
   })
 
   test('exit 2 passes the note on (a refused waiver)', async () => {
@@ -377,8 +392,29 @@ describe('runPages: the budget and the exit codes', () => {
   })
 })
 
+describe('blocksIn: which outcomes block in which mode (D-231)', () => {
+  const all: Outcome[] = [
+    'clean',
+    'findings',
+    'skip-budget',
+    'could-not-run',
+    'no-page',
+    'invalid-input',
+  ]
+  test('observe never blocks an audit outcome', () => {
+    for (const o of all) expect(blocksIn('observe', o, true)).toBe(false)
+  })
+  test('block: everything but clean blocks; skip-budget only with an error found', () => {
+    expect(blocksIn('block', 'clean', false)).toBe(false)
+    for (const o of ['findings', 'could-not-run', 'no-page', 'invalid-input'] as Outcome[])
+      expect(blocksIn('block', o, false)).toBe(true)
+    expect(blocksIn('block', 'skip-budget', false)).toBe(false)
+    expect(blocksIn('block', 'skip-budget', true)).toBe(true)
+  })
+})
+
 describe('the bin run: log line, pending, stderr', () => {
-  test('a run that cannot get a browser still logs one parseable line and exits 0 (observe)', () => {
+  test('a run that cannot get a browser still logs one parseable line and blocks (exit 2, no observeUntil)', () => {
     // A fake ui-audit is not injectable through the bin, so make the page unreachable instead: a repo with no dist.
     const bare = mkdtempSync(join(tmpdir(), 'bd-bare-'))
     execFileSync('git', ['init', '-q', bare])
@@ -387,11 +423,17 @@ describe('the bin run: log line, pending, stderr', () => {
     writeFileSync(join(bare, '.forspring-ui-check.json'), '{"base":"http://127.0.0.1:1"}')
     const log = join(bare, 'x.log')
     try {
-      execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
-        input: JSON.stringify({ cwd: bare, session_id: 's-1' }),
-        env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
-        stdio: ['pipe', 'pipe', 'pipe'],
-      })
+      let code = 0
+      try {
+        execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
+          input: JSON.stringify({ cwd: bare, session_id: 's-1' }),
+          env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
+          stdio: ['pipe', 'pipe', 'pipe'],
+        })
+      } catch (e) {
+        code = (e as { status: number }).status
+      }
+      expect(code).toBe(2)
       const line = JSON.parse(readFileSync(log, 'utf8').trim()) as Record<string, unknown>
       expect(Object.keys(line).sort()).toEqual(
         [
@@ -412,14 +454,57 @@ describe('the bin run: log line, pending, stderr', () => {
         ].sort(),
       )
       expect(line.outcome).toBe('no-page')
-      expect(line.mode).toBe('observe')
+      expect(line.mode).toBe('block')
       expect(line.session).toBe('s-1')
-      expect(line.blocked).toBe(false)
+      expect(line.blocked).toBe(true)
       expect(line.retry).toBe(0)
       expect(Number.isNaN(Date.parse(String(line.time)))).toBe(false)
       // findings or not-a-pass keep the pending list
       expect(existsSync(join(bare, '.forspring-ui-check.pending'))).toBe(true)
       expect(readFileSync(join(bare, '.forspring-ui-check.pending'), 'utf8')).toBe('src/a.css\n')
+    } finally {
+      rmSync(bare, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('the bin run: retry bounds without a browser (D-231)', () => {
+  test('the third no-page block in a session says ask a person; a clean state is per session', () => {
+    const bare = mkdtempSync(join(tmpdir(), 'bd-ask-'))
+    execFileSync('git', ['init', '-q', bare])
+    writeFileSync(join(bare, '.forspring-ui-check.pending'), 'src/a.css\n')
+    writeFileSync(join(bare, '.forspring-ui-check.json'), '{"base":"http://127.0.0.1:1"}')
+    const log = join(bare, 'x.log')
+    const stop = (session: string, active: boolean) => {
+      try {
+        execFileSync(process.execPath, [join(root, 'dist/check/before-done.js'), 'run'], {
+          input: JSON.stringify({ cwd: bare, session_id: session, stop_hook_active: active }),
+          env: { ...process.env, UI_CHECK_LOG: log, UI_CHECK_REFUSE_HOSTS: 'nowhere-xyz' },
+          stdio: ['pipe', 'pipe', 'pipe'],
+        })
+        return { code: 0, stderr: '' }
+      } catch (e) {
+        const err = e as { status: number; stderr: Buffer }
+        return { code: err.status, stderr: err.stderr.toString('utf8') }
+      }
+    }
+    try {
+      const first = stop('a', false)
+      const second = stop('a', true)
+      const other = stop('b', true)
+      const third = stop('a', true)
+      expect([first.code, second.code, other.code, third.code]).toEqual([2, 2, 2, 2])
+      expect(first.stderr).not.toContain('second block')
+      expect(second.stderr).toContain('second block: fix or waive, do not retry unchanged')
+      expect(second.stderr).not.toContain('ask a person')
+      // session b's block did not drop a's entry (the state is re-read before it is written)
+      expect(other.stderr).not.toContain('second block')
+      expect(third.stderr).toContain('ask a person')
+      const retries = readFileSync(log, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => (JSON.parse(l) as { retry: number }).retry)
+      expect(retries).toEqual([0, 1, 0, 2])
     } finally {
       rmSync(bare, { recursive: true, force: true })
     }

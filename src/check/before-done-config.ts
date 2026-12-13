@@ -209,13 +209,13 @@ function isOrigin(v: unknown): v is string {
   }
 }
 
-/** Why observeUntil is refused, or undefined: a real YYYY-MM-DD, at most OBSERVE_MAX_DAYS after today (UTC days). */
+/** Why observeUntil is refused, or undefined: a real YYYY-MM-DD, at most OBSERVE_MAX_DAYS after today (local days, as the mode check counts them). */
 function observeProblem(v: unknown, today: Date): string | undefined {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'must be a date as YYYY-MM-DD'
   const at = Date.parse(`${v}T00:00:00Z`)
   if (Number.isNaN(at) || new Date(at).toISOString().slice(0, 10) !== v)
     return `${v} is not a real date (YYYY-MM-DD)`
-  const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  const day = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
   if (at > day + OBSERVE_MAX_DAYS * 86_400_000)
     return `${v} is more than ${OBSERVE_MAX_DAYS} days away: observe mode cannot be stretched; fix the findings or waive them`
   return undefined
