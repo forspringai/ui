@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A form dialog that is narrow in a wide window (D-235, red)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  /* An app's own width on the kit's dialog: 440 px, the tall narrow modal */
+  .dialog { width: 27.5rem; }
+</style>
+</head>
+<body>
+<main id="main">
+  <h1>Agenda</h1>
+  <p>A dialog with three fields forced to 440 px in a 1280 px window.</p>
+  <dialog class="dialog" id="add-item" aria-labelledby="add-item-title"><h2 class="dialog-title" id="add-item-title">Add item</h2><form class="dialog-form" method="post" action="#"><div class="dialog-body" id="add-item-body"><div class="form">
+    <div class="field"><label for="f-title">Title</label><input id="f-title" name="title" type="text"></div>
+    <div class="field"><label for="f-place">Place</label><input id="f-place" name="place" type="text"></div>
+    <div class="field"><label for="f-link">Link</label><input id="f-link" name="link" type="url"></div>
+  </div></div><div class="dialog-actions"><button type="submit" class="ghost" form="add-item-close" value="close" autofocus>Cancel</button><button type="submit">Save item</button></div></form><form method="dialog" id="add-item-close"></form></dialog>
+</main>
+<script>
+document.getElementById("add-item").showModal();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -289,6 +289,16 @@ export declare function contentWidth(root?: ParentNode): BasicsFinding[];
  * skipped-heading's. Error, like text-wrap.
  */
 export declare function oneH1(root?: ParentNode): BasicsFinding[];
+/**
+ * dialog-fit (D-235): an open dialog fits the window. Read for each open `dialog` (a modal or not) that is visible: (A) it is taller
+ * than the window; (B) its actions, `.dialog-actions` or else the last row of buttons, are not fully inside the window or lie
+ * outside the dialog's own box (a footer that scrolled away); (C) the window is 1000 px wide or more, the dialog holds more than two
+ * fields (input but hidden, select, textarea) and it is narrower than 560 px: the tall narrow modal of D-235. The kit's `.dialog`
+ * is 720 px wide at most 90% of the window tall with its body scrolling inside, so only a dialog that undoes that is a finding. A
+ * page-level rule, like one-h1: the open dialog sits in the top document and is measured against that window, so ui-audit runs it
+ * on the page only and `basicsMeasures` leaves it out. Error.
+ */
+export declare function dialogFit(root?: ParentNode): BasicsFinding[];
 /**
  * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
  * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A form dialog with seven fields (D-235)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+</head>
+<body>
+<main id="main">
+  <h1>Agenda</h1>
+  <p><button type="button" id="open">Add item</button></p>
+  <dialog class="dialog" id="add-item" aria-labelledby="add-item-title"><h2 class="dialog-title" id="add-item-title">Add item</h2><form class="dialog-form" method="post" action="#"><div class="dialog-body" id="add-item-body"><div class="form">
+    <div class="field"><label for="f-title">Title</label><input id="f-title" name="title" type="text"></div>
+    <div class="field-row">
+      <div class="field"><label for="f-date">Date</label><input id="f-date" name="date" type="date"></div>
+      <div class="field"><label for="f-time">Time</label><input id="f-time" name="time" type="time"></div>
+      <div class="field"><label for="f-owner">Owner</label><select id="f-owner" name="owner"><option>Ines</option><option>Ole</option></select></div>
+    </div>
+    <div class="field"><label for="f-place">Place</label><input id="f-place" name="place" type="text"></div>
+    <div class="field"><label for="f-summary">Summary</label><textarea id="f-summary" name="summary"></textarea></div>
+    <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes"></textarea></div>
+    <div class="field"><label for="f-link">Link</label><input id="f-link" name="link" type="url"></div>
+  </div></div><div class="dialog-actions"><button type="submit" class="ghost" form="add-item-close" value="close" autofocus>Cancel</button><button type="submit">Save item</button></div></form><form method="dialog" id="add-item-close"></form></dialog>
+</main>
+<script>
+document.getElementById("open").addEventListener("click", () => document.getElementById("add-item").showModal());
+if (new URLSearchParams(location.search).has("open")) document.getElementById("add-item").showModal();
+</script>
+</body>
+</html>

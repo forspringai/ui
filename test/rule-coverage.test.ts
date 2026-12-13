@@ -109,6 +109,10 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['one-h1-none.html', 'one-h1-two.html'],
     green: ['one-h1-green.html', 'one-h1-fragment.html'],
   },
+  'dialog-fit': {
+    red: ['dialog-fit-tall.html', 'dialog-fit-narrow.html'],
+    green: ['dialog-fit-green.html'],
+  },
   'one-cta': { red: ['one-cta-red.html'], green: ['one-cta-green.html'] },
   'suite-row': {
     red: ['suite-row-missing.da.html', 'suite-row-wrong.da.html', 'suite-row-wrong.en.html'],

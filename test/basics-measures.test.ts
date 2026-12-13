@@ -92,6 +92,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'skipLink',
     'contentWidth',
     'oneH1',
+    'dialogFit',
     'oneLanguage',
     'ladderRole',
     'ladderRoleMarketing',

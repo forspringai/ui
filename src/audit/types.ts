@@ -95,6 +95,7 @@ type Rule =
   | 'skip-link'
   | 'content-width'
   | 'one-h1'
+  | 'dialog-fit'
   | 'one-language'
   | 'ladder-role'
   | 'notice-touch'

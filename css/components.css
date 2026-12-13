@@ -3032,6 +3032,69 @@
     margin-bottom: var(--space-4);
   }
 
+  /* A dialog never grows past the window (D-235): the title stays on top, the body scrolls inside, the actions stay at the
+     bottom where the buttons are always in reach. The help panel scrolls itself (its foot is sticky) and keeps its own rules.
+     The body's own padding, cancelled by an equal negative margin, leaves the focus ring of a field at its edge room to draw. */
+  .dialog[open]:not(.help-panel) {
+    display: flex;
+    flex-direction: column;
+    max-block-size: 90vh;
+    max-block-size: 90dvh;
+  }
+
+  .dialog:not(.help-panel) > .dialog-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .dialog:not(.help-panel) .dialog-body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-y: auto;
+  }
+
+  .dialog:not(.help-panel) :is(.dialog-title, .dialog-actions) {
+    flex: none;
+  }
+
+  /* The body's cancelled padding moves its edges 4px into its neighbours, so they give it back: the gaps stay 16 and 24. */
+  .dialog:not(.help-panel) > .dialog-title {
+    margin-bottom: calc(var(--space-4) + var(--space-1));
+  }
+
+  .dialog:not(.help-panel) .dialog-actions {
+    margin-top: calc(var(--space-6) + var(--space-1));
+  }
+
+  /* A dialog that holds fields takes the room a form needs, 720px or 92% of the window; a confirm with no field keeps its
+     narrow width. A destructive confirm (alertdialog) asks one thing and stays narrow even with its typed name. */
+  .dialog:where(:not(.help-panel, [role="alertdialog"]):has(:is(input:not([type="hidden"]), select, textarea))) {
+    width: min(45rem, 92vw);
+  }
+
+  .dialog .form {
+    max-width: none;
+  }
+
+  /* Text areas in a dialog start at the kit textarea minimum and grow with their text up to 6 lines, then scroll. */
+  .dialog textarea {
+    field-sizing: content;
+    /* the minimum stays the kit's own textarea minimum (twice --space-16, which field-shape holds); only the top is set here */
+    max-block-size: calc(6lh + 2 * var(--space-3) + 2px);
+  }
+
+  /* Short fields side by side: two or three .field in a .field-row share the row from 560px up, one column below. */
+  .field-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--rhythm-stack);
+  }
+
   /* On the no-script fallback page the confirm sits in place, the title the page's h1. */
   .dialog-page {
     width: auto;
@@ -4716,6 +4779,22 @@
     /* A phone's dialog keeps the card's narrower padding, and its buttons share the row's width. */
     .dialog {
       padding: var(--space-5);
+    }
+
+    /* A dialog with fields takes the full width on a phone and sits on the bottom edge, scrolling inside (D-235); its
+       fields stack, one column. */
+    .dialog:where(:not(.help-panel, [role="alertdialog"]):has(:is(input:not([type="hidden"]), select, textarea))) {
+      width: 100%;
+      max-width: 100%;
+      margin-inline: 0;
+      margin-block: auto 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      border-block-end-width: 0;
+    }
+
+    .field-row {
+      grid-auto-flow: row;
     }
 
     .dialog-actions > * {
