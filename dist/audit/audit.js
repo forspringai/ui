@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, looksLikeControl, marketingMotion, marketingType, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, looksLikeControl, marketingMotion, marketingType, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1544,7 +1544,7 @@ export const SITE_MEASURES = [
     contentWidth,
 ];
 /** The site-profile measures that run only with `--marketing` too (D-209). */
-export const SITE_MARKETING_MEASURES = [marketingMotion];
+export const SITE_MARKETING_MEASURES = [marketingMotion, canvasMotion, reducedMotion];
 async function auditPage(browser, url, width, theme, sc, opts, axe, measure, redlines, pageShots = [], links, head) {
     const origin = new URL(url).origin;
     // The page's own origin and the ones the run allows (its API on another port): requests to these
@@ -1637,6 +1637,35 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
                         });
                     }
                 }, true);
+            });
+        // canvas-motion (D-210): record the context ids each canvas is asked for and every width/height write, before the page's own
+        // scripts run (in every frame; the measure reads window.__fsMotion)
+        if (opts.profile === 'site' && opts.marketing)
+            await page.addInitScript(() => {
+                const rec = {
+                    ctx: [],
+                    writes: [],
+                };
+                window.__fsMotion = rec;
+                const proto = HTMLCanvasElement.prototype;
+                const get = proto.getContext;
+                proto.getContext = function (id, ...rest) {
+                    rec.ctx.push({ el: this, id: String(id) });
+                    return get.call(this, id, ...rest);
+                };
+                for (const k of ['width', 'height']) {
+                    const d = Object.getOwnPropertyDescriptor(proto, k);
+                    if (!d?.set)
+                        continue;
+                    const set = d.set;
+                    Object.defineProperty(proto, k, {
+                        ...d,
+                        set(v) {
+                            rec.writes.push({ el: this, t: performance.now() });
+                            set.call(this, v);
+                        },
+                    });
+                }
             });
         // Open requests and the time of the last network event, for settled().
         const open = new Set();
@@ -1769,6 +1798,20 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // is 300 ms of quiet, and a running animation is no DOM change)
         if (opts.profile === 'site' && opts.marketing)
             await page.waitForTimeout(1000);
+        // canvas-motion (D-210): the idle window, 3 s with no viewport change; the page and each frame mark its start and end on their own
+        // clocks (the writes are timed there too). Costs 3 s a view, and only under both flags.
+        if (opts.profile === 'site' && opts.marketing) {
+            const mark = (key) => {
+                const m = window.__fsMotion;
+                if (m)
+                    m[key] = performance.now();
+            };
+            for (const f of page.frames())
+                await f.evaluate(mark, 'base').catch(() => { });
+            await page.waitForTimeout(3000);
+            for (const f of page.frames())
+                await f.evaluate(mark, 'end').catch(() => { });
+        }
         // --crawl: the links this page, as drawn, leads to (D-87).
         if (links)
             for (const h of await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.href)))
@@ -1903,7 +1946,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             // alt-says-nothing (D-178): always an error
             altSaysNothing,
             // marketing-motion (D-209): the site profile with --marketing only
-            ...(sc.profile === 'site' && sc.marketing ? SITE_MARKETING_MEASURES : []),
+            ...(sc.profile === 'site' && sc.marketing
+                ? SITE_MARKETING_MEASURES.filter((m) => m !== reducedMotion)
+                : []),
             // marketing-type (D-218): an error, --marketing only
             ...(sc.marketing ? [marketingType] : []),
             // ladder-role (D-208): review; under --marketing only the h1, against the marketing range
@@ -1955,6 +2000,28 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
         basics.push(...(await inPage(oneH1)));
         found.push(...basicsFindings(basics));
+        // reduced-motion (D-211): with the reduce preference emulated, in the page and each frame; after the other measures, so they
+        // read the animations as the page runs them; the preference is restored after
+        if (sc.profile === 'site' && sc.marketing) {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.waitForTimeout(100);
+            const reduced = [...(await inPage(reducedMotion))];
+            for (const f of await framesInView(page, reducedMotion)) {
+                if (f.result.length === 0)
+                    continue;
+                const at = await page.evaluate((i) => {
+                    const el = document.querySelectorAll('iframe')[i];
+                    if (!el)
+                        return 'iframe';
+                    return el.id
+                        ? `iframe#${el.id}`
+                        : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`;
+                }, f.index);
+                reduced.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })));
+            }
+            await page.emulateMedia({ reducedMotion: null });
+            found.push(...basicsFindings(reduced));
+        }
         // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
         // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
         const gaps = [];

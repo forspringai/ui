@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas and reduced motion, planted faults</title>
+<!-- canvas-motion (D-210) and reduced-motion (D-211), run with --profile site --marketing. Planted: canvas#c3 (no aria-hidden), canvas#c4
+     (getContext('webgl'), aria-hidden), canvas#c5 (width written every frame, aria-hidden), h2.hero and div#f2 (infinite, no reduce rule).
+     Not findings: span.chrome-spinner (forspring-x name, runs under reduce: chrome), the steps() timer. -->
+<style>
+@keyframes pulse { from { opacity: 0.2 } to { opacity: 1 } }
+@keyframes forspring-x { from { opacity: 0.2 } to { opacity: 1 } }
+@keyframes tick { from { opacity: 0.2 } to { opacity: 1 } }
+h1, h2 { margin: 8px 0; font: 700 20px/1.2 sans-serif; }
+.hero { animation: pulse 800ms cubic-bezier(0.22, 1, 0.36, 1) infinite alternate; }
+#f2 { width: 40px; height: 40px; background: #888; animation: pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite alternate; }
+.chrome-spinner { display: inline-block; width: 16px; height: 16px; background: #888; animation: forspring-x 1400ms linear infinite; }
+.timer { display: inline-block; animation: tick 1s steps(1) infinite; }
+canvas { display: block; width: 180px; height: 90px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Canvas and motion</h1>
+<h2 class="hero">Hero</h2>
+<canvas id="c3" width="180" height="90"></canvas>
+<canvas id="c4" aria-hidden="true" width="180" height="90"></canvas>
+<canvas id="c5" aria-hidden="true" width="180" height="90"></canvas>
+<div id="f2">&nbsp;</div>
+<p><span class="chrome-spinner"></span> <span class="timer">tick</span></p>
+</main>
+<script>
+const c3 = document.getElementById('c3').getContext('2d'); c3.fillRect(10, 10, 40, 40)
+document.getElementById('c4').getContext('webgl')
+const c5 = document.getElementById('c5'); let n = 0
+function frame() { c5.width = 180 + (n++ % 2); requestAnimationFrame(frame) }
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

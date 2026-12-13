@@ -123,6 +123,8 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['marketing-motion-red.html'],
     green: ['marketing-motion-green.html'],
   },
+  'canvas-motion': { red: ['canvas-motion-red.html'], green: ['canvas-motion-green.html'] },
+  'reduced-motion': { red: ['canvas-motion-red.html'], green: ['canvas-motion-green.html'] },
   'marketing-type': { red: ['marketing-type-red.html'], green: ['marketing-type-green.html'] },
   'one-language': {
     red: ['one-language-red.da.html'],

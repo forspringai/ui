@@ -78,6 +78,8 @@ type Rule =
   | 'signin-link'
   | 'heading-colour'
   | 'marketing-motion'
+  | 'canvas-motion'
+  | 'reduced-motion'
   | 'marketing-type'
   | 'product-name'
   | 'chrome-tone'

@@ -44,6 +44,7 @@ import {
   blockGapMarketing,
   bounceEasing,
   buttonGap,
+  canvasMotion,
   cardFlat,
   checkShape,
   chromeTone,
@@ -78,6 +79,7 @@ import {
   pageHead,
   productName,
   radiusConsistency,
+  reducedMotion,
   rowActionCentre,
   rowActionSize,
   rowControlBaseline,
@@ -1949,7 +1951,7 @@ export const SITE_MEASURES = [
   contentWidth,
 ]
 /** The site-profile measures that run only with `--marketing` too (D-209). */
-export const SITE_MARKETING_MEASURES = [marketingMotion]
+export const SITE_MARKETING_MEASURES = [marketingMotion, canvasMotion, reducedMotion]
 
 async function auditPage(
   browser: Browser,
@@ -2066,6 +2068,34 @@ async function auditPage(
           },
           true,
         )
+      })
+    // canvas-motion (D-210): record the context ids each canvas is asked for and every width/height write, before the page's own
+    // scripts run (in every frame; the measure reads window.__fsMotion)
+    if (opts.profile === 'site' && opts.marketing)
+      await page.addInitScript(() => {
+        const rec = {
+          ctx: [] as { el: Element; id: string }[],
+          writes: [] as { el: Element; t: number }[],
+        }
+        ;(window as unknown as { __fsMotion?: typeof rec }).__fsMotion = rec
+        const proto = HTMLCanvasElement.prototype
+        const get = proto.getContext as (...a: unknown[]) => unknown
+        proto.getContext = function (this: HTMLCanvasElement, id: string, ...rest: unknown[]) {
+          rec.ctx.push({ el: this, id: String(id) })
+          return get.call(this, id, ...rest)
+        } as typeof proto.getContext
+        for (const k of ['width', 'height'] as const) {
+          const d = Object.getOwnPropertyDescriptor(proto, k)
+          if (!d?.set) continue
+          const set = d.set
+          Object.defineProperty(proto, k, {
+            ...d,
+            set(this: HTMLCanvasElement, v: number) {
+              rec.writes.push({ el: this, t: performance.now() })
+              set.call(this, v)
+            },
+          })
+        }
       })
     // Open requests and the time of the last network event, for settled().
     const open = new Set<Request>()
@@ -2191,6 +2221,17 @@ async function auditPage(
     // marketing-motion (D-209) reads document.getAnimations() in one synchronous pass: let the animations start (the settle above
     // is 300 ms of quiet, and a running animation is no DOM change)
     if (opts.profile === 'site' && opts.marketing) await page.waitForTimeout(1000)
+    // canvas-motion (D-210): the idle window, 3 s with no viewport change; the page and each frame mark its start and end on their own
+    // clocks (the writes are timed there too). Costs 3 s a view, and only under both flags.
+    if (opts.profile === 'site' && opts.marketing) {
+      const mark = (key: string) => {
+        const m = (window as unknown as { __fsMotion?: Record<string, number> }).__fsMotion
+        if (m) m[key] = performance.now()
+      }
+      for (const f of page.frames()) await f.evaluate(mark, 'base').catch(() => {})
+      await page.waitForTimeout(3000)
+      for (const f of page.frames()) await f.evaluate(mark, 'end').catch(() => {})
+    }
     // --crawl: the links this page, as drawn, leads to (D-87).
     if (links)
       for (const h of await page.evaluate(() =>
@@ -2329,7 +2370,9 @@ async function auditPage(
       // alt-says-nothing (D-178): always an error
       altSaysNothing,
       // marketing-motion (D-209): the site profile with --marketing only
-      ...(sc.profile === 'site' && sc.marketing ? SITE_MARKETING_MEASURES : []),
+      ...(sc.profile === 'site' && sc.marketing
+        ? SITE_MARKETING_MEASURES.filter((m) => m !== reducedMotion)
+        : []),
       // marketing-type (D-218): an error, --marketing only
       ...(sc.marketing ? [marketingType] : []),
       // ladder-role (D-208): review; under --marketing only the h1, against the marketing range
@@ -2380,6 +2423,26 @@ async function auditPage(
     // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
     basics.push(...(await inPage(oneH1)))
     found.push(...basicsFindings(basics))
+    // reduced-motion (D-211): with the reduce preference emulated, in the page and each frame; after the other measures, so they
+    // read the animations as the page runs them; the preference is restored after
+    if (sc.profile === 'site' && sc.marketing) {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.waitForTimeout(100)
+      const reduced: BasicsFinding[] = [...(await inPage(reducedMotion))]
+      for (const f of await framesInView(page, reducedMotion)) {
+        if (f.result.length === 0) continue
+        const at = await page.evaluate((i) => {
+          const el = document.querySelectorAll('iframe')[i]
+          if (!el) return 'iframe'
+          return el.id
+            ? `iframe#${el.id}`
+            : `iframe:nth-of-type(${[...(el.parentElement?.children ?? [])].filter((c) => c.tagName === 'IFRAME').indexOf(el) + 1})`
+        }, f.index)
+        reduced.push(...f.result.map((b) => ({ ...b, selector: `${at} > ${b.selector}` })))
+      }
+      await page.emulateMedia({ reducedMotion: null })
+      found.push(...basicsFindings(reduced))
+    }
     // block-gap (D-159): a warning until the count per product is known; the page's blocks, and each
     // direct frame's, named under its iframe. The marketing section padding is read only under --marketing.
     const gaps: BasicsFinding[] = []
