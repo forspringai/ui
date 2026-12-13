@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, looksLikeControl, marketingMotion, marketingType, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, cardFlat, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, statusNeedsWord, stretchedImage, suiteRowCheck, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1885,6 +1885,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             cardFlat,
             // text-wrap (D-162): always an error too
             textWrap,
+            // notice-touch (D-233): always an error
+            noticeTouch,
             // doll-min-size, one-lockup (D-175): always errors
             dollMinSize,
             oneLockup,

@@ -69,6 +69,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'one-h1',
   'one-language',
   'ladder-role',
+  'notice-touch',
 ]
 
 /**

@@ -6146,6 +6146,47 @@ describe('text-wrap (D-162)', () => {
   }, 120_000)
 })
 
+// notice-touch (D-233): a notice is not glued to the box above it and is as wide as it. Always an error, one finding per notice,
+// naming both.
+describe('notice-touch (D-233)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a notice flush on a card, and one narrower than its card, are errors naming both; a notice with a gap and the width, and one beside its card, are not', async () => {
+    const r = await audit(options([fx('notice-touch-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'notice-touch')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(['p#narrow', 'p#touching'])
+    const t = f.find((x) => x.selector.endsWith('p#touching'))!
+    expect(t.value).toMatch(/^the notice touches it \(gap 0px\): it follows .*div#card/)
+    const n = f.find((x) => x.selector.endsWith('p#narrow'))!
+    expect(n.value).toMatch(/is .*px wide where it is .*px: it follows .*div#wide-card/)
+  }, 60_000)
+
+  test('the same markup on the kit has a gap and the width in a block, a flex column and a grid, and an empty status notice is left out, light and dark', async () => {
+    const r = await audit(
+      options([fx('notice-touch-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'notice-touch')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no notice-touch finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'notice-touch').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
 // product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
 describe('product-name and chrome-tone (D-173)', () => {
