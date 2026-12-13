@@ -11,7 +11,8 @@ import { describe, expect, test } from 'vitest'
 // PRs append near the end and a reorder would conflict with every one.
 // Kit trains 3a and 4 merge lane branches whose numbers were handed out in ranges (lead-brand D-207 to
 // D-219, lead-ui from D-220) in merge order, not number order; their inversions, measured on the train
-// (kw190/train-4) and by merging main into it, are frozen the same way. Numbers are final, so the file is still not reordered.
+// (kw190/train-4) and by merging main into it, are frozen the same way. D-167 (the site profile's section rules, re-stacked onto main
+// after D-231) is the last one: its number was reserved and its tests are named for it. Numbers are final, so the file is still not reordered.
 const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [118, 119],
   [122, 123],
@@ -38,6 +39,7 @@ const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [213, 219],
   [184, 197],
   [190, 191],
+  [167, 231],
 ]
 
 type Heading = { level: 2 | 3; n: number; suffix: string; id: string; line: number }

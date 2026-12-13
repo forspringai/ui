@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>section-rhythm: every section on the token rhythm</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: the green twin of section-rhythm.html. 64px above and below at a wide window, 40px and 24px at each side on a phone;
+     a hero with its own spacing, a tight band by attribute, a short band with no background, and a section whose side padding sits
+     on its only child on a phone. Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  @media (max-width: 560px) { main > section { padding: var(--space-10) var(--space-6); } }
+  #hero { padding-block: var(--space-8); }
+  #strip { padding-block: var(--space-2); }
+  #wrapped { padding-inline: 0; }
+  #wrapped > div { padding-inline: var(--space-6); }
+  #tight { padding-block: var(--space-4); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure in solid oak, built by hand in a small workshop.</p></section>
+  <section id="a"><h2>Workshop</h2><p>Text that fills the band so it is more than a short strip.</p><p>More text in the same band so the section is taller than 160 pixels.</p></section>
+  <section id="wrapped"><div><h2>Wrapped</h2><p>The side padding is on the only child, as a container class does.</p><p>More text so the band is taller than 160 pixels at every width.</p></div></section>
+  <section id="tight" data-section-tight><h2>Tight</h2><p>Exempt by its attribute.</p></section>
+  <section id="strip"><p>A short band with no background.</p></section>
+</main>
+</body>
+</html>
