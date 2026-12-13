@@ -3082,11 +3082,10 @@
     max-width: none;
   }
 
-  /* Text areas in a dialog start at 3 lines and grow with their text up to 6, then scroll. */
+  /* Text areas in a dialog start at the kit textarea minimum and grow with their text up to 6 lines, then scroll. */
   .dialog textarea {
     field-sizing: content;
-    /* never under the kit's own textarea minimum (field-shape holds it: twice --space-16) */
-    min-block-size: max(calc(var(--space-16) * 2), calc(3lh + 2 * var(--space-3) + 2px));
+    /* the minimum stays the kit's own textarea minimum (twice --space-16, which field-shape holds); only the top is set here */
     max-block-size: calc(6lh + 2 * var(--space-3) + 2px);
   }
 
