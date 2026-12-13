@@ -30,6 +30,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'bar-overlap',
   'bar-one-look',
   'one-sided-border',
+  'control-radius',
+  'control-height',
   'text-wrap',
   'vague-link-text',
   'card-flat',
@@ -46,6 +48,9 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'one-cta',
   'suite-row',
   'signin-link',
+  'heading-colour',
+  'marketing-motion',
+  'marketing-type',
   'product-name',
   'chrome-tone',
   'face-by-role',
@@ -59,6 +64,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'skip-link',
   'content-width',
   'one-h1',
+  'one-language',
+  'ladder-role',
 ]
 
 export const ALLOW_FILE = '.forspring-ui-allow.json'

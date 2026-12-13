@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heading-colour: green</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-207: the green twin of heading-colour-red.html. Plain headings, a dark section's heading, and a heading inside a link (it takes the
+     link's colour): no finding. -->
+<style>
+  a.tile { color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme prices</h1>
+  <h2>Det får I</h2>
+  <h3>Hvad det koster</h3>
+  <div class="card"><h4>I et kort</h4><p>Tekst.</p></div>
+  <section data-theme="dark" style="background: var(--background); color: var(--foreground); padding: 1rem;"><h2>Mørk sektion</h2></section>
+  <a class="tile" href="/more"><h3>Læs mere</h3></a>
+</main>
+</body>
+</html>

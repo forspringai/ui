@@ -55,6 +55,8 @@ export type SlopRule = {
     lang: SlopLang | 'any';
     re: RegExp;
     fix: string | Record<SlopLang, string>;
+    /** A match this returns true for is not a hit: `flat` is the whole block, `index` where the match starts. */
+    skipIf?: (flat: string, index: number) => boolean;
 };
 export declare const SLOP_RULES: readonly SlopRule[];
 export type SlopHit = {

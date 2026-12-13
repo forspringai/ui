@@ -2587,7 +2587,7 @@
 
   /* A platform error's ref (hub D-88): monospace, and one click selects all of it for a copy. */
   .error-ref {
-    margin: var(--space-3) 0 0;
+    margin: var(--rhythm-stack) 0 0;
     font-size: var(--text-content-small);
   }
 

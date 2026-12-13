@@ -34,13 +34,17 @@ export type BasicsRule =
   | 'skipped-heading'
   | 'icon-tile-stack'
   | 'kicker-above-heading'
+  | 'marketing-type'
+  | 'marketing-motion'
   | 'one-cta'
   | 'suite-row'
   | 'signin-link'
+  | 'heading-colour'
   | 'card-flat'
   | 'text-wrap'
   | 'product-name'
   | 'chrome-tone'
+  | 'ladder-role'
   | 'block-gap'
   | 'face-by-role'
   | 'row-control-baseline'
@@ -57,6 +61,7 @@ export type BasicsRule =
   | 'skip-link'
   | 'content-width'
   | 'one-h1'
+  | 'one-language'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -2528,8 +2533,9 @@ export function barOneLook(root: ParentNode = document): BasicsFinding[] {
  * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
  * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
  * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
- * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
- * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ * radii and both elements. A pill (a corner of half the height or more, or 999 px, above the token) on a control is a finding on its
+ * own, alone or in a group of pills (D-217); a button-drawn switch or radio ([role=switch], [role=radio]) is round by design and
+ * left out. Always an error: radius-consistency leaves controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function controlRadius(root: ParentNode = document): BasicsFinding[] {
   const r1 = (n: number) => Math.round(n * 10) / 10
@@ -2557,6 +2563,10 @@ export function controlRadius(root: ParentNode = document): BasicsFinding[] {
   const CONTROL = 'button, a.button, a.chip, input, select, textarea, [role="button"]'
   const NOT_A_FIELD = ['hidden', 'checkbox', 'radio', 'range', 'color', 'image']
   const MARK = '.tag, .badge, .avatar, [data-slot="badge"], [data-slot="avatar"]'
+  // Round by design (D-217): a switch and a radio drawn on a button (shadcn's Switch and RadioGroupItem) are pills like the
+  // kit's own .switch .track; they leave the group comparison too.
+  const ROUND_BY_DESIGN =
+    '[role="switch"], [role="radio"], [data-slot="switch"], [data-slot="radio-group-item"]'
   const probe = document.createElement('span')
   probe.style.cssText =
     'position:absolute;visibility:hidden;height:var(--control-height, 44px);border-radius:var(--radius-control, var(--radius-button, 3px))'
@@ -2580,6 +2590,7 @@ export function controlRadius(root: ParentNode = document): BasicsFinding[] {
     if (seen.has(el)) continue
     seen.add(el)
     if (el.closest(MARK) || el.parentElement?.closest(CONTROL)) continue
+    if (el.matches(ROUND_BY_DESIGN)) continue
     if (EXEMPT.some((s) => el.matches(s))) continue
     if (!el.checkVisibility({ visibilityProperty: true })) continue
     const rect = el.getBoundingClientRect()
@@ -2597,6 +2608,38 @@ export function controlRadius(root: ParentNode = document): BasicsFinding[] {
     groups.set(key, list)
   }
   const out: BasicsFinding[] = []
+  // A pill control (D-217): a corner of at least half the height, or 999px, is a finding even alone or when every control is a pill.
+  // It is left out of the group comparison below, so one fault gives one finding.
+  for (const [key, all] of groups) {
+    const list = all.filter((c) => {
+      // a corner at the token is never a pill, however short the control (a 6 px grip, a dot pager)
+      if (!(c.value >= c.rect.height / 2 - 0.5 || c.value >= 999) || c.value <= token + 0.5)
+        return true
+      if (out.length < 20) {
+        const label = (
+          (c.el.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+          c.el.getAttribute('aria-label') ||
+          c.el.tagName.toLowerCase()
+        ).slice(0, 30)
+        out.push({
+          rule: 'control-radius',
+          selector: path(c.el),
+          message: `border-radius ${c.text} on ${path(c.el)} "${label}" draws a pill`,
+          expected: `var(--radius-control) (${r1(token)}px): a control is square-cornered; a pill is for read-only marks (.tag, .badge, an avatar)`,
+          note: 'one control corner across the suite (D-155, D-217)',
+          rect: {
+            x: r1(c.rect.x),
+            y: r1(c.rect.y),
+            width: r1(c.rect.width),
+            height: r1(c.rect.height),
+          },
+          error: true,
+        })
+      }
+      return false
+    })
+    groups.set(key, list)
+  }
   for (const [key, list] of groups) {
     if (list.length < 2) continue
     const near = (a: number, b: number) => Math.abs(a - b) <= 0.5
@@ -3217,6 +3260,123 @@ export function oneH1(root: ParentNode = document): BasicsFinding[] {
   ]
 }
 
+/**
+ * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
+ * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
+ * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
+ * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
+ * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
+ * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
+ * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
+ */
+export function oneLanguage(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const page = (document.documentElement.lang || '').toLowerCase().split(/[-_]/)[0] ?? ''
+  if (page !== 'da' && page !== 'en') return []
+  const DA = new Set(
+    'og er det til på med for ikke vi du af der som har kan jeres din dit jer om fra eller skal vil når hvis en et'.split(
+      ' ',
+    ),
+  )
+  const EN = new Set(
+    'the and is to of in for with you we your not this that are it be can will or from if when our an'.split(
+      ' ',
+    ),
+  )
+  const NAMES = new Set([
+    'forspring',
+    'dataspring',
+    'sitespring',
+    'appspring',
+    'pulsespring',
+    'flowspring',
+    'spring',
+    'brainspring',
+  ])
+  const BLOCK =
+    'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label, button, a'
+  // a link or button inside a paragraph is part of its text, so it is a block only on its own (D-212)
+  const BIG = 'p, li, td, th, dd, figcaption, blockquote, h1, h2, h3, h4, h5, h6, label'
+  // data the product does not control, and quotes marked by hand, are not the page's own words (as product-name, chrome-tone)
+  const SKIP =
+    'code, pre, kbd, samp, [translate="no"], script, style, template, [data-user-content], [data-slop-ok], [data-third-party-words]'
+  const tongue = (el: Element) =>
+    (el.closest('[lang]')?.getAttribute('lang') || '').toLowerCase().split(/[-_]/)[0]
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // the block's own text: its text nodes and its inline descendants; not a nested block, a [lang] element, code or hidden text
+  const own = (el: Element): string => {
+    let s = ''
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) s += n.textContent ?? ''
+      else if (n.nodeType === 1) {
+        const c = n as Element
+        if (c.matches(BIG) || c.matches(SKIP) || c.hasAttribute('lang')) continue
+        if (!getComputedStyle(c).display.startsWith('inline')) continue
+        s += own(c)
+      }
+    }
+    return s
+  }
+  const words = (text: string) =>
+    text
+      .replace(/\b\w*[_./]\w*\b/g, ' ')
+      .replace(/\b[a-z]+[A-Z]\w*\b/g, ' ')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w !== '' && !/\d/.test(w))
+      .map((w) => w.toLowerCase())
+      .filter((w) => !NAMES.has(w))
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll(BLOCK)) {
+    if (out.length >= 30) break
+    if (el.closest(SKIP) || tongue(el) !== page) continue
+    if (
+      el.matches('a, button') &&
+      el.parentElement?.closest(BIG) &&
+      getComputedStyle(el).display.startsWith('inline')
+    )
+      continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const text = own(el).replace(/\s+/g, ' ').trim()
+    const ws = words(text)
+    if (ws.length < 6) continue
+    const da = ws.filter((w) => DA.has(w)).length
+    const en = ws.filter((w) => EN.has(w)).length
+    const [mine, other] = page === 'da' ? [da, en] : [en, da]
+    if (other < 2 || other < 2 * mine) continue
+    const [here, there] = page === 'da' ? ['Danish', 'English'] : ['English', 'Danish']
+    const lead = text.split(' ').slice(0, 3).join(' ')
+    out.push({
+      rule: 'one-language',
+      selector: path(el),
+      message: `<${el.tagName.toLowerCase()}> "${lead}" reads as ${there} on ${page === 'en' ? 'an' : 'a'} ${here} page (lang=${page}): translate it or mark it lang="${page === 'da' ? 'en' : 'da'}"`,
+      expected: `one language per page: ${here} here, or an element with its own lang`,
+      note: 'a stop-word count, so a review: a quote or a name can fool it; an element with its own lang is never read (brand/README.md section 7, WCAG 3.1.2, D-212)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
+    })
+  }
+  return out
+}
+
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
   return [
@@ -3244,9 +3404,11 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...tightLeading(root),
     ...skippedHeading(root),
     ...cardFlat(root),
+    ...ladderRole(root),
     ...textWrap(root),
     ...productName(root),
     ...chromeTone(root),
+    ...oneLanguage(root),
     ...blockGap(root),
     ...faceByRole(root),
     ...rowControlBaseline(root),
@@ -4529,6 +4691,200 @@ export function stretchedImage(root: ParentNode = document): BasicsFinding[] {
       note: 'a stretched image, a squeezed logo or a stretched doll reads as broken; set one dimension and let the other follow (height: auto) or fit it with object-fit (D-179)',
       rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
       error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * ladder-role (D-208, review): six roles whose type step is certain sit on it, within 0.5 px. `.tag` on the chrome label or meta
+ * step (11 or 12 px), `.hint` on chrome title (13), text a `footer` element owns on chrome meta (12), `h1` on the content h1 range
+ * (30 to 40), `h2` in main or in a .card, dialog, aside, nav or form on content h2 (21), `h3` in main on content h3 (18). The sizes
+ * are read from the tokens through a hidden probe span per token (`font-size: var(--text-chrome-label, 0px)` and so on), never
+ * copied; a probe that resolves to 0 (a page without the kit's tokens) falls back to the spike's px (11, 12, 13, 30 to 40, 21, 18).
+ * Left out: hidden, zero-size and `.visually-hidden` elements; a region's own kit ([data-kit] outside a [data-forspring-ui]
+ * island, D-112); an h2 or h3 with a D-162 title class (`.notice-title`, `.data-state-title`, `.dialog-title`, `.sheet-title`,
+ * `.approval-title`, which set their own step) or `.card-title`; a footer inside an article, dialog, card, section, aside or main (its
+ * actions), a control's text in a footer, and a footer's nav headings. th, td, .meta, .chip and every p are not read (the README and the
+ * kit disagree on them). One finding per selector path and role; always review (advisory). Runs in one document. Under
+ * --marketing ui-audit runs `ladderRoleMarketing` instead.
+ */
+export function ladderRole(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const probe = (token: string, fallback: number): number => {
+    const span = document.createElement('span')
+    span.style.cssText = `position:absolute;visibility:hidden;font-size:var(${token}, 0px)`
+    ;(document.body ?? document.documentElement).appendChild(span)
+    const v = parseFloat(getComputedStyle(span).fontSize)
+    span.remove()
+    return v > 0 ? v : fallback
+  }
+  const label = probe('--text-chrome-label', 11)
+  const meta = probe('--text-chrome-meta', 12)
+  const title = probe('--text-chrome-title', 13)
+  const h1Max = probe('--text-content-h1', 40)
+  const h1Min = Math.min(probe('--text-content-h1-min', 30), h1Max)
+  const h2Step = probe('--text-content-h2', 21)
+  const h3Step = probe('--text-content-h3', 18)
+  const TOL = 0.5
+  const TITLE_CLASS =
+    '.notice-title, .data-state-title, .dialog-title, .sheet-title, .approval-title, .card-title'
+  const text = (el: Element) => {
+    const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    return t.length > 40 ? t.slice(0, 39) + '…' : t
+  }
+  const hasOwnText = (el: Element) =>
+    [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '')
+  // the footer role is the page footer's: a footer inside an article, dialog, card, section, aside or main holds that block's
+  // actions (a kit button at its own size), and a control's text has its own step
+  const CONTROL = 'button, a.button, [role=button], input, select, textarea, label, .chip'
+  const isPageFooter = (f: Element | null) =>
+    f !== null && !f.parentElement?.closest('article, dialog, .card, section, aside, main')
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('h1, h2, h3, .tag, .hint, footer, footer *')) {
+    if (out.length >= 20) break
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (el.closest('.visually-hidden, .sr-only')) continue
+    const tag = el.tagName.toLowerCase()
+    // the role: the element's own rule first; a footer's text only when nothing else claims the element
+    let role: 'h1' | 'h2' | 'h3' | 'tag' | 'hint' | 'footer' | null = null
+    if (tag === 'h1') role = 'h1'
+    else if (tag === 'h2')
+      role =
+        !el.matches(TITLE_CLASS) &&
+        !el.closest('footer') &&
+        el.closest('main, .card, dialog, aside, nav, form')
+          ? 'h2'
+          : null
+    else if (tag === 'h3')
+      role = !el.matches(TITLE_CLASS) && !el.closest('footer') && el.closest('main') ? 'h3' : null
+    else if (el.matches('.tag')) role = 'tag'
+    else if (el.matches('.hint')) role = 'hint'
+    else if (isPageFooter(el.closest('footer')) && !el.closest(CONTROL) && hasOwnText(el))
+      role = 'footer'
+    if (!role) continue
+    if (role !== 'footer' && text(el) === '') continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    const on = (v: number) => Math.abs(size - v) <= TOL
+    let message = ''
+    let expected = ''
+    if (role === 'h1' && !(size >= h1Min - TOL && size <= h1Max + TOL)) {
+      message = `<h1> "${text(el)}" is ${r1(size)} px; a page title is the content h1 step, ${r1(h1Min)} to ${r1(h1Max)} px (--text-content-h1-min to --text-content-h1)`
+      expected = 'font-size: var(--text-content-h1), 30 to 40 px (fluid)'
+    } else if (role === 'h2' && !on(h2Step)) {
+      message = `<h2> "${text(el)}" is ${r1(size)} px; a page section heading is the content h2 step, ${r1(h2Step)} px (--text-content-h2)`
+      expected = 'font-size: var(--text-content-h2)'
+    } else if (role === 'h3' && !on(h3Step)) {
+      message = `<h3> "${text(el)}" is ${r1(size)} px; a block heading is the content h3 step, ${r1(h3Step)} px (--text-content-h3)`
+      expected = 'font-size: var(--text-content-h3)'
+    } else if (role === 'tag' && !on(label) && !on(meta)) {
+      message = `.tag "${text(el)}" is ${r1(size)} px; a tag is the chrome label or meta step, ${r1(label)} or ${r1(meta)} px`
+      expected = 'font-size: var(--text-chrome-label) or var(--text-chrome-meta)'
+    } else if (role === 'hint' && !on(title)) {
+      message = `.hint "${text(el)}" is ${r1(size)} px; a hint is the chrome title step, ${r1(title)} px (--text-chrome-title)`
+      expected = 'font-size: var(--text-chrome-title)'
+    } else if (role === 'footer' && !on(meta)) {
+      message = `<footer> text is ${r1(size)} px; footer text is the chrome meta step, ${r1(meta)} px (--text-chrome-meta)`
+      expected = 'font-size: var(--text-chrome-meta)'
+    }
+    if (!message) continue
+    const selector = path(el)
+    const key = `${role} ${selector}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      rule: 'ladder-role',
+      selector,
+      message,
+      expected,
+      note: 'each role has one type step in the kit (brand/README.md section 5); a size on another step reads as a second look (D-208)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
+    })
+  }
+  return out
+}
+
+/**
+ * ladder-role under --marketing (D-208): the marketing ladder maps by class, which is not built here, so only the h1 is read, against
+ * the marketing h1 range (--text-marketing-h1-min to --text-marketing-h1, 48 to 72 px; the same fallback as ladderRole when the
+ * probe resolves to 0). Same left-outs, same review severity.
+ */
+export function ladderRoleMarketing(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const probe = (token: string, fallback: number): number => {
+    const span = document.createElement('span')
+    span.style.cssText = `position:absolute;visibility:hidden;font-size:var(${token}, 0px)`
+    ;(document.body ?? document.documentElement).appendChild(span)
+    const v = parseFloat(getComputedStyle(span).fontSize)
+    span.remove()
+    return v > 0 ? v : fallback
+  }
+  const max = probe('--text-marketing-h1', 72)
+  const min = Math.min(probe('--text-marketing-h1-min', 48), max)
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('h1')) {
+    if (out.length >= 20) break
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (el.closest('.visually-hidden, .sr-only')) continue
+    const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (t === '' || !el.checkVisibility({ visibilityProperty: true })) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) continue
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    if (size >= min - 0.5 && size <= max + 0.5) continue
+    const selector = path(el)
+    if (seen.has(selector)) continue
+    seen.add(selector)
+    out.push({
+      rule: 'ladder-role',
+      selector,
+      message: `<h1> "${t.length > 40 ? t.slice(0, 39) + '…' : t}" is ${r1(size)} px; a marketing page title is the marketing h1 step, ${r1(min)} to ${r1(max)} px (--text-marketing-h1-min to --text-marketing-h1)`,
+      expected: 'font-size: var(--text-marketing-h1), 48 to 72 px (fluid)',
+      note: 'each role has one type step in the kit (brand/README.md section 5); a size on another step reads as a second look (D-208)',
+      rect: { x: r1(rect.x), y: r1(rect.y), width: r1(rect.width), height: r1(rect.height) },
+      advisory: true,
     })
   }
   return out
@@ -6616,5 +6972,389 @@ export function signInLinks(arg: { href: string }): BasicsFinding[] {
   }
   check(header, 'header')
   check(footer, 'footer')
+  return out
+}
+
+/**
+ * heading-colour (D-207, site profile, review): every visible h1 to h6 and [role=heading] has the colour of `--foreground` resolved on
+ * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
+ * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
+ * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
+ * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
+ * One finding per distinct selector path, always advisory.
+ */
+export function headingColour(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const ROLES = [
+    ['muted-foreground', '--muted-foreground'],
+    ['body-foreground', '--body-foreground'],
+    ['accent-foreground', '--accent-foreground'],
+    ['card-foreground', '--card-foreground'],
+  ] as const
+  // the colour as the browser paints it (rgb), however it was written (oklch, color(), hex): a 1px canvas takes any CSS colour
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const paint = (c: string): number[] | null => {
+    if (!ctx) return null
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    const d = ctx.getImageData(0, 0, 1, 1).data
+    return [d[0]!, d[1]!, d[2]!, d[3]!]
+  }
+  const same = (a: string, b: string): boolean => {
+    const x = paint(a)
+    const y = paint(b)
+    if (!x || !y) return a === b
+    return x.every((v, i) => Math.abs(v - y[i]!) <= 2)
+  }
+  // a token the page does not define would make the declaration invalid and the probe inherit the heading's own colour:
+  // a sentinel fallback tells "absent" (null) from "the same colour"
+  const SENTINEL = 'rgb(1, 2, 3)'
+  const probe = (el: Element, token: string): string | null => {
+    const s = document.createElement('span')
+    s.hidden = true
+    s.style.color = `var(${token}, ${SENTINEL})`
+    el.appendChild(s)
+    // a hidden element still resolves its colour
+    const c = getComputedStyle(s).color
+    s.remove()
+    return c === SENTINEL ? null : c
+  }
+  const sameAs = (own: string, token: string): boolean => {
+    const c = probe(h0, token)
+    return c !== null && same(own, c)
+  }
+  let h0: Element = document.documentElement
+  const seen = new Set<string>()
+  const out: BasicsFinding[] = []
+  for (const h of root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+    if (out.length >= 20) break
+    if (!h.checkVisibility({ visibilityProperty: true })) continue
+    if (h.closest('a, summary, button')) continue
+    if (h.closest('details:not([open]), [hidden]')) continue
+    if (h.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    const r = h.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    if (!getComputedStyle(h).getPropertyValue('--foreground').trim()) continue
+    const cs = getComputedStyle(h)
+    const own = cs.color
+    // transparent text is gradient-text's finding (D-163): one fault, one finding
+    const ownRgba = paint(own)
+    if (ownRgba && ownRgba[3] === 0) continue
+    if (paint(cs.getPropertyValue('-webkit-text-fill-color') || 'black')?.[3] === 0) continue
+    h0 = h
+    if (sameAs(own, '--foreground')) continue
+    if (sameAs(own, '--primary')) continue
+    const sel = path(h)
+    if (seen.has(sel)) continue
+    seen.add(sel)
+    let role = ''
+    for (const [name, token] of ROLES) {
+      if (sameAs(own, token)) {
+        role = name
+        break
+      }
+    }
+    const text = (h.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+    out.push({
+      rule: 'heading-colour',
+      selector: sel,
+      message: `<${h.tagName.toLowerCase()}> "${text}" is ${role || `${own} (no role)`}; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)`,
+      expected: 'color: var(--foreground) (inherit it: the kit sets no heading colour)',
+      note: 'colour is not hierarchy; a grey or tinted heading reads as secondary text (D-207)',
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      advisory: true,
+    })
+  }
+  return out
+}
+
+/**
+ * marketing-motion (D-209, site profile with --marketing): the page's running animations, read with `document.getAnimations()`.
+ * Check 1 (error): an animation that is not chrome lasts 400 to 1200 ms inclusive and eases out (`ease-out`, the motion.ease.out
+ * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with y1 >= x1, x2 < 1 and y2 >= 0.95). The easing is read from
+ * `getKeyframes()[].easing`, never `getTiming().easing` (always 'linear' for a CSS animation); the last keyframe is left out, as no
+ * interval follows it. `steps()` easings and zero-duration animations are skipped. Check 2 (advisory, review): an infinite animation
+ * on a target whose top is more than 2 x innerHeight down the page. Chrome is left out by two tests, either one enough: an animation
+ * name starting `forspring-`, or a target inside a button, link, menu, tab, field, label, summary, nav, dialog, `.toast`,
+ * `.spinner` or `.skeleton`. Transitions are not read: they exist only after a state change. A bounce easing is bounce-easing's
+ * (D-163) and is reported there, not here. One finding per target and kind. The caller waits for the animations to start.
+ */
+export function marketingMotion(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const own = (el: Element): string => {
+    let seg = el.tagName.toLowerCase()
+    if (el.id) return `${seg}#${el.id}`
+    const classes = [...el.classList].slice(0, 2)
+    if (classes.length) seg += '.' + classes.join('.')
+    return seg
+  }
+  const CHROME =
+    'button, a:not(:has(h1, h2, h3, h4, p, img)), [role="button"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="status"], [role="switch"], [role="tab"], input, select, textarea, label, summary, nav, dialog, .toast, .spinner, .skeleton'
+  const easesOut = (e: string): boolean => {
+    const s = e.trim().toLowerCase()
+    if (s === 'ease-out') return true
+    const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(s)
+    if (!m) return false
+    const [x1, y1, x2, y2] = [m[1], m[2], m[3], m[4]].map((v) => parseFloat(v!)) as [
+      number,
+      number,
+      number,
+      number,
+    ]
+    // an ease-out starts no slower than linear and lands flat; ease-in, ease-in-out, linear and `ease` fail
+    return y1 >= x1 && x2 < 1 && y2 >= 0.95
+  }
+  // a curve with y outside [0, 1] overshoots: bounce-easing's (D-163), not reported here
+  const overshoots = (e: string): boolean => {
+    const m = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/.exec(
+      e.trim().toLowerCase(),
+    )
+    if (!m) return false
+    return [m[2], m[4]].some((v) => {
+      const n = parseFloat(v!)
+      return n < 0 || n > 1
+    })
+  }
+  const out: BasicsFinding[] = []
+  const seen = new Set<string>()
+  const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY
+  const add = (el: Element, kind: string, f: Omit<BasicsFinding, 'rule' | 'selector' | 'rect'>) => {
+    const key = `${path(el)}|${kind}`
+    if (seen.has(key)) return
+    seen.add(key)
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'marketing-motion',
+      selector: path(el),
+      rect: { x: r1(r.x), y: r1(r.y + window.scrollY), width: r1(r.width), height: r1(r.height) },
+      ...f,
+    })
+  }
+  type Rec = { el: Element; name: string; duration: number; iterations: number; easings: string[] }
+  const recs: Rec[] = []
+  for (const a of document.getAnimations()) {
+    const effect = a.effect as KeyframeEffect | null
+    const el = effect?.target
+    if (!effect || !el) continue
+    const t = effect.getTiming()
+    recs.push({
+      el,
+      name: (a as CSSAnimation).animationName ?? '',
+      duration: typeof t.duration === 'number' ? t.duration : 0,
+      iterations: t.iterations ?? 1,
+      easings: effect
+        .getKeyframes()
+        .slice(0, -1)
+        .map((k) => String(k.easing)),
+    })
+  }
+  // animations recorded as they started (audit.ts's init script), deduped by target and name
+  const started = (window as unknown as { __fsAnimations?: Rec[] }).__fsAnimations ?? []
+  for (const r of started) if (!recs.some((x) => x.el === r.el && x.name === r.name)) recs.push(r)
+  for (const { el, name, duration, iterations, easings: all } of recs) {
+    if (!root.contains(el) || !el.isConnected) continue
+    if (name.startsWith('forspring-') || el.closest(CHROME)) continue
+    if (duration > 0) {
+      if (duration < 400 || duration > 1200)
+        add(el, 'duration', {
+          message: `${own(el)} animates ${Math.round(duration)} ms; marketing motion is 400 to 1200 ms (brand/marketing.md)`,
+          expected: 'a duration of 400 to 1200 ms',
+          note: 'marketing motion is slow enough to read and short enough not to wait for (D-209)',
+          error: true,
+        })
+      const easings = all.filter((e) => !/^steps\(|^step-(start|end)$/.test(e) && !overshoots(e))
+      const bad = easings.find((e) => !easesOut(e))
+      if (bad !== undefined)
+        add(el, 'easing', {
+          message: `${own(el)} eases ${bad}; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)`,
+          expected: 'ease-out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+          note: 'things arrive fast and settle; linear and ease-in start slow and stop hard (D-209)',
+          error: true,
+        })
+    }
+    if (iterations === Infinity && top(el) > 2 * window.innerHeight)
+      add(el, 'loop', {
+        message: `${own(el)} loops forever ${Math.round(top(el))} px down the page (more than one screen below the fold); stop a loop that is off screen or run it once`,
+        expected: 'a loop that is on screen, or one that runs once',
+        note: 'an off-screen loop spends the battery for nobody (D-209; review: scroll-triggered starts are not measured)',
+        advisory: true,
+      })
+  }
+  return out
+}
+
+/**
+ * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
+ * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and
+ * case belong to face-by-role (D-160). An h1, h2 or h3 SET ON THE MARKETING LADDER (h1 at --text-marketing-h1-min or more, h2 from
+ * --text-marketing-h2-min to --text-marketing-h2, h3 at --text-marketing-h3 or more, each within 0.5 px) is the display face at weight
+ * 900, 800 and 700 or more; a heading on the content ladder (the kit's own h1 to h6) is left to face-by-role. Left out: `[data-specimen]`,
+ * and headings in a [data-kit] outside a [data-forspring-ui] island (D-112). If the tokens are not loaded (empty --font-display) the
+ * measure gives one finding, "tokens not loaded", since every check would otherwise pass. One finding per element, listing every miss.
+ */
+export function marketingType(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const rectOf = (el: Element) => {
+    const r = el.getBoundingClientRect()
+    return { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) }
+  }
+  const first = (family: string): string =>
+    (family.split(',')[0] ?? '')
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase()
+  const firstRaw = (family: string): string =>
+    (family.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '')
+  const sameColour = (a: string, b: string): boolean => {
+    const rgb = /^rgba?\(/
+    if (!rgb.test(a) || !rgb.test(b)) return a === b
+    const ca = a
+      .match(/-?\d*\.?\d+/g)
+      ?.slice(0, 3)
+      .map(Number)
+    const cb = b
+      .match(/-?\d*\.?\d+/g)
+      ?.slice(0, 3)
+      .map(Number)
+    if (!ca || !cb || ca.length < 3 || cb.length < 3) return a === b
+    return ca.every((v, i) => Math.abs(v - cb[i]!) <= 2)
+  }
+  const probe = (el: Element, style: string): CSSStyleDeclaration => {
+    const s = document.createElement('span')
+    s.setAttribute('style', style)
+    el.appendChild(s)
+    const cs = getComputedStyle(s)
+    const copy = {
+      fontFamily: cs.fontFamily,
+      fontSize: cs.fontSize,
+      color: cs.color,
+    } as CSSStyleDeclaration
+    el.removeChild(s)
+    return copy
+  }
+  const out: BasicsFinding[] = []
+  if (getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() === '') {
+    return [
+      {
+        rule: 'marketing-type',
+        selector: 'html',
+        message:
+          'tokens not loaded: --font-display is empty, so the marketing type cannot be measured',
+        expected: 'load tokens.css (and fonts.css) before the page is audited',
+        note: "the marketing roles' face, weight and colour are tokens (brand/marketing.md; D-218, --marketing)",
+        rect: rectOf(document.documentElement),
+        error: true,
+      },
+    ]
+  }
+  const HEADING_WEIGHT: Record<string, number> = { H1: 900, H2: 800, H3: 700 }
+  const tok = (el: Element, name: string): number =>
+    parseFloat(probe(el, `font-size: var(${name})`).fontSize)
+  for (const el of root.querySelectorAll('.eyebrow, [data-eyebrow], h1, h2, h3')) {
+    if (el.closest('[data-specimen]')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const isEyebrow = el.matches('.eyebrow, [data-eyebrow]')
+    const isHeading = !isEyebrow && /^H[1-3]$/.test(el.tagName)
+    if (isHeading && el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+      continue
+    const cs = getComputedStyle(el)
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    const face = firstRaw(cs.fontFamily)
+    let message = ''
+    let expected = ''
+    if (isEyebrow) {
+      const p = probe(el, 'font-family: var(--font-mono); color: var(--muted-foreground)')
+      const misses: string[] = []
+      if (first(cs.fontFamily) !== first(p.fontFamily)) misses.push(face)
+      if (!sameColour(cs.color, p.color)) misses.push(`colour ${cs.color}`)
+      if (misses.length === 0) continue
+      message = `.eyebrow "${text.slice(0, 40)}" is ${misses.join(', ')}; the eyebrow is ${firstRaw(p.fontFamily)} in muted-foreground`
+      expected = `${firstRaw(p.fontFamily)}, muted-foreground`
+    } else if (isHeading) {
+      const size = parseFloat(cs.fontSize)
+      const tag = el.tagName
+      const onLadder =
+        tag === 'H1'
+          ? size >= tok(el, '--text-marketing-h1-min') - 0.5
+          : tag === 'H2'
+            ? size >= tok(el, '--text-marketing-h2-min') - 0.5 &&
+              size <= tok(el, '--text-marketing-h2') + 0.5
+            : size >= tok(el, '--text-marketing-h3') - 0.5
+      if (!onLadder) continue
+      const p = probe(el, 'font-family: var(--font-display)')
+      const need = HEADING_WEIGHT[tag]!
+      const weight = parseInt(cs.fontWeight, 10)
+      const display = firstRaw(p.fontFamily)
+      if (first(cs.fontFamily) === first(p.fontFamily) && weight >= need) continue
+      const t = tag.toLowerCase()
+      message = `<${t}> "${text.slice(0, 40)}" is ${face} ${weight}; a marketing ${t} is the display face, ${display} ${need} (brand/marketing.md)`
+      expected = `${display} ${need}`
+    } else continue
+    out.push({
+      rule: 'marketing-type',
+      selector: path(el),
+      message,
+      expected,
+      note: "the marketing roles' face, weight and colour are tokens (brand/marketing.md; D-218, --marketing)",
+      rect: rectOf(el),
+      error: true,
+    })
+  }
   return out
 }

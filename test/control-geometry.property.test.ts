@@ -8,6 +8,8 @@ The laws:
 - all-equal: controls in one container that share one radius (one height) never produce a finding.
 - one-off: one control whose radius (height) differs by more than 0.5 px from the others' always produces a finding, and when
   two or more others agree it is that control's, naming both values.
+- a pill (D-217): a control with a corner of half its height or more (above the token), or 999px, is one finding on that control,
+  alone or when its neighbours are pills too; the two laws above take square corners only.
 - the small variant: a .small control, or one at the small height (32 px), beside 44 px controls produces no control-height finding.
 */
 
@@ -161,8 +163,11 @@ function page(els: FakeEl[], container: Container): FakeEl[] {
 }
 const kindsArb = fc.array(fc.constantFrom(...KINDS), { minLength: 2, maxLength: 8 })
 const containerArb = fc.constantFrom<Container>('form', 'card', 'main', 'none')
-// radii the rules meet: the token, the old input radius, a near miss, a pill, a percentage
-const radiusArb = fc.constantFrom<number | string>(0, 3, 3.4, 4, 6, 8, 10, 999, '50%')
+// radii the rules meet: the token, the old input radius, a near miss and other square corners. A pill (999px, or 50% of a 200 px
+// wide control, both at least half its 44 px height) is a finding on its own since D-217, so the D-155 laws below take the square
+// corners and the pill law takes the pills.
+const radiusArb = fc.constantFrom<number | string>(0, 3, 3.4, 4, 6, 8, 10)
+const pillArb = fc.constantFrom<number | string>(999, '50%', 22, 30)
 // heights of a default control, under the 1.5 x 44 px block cut-off and off the small 32 px
 const heightArb = fc.constantFrom(36, 40, 44, 48, 52, 60)
 const RUNS = { numRuns: 300 }
@@ -177,6 +182,35 @@ test('control-radius: controls that share one radius never produce a finding', (
       )
       reset()
     }),
+    RUNS,
+  )
+})
+
+test('control-radius (D-217): every pill control is one finding on that control, whatever the others are', () => {
+  fc.assert(
+    fc.property(
+      kindsArb,
+      containerArb,
+      radiusArb,
+      pillArb,
+      fc.array(fc.boolean(), { minLength: 8, maxLength: 8 }),
+      (kinds, container, common, pill, isPill) => {
+        const els = kinds.map((k, i) => control(k, i))
+        // at least one pill; the rest share one square corner, so they are no finding of their own
+        const pills = els.filter((_, i) => isPill[i] || i === 0)
+        for (const e of els) e.radius = pills.includes(e) ? pill : common
+        const out = rules.controlRadius(install(page(els, container)) as unknown as ParentNode)
+        reset()
+        const pillFindings = out.filter((f) => f.message.endsWith('draws a pill'))
+        expect(pillFindings.map((f) => f.selector).sort()).toEqual(
+          pills.map((e) => `${e.tagName.toLowerCase()}#${e.id}`).sort(),
+        )
+        expect(out).toHaveLength(pills.length)
+        expect(pillFindings.every((f) => f.rule === 'control-radius' && f.error === true)).toBe(
+          true,
+        )
+      },
+    ),
     RUNS,
   )
 })

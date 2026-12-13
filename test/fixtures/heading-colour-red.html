@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heading-colour: red</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-207: red (--profile site). An h2 in --muted-foreground, an h3 in --body-foreground, an h4 in a colour that is no role, an h4 in a
+     .card in --muted-foreground: four findings. An h2 in --primary is accent-heading's (no finding here), and an h2 in a dark section
+     with the dark foreground is correct. -->
+<style>
+  #muted { color: var(--muted-foreground); }
+  #body { color: var(--body-foreground); }
+  #norole { color: rgb(120, 40, 40); }
+  #incard { color: var(--muted-foreground); }
+  #accent { color: var(--primary); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme prices</h1>
+  <h2 id="muted">Det får I</h2>
+  <h3 id="body">Hvad det koster</h3>
+  <h4 id="norole">Små ting</h4>
+  <div class="card"><h4 id="incard">I et kort</h4><p>Tekst.</p></div>
+  <h2 id="accent">Accent heading</h2>
+  <section data-theme="dark" style="background: var(--background); color: var(--foreground); padding: 1rem;"><h2 id="dark">Mørk sektion</h2></section>
+</main>
+</body>
+</html>

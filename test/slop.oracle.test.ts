@@ -413,7 +413,27 @@ function resolve(h: History): Plan {
   })
   if (lang === 'da') states.add('danish')
   if (new Set(entries.map((e) => e.id)).size < entries.length) states.add('same rule twice')
-  return { text: parts.join(h.joiner), tag: h.tag, lang, entries, states: [...states] }
+  const text = parts.join(h.joiner)
+  // D-216: a contrast entry after a ; or : in its own sentence, a sentence of more than 12 words, is a definition, not
+  // owed as a hit. The sentence is the part of the text from the last '. ', '! ' or '? ' before the entry to its end mark.
+  const owed: Entry[] = []
+  h.sentences.forEach((s, i) => {
+    if (s.kind !== 'entry') return
+    const e = list[s.pick % list.length]!
+    const before = parts.slice(0, i).join(h.joiner)
+    const own = parts[i]!
+    const full = `${before}${i > 0 ? h.joiner : ''}${own}`
+    const ends = [...before.matchAll(/[.!?]\s/gu)].map((m) => m.index + 2)
+    const start = Math.max(0, ...ends)
+    const tail = own.search(/[.!?](\s|$)/u)
+    const end = tail < 0 ? full.length : before.length + (i > 0 ? h.joiner.length : 0) + tail + 1
+    const words = full.slice(start, end).split(/\s+/u).filter(Boolean).length
+    const lead = before.slice(start).replace(/\d:\d/gu, '')
+    const skipped =
+      (e.id === 'x-not-y' || e.id === 'x-ikke-y') && words > 12 && /;|:(?!\/\/)/u.test(lead)
+    if (!skipped) owed.push(e)
+  })
+  return { text, tag: h.tag, lang, entries: owed, states: [...states] }
 }
 
 // The model: one hit of each entry's rule per entry, nothing for plain or glued sentences. Sorted, since the law makes

@@ -167,6 +167,22 @@ export function collectSlopBlocks(cfg, doc) {
     }
     return blocks;
 }
+/**
+ * D-216: a 'X, not Y' clause after a ';' or ':' in the same sentence, a sentence of more than 12 words, is a definition
+ * in a spec line. The sentence is the one holding the match (it runs from the last '. ', '! ' or '? ' before it to the
+ * next end mark); a colon in a time (9:00) or a URL (://) is not a break.
+ */
+const afterSpecBreak = (flat, index) => {
+    const ends = [...flat.slice(0, index).matchAll(/[.!?]\s/gu)].map((m) => m.index + 2);
+    const start = Math.max(0, ...ends);
+    const sentence = flat.slice(start, index);
+    const tail = flat.slice(index).search(/[.!?](\s|$)/u);
+    const words = flat
+        .slice(start, tail < 0 ? undefined : index + tail + 1)
+        .split(' ')
+        .filter(Boolean).length;
+    return /;|:(?!\/\/)/u.test(sentence.replace(/\d:\d/gu, '')) && words > 12;
+};
 const w = (words) => words.join('|');
 // JavaScript's \b is ASCII-only, even under the u flag, so "\bselve\b" finds "selve" inside "øselve". Every rule's \b
 // becomes a boundary between a word character (a letter, mark or digit in any script, or _) and anything else.
@@ -236,6 +252,7 @@ export const SLOP_RULES = [
         lang: 'en',
         re: /\b[\p{L}-]+, not (?:(?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,2}|as (?:a |an |the )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
         fix: 'say what it is; the contrast is a generated cadence',
+        skipIf: afterSpecBreak,
     },
     {
         id: 'no-x-no-y',
@@ -353,6 +370,7 @@ export const SLOP_RULES = [
         lang: 'da',
         re: /\b[\p{L}-]+, ikke (?:(?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,2}|som (?:en |et |de |den |det )?[\p{L}-]+(?: [\p{L}-]+){0,4})(?:[.!?]|$)/giu,
         fix: 'sig, hvad det er; kontrasten er en genereret kadence',
+        skipIf: afterSpecBreak,
     },
     {
         id: 'handler-ikke-om',
@@ -490,6 +508,8 @@ export function findSlop(text, lang, max = 10) {
         for (const m of flat.matchAll(r.re)) {
             if (out.length >= max)
                 return out;
+            if (r.skipIf?.(flat, m.index ?? 0))
+                continue;
             out.push({
                 id: r.id,
                 match: m[0].trim().replace(/\s+/g, ' ').slice(0, 80),

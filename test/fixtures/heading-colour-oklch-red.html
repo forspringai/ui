@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>heading-colour: oklch red</title>
+<!-- D-207: a Tailwind v4 / shadcn site writes its tokens in oklch and defines no --primary or --body-foreground. The h2 in
+     --muted-foreground is one finding named muted-foreground; the h3 in an oklch that is no role is "no role" (an undefined token never
+     matches); the gradient-text h2 (transparent) is gradient-text's, not this rule's. -->
+<style>
+  :root { --foreground: oklch(0.145 0 0); --muted-foreground: oklch(0.556 0 0); --background: oklch(1 0 0); }
+  body { background: var(--background); color: var(--foreground); font: 16px/1.5 sans-serif; }
+  #muted { color: var(--muted-foreground); }
+  #norole { color: oklch(0.7 0.2 30); }
+  #grad { background: linear-gradient(90deg, red, blue); -webkit-background-clip: text; background-clip: text; color: transparent; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme prices</h1>
+  <h2 id="muted">Det får I</h2>
+  <h3 id="norole">Små ting</h3>
+  <h2 id="grad">Gradient</h2>
+</main>
+</body>
+</html>

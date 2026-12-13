@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import {
   createReadStream,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -227,10 +228,9 @@ describe('the demo page', () => {
     // No warnings either: every colour on the demo is a token or a shade components.css mixes.
     expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
     expect(r.ok).toBe(true)
-    // The tables' edge shadows are a background image: their text is reported for review, not failed.
-    expect(ownPages(r).every((f) => f.rule === 'contrast' && f.value === 'background-image')).toBe(
-      true,
-    )
+    // The tables' edge shadows are no-repeat images narrower than the table: measured on the card, no review (D-214).
+    // ownPages, not all: block-gap is still a warning the kit's own pages are excused from (D-159).
+    expect(ownPages(r)).toEqual([])
   }, 120_000)
 
   test.each(PRODUCTS)(
@@ -311,8 +311,9 @@ describe('the demo page', () => {
       browser,
     )
     expect(r.pages).toHaveLength(8)
-    // As on the demo test: only the tables' edge shadows, for review. No layout finding, popover-anchor included.
-    expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
+    // As on the demo test: no finding, the tables' edge shadows included (D-214). No layout finding, popover-anchor included.
+    // ownPages: block-gap stays excused on the kit's own pages (D-159).
+    expect(ownPages(r)).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
 
@@ -361,6 +362,25 @@ describe('the demo page', () => {
     ).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
+})
+
+describe('contrast: edge-cue background images (D-214)', () => {
+  test('D-214: no-repeat images narrower than the box are measured on the colour; a full-size or repeating image stays for review', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/contrast-edge-shadow.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    const review = all(r).filter((f) => f.rule === 'contrast' && f.value === 'background-image')
+    expect(review.map((f) => f.selector).sort()).toEqual([
+      'div#band',
+      'div#full',
+      'div#pattern',
+      'div#photo',
+    ])
+  }, 60_000)
 })
 
 describe('signed-in and refusal pages', () => {
@@ -1371,6 +1391,24 @@ describe('form-rhythm', () => {
       "a form with a class gets ui's form rhythm only as .form or .stack (D-87)",
     )
     expect(r.ok).toBe(false)
+  }, 60_000)
+
+  test('D-215: fields in different lines of one wrapping flex row are not measured as stacked; a plain stack still is', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/form-rhythm-wrap.html`], {
+        widths: [380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    const f = rhythm(r)
+    expect(f.filter((x) => x.selector === 'form#filters').map((x) => x.value)).toEqual([])
+    expect(
+      f.filter((x) => x.selector === 'form#stacked' && x.expected.includes('between fields')),
+    ).toHaveLength(1)
+    expect(
+      f.filter((x) => x.selector === 'form#fullrow' && x.expected.includes('between fields')),
+    ).toHaveLength(1)
   }, 60_000)
 
   test('a heading or a note between fields, or before the actions, is not measured across (D-87)', async () => {
@@ -3668,7 +3706,8 @@ describe("a rich app's primitives (--rich-app)", () => {
       browser,
     )
     expect(r.pages).toHaveLength(4)
-    expect(all(r)).toEqual([])
+    // its Reports h1 at 18 px is ladder-role's one review finding (D-208), pinned in that rule's own test
+    expect(all(r).filter((f) => f.rule !== 'ladder-role')).toEqual([])
     expect(r.ok).toBe(true)
   }, 120_000)
 
@@ -3678,7 +3717,8 @@ describe("a rich app's primitives (--rich-app)", () => {
     // the fixture's copies carry literal radii on purpose (a token's value as px): radius-consistency (D-130) rightly flags them, and
     // the restyled field and button disagree in radius and height, which control-radius and control-height (D-155) rightly flag; and
     // its 8px literal (the old input radius) is no longer a token value (radius.control is 3px), so the generic radius rule names it too
-    const own = ['radius-consistency', 'control-radius', 'control-height', 'radius']
+    // and ladder-role (D-208, review) reads its restyled headings
+    const own = ['radius-consistency', 'control-radius', 'control-height', 'radius', 'ladder-role']
     expect(all(without).filter((f) => f.severity !== 'review' && !own.includes(f.rule))).toEqual([])
 
     const r = await audit(
@@ -4653,6 +4693,127 @@ describe('card-flat (D-158)', () => {
   }, 60_000)
 })
 
+// D-208: six roles whose type step is certain sit on it (review severity; the sizes are read from the tokens).
+describe('ladder-role (D-208)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'ladder-role')
+
+  test('an h1 at 18, an h2 at 18, an h3 at 21, a .tag at 14, a .hint at 15 and a footer p at 14 are six review findings, each naming its numbers and the token', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/ladder-role-red.html`], {
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r).map((x) => [x.severity, x.selector, x.value])).toEqual([
+      [
+        'review',
+        'h1#title',
+        '<h1> "Reports" is 18 px; a page title is the content h1 step, 30 to 40 px (--text-content-h1-min to --text-content-h1)',
+      ],
+      [
+        'review',
+        'h2#section',
+        '<h2> "Spring vil opdatere appen" is 18 px; a page section heading is the content h2 step, 21 px (--text-content-h2)',
+      ],
+      [
+        'review',
+        'h3#block',
+        '<h3> "Navn" is 21 px; a block heading is the content h3 step, 18 px (--text-content-h3)',
+      ],
+      [
+        'review',
+        'span#tag',
+        '.tag "Ny" is 14 px; a tag is the chrome label or meta step, 11 or 12 px',
+      ],
+      [
+        'review',
+        'p#hint',
+        '.hint "Brug det fulde navn." is 15 px; a hint is the chrome title step, 13 px (--text-chrome-title)',
+      ],
+      [
+        'review',
+        'p#legal',
+        '<footer> text is 14 px; footer text is the chrome meta step, 12 px (--text-chrome-meta)',
+      ],
+    ])
+    expect(r.ok).toBe(true)
+  }, 60_000)
+
+  test('each role on its step, an .approval-title h2 at 18, a th at 12 and a td at 15 give nothing, at 1280 and 380', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/ladder-role-green.html`], {
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test("the seven product demos, buttons.html and every demo page give no ladder-role finding; shadcn's Reports h1 at 18 is the one finding under --rich-app", async () => {
+    const pages = readdirSync(join(root, 'dist/demo/pages'))
+      .filter((p) => p.endsWith('.html'))
+      .map((p) => `${base}/dist/demo/pages/${p}`)
+    const kit = await audit(
+      options(
+        [
+          ...PRODUCTS.map((p) => `${base}/dist/demo/?product=${p}`),
+          `${base}/dist/demo/buttons.html`,
+          ...pages,
+        ],
+        { widths: [380, 1280], themes: ['light'] },
+      ),
+      browser,
+    )
+    expect(found(kit).map((f) => `@${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+    const shadcn = await audit(
+      options([`${base}/test/fixtures/shadcn.html`], {
+        richApp: true,
+        product: 'dataspring',
+        widths: [1280],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(shadcn).map((f) => f.value)).toEqual([
+      '<h1> "Reports" is 18 px; a page title is the content h1 step, 30 to 40 px (--text-content-h1-min to --text-content-h1)',
+    ])
+  }, 600_000)
+
+  test('under --marketing only the h1 is read, against 48 to 72 px', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/marketing.html`], {
+        marketing: true,
+        widths: [1280, 380],
+        themes: ['light'],
+      }),
+      browser,
+    )
+    expect(found(r)).toEqual([])
+  }, 60_000)
+
+  test('under --marketing and under --profile site an h1 at 36 is one finding against 48 to 72; the h2 at 18 is not read', async () => {
+    for (const o of [{ marketing: true }, { profile: 'site' as const }]) {
+      const r = await audit(
+        options([`${base}/test/fixtures/ladder-role-marketing-red.html`], {
+          ...o,
+          widths: [1280],
+          themes: ['light'],
+        }),
+        browser,
+      )
+      expect(found(r).map((f) => [f.severity, f.selector, f.value])).toEqual([
+        [
+          'review',
+          'h1#hero',
+          '<h1> "Sites that ship" is 36 px; a marketing page title is the marketing h1 step, 48 to 72 px (--text-marketing-h1-min to --text-marketing-h1)',
+        ],
+      ])
+    }
+  }, 60_000)
+})
+
 // D-178: an img alt that says nothing (a file name, the src's file name, one generic word) is an error; axe proves only that an alt exists.
 describe('alt-says-nothing (D-178)', () => {
   const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'alt-says-nothing')
@@ -4844,6 +5005,41 @@ describe('skip-link (D-200)', () => {
     for (const name of ['skip-link-green', 'skip-link-nonav-green'])
       expect(found(await run(name, [1280, 380]))).toEqual([])
   }, 60_000)
+})
+
+// D-212: one language per page: a block of 6 words or more in the other language (da or en) is a review finding.
+describe('one-language (D-212)', () => {
+  const found = (r: AuditResult) => all(r).filter((f) => f.rule === 'one-language')
+  const run = (pages: string[]) =>
+    audit(options(pages, { widths: [1280], themes: ['light'] }), browser)
+
+  test('a bare English paragraph on a Danish page is a review finding; the Danish one and the lang="en" quote are not', async () => {
+    const r = await run([`${base}/test/fixtures/one-language-red.da.html`])
+    expect(found(r).map((f) => [f.severity, f.selector, f.value])).toEqual([
+      [
+        'review',
+        'p#bare',
+        '<p> "We build your" reads as English on a Danish page (lang=da): translate it or mark it lang="en"',
+      ],
+    ])
+  }, 60_000)
+
+  test("an identifier, English terms in a Danish sentence, code, and an English page with 'at least' give nothing", async () => {
+    const r = await run([
+      `${base}/test/fixtures/one-language-green.da.html`,
+      `${base}/test/fixtures/one-language-green.en.html`,
+    ])
+    expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('the 29 kit pages, the demo index and the brand guide give no finding', async () => {
+    const dir = join(process.cwd(), 'dist/demo/pages')
+    const pages = readdirSync(dir)
+      .filter((n) => n.endsWith('.html'))
+      .map((n) => `${base}/dist/demo/pages/${n}`)
+    const r = await run([...pages, `${base}/dist/demo/index.html`, `${base}/dist/demo/brand/`])
+    expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 300_000)
 })
 
 // D-134 (Peter's UI terms, pick 1): a block of running text sets at most about 80 characters a line. Measured on the rendered
@@ -5865,6 +6061,35 @@ describe('control-radius and control-height (D-155)', () => {
   }, 120_000)
 })
 
+describe('control-radius pill (D-217)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('D-217: a lone pill button, a row of three and a pill a.button give one finding each', async () => {
+    const r = await audit(options([fx('control-radius-pill-red')], desk), browser)
+    const f = of(r, 'control-radius')
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'a#link-pill',
+      'button#lone-pill',
+      'button#row-a',
+      'button#row-b',
+      'button#row-c',
+    ])
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.every((x) => /draws a pill$/.test(x.value))).toBe(true)
+    expect(f.find((x) => x.value.includes('"Save changes"'))).toBeTruthy()
+  }, 60_000)
+
+  test('D-217: a tag, badge, avatar, the multi-select chips and a switch give no finding', async () => {
+    const r = await audit(
+      options([fx('control-radius-pill-green')], { ...desk, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'control-radius')).toEqual([])
+  }, 60_000)
+})
+
 // text-wrap (D-162): where a line breaks depends on the window, so the kit sets text-wrap and the audit reads the computed value:
 // headings balance, running text pretty (or balance). Always an error, one finding per selector path.
 describe('text-wrap (D-162)', () => {
@@ -6634,6 +6859,91 @@ describe('suite-row (D-201)', () => {
   }, 60_000)
 })
 
+// D-207: heading-colour, site profile, review severity
+describe('heading-colour (D-207)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const site = {
+    widths: [1280],
+    themes: ['light' as const, 'dark' as const],
+    profile: 'site' as const,
+  }
+
+  test('red: muted, body, no role and a muted heading in a card are four findings; --primary and the dark section are not', async () => {
+    const r = await audit(options([fx('heading-colour-red')], site), browser)
+    const f = of(r, 'heading-colour').filter((x) => x.theme === 'light')
+    expect(f.map((x) => x.selector).sort()).toEqual(
+      ['h2#muted', 'h3#body', 'h4#norole', 'h4#incard'].sort(),
+    )
+    expect(f.every((x) => x.severity === 'review')).toBe(true)
+    expect(f.find((x) => x.selector.endsWith('#muted'))!.value).toBe(
+      '<h2> "Det får I" is muted-foreground; a heading is --foreground (brand/README.md: hierarchy by size and weight, not colour)',
+    )
+    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(
+      /is rgb\(120, 40, 40\) \(no role\)/,
+    )
+    expect(f[0]!.expected).toBe(
+      'color: var(--foreground) (inherit it: the kit sets no heading colour)',
+    )
+  }, 60_000)
+
+  test('oklch tokens, undefined roles and a transparent heading: muted found, norole not renamed, gradient left to gradient-text', async () => {
+    const r = await audit(options([fx('heading-colour-oklch-red')], site), browser)
+    const f = of(r, 'heading-colour').filter((x) => x.theme === 'light')
+    expect(f.map((x) => x.selector).sort()).toEqual(['h2#muted', 'h3#norole'])
+    expect(f.find((x) => x.selector.endsWith('#muted'))!.value).toMatch(/is muted-foreground;/)
+    expect(f.find((x) => x.selector.endsWith('#norole'))!.value).toMatch(/\(no role\)/)
+  }, 60_000)
+
+  test('green: plain headings, a dark section heading and a heading inside a link give nothing', async () => {
+    const r = await audit(options([fx('heading-colour-green')], site), browser)
+    expect(of(r, 'heading-colour')).toEqual([])
+  }, 60_000)
+
+  test('the kit demo and the marketing fixture give no heading-colour under the site profile', async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, fx('marketing')], { ...site, widths: [1280, 380] }),
+      browser,
+    )
+    expect(of(r, 'heading-colour').map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
+// D-218: the marketing roles' face, weight, case and colour (--marketing only)
+describe('marketing-type (D-218)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'marketing-type')
+  const one = { widths: [1280], themes: ['light' as const], marketing: true }
+
+  test('the red page gives one error per fault', async () => {
+    const r = await audit(options([fx('marketing-type-red')], one), browser)
+    const f = of(r)
+    expect(f.map((x) => `${x.severity} ${x.selector}`)).toEqual([
+      'error p#e-face',
+      'error h1#h1',
+      'error p#e-colour',
+      'error h2#h2',
+    ])
+    expect(f[1]!.value).toMatch(
+      /^<h1> "Byg jeres app" is Archivo 500; a marketing h1 is the display face, Archivo Condensed 900/,
+    )
+    expect(f[0]!.value).toMatch(/^\.eyebrow "SiteSpring" is Archivo;/)
+  }, 60_000)
+
+  test('the green page and the marketing fixture give nothing', async () => {
+    const r = await audit(options([fx('marketing-type-green'), fx('marketing')], one), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('without --marketing the red page gives nothing', async () => {
+    const r = await audit(
+      options([fx('marketing-type-red')], { widths: [1280], themes: ['light'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-164: --profile on the command line
 describe('--profile (D-164)', () => {
   test('site and app parse; another value is a refusal; the default carries no profile', async () => {
@@ -6907,4 +7217,114 @@ describe('one-h1 (D-168)', () => {
     )
     expect(of(r, 'one-h1')).toEqual([])
   }, 60_000)
+})
+
+// D-209: marketing-motion, the site profile with --marketing: animation duration, easing and off-screen infinite loops
+describe('marketing-motion (D-209)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'marketing-motion')
+  const both = {
+    widths: [1280],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    marketing: true,
+  }
+
+  test('D-209 red: four check-1 faults, the loop at 2600 px, and nothing for the spinner, the button or the ok heading', async () => {
+    const r = await audit(options([fx('marketing-motion-red')], both), browser)
+    const f = of(r).map((x) => `${x.severity} ${x.selector.split(' > ').pop()}: ${x.value}`)
+    expect(f).toContain(
+      'error h2.f1-short: h2.f1-short animates 200 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
+    expect(f).toContain(
+      'error h2.f1-long: h2.f1-long animates 2000 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
+    expect(f).toContain(
+      'error h2.f1-linear: h2.f1-linear eases linear; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-easein: h2.f1-easein eases ease-in; marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-easein-bz: h2.f1-easein-bz eases cubic-bezier(0.42, 0, 1, 1); marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-inout-bz: h2.f1-inout-bz eases cubic-bezier(0.42, 0, 0.58, 1); marketing motion eases out: var(--motion-ease-out) or cubic-bezier(0.22, 1, 0.36, 1)',
+    )
+    expect(f).toContain(
+      'error h2.f1-nofill: h2.f1-nofill animates 200 ms; marketing motion is 400 to 1200 ms (brand/marketing.md)',
+    )
+    // div#f2: 3000 ms linear (check 1, twice) and an infinite loop far down (check 2, review)
+    const f2 = of(r).filter((x) => x.selector.endsWith('div#f2'))
+    expect(f2.map((x) => x.severity).sort()).toEqual(['error', 'error', 'review'])
+    expect(f2.find((x) => x.severity === 'review')!.value).toMatch(
+      /^div#f2 loops forever 2\d{3} px down the page \(more than one screen below the fold\); stop a loop that is off screen or run it once$/,
+    )
+    expect(of(r)).toHaveLength(12)
+    // a card wrapped in a link is not chrome (2 findings); a bounce curve is bounce-easing's (none here)
+    expect(of(r).filter((x) => x.selector.endsWith('div#inlink'))).toHaveLength(2)
+    expect(of(r).filter((x) => /bounce/.test(x.selector))).toEqual([])
+    // a card wrapped in a link is not chrome (2 findings); a bounce curve is bounce-easing's (none here)
+    expect(of(r).filter((x) => x.selector.endsWith('div#inlink'))).toHaveLength(2)
+    expect(of(r).filter((x) => /bounce/.test(x.selector))).toEqual([])
+    expect(of(r).filter((x) => /spinner|button|\.ok|h1/.test(x.selector))).toEqual([])
+  }, 60_000)
+
+  test('D-209 green: one ease-out heading and the chrome give nothing', async () => {
+    const r = await audit(options([fx('marketing-motion-green')], both), browser)
+    expect(of(r)).toEqual([])
+  }, 60_000)
+
+  test('D-209 off without both flags: the red page gives nothing under --profile site alone, or --marketing alone, or the default', async () => {
+    for (const o of [
+      { ...both, marketing: undefined },
+      { ...both, profile: undefined },
+      { widths: [1280], themes: ['light' as const] },
+    ]) {
+      const r = await audit(options([fx('marketing-motion-red')], o), browser)
+      expect(of(r)).toEqual([])
+    }
+  }, 120_000)
+
+  test("D-209 the kit's demo, buttons, org-picker and the marketing fixture give no marketing-motion finding", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/pages/org-picker.da.html`,
+          fx('marketing'),
+        ],
+        both,
+      ),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+})
+
+// D-213: the kit's own rhythm faults the calibration found stay fixed
+describe('kit rhythm (D-213)', () => {
+  test('the account_unavailable refusal pages have no stack-rhythm finding on the card, and buttons.html no form-rhythm finding', async () => {
+    const one = { widths: [1280], themes: ['light' as const] }
+    const refused = await audit(
+      options(
+        ['en', 'da'].map((l) => `${base}/dist/demo/pages/refused-account_unavailable.${l}.html`),
+        { ...one, product: 'dataspring' },
+      ),
+      browser,
+    )
+    expect(
+      all(refused).filter((f) => f.rule === 'stack-rhythm' && f.selector.includes('std-page')),
+    ).toEqual([])
+    const buttons = await audit(options([`${base}/dist/demo/buttons.html`], one), browser)
+    expect(all(buttons).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+    // the theme-preview page at 1280 and 380: D-215 (merged before this in kit train 4) skips the gap between wrapped
+    // flex lines, so the page has no form-rhythm finding at all (D-213's merge note)
+    const preview = await audit(
+      options([`${base}/dist/demo/theme-preview.html`], { ...one, widths: [1280, 380] }),
+      browser,
+    )
+    expect(all(preview).filter((f) => f.rule === 'form-rhythm')).toEqual([])
+  }, 120_000)
 })

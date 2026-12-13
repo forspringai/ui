@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>control-radius: pill controls</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>.pill { border-radius: 999px; }</style>
+<!-- D-217: a lone pill button in a card, a row of three pill buttons in a form and a pill a.button: one finding each. Invented names. -->
+</head>
+<body>
+<main class="narrow">
+  <div class="card" id="lone">
+    <h2>Lone</h2>
+    <button type="button" class="pill" id="lone-pill">Save changes</button>
+  </div>
+  <form class="card" id="row" method="post" action="/x">
+    <h2>Row</h2>
+    <button type="button" class="pill" id="row-a">Back</button>
+    <button type="button" class="pill" id="row-b">Draft</button>
+    <button type="submit" class="pill" id="row-c">Send</button>
+  </form>
+  <div class="card" id="link">
+    <h2>Link</h2>
+    <a class="button pill" id="link-pill" href="/next">Continue</a>
+  </div>
+</main>
+</body>
+</html>

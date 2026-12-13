@@ -324,7 +324,7 @@ const rowHtml = (r: Row) =>
 const STYLE = raw(`<style>
 .wrap { max-width: 100rem; }
 #inv-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; margin-block-end: var(--space-6); }
-#inv-controls p { display: grid; gap: var(--space-1); margin: 0; }
+#inv-controls p { display: grid; gap: var(--rhythm-field); margin: 0; }
 #inv-controls label { font-weight: 600; font-size: var(--text-content-small); }
 .inv-table td, .inv-table th { vertical-align: middle; }
 .inv-table th[scope=row] { white-space: normal; min-inline-size: 12rem; }
