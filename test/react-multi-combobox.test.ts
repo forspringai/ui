@@ -9,6 +9,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { multiCombobox } from '../src/html.ts'
 import { ControlledMultiCombobox } from '../src/react.ts'
+import { createModel } from '../src/scripts/multi-combobox.ts'
+
+// createModel is wrapped (still the real one) so a test can count how often the component rebuilds the model.
+vi.mock('../src/scripts/multi-combobox.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/scripts/multi-combobox.ts')>()
+  return { ...actual, createModel: vi.fn(actual.createModel) }
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -306,5 +313,37 @@ describe('the model in a DOM', () => {
     document.removeEventListener('click', heard)
     document.removeEventListener('input', heard)
     expect(heard).not.toHaveBeenCalled()
+  })
+
+  test('keydown, mousedown and focusout stop at the React root too', async () => {
+    await mount()
+    const heard = vi.fn()
+    const types = ['keydown', 'mousedown', 'focusout']
+    for (const t of types) document.addEventListener(t, heard)
+    await type('b')
+    await key('ArrowDown')
+    await key('Tab')
+    await act(async () => {
+      host
+        .querySelector('.mc-option')!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+      input().dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    for (const t of types) document.removeEventListener(t, heard)
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  test('the model is built once over renders with the same lang, again when lang changes', async () => {
+    const make = vi.mocked(createModel)
+    make.mockClear()
+    await mount()
+    await type('b')
+    await key('ArrowDown')
+    expect(make).toHaveBeenCalledTimes(1)
+    const props = { name: 'people', label: 'People', options: OPTIONS, value: [] as string[] }
+    await act(async () =>
+      root.render(h(ControlledMultiCombobox, { ...props, lang: 'da', onValueChange: () => {} })),
+    )
+    expect(make).toHaveBeenCalledTimes(2)
   })
 })

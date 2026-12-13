@@ -20,7 +20,7 @@ const barOptions = (lang: "da" | "en", count: number, current: boolean): Pick<Sh
   favicon: false,
   head: HEAD,
   oneRow: true,
-  nav: { label: lang === "da" ? "Sider" : "Pages", toggle: "Menu", items: [{ label: lang === "da" ? "Hjem" : "Home", href: "#" }, { label: "Ugemøde", href: "#" }, { label: "Helpdesk", href: "#" }] },
+  nav: { label: lang === "da" ? "Sider" : "Pages", toggle: "Menu", items: [{ label: lang === "da" ? "Hjem" : "Home", href: "#" }, { label: "Holm Snedkeri", href: "#" }, { label: "Helpdesk", href: "#" }] },
   products: { items: [{ name: "Spring", href: "#", current: true }, { name: "FlowSpring", href: "#" }], accountHref: "#" },
   tasks: { count, href: "#", current },
   help: { lang, product: "Spring", org: "Acme", appVersion: "2026.12.1", signInHref: "/log-ind" },
@@ -34,7 +34,7 @@ const chips = (label: string, items: [string, number, boolean?][]) =>
   chipFilter({ lang: "da", label, items: items.map(([l, n, on]) => ({ label: l, href: "#", count: n, current: on })) });
 
 const TYPES: [string, number, boolean?][] = [["Alle", 6, true], ["Godkendelser", 2], ["Opgaver", 2], ["Sager", 1], ["Påmindelser", 1]];
-const SOURCES: [string, number, boolean?][] = [["Alle", 6, true], ["Ugemøde", 2], ["FlowSpring", 1], ["AppSpring", 1], ["Helpdesk", 1], ["Spring", 1]];
+const SOURCES: [string, number, boolean?][] = [["Alle", 6, true], ["Holm Snedkeri", 2], ["FlowSpring", 1], ["AppSpring", 1], ["Helpdesk", 1], ["Spring", 1]];
 
 const menu = (): Content => button({ label: "", icon: "more-horizontal", ariaLabel: "Flere handlinger", variant: "ghost", small: true, rowMenu: true, type: "button" });
 const decide = { approve: { action: "#" }, reject: { action: "#" } };
@@ -42,15 +42,15 @@ const decide = { approve: { action: "#" }, reject: { action: "#" } };
 export const tasksPage = (): string => {
   const approvals = list(
     [
-      taskRow({ lang: "da", id: "t-1", title: "Ugemail til kunder, version 5: sender til 12 kunder", source: "FlowSpring", by: "Foreslået af Maria Kjær i går kl. 16.40", detailHref: "#", flags: tag("Ny modtager siden din sidste godkendelse", "warning"), ...decide }),
+      taskRow({ lang: "da", id: "t-1", title: "Nyhedsmail til kunder, version 5: sender til 12 kunder", source: "FlowSpring", by: "Foreslået af Maria Kjær i går kl. 16.40", detailHref: "#", flags: tag("Ny modtager siden din sidste godkendelse", "warning"), ...decide }),
       taskRow({ lang: "da", id: "t-2", title: "Ny farve på knapper", source: "AppSpring", by: "Foreslået af en agent i dag kl. 09.12", detailHref: "#", ...decide }),
     ],
     { stack: true },
   );
   const rest = list([
     taskRow({ lang: "da", id: "t-3", title: "Knappen Gem ligner en tom boks", kind: "Sag", source: "Helpdesk", due: { text: "i dag", state: "today" }, high: true, menu: menu() }),
-    taskRow({ lang: "da", id: "t-4", title: "Ring til Fjordbo om aftalen", kind: "Opgave", source: "Ugemøde", due: { text: "i morgen" }, menu: menu() }),
-    taskRow({ lang: "da", id: "t-5", title: "Send tilbud til Globex", kind: "Opgave", source: "Ugemøde", due: { text: "fre. 11. dec." }, menu: menu() }),
+    taskRow({ lang: "da", id: "t-4", title: "Ring til Holm Snedkeri om aftalen", kind: "Opgave", source: "Holm Snedkeri", due: { text: "i morgen" }, menu: menu() }),
+    taskRow({ lang: "da", id: "t-5", title: "Send tilbud til Globex", kind: "Opgave", source: "Holm Snedkeri", due: { text: "fre. 11. dec." }, menu: menu() }),
     taskRow({ lang: "da", id: "t-6", title: "Tjek leveringen", kind: "Påmindelse", source: "Spring", due: { text: "man. 14. dec." }, menu: menu() }),
   ]);
   const filters = html`<div class="tasks-filters tasks-wide">${chips("Type", TYPES)}${chips("Kilde", SOURCES)}</div>

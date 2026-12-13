@@ -6,7 +6,7 @@
 //
 // React is an optional peer dependency; nothing else is imported at run time. No JSX, so this file
 // needs no React build step of its own.
-import { createElement, useEffect, } from 'react';
+import { cloneElement, createElement, useEffect, useRef, } from 'react';
 import { connectPanel } from './connect.js';
 import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, multiCombobox, pagination, progress, revisions, safeHref, segmented, table, toast, toastRegion, tooltip, } from './html.js';
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
@@ -130,8 +130,27 @@ export const Approval = (props) => fromHtml(approval(props));
 export const Segmented = (props) => fromHtml(segmented(props));
 /** Several choices from a searchable list as a multi-select combobox (multiCombobox(), D-154). The page needs
  *  multiComboboxScript() once; the script changes the drawn markup itself, so render it with a stable key and read the
- *  chosen values from the form (its hidden inputs), not from React state. */
-export const MultiCombobox = (props) => fromHtml(multiCombobox(props));
+ *  chosen values from the form (its hidden inputs), not from React state. `onValuesChange(values)` is called with the whole chosen
+ *  set, in order, after each change (the `ui:multi-combobox-change` event, D-185); the component stays uncontrolled. */
+export const MultiCombobox = (props) => {
+    const { onValuesChange, ...options } = props;
+    const root = useRef(null);
+    const latest = useRef(onValuesChange);
+    latest.current = onValuesChange;
+    useEffect(() => {
+        const el = root.current;
+        if (!el)
+            return;
+        const on = (e) => {
+            const values = e.detail?.values;
+            if (values)
+                latest.current?.([...values]);
+        };
+        el.addEventListener('ui:multi-combobox-change', on);
+        return () => el.removeEventListener('ui:multi-combobox-change', on);
+    }, []);
+    return cloneElement(fromHtml(multiCombobox(options)), { ref: root });
+};
 /** A history of versions (revisions(), D-148): the one in production tagged, the others with a POST form to go back to. */
 export const Revisions = (props) => fromHtml(revisions(props));
 /** A change to fields or text, as the caller computed it (diff()). */

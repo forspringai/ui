@@ -395,7 +395,7 @@ const microTable = table({
 const MC_PEOPLE = [
   { value: 'ines', label: 'Ines Holm', hint: 'Salg' },
   { value: 'mette', label: 'Mette Kexample', hint: 'Bogholderi' },
-  { value: 'ole', label: 'Ole Fjordbo' },
+  { value: 'ole', label: 'Ole Holm' },
   { value: 'anna', label: 'Anna Ærø', hint: 'Lager' },
   { value: 'jens', label: 'Jens Strandlyst' },
   { value: 'karin', label: 'Karin Mosebo', disabled: true, hint: 'Fratrådt' },
@@ -404,7 +404,7 @@ const MC_CUSTOMERS = Array.from({ length: 60 }, (_, i) => {
   const first = [
     'Acme',
     'Globex',
-    'Fjordbo',
+    'Holm',
     'Hedevang',
     'Kvistrup',
     'Engholt',
@@ -979,6 +979,17 @@ ${PARTS}
 <p>En app i React får kittets knap og dialog som komponenter. Med asChild bliver appens eget link til knappen uden noget omkring det, og dialogen åbner og lukker efter appens tilstand.</p>
 ${REACT_DEMO}
 ${REACT_DIALOG}${raw(REACT_DIALOG_SCRIPT)}
+</section>
+<section id="select-listbox"><h2>Valg fra liste</h2>
+<p>Til en app, der selv tegner listen: en knap, der ser ud som det almindelige valgfelt, og en liste med rækker, der har samme højde og kant som menuens. Det valgte har et flueben og fed skrift, aldrig kun farve. Appen sætter rollerne og tasterne; siden her er kun klasserne.</p>
+${card(html`<form class="form" method="get" action="#select-listbox">
+<div class="field"><label for="sel-closed">Rolle</label><button type="button" class="select-trigger" id="sel-closed" role="combobox" aria-haspopup="listbox" aria-expanded="false">Redaktør</button></div>
+<div class="field"><label id="sel-open-label" for="sel-open">Rolle, listen åben</label><button type="button" class="select-trigger" id="sel-open" role="combobox" aria-haspopup="listbox" aria-expanded="true" aria-controls="sel-open-list" aria-activedescendant="sel-open-admin">Redaktør</button><div class="select-listbox" id="sel-open-list" role="listbox" aria-labelledby="sel-open-label"><div class="select-option" id="sel-open-viewer" role="option" aria-selected="false">Læser</div><div class="select-option" id="sel-open-editor" role="option" aria-selected="true">Redaktør</div><div class="select-option" id="sel-open-admin" role="option" aria-selected="false" data-active>Administrator</div><div class="select-option" id="sel-open-owner" role="option" aria-selected="false" aria-disabled="true">Ejer (kun kontoens ejer)</div></div></div>
+<div class="field"><label for="sel-empty">Rolle, ikke valgt endnu</label><button type="button" class="select-trigger" id="sel-empty" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-placeholder>Vælg en rolle</button></div>
+<div class="field"><label for="sel-invalid">Rolle, mangler</label><button type="button" class="select-trigger" id="sel-invalid" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-invalid="true" aria-describedby="sel-invalid-error" data-placeholder>Vælg en rolle</button><p class="field-error" id="sel-invalid-error">Vælg, hvad Mette skal kunne.</p></div>
+<div class="field"><label for="sel-off">Rolle, låst</label><button type="button" class="select-trigger" id="sel-off" role="combobox" aria-haspopup="listbox" aria-expanded="false" disabled>Ejer</button></div>
+<div class="field"><label for="sel-small">Rolle, lille</label><button type="button" class="select-trigger small" id="sel-small" role="combobox" aria-haspopup="listbox" aria-expanded="false">Læser</button></div>
+</form>`)}
 </section>
 ${connectScript()}
 ${dialogScript()}

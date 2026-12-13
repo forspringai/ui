@@ -1,0 +1,6 @@
+[
+  { "rule": "hit-area", "page": "/demo/members", "selector": "main > button.dot", "reason": "the dot is decoration; its row is the 48 px control", "owner": "mira", "tick": "ob20", "expiry": "2027-03-01" },
+  { "rule": "control-gap", "page": "/demo/billing", "selector": "form > .row", "reason": "the gap is the card's own padding, not two controls", "owner": "mira", "tick": "ob21", "expiry": "2026-12-14" },
+  { "file": "src/styles/orbit.css", "rule": "important", "reason": "the vendor widget sets its own inline sizes", "tick": "ob22", "owner": "lars", "expiry": "2027-01-15" },
+  { "file": "src/styles/lantern.css", "rule": "raw-colour", "reason": "brand gradient from the print stylesheet", "tick": "ob23", "owner": "lars", "expiry": "2026-12-01", "selector": ".print-banner" }
+]

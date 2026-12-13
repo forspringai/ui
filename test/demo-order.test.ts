@@ -28,6 +28,7 @@ const DEMO_ORDER: readonly string[] = [
   'Flervalg med søgning',
   'Menu og faner',
   'React-knap og dialog',
+  'Valg fra liste',
 ]
 
 function pageOrder(): string[] {

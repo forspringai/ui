@@ -24,6 +24,13 @@ export interface McModel {
     readonly options: readonly McOption[];
     readonly max: number | undefined;
     readonly words: McWords;
+    /** Value to option, built once in createModel (a speed aid; options stays the order and the truth). */
+    readonly byValue: ReadonlyMap<string, McOption>;
+    /** Per option, in the order of options: its folded text and the folded words of it (built once). */
+    readonly folded: readonly {
+        text: string;
+        words: readonly string[];
+    }[];
 }
 export interface McState {
     /** Chosen values, in order of choice. */

@@ -24,6 +24,7 @@ import { join, resolve } from 'node:path'
 import { collect, display } from './paths.js'
 
 export type OrgListRule = 'words' | 'control' | 'class'
+export const ORG_LIST_RULES: readonly OrgListRule[] = ['words', 'control', 'class']
 export type OrgListFinding = { file: string; line: number; rule: OrgListRule; text: string }
 export type AllowEntry = { file: string; rule: OrgListRule; reason: string; tick: string }
 export type OrgListResult = {
@@ -185,7 +186,7 @@ export function readAllow(path: string): { entries: AllowEntry[]; problems: stri
       e &&
       typeof e === 'object' &&
       typeof e.file === 'string' &&
-      ['words', 'control', 'class'].includes(e.rule) &&
+      ORG_LIST_RULES.includes(e.rule) &&
       typeof e.reason === 'string' &&
       e.reason.trim()
     if (!ok) problems.push(`${path}[${i}]: needs file, rule (words|control|class) and reason`)

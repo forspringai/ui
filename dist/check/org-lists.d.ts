@@ -1,4 +1,5 @@
 export type OrgListRule = 'words' | 'control' | 'class';
+export declare const ORG_LIST_RULES: readonly OrgListRule[];
 export type OrgListFinding = {
     file: string;
     line: number;

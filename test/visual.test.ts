@@ -75,6 +75,7 @@ const SECTIONS: Record<string, string> = {
   'Log ind': 'sign-in',
   'Menu og faner': 'menu-tabs',
   'React-knap og dialog': 'react-dialog',
+  'Valg fra liste': 'select-listbox',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }

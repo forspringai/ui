@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'one-cta' | 'suite-row' | 'signin-link' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -200,9 +200,8 @@ export declare function barOneLook(root?: ParentNode): BasicsFinding[];
  * dialog or main, else the nearest form, else the page (a form does not split its field from the sign-in button beside it in the
  * same card). In each container the radius most of them share (a tie goes to the one nearest --radius-control, then to the first)
  * is the reference; every control whose computed border-top-left-radius is more than 0.5 px from it is a finding that names both
- * radii and both elements. A pill (a corner of half the height or more, or 999 px, above the token) on a control is a finding on its
- * own, alone or in a group of pills (D-217); a button-drawn switch or radio ([role=switch], [role=radio]) is round by design and
- * left out. Always an error: radius-consistency leaves controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
+ * radii and both elements. A pill (999 px, 50%) on a control is a radius like any other. Always an error: radius-consistency leaves
+ * controls out by design, so this is their guard. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function controlRadius(root?: ParentNode): BasicsFinding[];
 /**
@@ -278,16 +277,6 @@ export declare function contentWidth(root?: ParentNode): BasicsFinding[];
  * skipped-heading's. Error, like text-wrap.
  */
 export declare function oneH1(root?: ParentNode): BasicsFinding[];
-/**
- * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
- * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
- * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language
- * are at least 2 and at least twice the page language's. An element with its own `lang` is correct markup (WCAG 3.1.2) and is never
- * read; nor is anything in code, pre, kbd, samp, [translate=no], [data-user-content], [data-slop-ok], [data-third-party-words], script, style or template. Identifiers (a token with `_`, `/`, `.`
- * or camelCase) go before the words are split; words with a digit and the suite's product names are not counted. Only da and en are
- * read; aria-label, title, option and image text are not. Self-contained: it runs in the page.
- */
-export declare function oneLanguage(root?: ParentNode): BasicsFinding[];
 /** All of them, in one list (what ui-audit runs, and what a product's check runs). One-h1 is not here: it is the page's, not a region's. */
 export declare function basicsMeasures(root?: ParentNode): BasicsFinding[];
 /**
@@ -435,26 +424,6 @@ export declare function cardFlat(root?: ParentNode): BasicsFinding[];
  * image; a redrawn doll is not checkable. Computed styles and boxes only; runs in one document.
  */
 export declare function stretchedImage(root?: ParentNode): BasicsFinding[];
-/**
- * ladder-role (D-208, review): six roles whose type step is certain sit on it, within 0.5 px. `.tag` on the chrome label or meta
- * step (11 or 12 px), `.hint` on chrome title (13), text a `footer` element owns on chrome meta (12), `h1` on the content h1 range
- * (30 to 40), `h2` in main or in a .card, dialog, aside, nav or form on content h2 (21), `h3` in main on content h3 (18). The sizes
- * are read from the tokens through a hidden probe span per token (`font-size: var(--text-chrome-label, 0px)` and so on), never
- * copied; a probe that resolves to 0 (a page without the kit's tokens) falls back to the spike's px (11, 12, 13, 30 to 40, 21, 18).
- * Left out: hidden, zero-size and `.visually-hidden` elements; a region's own kit ([data-kit] outside a [data-forspring-ui]
- * island, D-112); an h2 or h3 with a D-162 title class (`.notice-title`, `.data-state-title`, `.dialog-title`, `.sheet-title`,
- * `.approval-title`, which set their own step) or `.card-title`; a footer inside an article, dialog, card, section, aside or main (its
- * actions), a control's text in a footer, and a footer's nav headings. th, td, .meta, .chip and every p are not read (the README and the
- * kit disagree on them). One finding per selector path and role; always review (advisory). Runs in one document. Under
- * --marketing ui-audit runs `ladderRoleMarketing` instead.
- */
-export declare function ladderRole(root?: ParentNode): BasicsFinding[];
-/**
- * ladder-role under --marketing (D-208): the marketing ladder maps by class, which is not built here, so only the h1 is read, against
- * the marketing h1 range (--text-marketing-h1-min to --text-marketing-h1, 48 to 72 px; the same fallback as ladderRole when the
- * probe resolves to 0). Same left-outs, same review severity.
- */
-export declare function ladderRoleMarketing(root?: ParentNode): BasicsFinding[];
 /**
  * oversized-h1 (D-163): the page's h1 is too big for its place. An error when its computed font size is above the marketing ladder's
  * h1 (72 px), or its box is taller than 45% of the window, or its text is longer than 90 characters at 40 px or more. A 96 px h1 of
@@ -656,34 +625,3 @@ export declare function skipLink(root?: ParentNode): BasicsFinding[];
 export declare function signInLinks(arg: {
     href: string;
 }): BasicsFinding[];
-/**
- * heading-colour (D-207, site profile, review): every visible h1 to h6 and [role=heading] has the colour of `--foreground` resolved on
- * that element (a hidden probe child with `color: var(--foreground)`), within 2 per channel. Otherwise a finding naming the role the colour
- * matches (muted-foreground, body-foreground, accent-foreground, card-foreground) or "no role". Left out: a heading inside a, summary or
- * button (it takes the control's colour); a heading in --primary (accent-heading reports that, D-172); a kit's own heading ([data-kit]
- * outside a [data-forspring-ui] island, D-112). A heading on a dark surface is checked when the surface sets data-theme (the probe resolves the dark foreground there); a white heading on a photo or brand colour is a finding.
- * One finding per distinct selector path, always advisory.
- */
-export declare function headingColour(root?: ParentNode): BasicsFinding[];
-/**
- * marketing-motion (D-209, site profile with --marketing): the page's running animations, read with `document.getAnimations()`.
- * Check 1 (error): an animation that is not chrome lasts 400 to 1200 ms inclusive and eases out (`ease-out`, the motion.ease.out
- * value `cubic-bezier(0.22, 1, 0.36, 1)`, or a cubic-bezier with y1 >= x1, x2 < 1 and y2 >= 0.95). The easing is read from
- * `getKeyframes()[].easing`, never `getTiming().easing` (always 'linear' for a CSS animation); the last keyframe is left out, as no
- * interval follows it. `steps()` easings and zero-duration animations are skipped. Check 2 (advisory, review): an infinite animation
- * on a target whose top is more than 2 x innerHeight down the page. Chrome is left out by two tests, either one enough: an animation
- * name starting `forspring-`, or a target inside a button, link, menu, tab, field, label, summary, nav, dialog, `.toast`,
- * `.spinner` or `.skeleton`. Transitions are not read: they exist only after a state change. A bounce easing is bounce-easing's
- * (D-163) and is reported there, not here. One finding per target and kind. The caller waits for the animations to start.
- */
-export declare function marketingMotion(root?: ParentNode): BasicsFinding[];
-/**
- * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
- * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and
- * case belong to face-by-role (D-160). An h1, h2 or h3 SET ON THE MARKETING LADDER (h1 at --text-marketing-h1-min or more, h2 from
- * --text-marketing-h2-min to --text-marketing-h2, h3 at --text-marketing-h3 or more, each within 0.5 px) is the display face at weight
- * 900, 800 and 700 or more; a heading on the content ladder (the kit's own h1 to h6) is left to face-by-role. Left out: `[data-specimen]`,
- * and headings in a [data-kit] outside a [data-forspring-ui] island (D-112). If the tokens are not loaded (empty --font-display) the
- * measure gives one finding, "tokens not loaded", since every check would otherwise pass. One finding per element, listing every miss.
- */
-export declare function marketingType(root?: ParentNode): BasicsFinding[];
