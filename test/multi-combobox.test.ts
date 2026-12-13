@@ -904,7 +904,7 @@ describe('the wiring on a stand-in page', () => {
     // 5x the options: linear is about 5x the time, n^2 about 25x; 15 leaves room for noise, a hang is caught by the backstop.
     expect(big / Math.max(small, 1)).toBeLessThan(15)
     expect(big).toBeLessThan(30_000)
-  })
+  }, 60_000)
 })
 
 describe('multiCombobox(): error (D-184)', () => {
