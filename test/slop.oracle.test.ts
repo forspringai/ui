@@ -420,13 +420,16 @@ function resolve(h: History): Plan {
   h.sentences.forEach((s, i) => {
     if (s.kind !== 'entry') return
     const e = list[s.pick % list.length]!
-    const before = parts.slice(0, i).join(h.joiner)
+    // The text up to this entry, with the joiner: the full stop that ends the sentence before is followed by it, and
+    // that is what makes it a sentence end ('. ' in the rule's flat text). Without it, a ':' of the sentence before
+    // (a JSON entry's '"status": ') looked like part of this entry's sentence, and the model skipped a hit the rule owes.
+    const before = `${parts.slice(0, i).join(h.joiner)}${i > 0 ? h.joiner : ''}`
     const own = parts[i]!
-    const full = `${before}${i > 0 ? h.joiner : ''}${own}`
+    const full = `${before}${own}`
     const ends = [...before.matchAll(/[.!?]\s/gu)].map((m) => m.index + 2)
     const start = Math.max(0, ...ends)
     const tail = own.search(/[.!?](\s|$)/u)
-    const end = tail < 0 ? full.length : before.length + (i > 0 ? h.joiner.length : 0) + tail + 1
+    const end = tail < 0 ? full.length : before.length + tail + 1
     const words = full.slice(start, end).split(/\s+/u).filter(Boolean).length
     const lead = before.slice(start).replace(/\d:\d/gu, '')
     const skipped =
@@ -549,6 +552,29 @@ oracleProperty({
             { kind: 'entry', pick: 3, case: 'as written', apos: "'", ws: ' ' },
             ...h.sentences.slice(1),
           ],
+        }),
+      },
+      // Counterexample of seed -47104717 (tick 213): a JSON entry (its '"status": ' holds a colon), then an "ikke som" entry in
+      // the next sentence, then an em dash. The colon belongs to the sentence before, so the x-ikke-y is owed; the model
+      // once counted it into the next sentence and skipped the hit.
+      {
+        name: 'a colon in the sentence before a contrast',
+        enters: ['danish'],
+        build: (h: History): History => ({
+          ...h,
+          tag: 'da-DK',
+          joiner: ' ',
+          sentences: [
+            'The answer was {"status": "ok"} today.',
+            'Det kører i hverdagen, ikke som et projekt ved siden af.',
+            'We build it — you run it.',
+          ].map((text) => ({
+            kind: 'entry' as const,
+            pick: listFor('da').findIndex((e) => bare(e.text) === text),
+            case: 'as written' as const,
+            apos: "'",
+            ws: ' ',
+          })),
         }),
       },
     ],
