@@ -635,6 +635,22 @@ export function errorSummary(o) {
     const id = o.id ?? 'error-summary';
     return html `<div${raw(attrs({ class: 'notice error error-summary', id, role: 'alert', tabindex: '-1', autofocus: '', 'aria-labelledby': `${id}-title` }))}>${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span><h2 class="notice-title" id="${`${id}-title`}">${o.title ?? FORM[o.lang].summary}</h2><ul class="error-summary-list">${o.errors.map((e) => html `<li><a href="${`#${e.field}`}">${e.message}</a></li>`)}</ul></div></div>`;
 }
+const ERROR_STATE = {
+    da: { details: 'Detaljer', retry: 'Prøv igen' },
+    en: { details: 'Details', retry: 'Try again' },
+};
+/**
+ * The one error component (D-232): the error notice with a plain line on what happened, a closed fold with the trace id
+ * (the same id the auto-filed support case carries, HelpBody kind "error"), and a retry only for an action the caller
+ * says is safe. An alert, so a screen reader reads it at once.
+ */
+export function errorState(o) {
+    const t = ERROR_STATE[o.lang];
+    const retry = o.retry?.safe
+        ? html `<a class="button small critical" href="${safeHref(o.retry.href)}">${t.retry}</a>`
+        : '';
+    return html `<div class="notice error error-state" role="alert">${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span>${o.text}<details class="error-details"><summary>${t.details}</summary>${errorRef({ lang: o.lang, ref: o.trace })}</details></div>${retry}</div>`;
+}
 /** A monitored thing's state: the signal's mark (a shape as well as a colour) and the word (D-13). */
 export function signal(text, s) {
     return html `<span class="${`signal ${s}`}">${signalMark(s)}${text}</span>`;

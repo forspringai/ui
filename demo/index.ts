@@ -25,6 +25,7 @@ import {
   dialogScript,
   dialogTrigger,
   diff,
+  errorState,
   errorSummary,
   explain,
   field,
@@ -990,6 +991,15 @@ ${card(html`<form class="form" method="get" action="#select-listbox">
 <div class="field"><label for="sel-off">Rolle, låst</label><button type="button" class="select-trigger" id="sel-off" role="combobox" aria-haspopup="listbox" aria-expanded="false" disabled>Ejer</button></div>
 <div class="field"><label for="sel-small">Rolle, lille</label><button type="button" class="select-trigger small" id="sel-small" role="combobox" aria-haspopup="listbox" aria-expanded="false">Læser</button></div>
 </form>`)}
+</section>
+<section><h2>Fejl med detaljer</h2>
+<p>Den ene fejlkomponent: en almindelig sætning om, hvad der skete, sporings-id'et under Detaljer, og Prøv igen kun når handlingen er sikker at gentage. Produktet afgør det med <code>retry.safe</code>.</p>
+${errorState({ lang: 'da', text: 'Vi kunne ikke hente dine kontakter.', trace: '4bf92f3577b34da6a3ce929d0e0e4736', retry: { href: '#', safe: true } })}
+${errorState({ lang: 'da', text: 'Betalingen gik ikke igennem. Tjek kortet, før du prøver igen.', trace: '00f067aa0ba902b7a3ce929d0e0e4736', retry: { href: '#', safe: false } })}
+<div lang="en">
+${errorState({ lang: 'en', text: 'We could not load your contacts.', trace: '4bf92f3577b34da6a3ce929d0e0e4736', retry: { href: '#', safe: true } })}
+${errorState({ lang: 'en', text: 'The payment did not go through. Check the card before you try again.', trace: '00f067aa0ba902b7a3ce929d0e0e4736' })}
+</div>
 </section>
 ${connectScript()}
 ${dialogScript()}
