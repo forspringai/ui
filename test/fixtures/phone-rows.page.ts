@@ -19,7 +19,11 @@ export const PHONE_ROWS: ShellOptions = {
   oneRow: true,
   head: raw(`<link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
-<link rel="stylesheet" href="/dist/components.css">`),
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+main#main > * { margin-block: 0; }
+main#main > * + * { margin-block-start: var(--space-6); }
+</style>`),
   org: {
     current: { slug: "fjeldstue", name: "Fjeldstue Bageri og Konditori ApS", role: "owner" },
     orgs: [

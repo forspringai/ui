@@ -90,6 +90,7 @@ test('every class in the demo page and the standard pages has a rule', () => {
   const demoOnly = [
     'demo-controls',
     'demo-row',
+    'demo-head',
     'demo-grid',
     'demo-toasts',
     'demo-icons',
