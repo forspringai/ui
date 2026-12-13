@@ -4791,6 +4791,16 @@ Context: D-27 says that under reduced motion durations are 0 and animations are 
 - **The spike's limits.** Only animations running 100 ms after the switch are read; one that starts later (a scroll trigger) is not seen. A running transition is not read. No suite site was measured: only the kit's pages and the fixtures (demo index, buttons, the org-picker pages, test/fixtures/marketing.html: none).
 - Exported as `reducedMotion`, not part of `basicsMeasures()`. Tests: the same fixtures, test/audit.test.ts "D-211".
 
+## D-233: a notice keeps the flow step from what is above it and takes its container's width; `notice-touch` audits it (no version bump)
+
+Context: tick appspring/qdr, a papercut Peter saw on SiteSpring's transfer page. After accepting a transfer, the success notice (`<p class="notice success" role="status">`) sat flush on the card above and was narrower than it. The notice had only a bottom margin (`0 0 space-6`) and, as a `p`, was held to the paragraph measure (D-134, 448 px), so it was narrower than any wider card. The fault was in the component, so the fix is too: no page margin.
+- **Gap:** `* + .notice` takes `margin-block-start: var(--rhythm-flow)`. In a block the margins collapse with the card's; in a flex or grid parent the step is what separates them.
+- **Width:** `.notice` takes `inline-size: 100%`, `max-inline-size: none`, `align-self: stretch` and `justify-self: stretch`: the container's whole width in a block, a flex column and a grid, and not the paragraph measure when the notice is a `p`.
+- **Empty status:** `.notice[role="status"]:empty` has no padding, border, margin or height. It is zeroed, not `display: none`: a live region that is not rendered is not announced when the page fills it.
+- **Audit:** `notice-touch`, a basics rule, always an error (D-157). A visible `.notice` or `.toast` whose top edge is within 1 px of the bottom edge of the previous sibling above it, or that differs in width by more than 1 px from a bordered or filled block-level previous sibling, is a finding naming both. A sibling beside it in a row, an empty notice and a region's own kit are left out. Running text above a notice is not width-matched (it has no box).
+- **Tests:** `test/notice-flow-browser.test.ts` (red first: gap 0, empty stub), `test/notice.test.ts` (the rules), `test/audit.test.ts` (`notice-touch-red.html`, `notice-touch-green.html`, the demo at 0), `test/rule-coverage.test.ts`.
+- **Number:** D-233 was the next free one on this branch; the lead checks open PRs. The rule name `notice-touch` is for lead-brand's t4y (audit lane) to confirm.
+
 ## D-234: Mexican Spanish (es-MX) in the kit's phrase tables (no version bump)
 
 Context: PR #170 (D-150 and D-152 on its own branch, 10 Dec) gave the kit Spanish, but main was reformatted and refactored since, so it could not merge. This is the same work re-applied by hand on main. `es` is the language code, `es-MX` the locale.
@@ -4803,12 +4813,3 @@ Context: PR #170 (D-150 and D-152 on its own branch, 10 Dec) gave the kit Spanis
 - **Left as they were:** `suite.ts` (`SuiteLang`), the chart descriptions and number marks (`chart-svg.ts`), the audit's language rules, the multi-combobox script's English `DEFAULT_WORDS` (used only for a control drawn without its words; `multiCombobox()` always draws them) and the demo pages (`approvalPageBody` takes da or en); Spanish is not in them yet.
 - **Test:** `test/lang-es.test.ts`: every Lang table has exactly da, en and es with the same shape; no es text equals its English one or holds an English word; no vosotros, usted or Spain-only word; "Basado en"; an es call per component with no placeholder or "undefined". It reads `LANG_TABLES_FOR_TEST`, `PAGES_WORDS_FOR_TEST` and `CONNECT_WORDS_FOR_TEST`, exported for it only.
 - **Visual baselines:** none should change; the demo is drawn in da and en.
-## D-233: a notice keeps the flow step from what is above it and takes its container's width; `notice-touch` audits it (no version bump)
-
-Context: tick appspring/qdr, a papercut Peter saw on SiteSpring's transfer page. After accepting a transfer, the success notice (`<p class="notice success" role="status">`) sat flush on the card above and was narrower than it. The notice had only a bottom margin (`0 0 space-6`) and, as a `p`, was held to the paragraph measure (D-134, 448 px), so it was narrower than any wider card. The fault was in the component, so the fix is too: no page margin.
-- **Gap:** `* + .notice` takes `margin-block-start: var(--rhythm-flow)`. In a block the margins collapse with the card's; in a flex or grid parent the step is what separates them.
-- **Width:** `.notice` takes `inline-size: 100%`, `max-inline-size: none`, `align-self: stretch` and `justify-self: stretch`: the container's whole width in a block, a flex column and a grid, and not the paragraph measure when the notice is a `p`.
-- **Empty status:** `.notice[role="status"]:empty` has no padding, border, margin or height. It is zeroed, not `display: none`: a live region that is not rendered is not announced when the page fills it.
-- **Audit:** `notice-touch`, a basics rule, always an error (D-157). A visible `.notice` or `.toast` whose top edge is within 1 px of the bottom edge of the previous sibling above it, or that differs in width by more than 1 px from a bordered or filled block-level previous sibling, is a finding naming both. A sibling beside it in a row, an empty notice and a region's own kit are left out. Running text above a notice is not width-matched (it has no box).
-- **Tests:** `test/notice-flow-browser.test.ts` (red first: gap 0, empty stub), `test/notice.test.ts` (the rules), `test/audit.test.ts` (`notice-touch-red.html`, `notice-touch-green.html`, the demo at 0), `test/rule-coverage.test.ts`.
-- **Number:** D-233 was the next free one on this branch; the lead checks open PRs. The rule name `notice-touch` is for lead-brand's t4y (audit lane) to confirm.
