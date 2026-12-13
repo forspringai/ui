@@ -65,6 +65,7 @@ export const BASICS_RULES = [
     'skip-link',
     'content-width',
     'one-h1',
+    'dialog-fit',
     'one-language',
     'ladder-role',
 ];

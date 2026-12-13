@@ -3129,6 +3129,90 @@ export function oneH1(root = document) {
     ];
 }
 /**
+ * dialog-fit (D-235): an open dialog fits the window. Read for each open `dialog` (a modal or not) that is visible: (A) it is taller
+ * than the window; (B) its actions, `.dialog-actions` or else the last row of buttons, are not fully inside the window or lie
+ * outside the dialog's own box (a footer that scrolled away); (C) the window is 1000 px wide or more, the dialog holds more than two
+ * fields (input but hidden, select, textarea) and it is narrower than 560 px: the tall narrow modal of D-235. The kit's `.dialog`
+ * is 720 px wide at most 90% of the window tall with its body scrolling inside, so only a dialog that undoes that is a finding. A
+ * page-level rule, like one-h1: the open dialog sits in the top document and is measured against that window, so ui-audit runs it
+ * on the page only and `basicsMeasures` leaves it out. Error.
+ */
+export function dialogFit(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const box = (r) => ({ x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) });
+    const px = (n) => `${Math.round(n)} px`;
+    const out = [];
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    for (const dlg of root.querySelectorAll('dialog[open]')) {
+        if (!dlg.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = dlg.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1)
+            continue;
+        const note = 'a form dialog is 720 px wide at most 90% of the window tall, the body scrolling inside, so the buttons are always in reach (D-235)';
+        if (r.height > winH + 1) {
+            out.push({
+                rule: 'dialog-fit',
+                selector: path(dlg),
+                message: `the dialog is ${px(r.height)} tall in a window ${px(winH)} tall; its buttons can sit below the fold`,
+                expected: 'a dialog no taller than the window: max-block-size 90dvh with the body scrolling inside (the kit .dialog does)',
+                note,
+                rect: box(r),
+                error: true,
+            });
+        }
+        const actions = [...dlg.querySelectorAll('.dialog-actions')].filter((a) => a.checkVisibility({ visibilityProperty: true }));
+        const last = actions[actions.length - 1];
+        if (last) {
+            const a = last.getBoundingClientRect();
+            const outside = a.top < -1 || a.bottom > winH + 1 || a.left < -1 || a.right > winW + 1;
+            const clipped = a.bottom > r.bottom + 1 || a.top < r.top - 1;
+            if (outside || clipped) {
+                out.push({
+                    rule: 'dialog-fit',
+                    selector: path(last),
+                    message: outside
+                        ? `the dialog's actions end at y ${px(a.bottom)} in a window ${px(winH)} tall: they are not fully inside it`
+                        : `the dialog's actions lie outside the dialog's own box (y ${px(a.top)} to ${px(a.bottom)}, the dialog ends at ${px(r.bottom)}): scrolled away`,
+                    expected: 'the actions fully inside the window, a footer that stays while the body scrolls',
+                    note,
+                    rect: box(a),
+                    error: true,
+                });
+            }
+        }
+        const fields = [...dlg.querySelectorAll('input:not([type="hidden"]), select, textarea')].filter((f) => f.checkVisibility({ visibilityProperty: true }));
+        if (winW >= 1000 && fields.length > 2 && r.width < 560) {
+            out.push({
+                rule: 'dialog-fit',
+                selector: path(dlg),
+                message: `the dialog holds ${fields.length} fields and is ${px(r.width)} wide in a window ${px(winW)} wide: a tall narrow modal`,
+                expected: 'a dialog with a form 560 px wide at least in a window of 1000 px or more (the kit takes min(720px, 92vw))',
+                note,
+                rect: box(r),
+                error: true,
+            });
+        }
+    }
+    return out;
+}
+/**
  * one-language (D-212): one language per page (brand/README.md section 7). On a page whose `<html lang>` is `da` or `en`, a block
  * (p, li, td, th, dd, figcaption, blockquote, h1-h6, label, button, a; visible; its own text, inline links and buttons included, nested blocks, `[lang]` descendants
  * and code left out) of 6 words or more that reads as the OTHER language is a review finding: its stop-word hits in that language

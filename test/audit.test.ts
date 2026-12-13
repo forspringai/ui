@@ -7298,6 +7298,38 @@ describe('one-h1 (D-168)', () => {
   }, 60_000)
 })
 
+// dialog-fit (D-235): an open dialog is no taller than the window, its actions are inside it, and a form dialog is not a narrow
+// column in a wide window. Always an error.
+describe('dialog-fit (D-235)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'dialog-fit')
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a dialog taller than the window, its actions below the fold, is two errors', async () => {
+    const r = await audit(options([fx('dialog-fit-tall')], desk), browser)
+    const f = of(r)
+    expect(f.map((x) => x.severity)).toEqual(['error', 'error'])
+    expect(f[0]!.value).toMatch(/is \d+ px tall in a window 900 px tall/)
+    expect(f[1]!.value).toMatch(/actions end at y \d+ px in a window 900 px tall/)
+  }, 60_000)
+
+  test('a form dialog of three fields at 440 px in a 1280 px window is an error', async () => {
+    const r = await audit(options([fx('dialog-fit-narrow')], desk), browser)
+    const f = of(r)
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(/holds 3 fields and is 440 px wide in a window 1280 px wide/)
+  }, 60_000)
+
+  test('the kit form dialog with seven fields has no finding, light and dark, wide and on a phone', async () => {
+    const r = await audit(
+      options([fx('dialog-fit-green')], { widths: [1280, 390], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r)).toEqual([])
+  }, 60_000)
+})
+
 // D-209: marketing-motion, the site profile with --marketing: animation duration, easing and off-screen infinite loops
 describe('marketing-motion (D-209)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`

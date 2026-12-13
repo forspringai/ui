@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A form dialog taller than the window (D-235, red)</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  /* What an app did before D-235: its own dialog that grows with its fields and has no height limit */
+  dialog.dialog[open]:not(.help-panel) { display: block; max-block-size: none; max-height: none; overflow: visible; }
+  dialog.dialog:not(.help-panel) .dialog-body { overflow: visible; }
+</style>
+</head>
+<body>
+<main id="main">
+  <h1>Agenda</h1>
+  <p>A dialog with nine stacked fields and no height limit: taller than the window, its buttons below the fold.</p>
+  <dialog class="dialog" id="add-item" aria-labelledby="add-item-title"><h2 class="dialog-title" id="add-item-title">Add item</h2><form class="dialog-form" method="post" action="#"><div class="dialog-body" id="add-item-body"><div class="form">
+    <div class="field"><label for="f1">One</label><textarea id="f1" name="one" rows="6"></textarea></div>
+    <div class="field"><label for="f2">Two</label><textarea id="f2" name="two" rows="6"></textarea></div>
+    <div class="field"><label for="f3">Three</label><textarea id="f3" name="three" rows="6"></textarea></div>
+    <div class="field"><label for="f4">Four</label><textarea id="f4" name="four" rows="6"></textarea></div>
+    <div class="field"><label for="f5">Five</label><textarea id="f5" name="five" rows="6"></textarea></div>
+    <div class="field"><label for="f6">Six</label><textarea id="f6" name="six" rows="6"></textarea></div>
+    <div class="field"><label for="f7">Seven</label><textarea id="f7" name="seven" rows="6"></textarea></div>
+    <div class="field"><label for="f8">Eight</label><textarea id="f8" name="eight" rows="6"></textarea></div>
+  </div></div><div class="dialog-actions"><button type="submit" class="ghost" form="add-item-close" value="close" autofocus>Cancel</button><button type="submit">Save item</button></div></form><form method="dialog" id="add-item-close"></form></dialog>
+</main>
+<script>
+document.getElementById("add-item").showModal();
+</script>
+</body>
+</html>

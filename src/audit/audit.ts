@@ -53,6 +53,7 @@ import {
   controlPadding,
   controlRadius,
   controlWrap,
+  dialogFit,
   dollMinSize,
   faceByRole,
   focusRing,
@@ -2422,6 +2423,8 @@ async function auditPage(
       basics.push(...(await page.evaluate(signInLinks, { href: opts.signinUrl })))
     // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
     basics.push(...(await inPage(oneH1)))
+    // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
+    basics.push(...(await inPage(dialogFit)))
     found.push(...basicsFindings(basics))
     // reduced-motion (D-211): with the reduce preference emulated, in the page and each frame; after the other measures, so they
     // read the animations as the page runs them; the preference is restored after

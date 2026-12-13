@@ -69,6 +69,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'skip-link',
   'content-width',
   'one-h1',
+  'dialog-fit',
   'one-language',
   'ladder-role',
 ]
