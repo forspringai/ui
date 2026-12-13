@@ -63,6 +63,9 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['kicker-above-heading.html'],
     green: ['kicker-above-heading-green.html'],
   },
+  'section-rhythm': { red: ['section-rhythm.html'], green: ['section-rhythm-green.html'] },
+  'section-grounds': { red: ['section-grounds.html'], green: ['section-grounds-green.html'] },
+  'one-dark-surface': { red: ['one-dark-surface.html'], green: ['one-dark-surface-green.html'] },
   'product-name': { red: ['product-name-red.html'], green: ['product-name-green.html'] },
   'chrome-tone': { red: ['chrome-tone-red.html'], green: ['chrome-tone-green.html'] },
   // the rules added after this table was first written (kit trains 3 and 4), one row each

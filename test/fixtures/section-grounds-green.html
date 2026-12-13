@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>section-grounds: background and muted alternate</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: the green twin of section-grounds.html. Background, muted, background, muted; two muted sections with a section on a
+     gradient between them (the run is broken, not judged). Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  .muted { background: var(--muted); }
+  .image { background-image: linear-gradient(var(--card), var(--secondary)); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure.</p></section>
+  <section id="work" class="muted"><h2>Workshop</h2><p>Muted.</p></section>
+  <section id="prices"><h2>Prices</h2><p>Background.</p></section>
+  <section id="contact" class="muted"><h2>Contact</h2><p>Muted.</p></section>
+  <section id="photo" class="image"><h2>Photo</h2><p>On a gradient: not judged.</p></section>
+  <section id="last" class="muted"><h2>Last</h2><p>Muted, after a gradient.</p></section>
+</main>
+</body>
+</html>

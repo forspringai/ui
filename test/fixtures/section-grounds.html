@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>section-grounds: two muted sections in a row</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- D-167: red (--profile site). "Prices" and "Contact" are both on --muted, one after the other. section-grounds-green.html:
+     alternating grounds, and a section on an image breaks the run. Invented names. -->
+<style>
+  main > section { padding: var(--space-16) var(--space-6); }
+  .muted { background: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero"><h1>Holm Snedkeri</h1><p>Furniture made to measure.</p></section>
+  <section id="work"><h2>Workshop</h2><p>On the page ground.</p></section>
+  <section id="prices" class="muted"><h2>Prices</h2><p>On the muted ground.</p></section>
+  <section id="contact" class="muted"><h2>Contact</h2><p>Also on the muted ground, directly after.</p></section>
+</main>
+</body>
+</html>

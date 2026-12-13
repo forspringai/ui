@@ -41,6 +41,9 @@ export const BASICS_RULES = [
     'skipped-heading',
     'icon-tile-stack',
     'kicker-above-heading',
+    'section-rhythm',
+    'section-grounds',
+    'one-dark-surface',
     'one-cta',
     'suite-row',
     'signin-link',
@@ -75,6 +78,21 @@ export const SITE_PROFILE_RULES = [
         rule: 'kicker-above-heading',
         how: 'measure',
         help: 'a small label above the heading in 2 sections or more',
+    },
+    {
+        rule: 'section-rhythm',
+        how: 'measure',
+        help: 'a section without 64 px above and below (40 px on a phone, 24 px at the sides) (D-167)',
+    },
+    {
+        rule: 'section-grounds',
+        how: 'measure',
+        help: 'two muted sections in a row (D-167)',
+    },
+    {
+        rule: 'one-dark-surface',
+        how: 'measure',
+        help: 'more than one dark section on a light page (D-167)',
     },
     {
         rule: 'heading-colour',
