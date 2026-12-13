@@ -25,6 +25,10 @@ const page = `<!doctype html>
 <link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
+<style>
+main > :where(:not(dialog)) { margin-block: 0; }
+main > :where(:not(dialog)) + :where(:not(dialog)) { margin-block-start: var(--space-6); }
+</style>
 <!-- Written by filter-sheet.page.ts from ui's helpers (D-139). -->
 </head>
 <body>
