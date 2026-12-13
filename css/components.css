@@ -2466,6 +2466,28 @@
     border-radius: var(--radius-card);
     padding: var(--space-3) var(--space-4);
     margin: 0 0 var(--space-6);
+    /* The container's whole width in a block, a flex column and a grid (D-233): a notice under a card is as wide as the card,
+       whatever the parent's align-items or justify-items says. */
+    inline-size: 100%;
+    max-inline-size: none; /* a notice drawn as a p is not held to the paragraph measure (D-134): it is a box, not running text */
+    align-self: stretch;
+    justify-self: stretch;
+  }
+
+  /* A notice that follows something in the flow keeps the flow step from it (D-233), so one under a card, list or table never
+     touches it and a page needs no margin of its own. Margins collapse in a block; in a flex or grid parent the step is the gap. */
+  * + .notice {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  /* An empty status notice (a live region the page fills later) draws nothing, so it leaves no stub (D-233). The box is zeroed, not
+     display: none: a live region that is not rendered is not announced when the page fills it. */
+  .notice[role="status"]:empty {
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+    block-size: 0;
+    overflow: hidden;
   }
 
   .notice.success {

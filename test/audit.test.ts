@@ -211,11 +211,6 @@ const options = (urls: string[], o: Partial<AuditOptions> = {}): AuditOptions =>
 })
 const all = (r: AuditResult) =>
   r.pages.flatMap((p) => p.findings.map((f) => ({ ...f, width: p.width, theme: p.theme })))
-// The kit's own pages (the demo, the brand guide and the pages built from them) are audited with every finding EXCEPT the rule
-// block-gap (D-159, a warning): their gaps move onto the rhythm tokens in tick 7s6 (hub main), and then this ignore is removed.
-// It names the one rule, never "warnings", so a future warning rule is not silenced by accident. The block-gap tests use all().
-const ownPages = (r: AuditResult) => all(r).filter((f) => f.rule !== 'block-gap')
-
 describe('the demo page', () => {
   test('passes at 1280 and 380 px, light and dark, with no --allow-spacing (D-14)', async () => {
     const r = await audit(options([`${base}/dist/demo/`]), browser)
@@ -226,11 +221,10 @@ describe('the demo page', () => {
       '380 dark',
     ])
     // No warnings either: every colour on the demo is a token or a shade components.css mixes.
-    expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
+    expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
     expect(r.ok).toBe(true)
     // The tables' edge shadows are no-repeat images narrower than the table: measured on the card, no review (D-214).
-    // ownPages, not all: block-gap is still a warning the kit's own pages are excused from (D-159).
-    expect(ownPages(r)).toEqual([])
+    expect(all(r)).toEqual([])
   }, 120_000)
 
   test.each(PRODUCTS)(
@@ -241,7 +235,7 @@ describe('the demo page', () => {
         browser,
       )
       expect(r.pages).toHaveLength(4)
-      expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
+      expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
       expect(r.ok).toBe(true)
     },
     120_000,
@@ -260,7 +254,7 @@ describe('the demo page', () => {
       browser,
     )
     expect(r.pages).toHaveLength(8)
-    expect(ownPages(r)).toEqual([])
+    expect(all(r)).toEqual([])
     expect(r.ok).toBe(true)
   }, 120_000)
 
@@ -272,7 +266,7 @@ describe('the demo page', () => {
       browser,
     )
     expect(r.pages).toHaveLength(4)
-    expect(ownPages(r)).toEqual([])
+    expect(all(r)).toEqual([])
   }, 120_000)
 
   // Without anchor positioning (Firefox today) the menus take the fallback; the probe opens each one
@@ -312,8 +306,7 @@ describe('the demo page', () => {
     )
     expect(r.pages).toHaveLength(8)
     // As on the demo test: no finding, the tables' edge shadows included (D-214). No layout finding, popover-anchor included.
-    // ownPages: block-gap stays excused on the kit's own pages (D-159).
-    expect(ownPages(r)).toEqual([])
+    expect(all(r)).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
 
@@ -329,7 +322,7 @@ describe('the demo page', () => {
       ),
       browser,
     )
-    expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
+    expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
   }, 120_000)
 
   // Connect an agent (D-19), in SiteSpring's bar, with the copy buttons' script run.
@@ -342,7 +335,7 @@ describe('the demo page', () => {
       browser,
     )
     expect(r.pages).toHaveLength(8)
-    expect(ownPages(r)).toEqual([])
+    expect(all(r)).toEqual([])
     expect(r.ok).toBe(true)
   }, 120_000)
 
@@ -358,7 +351,7 @@ describe('the demo page', () => {
     )
     expect(r.pages).toHaveLength(8)
     expect(
-      ownPages(r).map((f) => `${f.rule} ${f.selector} @${f.width} ${f.theme}: ${f.value ?? ''}`),
+      all(r).map((f) => `${f.rule} ${f.selector} @${f.width} ${f.theme}: ${f.value ?? ''}`),
     ).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
@@ -391,14 +384,14 @@ describe('signed-in and refusal pages', () => {
       options([`${base}/private/dist/demo/`], { ...one, cookie: SESSION }),
       browser,
     )
-    expect(ownPages(ok).filter((f) => f.severity !== 'review')).toEqual([])
+    expect(all(ok).filter((f) => f.severity !== 'review')).toEqual([])
     const without = await audit(options([`${base}/private/dist/demo/`], one), browser)
-    expect(ownPages(without).map((f) => [f.rule, f.value])).toEqual([['page-load', 'HTTP 401']])
+    expect(all(without).map((f) => [f.rule, f.value])).toEqual([['page-load', 'HTTP 401']])
   }, 60_000)
 
   test('a 403 fails unless --allow-status names it', async () => {
     const r = await audit(options([`${base}/status/403/dist/demo/`], one), browser)
-    expect(ownPages(r).map((f) => [f.rule, f.value])).toEqual([['page-load', 'HTTP 403']])
+    expect(all(r).map((f) => [f.rule, f.value])).toEqual([['page-load', 'HTTP 403']])
     const allowed = await audit(
       options([`${base}/status/403/dist/demo/`], { ...one, allowStatus: [403] }),
       browser,
@@ -413,7 +406,7 @@ describe('the brand guide', () => {
   test('passes as a marketing page at 1280 and 380 px, light and dark', async () => {
     const r = await audit(options([`${base}/dist/demo/brand/`], { marketing: true }), browser)
     expect(r.pages).toHaveLength(4)
-    expect(ownPages(r).filter((f) => f.severity !== 'review')).toEqual([])
+    expect(all(r).filter((f) => f.severity !== 'review')).toEqual([])
     expect(r.ok).toBe(true)
   }, 180_000)
 })
@@ -2245,9 +2238,9 @@ describe('phone-width bar and list options (D-132)', () => {
       browser,
     )
     expect(r.pages).toHaveLength(4)
-    expect(
-      ownPages(r).map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
-    ).toEqual([])
+    expect(all(r).map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`)).toEqual(
+      [],
+    )
     expect(r.ok).toBe(true)
   }, 120_000)
 })
@@ -5714,7 +5707,7 @@ describe('the phone filter: sheet, filter groups, chip row, badge (D-139)', () =
       ),
       browser,
     )
-    expect(ownPages(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
+    expect(all(r).map((f) => `${f.width} ${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
 })
 
@@ -6143,6 +6136,47 @@ describe('text-wrap (D-162)', () => {
     )
     expect(
       of(r, 'text-wrap').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
+// notice-touch (D-233): a notice is not glued to the box above it and is as wide as it. Always an error, one finding per notice,
+// naming both.
+describe('notice-touch (D-233)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a notice flush on a card, and one narrower than its card, are errors naming both; a notice with a gap and the width, and one beside its card, are not', async () => {
+    const r = await audit(options([fx('notice-touch-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'notice-touch')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(['p#narrow', 'p#touching'])
+    const t = f.find((x) => x.selector.endsWith('p#touching'))!
+    expect(t.value).toMatch(/^the notice touches it \(gap 0px\): it follows .*div#card/)
+    const n = f.find((x) => x.selector.endsWith('p#narrow'))!
+    expect(n.value).toMatch(/is .*px wide where it is .*px: it follows .*div#wide-card/)
+  }, 60_000)
+
+  test('the same markup on the kit has a gap and the width in a block, a flex column and a grid, and an empty status notice is left out, light and dark', async () => {
+    const r = await audit(
+      options([fx('notice-touch-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'notice-touch')).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo and button inventory have no notice-touch finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'notice-touch').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
     ).toEqual([])
   }, 120_000)
 })

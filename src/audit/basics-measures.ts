@@ -68,6 +68,7 @@ export type BasicsRule =
   | 'section-rhythm'
   | 'section-grounds'
   | 'one-dark-surface'
+  | 'notice-touch'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -81,7 +82,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; dialog-fit, D-235). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -2910,6 +2911,87 @@ export function textWrap(root: ParentNode = document): BasicsFinding[] {
 }
 
 /**
+ * notice-touch (D-233): a notice (.notice, .toast) that follows a box in the same container is not glued to it and is as wide as it.
+ * A visible .notice or .toast whose previous sibling element is visible, above it and over it (a notice beside a box, in a row, is
+ * not read) is a finding when (1) its top edge is within 1 px of the sibling's bottom edge (a notice that touches the card, list or
+ * table above it), or (2) the sibling draws a box (a border or a fill: a card, panel, table wrapper; running text has no box to
+ * match) and both are block-level and their widths differ by more than 1 px (a notice narrower than the card above it). One finding
+ * per notice, naming both. Left out: an empty notice (no height: a live region the page fills later), a notice with no previous
+ * sibling, and anything in a region's own kit ([data-kit], outside a [data-forspring-ui] island, D-112). Always an error. Runs in
+ * one document.
+ */
+export function noticeTouch(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const blockLevel = (el: Element) => !getComputedStyle(el).display.startsWith('inline')
+  const drawsBox = (el: Element) => {
+    const cs = getComputedStyle(el)
+    const border = ['Top', 'Right', 'Bottom', 'Left'].some(
+      (s) =>
+        parseFloat(cs.getPropertyValue(`border-${s.toLowerCase()}-width`)) > 0 &&
+        cs.getPropertyValue(`border-${s.toLowerCase()}-style`) !== 'none' &&
+        !/rgba?\([^)]*,\s*0\)$|^transparent$/.test(
+          cs.getPropertyValue(`border-${s.toLowerCase()}-color`),
+        ),
+    )
+    const fill = !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)
+    return border || fill
+  }
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('.notice, .toast')) {
+    if (out.length >= 20) break
+    if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit')) continue
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const prev = el.previousElementSibling
+    if (!prev || !prev.checkVisibility({ visibilityProperty: true })) continue
+    const pos = getComputedStyle(prev).position
+    if (pos === 'absolute' || pos === 'fixed') continue
+    const b = el.getBoundingClientRect()
+    const a = prev.getBoundingClientRect()
+    if (b.height < 1 || a.height < 1) continue
+    // above it and over it: a sibling beside the notice in a row is not "the element above"
+    const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+    if (a.bottom > b.top + 1 || overlapX <= 0) continue
+    const gap = b.top - a.bottom
+    const touches = gap <= 1
+    const narrow =
+      drawsBox(prev) && blockLevel(prev) && blockLevel(el) && Math.abs(b.width - a.width) > 1
+    if (!touches && !narrow) continue
+    const faults = [
+      touches ? `touches it (gap ${r1(gap)}px)` : '',
+      narrow ? `is ${r1(b.width)}px wide where it is ${r1(a.width)}px` : '',
+    ].filter(Boolean)
+    out.push({
+      rule: 'notice-touch',
+      selector: path(el),
+      message: `the notice ${faults.join(' and ')}: it follows ${path(prev)}`,
+      expected: `a gap of at least the flow step (var(--rhythm-flow)) under ${path(prev)}, and the container's width (inline-size 100%)`,
+      note: "the kit's .notice does both itself (D-233), so a page whose CSS or markup overrides it, or a notice that is not the kit's, shows it as one glued, narrower strip",
+      rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -3506,6 +3588,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...cardFlat(root),
     ...ladderRole(root),
     ...textWrap(root),
+    ...noticeTouch(root),
     ...productName(root),
     ...chromeTone(root),
     ...oneLanguage(root),

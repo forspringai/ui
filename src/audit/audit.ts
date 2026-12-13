@@ -69,6 +69,7 @@ import {
   looksLikeControl,
   marketingMotion,
   marketingType,
+  noticeTouch,
   oneCta,
   oneDarkSurface,
   oneH1,
@@ -2353,6 +2354,8 @@ async function auditPage(
       cardFlat,
       // text-wrap (D-162): always an error too
       textWrap,
+      // notice-touch (D-233): always an error
+      noticeTouch,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

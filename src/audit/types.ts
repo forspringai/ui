@@ -98,6 +98,7 @@ type Rule =
   | 'dialog-fit'
   | 'one-language'
   | 'ladder-role'
+  | 'notice-touch'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

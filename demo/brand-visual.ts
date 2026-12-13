@@ -275,7 +275,7 @@ document.addEventListener("click", function (e) {
 </script>`
 
 export const VISUAL_STYLE = `
-.bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-12) var(--space-10);margin-block-end:var(--space-16)}
+.bg-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:var(--space-8);background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-16) var(--space-10);margin-block-end:var(--space-12)}
 .bg-hero h1{font:900 clamp(var(--text-marketing-h1-min),7vw,var(--text-marketing-h1))/1 var(--font-display);letter-spacing:-0.02em;margin:0 0 var(--space-5)}
 .bg-kicker{font:400 var(--text-chrome-meta)/1.3 var(--font-sans);color:var(--muted-foreground);margin:0 0 var(--space-3);text-transform:uppercase;letter-spacing:.08em}
 .bg-idea{font-size:var(--text-marketing-lede);line-height:1.45;color:var(--body-foreground);max-width:36ch;margin:0 0 var(--space-8)}
@@ -287,10 +287,13 @@ export const VISUAL_STYLE = `
 .bg-hero-doll .mark{width:min(100%,16rem);height:auto}
 .bg-hero .mark .fill,.bg-doll .mark .fill,.bg-size-doll .mark .fill{fill:var(--mark)}
 .bg-hero .mark .coil,.bg-doll .mark .coil,.bg-size-doll .mark .coil{stroke:var(--mark)}
-.bg-section{margin-block-end:var(--space-16)}
+.bg-section{margin-block-end:var(--space-12)}
+/* one flow gap (--rhythm-flow, 24 px) between the blocks of a section: ui-audit block-gap (D-159) */
+.bg-section>*{margin-block:0}
+.bg-section>*+*{margin-block-start:var(--space-6)}
 .bg-section>h2{font:900 clamp(var(--text-marketing-h2-min),4vw,var(--text-marketing-h2))/1.05 var(--font-display);letter-spacing:-0.01em;margin:0 0 var(--space-6)}
-.bg-section h3{font:900 var(--text-content-h2)/1.1 var(--font-display);margin:var(--space-12) 0 var(--space-4)}
-.bg-rule{font-size:var(--text-marketing-lede);line-height:1.5;max-width:52ch;color:var(--foreground);margin:var(--space-6) 0 0}
+.bg-section h3{font:900 var(--text-content-h2)/1.1 var(--font-display);margin:var(--space-6) 0 var(--space-4)}
+.bg-rule{font-size:var(--text-marketing-lede);line-height:1.5;max-width:52ch;color:var(--foreground);margin:0}
 .bg-stage{border-radius:var(--radius-card);overflow:hidden;border:1px solid var(--border)}
 .bg-lockups{display:grid;grid-template-columns:1fr 1fr;margin:0}
 .bg-lockup{display:grid;place-items:center;background:var(--background);padding:var(--space-12) var(--space-6)}
@@ -369,9 +372,10 @@ export const VISUAL_STYLE = `
 .bg-legend li{display:flex;align-items:center;gap:var(--space-2);font:400 var(--text-chrome-meta)/1.3 var(--font-mono)}
 .bg-key{width:var(--space-3);height:var(--space-3);border-radius:var(--radius-card);flex:none}
 @media (max-width:720px){
-.bg-hero{grid-template-columns:1fr;padding:var(--space-8) var(--space-5)}
+.bg-hero{grid-template-columns:1fr;padding:var(--space-16) var(--space-5)}
 .bg-hero-doll{order:-1}.bg-hero-doll .mark{width:7rem}
 .bg-lockups{grid-template-columns:1fr}
 .bg-grounds{grid-template-columns:1fr 1fr}.bg-grounds .bg-ground:last-child{grid-column:1/-1}
 }
+@media (max-width:560px){.bg-hero{padding-block:var(--space-10)}}
 `

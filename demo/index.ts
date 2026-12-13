@@ -183,13 +183,31 @@ const head =
 <style>
 .demo-controls { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); padding: var(--space-4) var(--space-5); margin-bottom: var(--rhythm-flow); }
 .demo-controls > * { margin: 0; }
-.demo-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+.demo-row { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-3); align-items: center; margin-bottom: var(--space-4); }
 .demo-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .demo-grid > * { margin: 0; }
 .demo-toasts > .toast-region { position: static; inline-size: auto; max-inline-size: 30rem; margin-bottom: var(--space-6); }
 .demo-icons { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 .demo-icons li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .demo-icons .icon { font-size: var(--text-content-h2); color: var(--foreground); }
+/* One rhythm for the gallery (ui-audit block-gap, D-159): the page head and the blocks of a section are one flow gap (24) apart,
+   the sections one section gap (48). A gap of the kit's own components stays theirs. */
+/* not a dialog: its auto margins centre it */
+main#main > :where(:not(dialog)) { margin-block: 0; }
+main#main > :where(:not(dialog)) + :where(:not(dialog)) { margin-block-start: var(--space-6); }
+main#main > section { margin-block-start: var(--space-12); }
+main#main > section > :where(:not(dialog)) { margin-block: 0; }
+main#main > section > :where(:not(dialog)) + :where(:not(dialog)) { margin-block-start: var(--space-6); }
+/* The page head is one block of the page; its own parts sit a stack gap apart. */
+.demo-head { display: grid; gap: var(--space-4); }
+.demo-head > * { margin: 0; }
+/* Components that draw their own blocks, set on one gap in the gallery: an approval 16, a table's selection bar 16, the sign-in card 24. */
+main#main .approval > * { margin-block: 0; }
+main#main .approval > * + * { margin-block-start: var(--space-4); }
+main#main .table-select { gap: var(--space-4); }
+main#main > p.fine { margin-block-start: var(--space-12); }
+main#main [data-ui-audit-specimen] .card > * { margin-block: 0; }
+main#main [data-ui-audit-specimen] .card > * + * { margin-block-start: var(--space-6); }
 </style>`)
 
 // The standard pages (D-17), each a page of its own in DataSpring, as a product shows them.
@@ -674,7 +692,7 @@ const TABS = ssr(
 const PARTS = html`<section id="menu-tabs"><h2>Menu og faner</h2>
 <p>En menu samler handlinger bag én knap: pilene flytter mellem punkterne, Escape lukker og giver fokus tilbage til knappen. Det, der sletter noget, står sidst og i rødt.</p>
 ${list([{ name: 'Holm Snedkeri', meta: 'Kunde siden marts 2024', action: ROW_MENU }])}
-<div class="demo-row" style="margin-top: var(--space-4)">${EXPORT_MENU}</div>
+<div class="demo-row">${EXPORT_MENU}</div>
 <p>Faner skifter mellem visninger af det samme. Pilene vælger fanen med det samme. På en telefon ruller rækken til siden i stedet for at bryde om.</p>
 ${TABS}
 </section>`
@@ -739,13 +757,13 @@ const PARTS_SCRIPT = `<script>
 })();
 </script>`
 
-const body = html`${controls}
+const body = html`<div class="demo-head">${controls}
 ${crumbs('Placering', [
   { label: 'Forside', href: '#' },
   { label: 'Komponenter', href: '#' },
 ])}
 <h1>Din konto</h1>
-<p class="lede">Logget ind som <b>mette@eksempel.dk</b>. Alt på siden er tegnet af @forspring/ui uden script.</p>
+<p class="lede">Logget ind som <b>mette@eksempel.dk</b>. Alt på siden er tegnet af @forspring/ui uden script.</p></div>
 
 <section><h2>Beskeder</h2>
 ${notice({ text: 'Vi sender en mail, når eksporten er klar.' })}
@@ -1110,6 +1128,15 @@ function standard(name: string, lang: Lang): StandardPage {
   })
 }
 
+/** The standard pages' blocks on one gap each (ui-audit block-gap, D-159): the kit's helpers draw 8, 16 and 24 in one card, and
+ *  these pages (the demo's own, built from the helpers) set one flow gap in a card, a section and the page. */
+const PAGE_GAP_STYLE = `
+main#main > :where(:not(dialog)) { margin-block: 0; }
+main#main > :where(:not(dialog)) + :where(:not(dialog)) { margin-block-start: var(--space-6); }
+main#main .std-page > *, main#main section.connect > *, main#main .approval > * { margin-block: 0; }
+main#main .std-page > * + *, main#main section.connect > * + *, main#main .approval > * + * { margin-block-start: var(--space-6); }
+`
+
 /** dist/demo/pages/org-picker.<lang>.html: the sign-in org picker as the account shows it (no bar: the person has signed
  *  in but no org is chosen yet). Kept out of the standard pages' list on the index, so the index's look stays as it is. */
 function orgPickerPages(out: Record<string, string>): void {
@@ -1124,7 +1151,7 @@ function orgPickerPages(out: Record<string, string>): void {
           homeLabel: lang === 'da' ? 'Spring, forside' : 'Spring, home',
           brandBase: '../../brand/',
           head: raw(
-            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`,
+            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css"><style>${PAGE_GAP_STYLE}</style>`,
           ),
           userMenu: METTE(lang, `${name}.da.html`, `${name}.en.html`),
           footer: [
@@ -1172,7 +1199,7 @@ function connectPages(out: Record<string, string>) {
           title: da ? 'Forbind en agent' : 'Connect an agent',
           brandBase: '../../brand/',
           head: raw(
-            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`,
+            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css"><style>${PAGE_GAP_STYLE}</style>`,
           ),
           org: { current: ORGS[0]!, orgs: ORGS, path: '/o/bager-holmen/agents', peopleHref: '#' },
           products: {
@@ -1213,7 +1240,7 @@ function confirmPages(out: Record<string, string>) {
           narrow: true,
           brandBase: '../../brand/',
           head: raw(
-            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`,
+            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css"><style>${PAGE_GAP_STYLE}</style>`,
           ),
           org: {
             current: ORGS[0]!,
@@ -1257,7 +1284,7 @@ function approvalPages(out: Record<string, string>) {
           title: da ? 'Godkendelser' : 'Approvals',
           brandBase: '../../brand/',
           head: raw(
-            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`,
+            `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css"><style>${PAGE_GAP_STYLE}</style>`,
           ),
           org: {
             current: ORGS[0]!,
@@ -1350,7 +1377,7 @@ export function standardPages(): Record<string, string> {
             homeLabel: lang === 'da' ? 'DataSpring, forside' : 'DataSpring, home',
             brandBase: '../../brand/',
             head: raw(
-              `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css">`,
+              `<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../fonts.css"><link rel="stylesheet" href="../../components.css"><style>${PAGE_GAP_STYLE}</style>`,
             ),
             org: known
               ? {
