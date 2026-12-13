@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -677,6 +677,24 @@ export declare function headingColour(root?: ParentNode): BasicsFinding[];
  * (D-163) and is reported there, not here. One finding per target and kind. The caller waits for the animations to start.
  */
 export declare function marketingMotion(root?: ParentNode): BasicsFinding[];
+/**
+ * canvas-motion (D-210, site profile with --marketing): a marketing page's canvas is decoration, drawn once. Three findings, each one per
+ * canvas: (a) a getContext('webgl' | 'webgl2' | 'webgpu') call (brand/README.md section 10: no 3D); (b) a canvas width or height write
+ * inside the idle window, which audit.ts opens and closes with `window.__fsMotion.base` and `.end` (a redraw at its size with no resize:
+ * set the size on resize only); (c) no `aria-hidden="true"` on the canvas or an ancestor (a canvas with no layout box is left out).
+ * The context ids and the writes are recorded by audit.ts's init script (it wraps HTMLCanvasElement.prototype.getContext and the
+ * width/height setters before the page's own scripts run). With no record the measure still reads (c).
+ */
+export declare function canvasMotion(root?: ParentNode): BasicsFinding[];
+/**
+ * reduced-motion (D-211, site profile with --marketing): with `prefers-reduced-motion: reduce` emulated (audit.ts does that, waits
+ * 100 ms, and restores it after), an animation that is not chrome and still `running` is a finding (D-27: durations are 0 and
+ * animations off). Left out: transitions, zero-duration animations, animations whose every keyframe easing is `steps()` (a timer
+ * such as the org-picker's `forspring-arm`), and chrome by the same two tests as marketing-motion (the name starts `forspring-`,
+ * or the target sits inside a control, nav, dialog, toast, spinner or skeleton; keep the CHROME list equal to marketingMotion's,
+ * a test holds them). One finding per target and animation name.
+ */
+export declare function reducedMotion(root?: ParentNode): BasicsFinding[];
 /**
  * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
  * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and

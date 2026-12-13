@@ -12,7 +12,7 @@ import { describe, expect, test } from 'vitest'
 // Kit trains 3a and 4 merge lane branches whose numbers were handed out in ranges (lead-brand D-207 to
 // D-219, lead-ui from D-220) in merge order, not number order; their inversions, measured on the train
 // (kw190/train-4) and by merging main into it, are frozen the same way. D-167 (the site profile's section rules, re-stacked onto main
-// after D-231) is the last one: its number was reserved and its tests are named for it. Numbers are final, so the file is still not reordered.
+// after D-231) is the last one: its number was reserved and its tests are named for it. D-210 and D-211 (the canvas and reduced-motion rules, lead-brand t4g) were handed out before D-232 and are appended after it. Numbers are final, so the file is still not reordered.
 const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [118, 119],
   [122, 123],
@@ -40,6 +40,7 @@ const KNOWN_INVERSIONS: ReadonlyArray<readonly [number, number]> = [
   [184, 197],
   [190, 191],
   [167, 231],
+  [210, 232],
 ]
 
 type Heading = { level: 2 | 3; n: number; suffix: string; id: string; line: number }
