@@ -898,7 +898,8 @@ describe('the wiring on a stand-in page', () => {
       expect(p.values()).toHaveLength(10)
       return ms
     }
-    const best = (N: number, runs: number) => Math.min(...Array.from({ length: runs }, () => work(N)))
+    const best = (N: number, runs: number) =>
+      Math.min(...Array.from({ length: runs }, () => work(N)))
     const small = best(1000, 3)
     const big = best(5000, 3)
     // 5x the options: linear is about 5x the time, n^2 about 25x; 15 leaves room for noise, a hang is caught by the backstop.
