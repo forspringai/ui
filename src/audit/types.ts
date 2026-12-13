@@ -97,6 +97,7 @@ type Rule =
   | 'one-h1'
   | 'one-language'
   | 'ladder-role'
+  | 'notice-touch'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

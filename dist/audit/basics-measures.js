@@ -2776,6 +2776,85 @@ export function textWrap(root = document) {
     return out;
 }
 /**
+ * notice-touch (D-233): a notice (.notice, .toast) that follows a box in the same container is not glued to it and is as wide as it.
+ * A visible .notice or .toast whose previous sibling element is visible, above it and over it (a notice beside a box, in a row, is
+ * not read) is a finding when (1) its top edge is within 1 px of the sibling's bottom edge (a notice that touches the card, list or
+ * table above it), or (2) the sibling draws a box (a border or a fill: a card, panel, table wrapper; running text has no box to
+ * match) and both are block-level and their widths differ by more than 1 px (a notice narrower than the card above it). One finding
+ * per notice, naming both. Left out: an empty notice (no height: a live region the page fills later), a notice with no previous
+ * sibling, and anything in a region's own kit ([data-kit], outside a [data-forspring-ui] island, D-112). Always an error. Runs in
+ * one document.
+ */
+export function noticeTouch(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const blockLevel = (el) => !getComputedStyle(el).display.startsWith('inline');
+    const drawsBox = (el) => {
+        const cs = getComputedStyle(el);
+        const border = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs.getPropertyValue(`border-${s.toLowerCase()}-width`)) > 0 &&
+            cs.getPropertyValue(`border-${s.toLowerCase()}-style`) !== 'none' &&
+            !/rgba?\([^)]*,\s*0\)$|^transparent$/.test(cs.getPropertyValue(`border-${s.toLowerCase()}-color`)));
+        const fill = !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor);
+        return border || fill;
+    };
+    const out = [];
+    for (const el of root.querySelectorAll('.notice, .toast')) {
+        if (out.length >= 20)
+            break;
+        if (el.closest('[data-kit],[data-forspring-ui]')?.hasAttribute('data-kit'))
+            continue;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const prev = el.previousElementSibling;
+        if (!prev || !prev.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const pos = getComputedStyle(prev).position;
+        if (pos === 'absolute' || pos === 'fixed')
+            continue;
+        const b = el.getBoundingClientRect();
+        const a = prev.getBoundingClientRect();
+        if (b.height < 1 || a.height < 1)
+            continue;
+        // above it and over it: a sibling beside the notice in a row is not "the element above"
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        if (a.bottom > b.top + 1 || overlapX <= 0)
+            continue;
+        const gap = b.top - a.bottom;
+        const touches = gap <= 1;
+        const narrow = drawsBox(prev) && blockLevel(prev) && blockLevel(el) && Math.abs(b.width - a.width) > 1;
+        if (!touches && !narrow)
+            continue;
+        const faults = [
+            touches ? `touches it (gap ${r1(gap)}px)` : '',
+            narrow ? `is ${r1(b.width)}px wide where it is ${r1(a.width)}px` : '',
+        ].filter(Boolean);
+        out.push({
+            rule: 'notice-touch',
+            selector: path(el),
+            message: `the notice ${faults.join(' and ')}: it follows ${path(prev)}`,
+            expected: `a gap of at least the flow step (var(--rhythm-flow)) under ${path(prev)}, and the container's width (inline-size 100%)`,
+            note: "the kit's .notice does both itself (D-233), so a page whose CSS or markup overrides it, or a notice that is not the kit's, shows it as one glued, narrower strip",
+            rect: { x: r1(b.x), y: r1(b.y), width: r1(b.width), height: r1(b.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -3266,6 +3345,7 @@ export function basicsMeasures(root = document) {
         ...cardFlat(root),
         ...ladderRole(root),
         ...textWrap(root),
+        ...noticeTouch(root),
         ...productName(root),
         ...chromeTone(root),
         ...oneLanguage(root),

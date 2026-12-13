@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notice-touch, red: a notice glued to the card above and narrower than it</title>
+<!-- The notice-touch rule's red page (the shape Peter saw on a transfer page): no kit CSS, so nothing gives the notice a gap or the
+     container's width. #touching sits flush on #card (gap 0, the same width, so one finding for the touch); #narrow has a gap but is
+     narrower than #wide-card (one finding for the width); #fine has a gap and the card's width and is not a finding; #far sits
+     inside a flex row beside its card, not under it, and is left out. Invented names. -->
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 0; padding: 24px; max-width: 40rem; }
+  .card { border: 1px solid #888; padding: 16px; margin: 0; }
+  .notice { margin: 0; padding: 8px 16px; background: #dfd; }
+  #narrow { width: 60%; margin-top: 16px; }
+  #fine { margin-top: 16px; }
+  .row { display: flex; gap: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <div class="card" id="card">Nordlys Tømrer asks to move two websites.</div>
+    <p class="notice success" id="touching" role="status">The transfer is accepted.</p>
+  </section>
+  <section style="margin-top: 32px">
+    <div class="card" id="wide-card">Holm Snedkeri asks to move one website.</div>
+    <p class="notice success" id="narrow" role="status">The transfer is accepted.</p>
+  </section>
+  <section style="margin-top: 32px">
+    <div class="card" id="ok-card">Acme Energi asks to move three websites.</div>
+    <p class="notice success" id="fine" role="status">The transfer is accepted.</p>
+  </section>
+  <section class="row" style="margin-top: 32px">
+    <div class="card" id="side-card">A card beside a notice.</div>
+    <p class="notice success" id="far" role="status">Beside, not below.</p>
+  </section>
+</main>
+</body>
+</html>
