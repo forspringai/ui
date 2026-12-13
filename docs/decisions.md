@@ -4597,6 +4597,7 @@ Context: an agent's Stop hook should run the design audit; one source in the kit
 - **note** reads `tool_input.file_path` and `cwd` from the hook JSON, finds the repo root with git, and appends a UI file (D-191 globs) to `.forspring-ui-check.pending`, and answers with `hookSpecificOutput.additionalContext` for PostToolUse.
 - Test hook: `BEFORE_DONE_TEST_THROW=1` forces the top-level guard (tests only).
 - This tick is the bin, note, settings and the shell of run; the audit run is tick bd-observe.
+- ui repo: observe from 2026-12-14 to 2026-12-21 (`observeUntil` in `.forspring-ui-check.json`; the command is `node dist/check/before-done.js`, since a package's own bin is not linked into its own node_modules/.bin).
 
 ## D-192: the hook never touches `.forspring-ui-allow.json`
 
