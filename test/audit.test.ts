@@ -5892,6 +5892,7 @@ describe('face-by-role (D-160)', () => {
       'p#eyebrow-bad',
       'p#mono-para',
       'p#para',
+      'td#mono-cell',
     ])
     expect(byId['p#para']).toContain('p uses Archivo Condensed (display only')
     expect(byId['label#lbl']).toContain('label uses Space Mono (code and identifiers only)')
@@ -7420,6 +7421,90 @@ describe('marketing-motion (D-209)', () => {
     )
     expect(of(r).map((f) => `${f.rule} ${f.selector}: ${f.value}`)).toEqual([])
   }, 120_000)
+})
+
+// D-210 and D-211: canvas-motion and reduced-motion, the site profile with --marketing
+describe('canvas-motion and reduced-motion (D-210, D-211)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const both = {
+    widths: [1280],
+    themes: ['light' as const],
+    profile: 'site' as const,
+    marketing: true,
+  }
+  const tail = (f: { selector: string }) => f.selector.split(' > ').pop()
+
+  test('D-210 red: the canvas without aria-hidden, the webgl context and the per-frame resize (one finding)', async () => {
+    const r = await audit(options([fx('canvas-motion-red')], both), browser)
+    const f = of(r, 'canvas-motion').map((x) => `${x.severity} ${tail(x)}: ${x.value}`)
+    expect(f).toContain(
+      'error canvas#c3: canvas#c3 is not hidden from screen readers; a decorative canvas takes aria-hidden="true"',
+    )
+    expect(f).toContain(
+      'error canvas#c4: canvas#c4 asks for a webgl context; marketing pages draw no 3D (brand/README.md section 10)',
+    )
+    const c5 = f.filter((x) => x.includes('canvas#c5'))
+    expect(c5).toHaveLength(1)
+    expect(c5[0]).toMatch(
+      /^error canvas#c5: canvas#c5 is redrawn at its size \d+ times in 3 s with no resize; set its size on resize only \(brand README section 10\)$/,
+    )
+    expect(of(r, 'canvas-motion')).toHaveLength(3)
+  }, 60_000)
+
+  test('D-211 red: two animations still run under reduce; the chrome spinner and the steps() timer are not reported', async () => {
+    const r = await audit(options([fx('canvas-motion-red')], both), browser)
+    const f = of(r, 'reduced-motion').map((x) => `${x.severity} ${tail(x)}: ${x.value}`)
+    expect(f.sort()).toEqual([
+      'error div#f2: div#f2 animates under prefers-reduced-motion: reduce; stop it or make it instant there (D-27)',
+      'error h2.hero: h2.hero animates under prefers-reduced-motion: reduce; stop it or make it instant there (D-27)',
+    ])
+  }, 60_000)
+
+  test('D-210 and D-211 green: an aria-hidden 2d canvas drawn once and an animation with a reduce rule give nothing', async () => {
+    const r = await audit(options([fx('canvas-motion-green')], both), browser)
+    expect(of(r, 'canvas-motion')).toEqual([])
+    expect(of(r, 'reduced-motion')).toEqual([])
+  }, 60_000)
+
+  test('D-210 and D-211 off without both flags: the red page gives nothing under --profile site alone, --marketing alone, or the default', async () => {
+    for (const o of [
+      { ...both, marketing: undefined },
+      { ...both, profile: undefined },
+      { widths: [1280], themes: ['light' as const] },
+    ]) {
+      const r = await audit(options([fx('canvas-motion-red')], o), browser)
+      expect(of(r, 'canvas-motion')).toEqual([])
+      expect(of(r, 'reduced-motion')).toEqual([])
+    }
+  }, 120_000)
+
+  test("D-210 and D-211 the kit's demo, buttons, org-picker and the marketing fixture give none", async () => {
+    const r = await audit(
+      options(
+        [
+          `${base}/dist/demo/index.html`,
+          `${base}/dist/demo/buttons.html`,
+          `${base}/dist/demo/pages/org-picker.da.html`,
+          fx('marketing'),
+        ],
+        both,
+      ),
+      browser,
+    )
+    expect(
+      all(r)
+        .filter((f) => f.rule === 'canvas-motion' || f.rule === 'reduced-motion')
+        .map((f) => `${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 180_000)
+
+  test('D-211 the chrome bucket of reducedMotion is the one of marketingMotion', () => {
+    const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+    const lists = [...src.matchAll(/const CHROME =\s*\n?\s*'([^']+)'/g)].map((m) => m[1])
+    expect(lists.length).toBeGreaterThanOrEqual(2)
+    expect(new Set(lists).size).toBe(1)
+  })
 })
 
 // D-213: the kit's own rhythm faults the calibration found stay fixed

@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -228,17 +228,6 @@ export declare function controlHeight(root?: ParentNode): BasicsFinding[];
  * ([data-kit], outside a [data-forspring-ui] island: that kit draws its own text, D-112). Always an error. Runs in one document.
  */
 export declare function textWrap(root?: ParentNode): BasicsFinding[];
-/**
- * notice-touch (D-233): a notice (.notice, .toast) that follows a box in the same container is not glued to it and is as wide as it.
- * A visible .notice or .toast whose previous sibling element is visible, above it and over it (a notice beside a box, in a row, is
- * not read) is a finding when (1) its top edge is within 1 px of the sibling's bottom edge (a notice that touches the card, list or
- * table above it), or (2) the sibling draws a box (a border or a fill: a card, panel, table wrapper; running text has no box to
- * match) and both are block-level and their widths differ by more than 1 px (a notice narrower than the card above it). One finding
- * per notice, naming both. Left out: an empty notice (no height: a live region the page fills later), a notice with no previous
- * sibling, and anything in a region's own kit ([data-kit], outside a [data-forspring-ui] island, D-112). Always an error. Runs in
- * one document.
- */
-export declare function noticeTouch(root?: ParentNode): BasicsFinding[];
 /**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
@@ -520,7 +509,7 @@ export declare function kickerAboveHeading(root?: ParentNode): BasicsFinding[];
  * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
  * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
  * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
- * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]` and a measure quoted in a table cell (a few short lines, none a sentence, one with a digit: "height 44px"; a word label in a cell is a finding), except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
  * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
  * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
  */
@@ -688,6 +677,24 @@ export declare function headingColour(root?: ParentNode): BasicsFinding[];
  * (D-163) and is reported there, not here. One finding per target and kind. The caller waits for the animations to start.
  */
 export declare function marketingMotion(root?: ParentNode): BasicsFinding[];
+/**
+ * canvas-motion (D-210, site profile with --marketing): a marketing page's canvas is decoration, drawn once. Three findings, each one per
+ * canvas: (a) a getContext('webgl' | 'webgl2' | 'webgpu') call (brand/README.md section 10: no 3D); (b) a canvas width or height write
+ * inside the idle window, which audit.ts opens and closes with `window.__fsMotion.base` and `.end` (a redraw at its size with no resize:
+ * set the size on resize only); (c) no `aria-hidden="true"` on the canvas or an ancestor (a canvas with no layout box is left out).
+ * The context ids and the writes are recorded by audit.ts's init script (it wraps HTMLCanvasElement.prototype.getContext and the
+ * width/height setters before the page's own scripts run). With no record the measure still reads (c).
+ */
+export declare function canvasMotion(root?: ParentNode): BasicsFinding[];
+/**
+ * reduced-motion (D-211, site profile with --marketing): with `prefers-reduced-motion: reduce` emulated (audit.ts does that, waits
+ * 100 ms, and restores it after), an animation that is not chrome and still `running` is a finding (D-27: durations are 0 and
+ * animations off). Left out: transitions, zero-duration animations, animations whose every keyframe easing is `steps()` (a timer
+ * such as the org-picker's `forspring-arm`), and chrome by the same two tests as marketing-motion (the name starts `forspring-`,
+ * or the target sits inside a control, nav, dialog, toast, spinner or skeleton; keep the CHROME list equal to marketingMotion's,
+ * a test holds them). One finding per target and animation name.
+ */
+export declare function reducedMotion(root?: ParentNode): BasicsFinding[];
 /**
  * marketing-type (D-218, --marketing only): the marketing roles' face, weight and colour. Every visible `.eyebrow` / `[data-eyebrow]`
  * is the mono face (--font-mono) and --muted-foreground (within 2 per channel for rgb values, equal strings otherwise); its size and

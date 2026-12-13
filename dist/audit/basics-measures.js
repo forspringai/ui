@@ -5440,7 +5440,7 @@ export function kickerAboveHeading(root = document) {
  * 700 to 900 (and the wordmark, whose paths are not text). It is a finding on an element whose own text is running text (a `p`, `li`,
  * `td`, `dd`, `label`, a button's label, a text node of 40 characters or more, or one that sets on two lines or more) and on a heading
  * (`h1` to `h6`, `[role=heading]`) under weight 700; a heading at 700 to 900 passes, however long. Space Mono is for code and quoted
- * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]`, except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
+ * identifiers: a finding outside `code, kbd, samp, pre, [data-mono]` and a measure quoted in a table cell (a few short lines, none a sentence, one with a digit: "height 44px"; a word label in a cell is a finding), except the marketing eyebrow (`.eyebrow`, `[data-eyebrow]`), which
  * must be upper case at 13 px. The face is the FIRST family of the computed `font-family`. Text inside an `svg` is a drawing and is left
  * out, as are hidden and empty elements. One finding per element, at most 20. Read from computed styles and ranges only.
  */
@@ -5466,6 +5466,16 @@ export function faceByRole(root = document) {
         .trim()
         .replace(/^["']|["']$/g, '')
         .toLowerCase();
+    function quotesMeasure(text) {
+        const lines = text
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+        return (lines.length > 0 &&
+            lines.length <= 8 &&
+            lines.every((l) => l.length <= 40 && !/[.!?]$/.test(l)) &&
+            /\d/.test(text));
+    }
     const DISPLAY_ONLY = 'display only: headings 700 to 900';
     const MONO_ONLY = 'code and identifiers only';
     const out = [];
@@ -5543,6 +5553,10 @@ export function faceByRole(root = document) {
         }
         // Space Mono
         if (el.closest('code, kbd, samp, pre, [data-mono]'))
+            continue;
+        // a measure quoted in a spec table cell ("height 44px", "rgb(58, 79, 209)"): a value to copy, like code
+        const cell = el.closest('td, th, [role="cell"], [role="gridcell"]');
+        if (cell && quotesMeasure(cell.textContent ?? ''))
             continue;
         if (el.closest('.eyebrow, [data-eyebrow]')) {
             const size = parseFloat(cs.fontSize);
@@ -7162,6 +7176,175 @@ export function marketingMotion(root = document) {
                 note: 'an off-screen loop spends the battery for nobody (D-209; review: scroll-triggered starts are not measured)',
                 advisory: true,
             });
+    }
+    return out;
+}
+/**
+ * canvas-motion (D-210, site profile with --marketing): a marketing page's canvas is decoration, drawn once. Three findings, each one per
+ * canvas: (a) a getContext('webgl' | 'webgl2' | 'webgpu') call (brand/README.md section 10: no 3D); (b) a canvas width or height write
+ * inside the idle window, which audit.ts opens and closes with `window.__fsMotion.base` and `.end` (a redraw at its size with no resize:
+ * set the size on resize only); (c) no `aria-hidden="true"` on the canvas or an ancestor (a canvas with no layout box is left out).
+ * The context ids and the writes are recorded by audit.ts's init script (it wraps HTMLCanvasElement.prototype.getContext and the
+ * width/height setters before the page's own scripts run). With no record the measure still reads (c).
+ */
+export function canvasMotion(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const own = (el) => {
+        let seg = el.tagName.toLowerCase();
+        if (el.id)
+            return `${seg}#${el.id}`;
+        const classes = [...el.classList].slice(0, 2);
+        if (classes.length)
+            seg += '.' + classes.join('.');
+        return seg;
+    };
+    const rec = window.__fsMotion;
+    const out = [];
+    const add = (el, f) => {
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'canvas-motion',
+            selector: path(el),
+            rect: { x: r1(r.x), y: r1(r.y + window.scrollY), width: r1(r.width), height: r1(r.height) },
+            ...f,
+        });
+    };
+    if (rec) {
+        const asked = new Map();
+        for (const c of rec.ctx)
+            if (/^(webgl2?|experimental-webgl|webgpu)$/.test(c.id) && !asked.has(c.el))
+                asked.set(c.el, c.id);
+        for (const [el, id] of asked) {
+            if (!root.contains(el))
+                continue;
+            add(el, {
+                message: `${own(el)} asks for a ${id} context; marketing pages draw no 3D (brand/README.md section 10)`,
+                expected: 'a 2d canvas, or none',
+                note: 'a WebGL canvas costs the battery and is a heavy decoration (D-210)',
+                error: true,
+            });
+        }
+        if (rec.base !== undefined) {
+            const counts = new Map();
+            for (const w of rec.writes) {
+                if (w.t < rec.base || (rec.end !== undefined && w.t > rec.end))
+                    continue;
+                counts.set(w.el, (counts.get(w.el) ?? 0) + 1);
+            }
+            const secs = Math.round(((rec.end ?? rec.base) - rec.base) / 1000) || 3;
+            for (const [el, n] of counts) {
+                if (!root.contains(el))
+                    continue;
+                add(el, {
+                    message: `${own(el)} is redrawn at its size ${n} times in ${secs} s with no resize; set its size on resize only (brand README section 10)`,
+                    expected: 'no width or height write while the page is idle',
+                    note: 'writing width or height clears the canvas and reallocates it; do it when the window resizes (D-210)',
+                    error: true,
+                });
+            }
+        }
+    }
+    for (const el of root.querySelectorAll('canvas')) {
+        if (el.getClientRects().length === 0)
+            continue;
+        if (el.closest('[aria-hidden="true"]'))
+            continue;
+        add(el, {
+            message: `${own(el)} is not hidden from screen readers; a decorative canvas takes aria-hidden="true"`,
+            expected: 'aria-hidden="true" on the canvas or an ancestor',
+            note: 'a canvas has no text for a screen reader to read (D-210)',
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * reduced-motion (D-211, site profile with --marketing): with `prefers-reduced-motion: reduce` emulated (audit.ts does that, waits
+ * 100 ms, and restores it after), an animation that is not chrome and still `running` is a finding (D-27: durations are 0 and
+ * animations off). Left out: transitions, zero-duration animations, animations whose every keyframe easing is `steps()` (a timer
+ * such as the org-picker's `forspring-arm`), and chrome by the same two tests as marketing-motion (the name starts `forspring-`,
+ * or the target sits inside a control, nav, dialog, toast, spinner or skeleton; keep the CHROME list equal to marketingMotion's,
+ * a test holds them). One finding per target and animation name.
+ */
+export function reducedMotion(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const own = (el) => {
+        let seg = el.tagName.toLowerCase();
+        if (el.id)
+            return `${seg}#${el.id}`;
+        const classes = [...el.classList].slice(0, 2);
+        if (classes.length)
+            seg += '.' + classes.join('.');
+        return seg;
+    };
+    const CHROME = 'button, a:not(:has(h1, h2, h3, h4, p, img)), [role="button"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="status"], [role="switch"], [role="tab"], input, select, textarea, label, summary, nav, dialog, .toast, .spinner, .skeleton';
+    const out = [];
+    const seen = new Set();
+    for (const a of document.getAnimations()) {
+        if ('transitionProperty' in a)
+            continue;
+        const effect = a.effect;
+        const el = effect?.target;
+        if (!effect || !el || !root.contains(el) || !el.isConnected)
+            continue;
+        if (a.playState !== 'running')
+            continue;
+        const name = a.animationName ?? '';
+        if (name.startsWith('forspring-') || el.closest(CHROME))
+            continue;
+        const t = effect.getTiming();
+        if (typeof t.duration === 'number' && t.duration === 0)
+            continue;
+        const easings = effect
+            .getKeyframes()
+            .slice(0, -1)
+            .map((k) => String(k.easing));
+        if (easings.length > 0 && easings.every((e) => /^steps\(|^step-(start|end)$/.test(e)))
+            continue;
+        const key = `${path(el)}|${name}`;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'reduced-motion',
+            selector: path(el),
+            rect: { x: r1(r.x), y: r1(r.y + window.scrollY), width: r1(r.width), height: r1(r.height) },
+            message: `${own(el)} animates under prefers-reduced-motion: reduce; stop it or make it instant there (D-27)`,
+            expected: 'no running animation under prefers-reduced-motion: reduce',
+            note: 'a person who asked for less motion gets none: wrap the animation in @media (prefers-reduced-motion: no-preference) or set it to none under reduce (D-211)',
+            error: true,
+        });
     }
     return out;
 }

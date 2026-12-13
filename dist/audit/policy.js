@@ -49,6 +49,8 @@ export const BASICS_RULES = [
     'signin-link',
     'heading-colour',
     'marketing-motion',
+    'canvas-motion',
+    'reduced-motion',
     'marketing-type',
     'product-name',
     'chrome-tone',
@@ -134,6 +136,16 @@ export const SITE_PROFILE_RULES = [
         rule: 'marketing-motion',
         how: 'marketing',
         help: 'with --marketing too: an animation of 400 to 1200 ms that eases out (D-209)',
+    },
+    {
+        rule: 'canvas-motion',
+        how: 'marketing',
+        help: 'with --marketing too: a canvas is aria-hidden, no WebGL, no redraw at its size while idle (D-210)',
+    },
+    {
+        rule: 'reduced-motion',
+        how: 'marketing',
+        help: 'with --marketing too: no non-chrome animation still runs under prefers-reduced-motion: reduce (D-211)',
     },
 ];
 export const ALLOW_FILE = '.forspring-ui-allow.json';
