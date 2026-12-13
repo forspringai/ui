@@ -55,6 +55,9 @@ class FakeEl {
   getAttribute(n: string) {
     return this.attrs.get(n) ?? null
   }
+  get textContent(): string {
+    return this.childNodes.map((c) => (c instanceof FakeEl ? c.textContent : c.nodeValue)).join('')
+  }
   descendants(): FakeEl[] {
     return this.children.flatMap((c) => [c, ...c.descendants()])
   }
@@ -247,4 +250,24 @@ test('F1: a clean page has no finding; adding one fault always gives a finding',
     }),
     { numRuns: 300 },
   )
+})
+
+test('a measure quoted in a spec table cell is left alone; a word label or a sentence in a cell, and a measure outside a cell, are findings', () => {
+  const cell = (tag: string, ...kids: (FakeEl | FakeText)[]) => new FakeEl(tag).append(...kids)
+  const table = (c: FakeEl) => new FakeEl('table').append(new FakeEl('tr').append(c))
+  const green = table(
+    cell(
+      'td',
+      el('span', 'height 44px', { family: MONO }),
+      new FakeText('\n'),
+      el('span', 'rgb(58, 79, 209)', { family: MONO }),
+      new FakeText('\n'),
+      el('span', 'Archivo', { family: MONO }),
+    ),
+  )
+  expect(sel(run(green))).toEqual([])
+  const label = table(cell('td', el('span', 'Customer name', { family: MONO })))
+  const sentence = table(cell('td', el('span', 'Moved 2 hours earlier.', { family: MONO })))
+  const outside = el('p', 'height 44px', { family: MONO })
+  expect(run(label, sentence, outside).length).toBe(3)
 })
