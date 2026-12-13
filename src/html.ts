@@ -2243,7 +2243,7 @@ export function confirmDestructive(o: ConfirmDestructiveOptions): Html {
 
 // --- Help: "Hjælp" beside the person, "Hvad skete der?" and "Mine sager" (D-136) ---------------------
 
-/** The help panel's languages: the kit's three (D-136, D-233). */
+/** The help panel's languages: the kit's three (D-136, D-234). */
 export type HelpLang = Lang
 
 /** What a report is: a person's "Hvad skete der?" ("help"), or a failure the error component files by itself ("error",
@@ -2574,7 +2574,7 @@ export function help(o: HelpOptions): Html {
   const context = html`<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, '', 'url')}${o.org ? row(t.org, o.org) : ''}${row(t.time, '', 'time')}${row(t.browser, '', 'browser')}${o.appVersion ? row(t.version, o.appVersion) : ''}</dl></div>`
   const field = html`<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required maxlength="4000" autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`
   const shot = html`<div class="help-shot" data-help-shot hidden></div><template data-help-shot-tpl><input type="checkbox" name="screenshot" id="${ids.shot}" aria-describedby="${`${ids.shot}-note`}"><label for="${ids.shot}">${t.shot}</label><p class="hint" id="${`${ids.shot}-note`}">${t.shotNote}</p></template>`
-  // notice() takes the panel's language (D-233), so the error ref's words follow it too. The script writes
+  // notice() takes the panel's language (D-234), so the error ref's words follow it too. The script writes
   // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
   const failed = html`<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: 'error', label: t.errorLabel, title: t.failed, text: html`<span data-help-error-text>${t.kept}</span>`, lang: o.lang })}</div>`
   const casesButton = html`<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`

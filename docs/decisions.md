@@ -4791,7 +4791,7 @@ Context: D-27 says that under reduced motion durations are 0 and animations are 
 - **The spike's limits.** Only animations running 100 ms after the switch are read; one that starts later (a scroll trigger) is not seen. A running transition is not read. No suite site was measured: only the kit's pages and the fixtures (demo index, buttons, the org-picker pages, test/fixtures/marketing.html: none).
 - Exported as `reducedMotion`, not part of `basicsMeasures()`. Tests: the same fixtures, test/audit.test.ts "D-211".
 
-## D-233: Mexican Spanish (es-MX) in the kit's phrase tables (no version bump)
+## D-234: Mexican Spanish (es-MX) in the kit's phrase tables (no version bump)
 
 Context: PR #170 (D-150 and D-152 on its own branch, 10 Dec) gave the kit Spanish, but main was reformatted and refactored since, so it could not merge. This is the same work re-applied by hand on main. `es` is the language code, `es-MX` the locale.
 - **No customer org gets Spanish by default.** Spanish shows only where a person or an org chose `es` and the product passes it as `lang`. Every default stays as it was (Danish where a helper defaults, the products' own choice elsewhere).

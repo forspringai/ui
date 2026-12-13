@@ -1,4 +1,4 @@
-// Mexican Spanish (es-MX, written `es`) in every table keyed by Lang (D-233): each table has an es entry with the same keys as
+// Mexican Spanish (es-MX, written `es`) in every table keyed by Lang (D-234): each table has an es entry with the same keys as
 // da and en, a function entry takes the same arguments in all three, no es text is an English fall-back, the register is tú
 // (never vosotros or usted), and every exported component that takes `lang` draws an es page with no unfilled {placeholder},
 // no "undefined" and no "[object". The words were reviewed by the customer's reviewer; "Basado en" is their one change.
