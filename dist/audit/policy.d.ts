@@ -1,7 +1,18 @@
 import type { BasicsRule } from './basics-measures.js';
-import type { AuditResult, PageResult, Tally, Waiver } from './types.js';
+import type { AuditResult, Finding, PageResult, Tally, Waiver } from './types.js';
 /** The UI basics rules: errors by default (kit-class is review), never dropped by an option (D-157). */
 export declare const BASICS_RULES: readonly BasicsRule[];
+/**
+ * The rules only `--profile site` adds: the one list the --help text is built from and the test checks against audit.ts.
+ * `how` says where audit.ts gates the rule: 'measure' (SITE_MEASURES, run in the page and each frame), 'marketing' (SITE_MARKETING_MEASURES,
+ * only with --marketing too) or 'page' (a check of the page's head or footer, or across pages; gated by hand in audit.ts).
+ * Gate a new site-profile rule in audit.ts AND add it here with its short help line; test/audit-policy.test.ts fails when they differ.
+ */
+export declare const SITE_PROFILE_RULES: readonly {
+    rule: Finding['rule'];
+    help: string;
+    how: 'measure' | 'marketing' | 'page';
+}[];
 export declare const ALLOW_FILE = ".forspring-ui-allow.json";
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
 export declare const REASON_MIN = 20;

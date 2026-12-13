@@ -11,10 +11,15 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, describe, expect, test } from 'vitest'
 import { redlineReport } from '../src/audit/alignment.ts'
-import { parseArgs } from '../src/audit/args.ts'
-import { basicsFindings, formatText } from '../src/audit/audit.ts'
+import { parseArgs, USAGE } from '../src/audit/args.ts'
+import {
+  basicsFindings,
+  formatText,
+  SITE_MARKETING_MEASURES,
+  SITE_MEASURES,
+} from '../src/audit/audit.ts'
 import type { BasicsFinding } from '../src/audit/basics-measures.ts'
-import { conclude, headline, readWaivers } from '../src/audit/policy.ts'
+import { conclude, headline, readWaivers, SITE_PROFILE_RULES } from '../src/audit/policy.ts'
 import type { Finding, PageResult, Waiver } from '../src/audit/types.ts'
 import { readAllow } from '../src/check/org-lists.ts'
 
@@ -335,5 +340,29 @@ describe('the report lists every finding', () => {
     )
     expect(html).toContain('Stale (a warning): hit-area')
     expect(html).not.toContain('0 findings')
+  })
+})
+
+// ui-audit --help lists the site profile's rules from one list; audit.ts runs its measures from two arrays. No browser: the
+// arrays are values, so no source text is read.
+describe('--profile site help (SITE_PROFILE_RULES)', () => {
+  const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+  const listed = (how: 'measure' | 'marketing' | 'page') =>
+    SITE_PROFILE_RULES.filter((r) => r.how === how).map((r) => r.rule)
+
+  test('--help names every site-profile rule with its help line', () => {
+    expect(SITE_PROFILE_RULES.length).toBeGreaterThan(0)
+    for (const { rule, help } of SITE_PROFILE_RULES)
+      expect(USAGE, rule).toContain(`${rule}: ${help}`)
+  })
+
+  test('the measures audit.ts gates on the site profile are exactly the listed ones, in order', () => {
+    expect(SITE_MEASURES.map((f) => kebab(f.name))).toEqual(listed('measure'))
+    expect(SITE_MARKETING_MEASURES.map((f) => kebab(f.name))).toEqual(listed('marketing'))
+  })
+
+  test('a rule is listed once', () => {
+    const names = SITE_PROFILE_RULES.map((r) => r.rule)
+    expect(new Set(names).size).toBe(names.length)
   })
 })
