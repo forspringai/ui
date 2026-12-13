@@ -68,6 +68,65 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'ladder-role',
 ]
 
+/**
+ * The rules only `--profile site` adds: the one list the --help text is built from and the test checks against audit.ts.
+ * `how` says where audit.ts gates the rule: 'measure' (SITE_MEASURES, run in the page and each frame), 'marketing' (SITE_MARKETING_MEASURES,
+ * only with --marketing too) or 'page' (a check of the page's head or footer, or across pages; gated by hand in audit.ts).
+ * Gate a new site-profile rule in audit.ts AND add it here with its short help line; test/audit-policy.test.ts fails when they differ.
+ */
+export const SITE_PROFILE_RULES: readonly {
+  rule: Finding['rule']
+  help: string
+  how: 'measure' | 'marketing' | 'page'
+}[] = [
+  { rule: 'icon-tile-stack', how: 'measure', help: '3 cards with an icon tile above the heading' },
+  {
+    rule: 'kicker-above-heading',
+    how: 'measure',
+    help: 'a small label above the heading in 2 sections or more',
+  },
+  {
+    rule: 'heading-colour',
+    how: 'measure',
+    help: 'a heading in a colour the kit does not give headings',
+  },
+  {
+    rule: 'asset-format',
+    how: 'measure',
+    help: 'a font without swap, a png or jpeg, an image over 2x its drawn width (D-180)',
+  },
+  {
+    rule: 'one-cta',
+    how: 'measure',
+    help: "the page's primary-filled actions are one wording, one destination (D-203)",
+  },
+  {
+    rule: 'content-width',
+    how: 'measure',
+    help: 'a block of main wider than 1200 px of content (D-168)',
+  },
+  {
+    rule: 'suite-row',
+    how: 'page',
+    help: "the footer holds suiteRow()'s row, in the page's language (D-201)",
+  },
+  {
+    rule: 'page-head',
+    how: 'page',
+    help: 'description, canonical, og:url and og:image present and right (D-177)',
+  },
+  {
+    rule: 'head-unique',
+    how: 'page',
+    help: 'no two pages of a run share a description or a share image (D-204)',
+  },
+  {
+    rule: 'marketing-motion',
+    how: 'marketing',
+    help: 'with --marketing too: an animation of 400 to 1200 ms that eases out (D-209)',
+  },
+]
+
 export const ALLOW_FILE = '.forspring-ui-allow.json'
 /** A waiver's reason says why this finding is wrong or must stand: at least this many characters. */
 export const REASON_MIN = 20
