@@ -1,0 +1,19 @@
+{
+  "base": "http://127.0.0.1:{port}",
+  "start": "node scripts/demo.ts",
+  "ready": "/dist/demo/",
+  "pages": ["/dist/demo/pages/choose-org.da.html", "/dist/demo/pages/lead.en.html"],
+  "budgetJs": "20kb",
+  "globs": {
+    "include": [
+      "css/**/*.css",
+      "src/html.ts",
+      "src/pages.ts",
+      "src/connect.ts",
+      "src/scripts/*.ts",
+      "demo/**"
+    ],
+    "exclude": []
+  },
+  "observeUntil": "2026-12-21"
+}

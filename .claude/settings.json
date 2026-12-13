@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": ["Edit(**/.forspring-ui-allow.json)", "Write(**/.forspring-ui-allow.json)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node dist/check/before-done.js note"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node dist/check/before-done.js run",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

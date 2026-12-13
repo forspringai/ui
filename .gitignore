@@ -2,3 +2,4 @@ node_modules/
 *.log
 .vitest/
 test/visual/__diff__/
+.forspring-ui-check.pending
