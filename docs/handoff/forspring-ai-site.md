@@ -16,6 +16,14 @@ settings output in section 3 was produced in the ui repo at v0.110.0. Names in e
 2. **`start`:** the site's dev or preview command, taking the port from `PORT` (or `{port}`). Its lead fills it in.
 3. **`pages`:** the four most-visited pages besides `/`. Its lead fills them in (analytics).
 
+## Answers from lead-brand (13 Dec 2026)
+
+1. **Where the site lives.** forspring.ai is a SiteSpring workspace site (site slug `forspring`, org `forspring`): an Astro project that is edited only through the `sitespring` CLI or MCP with the site's own key, never a git checkout on a developer machine. lead-brand drafts, previews and deploys it (cos 4810). So there is no local repo for a Claude Code Stop hook to run in; the before-done hook below applies only if the site is ever worked on as a local checkout. Until then, the same kit check runs against the draft's PREVIEW address from any box with the built kit:
+   `node dist/audit/cli.js https://forspring--preview.sites.sitespring.app/ --profile site --marketing`
+   Do it before every deploy that changes a page, and list findings in the deploy note.
+2. **`start`.** Not needed for the preview-address run above. For a local checkout, the Astro preview command with the port from `{port}`.
+3. **`pages`.** `/`, `/da`, `/spring`, `/da/spring`, `/da/priser` (the front pages and the product and price pages; adjust from analytics once the hook is wired).
+
 ## 1. `package.json`
 
 ```
