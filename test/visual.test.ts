@@ -77,6 +77,7 @@ const SECTIONS: Record<string, string> = {
   'React-knap og dialog': 'react-dialog',
   'Valg fra liste': 'select-listbox',
   'Fejl med detaljer': 'error-state',
+  'Topbjælke på telefon': 'bar-phone',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }

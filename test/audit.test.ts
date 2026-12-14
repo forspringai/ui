@@ -1899,8 +1899,9 @@ describe('phone-width bar and list options (D-132)', () => {
     expect(r.row).toBeGreaterThan(20)
   }, 60_000)
 
-  // rsz 1: the one-row bar. Brand, org switcher and avatar share a row; the brand keeps its width; the org name is cut with an
-  // ellipsis; nothing runs past the bar. Without bar-one-row the same bar wraps at 380 (the default is unchanged).
+  // rsz 1: the one-row bar. Brand and avatar share a row; the brand keeps its width; nothing runs past the bar. Since D-236 the
+  // org switcher has its own row under them on a phone and its name is whole (D-132 cut it with an ellipsis). Without bar-one-row
+  // the same bar wraps at 380 (the default is unchanged).
   const barRow = () => {
     const inner = document.querySelector('.bar-inner')!
     const parts = ['.brand', '.org-switcher > summary', '.user-menu > summary'].map(
@@ -1917,6 +1918,7 @@ describe('phone-width bar and list options (D-132)', () => {
       const pad = parseFloat(getComputedStyle(inner).paddingRight)
       return {
         oneRow: r.every((a) => r.every((b) => a.top < b.bottom && b.top < a.bottom)),
+        orgBelow: r[1]!.top >= r[0]!.bottom && r[1]!.top >= r[2]!.bottom,
         brandKept: Math.abs(before - natural) < 0.5,
         cut:
           name.scrollWidth > name.clientWidth + 0.5 &&
@@ -1934,10 +1936,16 @@ describe('phone-width bar and list options (D-132)', () => {
   }
 
   test.each(['light', 'dark'] as const)(
-    'rsz: at 380 px (%s) bar({ oneRow }) keeps brand, org switcher and avatar on one row, the org name cut with an ellipsis; the plain bar still wraps',
+    'rsz, D-236: at 380 px (%s) bar({ oneRow }) keeps brand and avatar on one row, the org switcher on its own row under them with the whole name; the plain bar still wraps',
     async (theme) => {
       const r = await at('phone-rows.html', 380, barRow, theme)
-      expect(r.option).toEqual({ oneRow: true, brandKept: true, cut: true, inside: true })
+      expect(r.option).toEqual({
+        oneRow: false,
+        orgBelow: true,
+        brandKept: true,
+        cut: false,
+        inside: true,
+      })
       expect(r.plain.oneRow).toBe(false)
     },
     60_000,
@@ -1945,7 +1953,13 @@ describe('phone-width bar and list options (D-132)', () => {
 
   test('rsz: at 1280 px the one-row bar shows the whole org name', async () => {
     const r = await at('phone-rows.html', 1280, barRow)
-    expect(r.option).toEqual({ oneRow: true, brandKept: true, cut: false, inside: true })
+    expect(r.option).toEqual({
+      oneRow: true,
+      orgBelow: false,
+      brandKept: true,
+      cut: false,
+      inside: true,
+    })
   }, 60_000)
 
   // D-141 bar-one-row: an app's bar with the wordmark, the product switcher, the help button and the person, and no option set,
@@ -2993,7 +3007,8 @@ describe('the help panel (D-136)', () => {
   }, 60_000)
 
   // The bar: next to the person. At 380 in the one-row bar the trigger is a touch-floor square, its word its accessible name,
-  // and brand, org switcher, help and avatar share the row inside the window; at 1280 the word shows.
+  // and brand, help and avatar share the row inside the window, the org switcher on its own row under them (D-236); at 1280 the
+  // word shows and all four share the row.
   const barParts = () => {
     const q = (s: string) => document.querySelector<HTMLElement>(s)!
     const parts = [
@@ -3004,9 +3019,14 @@ describe('the help panel (D-136)', () => {
     ].map((s) => q(s).getBoundingClientRect())
     const t = parts[2]!
     const word = q('.help-trigger-word').getBoundingClientRect()
+    // D-236: on a phone the org switcher has its own row under the others, so the row is brand, help and avatar.
+    const org = parts[1]!
+    const orgBelow = org.top >= parts[0]!.bottom
+    const row = orgBelow ? [parts[0]!, t, parts[3]!] : parts
     return {
-      oneRow: parts.every((a) => parts.every((b) => a.top < b.bottom && b.top < a.bottom)),
-      order: parts.every((p, i) => i === 0 || p.left >= parts[i - 1]!.right),
+      oneRow: row.every((a) => row.every((b) => a.top < b.bottom && b.top < a.bottom)),
+      order: row.every((p, i) => i === 0 || p.left >= row[i - 1]!.right),
+      orgBelow,
       nextToPerson: parts[3]!.left - t.right,
       size: [Math.round(t.width), Math.round(t.height)],
       wordShown: word.width > 1,
@@ -3017,13 +3037,14 @@ describe('the help panel (D-136)', () => {
   }
 
   test.each(['light', 'dark'] as const)(
-    'at 380 px (%s) the one-row bar keeps brand, org switcher, help and avatar on one row; the help is a 44 px square named Hjælp',
+    'at 380 px (%s) the one-row bar keeps brand, help and avatar on one row, the org switcher under them (D-236); the help is a 44 px square named Hjælp',
     async (theme) => {
       const page = await open(380, '', theme)
       try {
         expect(await page.evaluate(barParts)).toEqual({
           oneRow: true,
           order: true,
+          orgBelow: true,
           nextToPerson: 8,
           size: [44, 44],
           wordShown: false,

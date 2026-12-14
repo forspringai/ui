@@ -62,6 +62,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   as the account's; without it the bar wraps its items onto a second row. Anything else in the bar (the product
   switcher, `controls`) keeps its width and must still fit, so leave those out of a one-row bar. Never write the
   bar's flex rules in your own CSS: `forspring-ui-check overrides` counts that as reaching into the bar.
+- **With an org switcher, the one-row bar is two rows on a phone** (D-236): the org switcher takes its own full-width row under the brand, the product switcher, the help and the person, and shows the whole name (cut only past the row's width); the brand never shrinks. A bar without an org switcher stays one row, and wide windows are unchanged.
 - **`bar()`** is the bar alone, for a rich app that draws its own frame. Don't build a bar of your own
   or reword its menus: the org switcher, the product switcher and "Log ud af Forspring" are the same in
   every product (D-17). It uses `orgPath()` to keep the person's place when they switch org and
