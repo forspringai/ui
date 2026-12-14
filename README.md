@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.112.0
+pnpm add github:forspringai/ui#v0.113.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -959,6 +959,8 @@ across a menu (half its width or more) off the inset the menu's other rows share
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 
 **New in the next release (D-217; the version is set at release):** `control-radius` also reports a control drawn as a pill (a corner of half its height or more, and above the 3 px token, or 999px), alone or with others: use `var(--radius-control)` (3 px); a pill is for `.tag`, `.badge` and avatars. A button-drawn switch or radio (`role="switch"`, `role="radio"`) is round by design and is not reported. A product with pill buttons may see new errors on bumping.
+**New in 0.113.0 (D-236):** with an org switcher the one-row bar becomes two rows on a phone, so the brand and the org name are no longer clipped at 390 px (the bar is 113 px tall there, was 65). Products that carry their own override for this (SiteSpring's `.bar-one-row`) can drop it when they bump. The kit's visual baselines for the phone bar and the open dialog at 380 moved with it.
+
 **New in 0.112.0 (D-233, D-235):** a notice keeps the gap to what is above it and takes its container's width, and the audit rule `notice-touch` (always an error) finds a notice that touches the block above it. The form dialog is `min(45rem, 92vw)` wide and at most 90 % of the viewport tall, with a scrolling body and sticky actions; on a phone it is full width at the bottom edge. A dialog's text area keeps the kit minimum and grows to six lines, then scrolls, and `.field-row` puts fields side by side. The audit rule `dialog-fit` (always an error) checks that a dialog fits its viewport. The kit's visual baselines for notices, signals, the error state and the open dialog moved with these changes.
 
 **New in 0.111.0 (D-167, D-210, D-211, D-232, D-234):** Mexican Spanish (es-MX) joins the kit's phrase tables: a product that passes the language `es` gets the same texts in Spanish with "tú", and no organisation gets Spanish by default. `errorState()` is the one error component: what happened, a "Detaljer" fold with the trace id, and a retry only when it is safe to retry. Three site-profile audit rules, `section-rhythm`, `section-grounds` and `one-dark-surface`, and two marketing rules, `canvas-motion` and `reduced-motion` (both only with `--profile site --marketing`), join the rules that `--profile help` lists. `face-by-role` no longer flags a measure quoted in a table cell. The brand guide's grids and the one-page sheet's chip are fixed, and the ui repo runs its own before-done check in observe mode until 2026-12-21. For product leads: the waiver hand-off docs, one per repo, are in `docs/handoff/`; the calibration of the audit on our own pages is in `docs/calibration-yne.md`.
