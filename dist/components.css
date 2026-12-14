@@ -178,7 +178,7 @@
      on ui's own button classes. A product's own classed button (a CRM's 16px tick box, a 26px segment, a 30px header button)
      sets its own box; min-height here would stretch it to 44px. The list is every class ui puts on a <button> (test/button-geometry.test.ts
      keeps it so); typography, the cursor, the radius, the primary look and the focus ring stay for every button. */
-  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu-phone, .row-menu, .bare):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     min-height: var(--control-height);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--primary);
@@ -1679,6 +1679,37 @@
     font-size: var(--text-content-small);
     color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* A page head's facts (D-237): `.meta.stack-phone` holding `.fact`s, each a label span then a value span. Above the phone width the
+     facts run in one row; at 560 px and under they stack one per line, the label beside its value (a two-column grid, `.fact` is
+     display: contents so every label shares one column). */
+  .meta.stack-phone {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    row-gap: var(--space-1);
+  }
+
+  .meta.stack-phone > .fact {
+    display: inline-flex;
+    gap: var(--space-2);
+  }
+
+  .meta.stack-phone > .fact > :last-child {
+    color: var(--foreground);
+  }
+
+  @media (max-width: 560px) {
+    .meta.stack-phone {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: var(--space-4);
+    }
+
+    .meta.stack-phone > .fact {
+      display: contents;
+    }
   }
 
   /* A standalone link ("Se alle ›") is a 24px target at every width (WCAG 2.2 2.5.8, D-79): two stacked in a table's
@@ -4899,7 +4930,7 @@
     /* Small, ghost and icon-only buttons and chips keep their drawn box here (D-138); their hit area grows to the touch floor
        instead, see the hit area block below. Default-size buttons, fields and the bar's controls grow to it, as before. A product's
        own classed button keeps the box its CSS gives it (D-109): the same list as the base layer's button box. */
-    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
+    :is(button:is(:not([class]), .small, .ghost, .wide, .danger, .warning, .success, .critical, .icon-only, .switch, .gsi, .connect-copy, .org-picker-row, .tag-remove, .mc-chip-remove, .tooltip-trigger, .strip-action, .help-trigger, .menu-item, .menu-item-danger, .tab, .select-trigger, .row-menu-phone, .row-menu, .bare):not(.small, .ghost, .icon-only, .row-menu, .tooltip-trigger):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *), .button:not(.small, .ghost, .icon-only, .row-menu)):not(.switch, .gsi),
     :is(input, select):where(:not([class]), .small):not([type="checkbox"], [type="radio"]):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
     .bar-inner :is(select, input:not([type="checkbox"], [type="radio"])),
     button.small.help-trigger,
@@ -4971,6 +5002,29 @@
   ul.list li:has(> .grow .meta) > :is(button, .button).row-menu {
     align-self: flex-start;
     transform: translateY(calc((var(--text-content-body) * var(--leading-content-body) - var(--control-height-small)) / 2));
+  }
+
+  /* A page head's lone "..." (D-237): the row menu's look on a phone (560 px and under), the plain small button above it. The 44 px hit
+     area is the small button's own (the block above); here the borderless look and the area's full width, as the row menu has. */
+  @media (max-width: 560px) {
+    :is(button, .button).row-menu-phone {
+      border-color: transparent;
+      background: transparent;
+      color: var(--foreground);
+      margin-inline-end: calc(-1 * var(--space-2));
+    }
+
+    :is(button, .button).row-menu-phone:hover {
+      background: var(--muted);
+    }
+
+    :is(button, .button).row-menu-phone:active {
+      background: color-mix(in srgb, var(--muted) 70%, var(--foreground));
+    }
+
+    :is(button, .button).row-menu-phone::after {
+      inset-inline: min(0%, calc((100% - var(--control-touch)) / 2));
+    }
   }
 
   /* The last control of its row has no neighbour on its outer side: the hit area is the full 44 px there (and on the inner side when

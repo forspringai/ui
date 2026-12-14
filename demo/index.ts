@@ -1065,6 +1065,12 @@ ${errorState({ lang: 'en', text: 'The payment did not go through. Check the card
 <p>På en telefon får organisationsvælgeren sin egen række under mærket, så et langt navn står helt, og mærket aldrig bliver skåret. Uden organisationsvælger bliver bjælken på én række. Rammen her er 390 px bred, som en telefon.</p>
 ${BAR_PHONE_DEMO}
 </section>
+<section id="page-head-phone"><h2>Sidehoved på telefon</h2>
+<p>Et sidehoved med fakta og kun én handling. På en telefon står hvert faktum på sin egen linje med navnet ved siden af værdien, og de tre prikker er uden kant med en trykflade på 44 px. Over telefonbredden står fakta på én række, og knappen har sin kant.</p>
+${card(html`<h3>Bageriet Fjordbakken</h3>
+<p class="meta stack-phone"><span class="fact"><span>Ejer</span><span>Karen Holm</span></span><span class="fact"><span>Oprettet</span><span>3. marts 2026</span></span><span class="fact"><span>Plan</span><span>Standard</span></span></p>
+<div class="actions">${button({ icon: 'more-horizontal', label: '', ariaLabel: 'Flere handlinger', phoneMenu: true })}</div>`)}
+</section>
 ${connectScript()}
 ${dialogScript()}
 ${multiComboboxScript()}

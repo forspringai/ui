@@ -110,7 +110,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 }
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = '0.112.0'
+export const VERSION = '0.113.0'
 export type Theme = 'light' | 'dark'
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -824,6 +824,9 @@ export type ButtonOptions = {
   /** A page header's "..." menu (D-142): the row menu's look (`row-menu`: no border at any width, a wash on hover, the dots on the
    *  page's gutter) with the intent named (`page-menu`). Needs `icon: "more-horizontal"`, an empty `label` and `ariaLabel`. */
   pageMenu?: boolean
+  /** A page head's lone "..." that is the row menu's look on a phone only (D-237): borderless at 560px and under, the plain small
+   *  button above it. Needs `icon: "more-horizontal"`, an empty `label` and `ariaLabel`. Draws a ghost small button, `row-menu-phone`. */
+  phoneMenu?: boolean
   /** A bar item (D-142): a bare icon control for `bar({ controls })`, with the bar's one look: no border, no fill, the small box (32px)
    *  and 44px square on a phone, a wash on hover. Adds `bar-item` to `bare`'s classes; the bar gives every ghost, icon-only and bare
    *  button in it the same look, so this only names the intent. */
@@ -889,6 +892,7 @@ function buttonProgress(o: ButtonOptions, variant: string | null): Html {
 
 export function button(o: ButtonOptions): Html {
   if (o.pageMenu) o = { ...o, variant: 'ghost', small: true, rowMenu: true }
+  if (o.phoneMenu) o = { ...o, variant: 'ghost', small: true }
   if (o.bare || o.bar) o = { ...o, variant: 'ghost', small: true, bare: true }
   const label = o.icon ? html`${icon(o.icon)}${o.label}` : o.label
   const variant = o.variant && o.variant !== 'primary' ? o.variant : null
@@ -896,7 +900,7 @@ export function button(o: ButtonOptions): Html {
   const only = o.icon && !String(o.label).trim() ? 'icon-only' : null
   if (o.progress && o.href === undefined) return buttonProgress(o, variant)
   if (o.href !== undefined) {
-    return html`<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`
+    return html`<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu', o.phoneMenu && 'row-menu-phone'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`
   }
   const a = {
     class: cls(
@@ -908,6 +912,7 @@ export function button(o: ButtonOptions): Html {
       o.bare && 'bare',
       o.bar && 'bar-item',
       o.pageMenu && 'page-menu',
+      o.phoneMenu && 'row-menu-phone',
     ),
     type: o.type ?? 'submit',
     name: o.name,

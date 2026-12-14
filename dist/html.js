@@ -82,7 +82,7 @@ export const PRODUCT_NAMES = {
     flowspring: 'FlowSpring',
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = '0.112.0';
+export const VERSION = '0.113.0';
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -504,6 +504,8 @@ function buttonProgress(o, variant) {
 export function button(o) {
     if (o.pageMenu)
         o = { ...o, variant: 'ghost', small: true, rowMenu: true };
+    if (o.phoneMenu)
+        o = { ...o, variant: 'ghost', small: true };
     if (o.bare || o.bar)
         o = { ...o, variant: 'ghost', small: true, bare: true };
     const label = o.icon ? html `${icon(o.icon)}${o.label}` : o.label;
@@ -513,10 +515,10 @@ export function button(o) {
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`;
+        return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu', o.phoneMenu && 'row-menu-phone'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`;
     }
     const a = {
-        class: cls(variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'),
+        class: cls(variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu', o.phoneMenu && 'row-menu-phone'),
         type: o.type ?? 'submit',
         name: o.name,
         value: o.value,

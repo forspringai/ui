@@ -78,6 +78,7 @@ const SECTIONS: Record<string, string> = {
   'Valg fra liste': 'select-listbox',
   'Fejl med detaljer': 'error-state',
   'Topbjælke på telefon': 'bar-phone',
+  'Sidehoved på telefon': 'page-head-phone',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }
