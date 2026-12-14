@@ -30,6 +30,7 @@ const DEMO_ORDER: readonly string[] = [
   'React-knap og dialog',
   'Valg fra liste',
   'Fejl med detaljer',
+  'Topbjælke på telefon',
 ]
 
 function pageOrder(): string[] {

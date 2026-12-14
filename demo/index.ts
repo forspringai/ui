@@ -12,6 +12,7 @@ import {
   approval,
   type BarOptions,
   BUTTON_SCRIPT,
+  bar,
   button,
   CHANGED_SCRIPT,
   COUNTDOWN_SCRIPT,
@@ -183,6 +184,7 @@ const head =
 <style>
 .demo-controls { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); padding: var(--space-4) var(--space-5); margin-bottom: var(--rhythm-flow); }
 .demo-controls > * { margin: 0; }
+.demo-phone { display: block; inline-size: 100%; max-inline-size: 24.375rem; block-size: 8.5rem; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .demo-row { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-3); align-items: center; margin-bottom: var(--space-4); }
 .demo-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .demo-grid > * { margin: 0; }
@@ -757,6 +759,46 @@ const PARTS_SCRIPT = `<script>
 })();
 </script>`
 
+// D-236: the one-row bar on a phone, in a 390 px frame so its phone rules apply at any window width: a long org name on its own row,
+// and the same bar without an org switcher on one row. Invented names.
+const barPhoneDoc = (withOrg: boolean): string => {
+  const longName = 'Holm Snedkeri og Tømrerforretning ApS'
+  const b = bar({
+    lang: 'da',
+    product: 'sitespring',
+    productLabel: 'SiteSpring',
+    home: '#',
+    ...(withOrg
+      ? {
+          org: {
+            current: { slug: 'holm', name: longName, role: 'owner' },
+            orgs: [
+              { slug: 'holm', name: longName, role: 'owner', href: '#' },
+              { slug: 'globex', name: 'Globex', role: 'admin', href: '#' },
+            ],
+          },
+          products: {
+            items: [
+              { name: 'SiteSpring', href: '#', current: true },
+              { name: 'DataSpring', href: '#' },
+            ],
+            accountHref: '#',
+          },
+        }
+      : {}),
+    userMenu: {
+      name: 'Karen Holm',
+      email: 'karen@example.com',
+      accountHref: '#',
+      signOut: { action: '#' },
+    },
+    help: { lang: 'da', product: 'SiteSpring', href: '#' },
+  })
+  return `<!doctype html><html lang="da" data-product="sitespring"><head><meta charset="utf-8"><title>Topbjælke</title><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"></head><body>${String(b)}</body></html>`
+}
+
+const BAR_PHONE_DEMO = html`<div class="demo-grid"><iframe class="demo-phone" title="Topbjælken med en lang organisation, 390 px" srcdoc="${barPhoneDoc(true)}"></iframe><iframe class="demo-phone" title="Topbjælken uden organisationsvælger, 390 px" srcdoc="${barPhoneDoc(false)}"></iframe></div>`
+
 const body = html`<div class="demo-head">${controls}
 ${crumbs('Placering', [
   { label: 'Forside', href: '#' },
@@ -1018,6 +1060,10 @@ ${errorState({ lang: 'da', text: 'Betalingen gik ikke igennem. Tjek kortet, før
 ${errorState({ lang: 'en', text: 'We could not load your contacts.', trace: '4bf92f3577b34da6a3ce929d0e0e4736', retry: { href: '#', safe: true } })}
 ${errorState({ lang: 'en', text: 'The payment did not go through. Check the card before you try again.', trace: '00f067aa0ba902b7a3ce929d0e0e4736' })}
 </div>
+</section>
+<section id="bar-phone"><h2>Topbjælke på telefon</h2>
+<p>På en telefon får organisationsvælgeren sin egen række under mærket, så et langt navn står helt, og mærket aldrig bliver skåret. Uden organisationsvælger bliver bjælken på én række. Rammen her er 390 px bred, som en telefon.</p>
+${BAR_PHONE_DEMO}
 </section>
 ${connectScript()}
 ${dialogScript()}

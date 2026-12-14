@@ -761,6 +761,12 @@
         right: auto;
         max-width: calc(100vw - 2 * var(--space-4));
       }
+
+      /* With an org switcher the bar is two rows (D-236) and the product switcher sits in the first: its panel hangs from that
+         row's foot (the bar's top padding and the touch floor), not the bar's, which is the org row's. */
+      .bar-one-row .bar-inner:has(> .org-switcher) > .product-switcher > .bar-panel {
+        top: calc(var(--space-2) + var(--control-touch));
+      }
     }
   }
 
@@ -5380,6 +5386,31 @@
 
     .bar-one-row .bar-inner > :is(button, .button, .bar-item, .switcher:not(.org-switcher), .help-trigger) {
       flex: none;
+    }
+
+    /* D-236 (supersedes D-132's cut org name on a phone): brand, org switcher, products, help and the person do not fit one row at
+       390 px, so with an org switcher the bar is two rows. The org switcher takes its own full-width row under the others and shows
+       the whole name (cut only past the row's width); the brand never shrinks; the spacer gives no gap back, the row has room. A bar without an org switcher is
+       untouched (still one row, the brand still the last to give way, D-142), and wide windows are untouched. */
+    .bar-one-row .bar-inner:has(> .org-switcher) {
+      flex-wrap: wrap;
+    }
+
+    .bar-one-row .bar-inner:has(> .org-switcher) > .brand {
+      flex: none;
+    }
+
+    .bar-one-row .bar-inner:has(> .org-switcher) > .spacer {
+      margin-inline-start: 0;
+    }
+
+    .bar-one-row .bar-inner > .org-switcher {
+      order: 1;
+      flex: 1 1 100%;
+    }
+
+    .bar-one-row .bar-inner > .org-switcher > summary {
+      max-width: 100%;
     }
   }
 

@@ -93,6 +93,7 @@ test('every class in the demo page and the standard pages has a rule', () => {
     'demo-head',
     'demo-grid',
     'demo-toasts',
+    'demo-phone',
     'demo-icons',
     'mark',
     'fill',
@@ -567,7 +568,7 @@ describe('the select trigger and listbox (D-197)', () => {
     )
   })
 
-  test('the demo draws every state, and its section is the last one', () => {
+  test('the demo draws every state, in its own section', () => {
     const page = demoPage()
     for (const s of [
       'class="select-trigger"',
@@ -582,6 +583,7 @@ describe('the select trigger and listbox (D-197)', () => {
     ])
       expect(page, s).toContain(s)
     const heads = [...page.matchAll(/<section id="([^"]+)"><h2>/g)].map((m) => m[1])
-    expect(heads.at(-1)).toBe('select-listbox')
+    // Where it sits is test/demo-order.test.ts's (D-199): later sections follow it (D-236's bar on a phone).
+    expect(heads).toContain('select-listbox')
   })
 })
