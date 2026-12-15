@@ -499,7 +499,7 @@ describe('the touch floor is the hit area (D-138)', () => {
       /:is\(button, \.button\)\.icon-only\.small \{\s*min-inline-size: var\(--control-touch\)/,
     )
     expect(css).toMatch(
-      /@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*[\s\S]*?inset-inline: max\(calc\(-0\.5 \* var\(--rhythm-actions\)\), min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\)\);/,
+      /@media \(pointer: coarse\), \(max-width: 560px\) \{[\s\S]*?::after,\s*button:is\(\.switch, \.gsi, \.tooltip-trigger\)::after,\s*\.chip::after,\s*\.back::after,\s*footer a[^{]*::after \{\s*content: "";\s*position: absolute;\s*inset-block: min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\);\s*[\s\S]*?inset-inline: max\(calc\(-0\.5 \* var\(--rhythm-actions\)\), min\(0%, calc\(\(100% - var\(--control-touch\)\) \/ 2\)\)\);/,
     )
   })
   test("a row's folded actions has no border on touch", () => {
@@ -585,5 +585,13 @@ describe('the select trigger and listbox (D-197)', () => {
     const heads = [...page.matchAll(/<section id="([^"]+)"><h2>/g)].map((m) => m[1])
     // Where it sits is test/demo-order.test.ts's (D-199): later sections follow it (D-236's bar on a phone).
     expect(heads).toContain('select-listbox')
+  })
+})
+
+describe('D-237: footer links and .back take the touch floor through a hit area', () => {
+  test('lists footer a and .back in the hit-area block of D-138', () => {
+    const block = css.slice(css.indexOf('The hit area (D-138)'))
+    expect(block).toMatch(/\.back::after/)
+    expect(block).toMatch(/footer a:where\([^)]*\)[^{]*::after/)
   })
 })
