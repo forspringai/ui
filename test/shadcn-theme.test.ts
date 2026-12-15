@@ -19,7 +19,7 @@ describe('css/shadcn-theme.css', () => {
     const colours = [...block.matchAll(/--color-([a-z0-9-]+): var\(--([a-z0-9-]+)\);/g)]
     expect(colours.length).toBeGreaterThanOrEqual(31)
     for (const [, name, role] of colours) {
-      if (!name.startsWith('sidebar')) expect(role, `--color-${name}`).toBe(name)
+      if (!name?.startsWith('sidebar')) expect(role, `--color-${name}`).toBe(name)
       expect(tokens, `role --${role}`).toMatch(new RegExp(`--${role}:`))
     }
   })
