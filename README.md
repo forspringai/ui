@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.113.0
+pnpm add github:forspringai/ui#v0.114.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -960,6 +960,8 @@ A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 
 **New in the next release (D-217; the version is set at release):** `control-radius` also reports a control drawn as a pill (a corner of half its height or more, and above the 3 px token, or 999px), alone or with others: use `var(--radius-control)` (3 px); a pill is for `.tag`, `.badge` and avatars. A button-drawn switch or radio (`role="switch"`, `role="radio"`) is round by design and is not reported. A product with pill buttons may see new errors on bumping.
 **New in 0.113.0 (D-236):** with an org switcher the one-row bar becomes two rows on a phone, so the brand and the org name are no longer clipped at 390 px (the bar is 113 px tall there, was 65). Products that carry their own override for this (SiteSpring's `.bar-one-row`) can drop it when they bump. The kit's visual baselines for the phone bar and the open dialog at 380 moved with it.
+
+**New in 0.114.0 (D-237):** footer links and `.back` get a 44 px touch area on a phone (a hit area, the look is unchanged). CSS only.
 
 **New in 0.112.0 (D-233, D-235):** a notice keeps the gap to what is above it and takes its container's width, and the audit rule `notice-touch` (always an error) finds a notice that touches the block above it. The form dialog is `min(45rem, 92vw)` wide and at most 90 % of the viewport tall, with a scrolling body and sticky actions; on a phone it is full width at the bottom edge. A dialog's text area keeps the kit minimum and grows to six lines, then scrolls, and `.field-row` puts fields side by side. The audit rule `dialog-fit` (always an error) checks that a dialog fits its viewport. The kit's visual baselines for notices, signals, the error state and the open dialog moved with these changes.
 
