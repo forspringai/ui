@@ -29,6 +29,8 @@ export function assets(root: string): Record<string, string> {
     'lang-switch.css': css('lang-switch.css'),
     // A rich React app's shadcn components on the family's geometry (D-33), after theme.css.
     'shadcn.css': css('shadcn.css'),
+    // One theme for shadcn/ui and Basecoat/barecn (colour map for Tailwind v4 + the geometry on both libraries' parts), after theme.css.
+    'shadcn-theme.css': css('shadcn-theme.css'),
     'google-button.css': css('google-button.css') + '\n' + googleFontFace('../fonts/'),
     // The vendored icons' licence (Lucide's ISC and Feather's MIT, D-26), beside dist/icons/lucide.js.
     'icons/LICENSE': readFileSync(join(root, 'src/icons/LICENSE'), 'utf8'),
