@@ -4927,13 +4927,15 @@
      closer than the floor takes the taps it overlaps (the later in the document wins), so the buttons of a row still pick their own
      centres. position: relative is at zero specificity: a button a rule makes absolute or sticky keeps that and anchors the area too. */
   @media (pointer: coarse), (max-width: 560px) {
-    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip) {
+    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip, .back, footer a) {
       position: relative;
     }
 
     :is(button, .button):is(.small, .ghost, .icon-only, .bare)::after,
     button:is(.switch, .gsi, .tooltip-trigger)::after,
-    .chip::after {
+    .chip::after,
+    .back::after,
+    footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
       content: "";
       position: absolute;
       inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
