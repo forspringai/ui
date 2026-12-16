@@ -75,7 +75,7 @@ const cls = (...names) => names.filter(Boolean).join(' ') || undefined;
 export { getUi, setUi };
 /** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
  *  buttons have no per-call option, so they follow setUi()'s default. */
-const bt = (spec, kitClass) => raw(attrs(btnAttrs(undefined, spec, kitClass)));
+const bt = (spec, kitClass, ui) => raw(attrs(btnAttrs(ui, spec, kitClass)));
 /** Button attributes (D-239): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
  *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
 function btnAttrs(ui, spec, kitClass) {
@@ -656,6 +656,8 @@ const NOTICE_BUTTON = {
  * monitored state (D-13): the neutral fill with the signal's mark as its icon.
  */
 export function notice(o) {
+    if ((o.ui ?? getUi()) === 'barecn')
+        return barecnNotice(o);
     const lang = o.lang ?? 'da';
     const ref = o.ref ? errorRef({ lang, ref: o.ref }) : '';
     const title = o.title ? html `<strong class="notice-title">${o.title}</strong>` : '';
@@ -671,6 +673,30 @@ export function notice(o) {
     const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status';
     const label = html `<span class="notice-label">${o.label ?? NOTICE_LABEL[lang][tone]}</span>`;
     return html `<div class="${cls('notice', tone !== 'info' && tone)}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(NOTICE_BUTTON[tone])}</div>`;
+}
+// barecn's alert (D-244): svg, a <strong> title, a <section> body, an optional <footer> action. The label word stays visible
+// as the title, so the tone is still told in words (D-120); a notice title leads the body. Info has no data-variant.
+const ALERT_VARIANT = {
+    info: undefined,
+    success: 'success',
+    warning: 'warning',
+    error: 'destructive',
+};
+function barecnNotice(o) {
+    const lang = o.lang ?? 'da';
+    const ref = o.ref ? errorRef({ lang, ref: o.ref }) : '';
+    const title = o.title ? html `<p><strong>${o.title}</strong></p>` : '';
+    const tone = o.tone ?? 'info';
+    const act = (btn) => o.action
+        ? html `<footer><a${bt({ variant: btn, small: true }, undefined, o.ui)} href="${safeHref(o.action.href)}">${o.action.label}</a></footer>`
+        : '';
+    const head = (variant, role, mark, label, btn) => html `<div${raw(attrs({ class: 'alert', 'data-variant': variant, role }))}>${mark}${label ? html `<strong>${label}</strong>` : ''}<section>${title}${o.text}${ref}</section>${act(btn)}</div>`;
+    if (o.signal) {
+        const role = o.signal === 'down' || o.signal === 'warn' ? 'alert' : 'status';
+        return head(undefined, role, o.icon ? icon(o.icon) : signalMark(o.signal), o.label ?? '', 'ghost');
+    }
+    const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status';
+    return head(ALERT_VARIANT[tone], role, icon(o.icon ?? NOTICE_ICON[tone]), o.label ?? NOTICE_LABEL[lang][tone], NOTICE_BUTTON[tone]);
 }
 /**
  * A failed submit's summary, at the top of the form (D-30, docs/usage.md section 4): the error
@@ -709,7 +735,17 @@ export function signal(text, s) {
 export function crumbs(label, items) {
     return html `<nav class="crumbs" aria-label="${label}"><ol>${items.map((i) => html `<li><a href="${safeHref(i.href)}">${i.label}</a></li>`)}</ol></nav>`;
 }
-export function tag(text, tone) {
+// kit tone -> barecn badge variant (D-244): the plain tag is the outline pill, primary the filled default.
+const BADGE_VARIANT = {
+    primary: undefined,
+    success: 'success',
+    warning: 'warning',
+    danger: 'destructive',
+};
+/** `o.ui` is the per-call markup system (D-244): 'barecn' draws `span.badge[data-variant]`; unset, setUi()'s default. */
+export function tag(text, tone, o = {}) {
+    if ((o.ui ?? getUi()) === 'barecn')
+        return html `<span${raw(attrs({ class: 'badge', 'data-variant': tone ? BADGE_VARIANT[tone] : 'outline' }))}>${text}</span>`;
     return html `<span class="${cls('tag', tone)}">${text}</span>`;
 }
 /**
@@ -1067,7 +1103,7 @@ export function table(o) {
     const selectCell = (i) => sel
         ? html `<td class="select"><input type="checkbox" name="${sel.name}" value="${sel.ids[i]}" aria-label="${st.row(sel.labels[i])}"${raw(ticked.has(sel.ids[i]) ? ' checked' : '')}></td>`
         : '';
-    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table>${o.caption ? html `<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${r.map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
+    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table${raw(attrs({ class: (o.ui ?? getUi()) === 'barecn' ? 'table' : undefined }))}>${o.caption ? html `<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${r.map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
     // One form around the table and its actions. The count is drawn twice: a visible one the script
     // updates as a pointer drags, and a status region it writes once when the selection settles.
     const frame = sel
@@ -1090,7 +1126,7 @@ export function table(o) {
             name: s.name ?? 'q',
             value: s.value,
             placeholder: s.placeholder,
-        }))}>${button({ label: t.search, variant: 'ghost', small: true })}</form>`;
+        }))}>${button({ label: t.search, variant: 'ghost', small: true, ...(o.ui ? { ui: o.ui } : {}) })}</form>`;
     }
     const filters = k.filters?.length
         ? html `<nav class="table-filters" aria-label="${t.filters(o.label)}"><ul>${k.filters.map((f) => html `<li><a class="chip" href="${safeHref(f.href)}"${current(f.current)}>${f.label}${f.count === undefined ? '' : html ` <span class="chip-count">${count(f.count, k.lang)}</span>`}</a></li>`)}</ul></nav>`
