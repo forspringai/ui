@@ -634,6 +634,10 @@ Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.c
 | `ConfirmDestructive`, `HoldToConfirm` | an alertdialog with Cancel focused first and an optional `typeToConfirm`; a button that fires only after a hold (pointer, Space or Enter, 800 to 5000 ms) | D-242 |
 | `FilterBar` | a `form method=get role=search`: a search field, up to four native selects, applied-filter chips with "Remove filter X", a polite count, Clear | D-242 |
 | `ToastRegion` | a fixed live region (polite and assertive) for toasts the caller owns; an `action` makes the undo pattern, held at least 8 s, paused on hover and focus | D-242 |
+| `RecordView` | one record: `facts` (TypedValue kinds; a withheld fact never carries its value), `sections`, `tabs` (links or controlled), `offers` (ActionButtons: legal, refused, hidden), `lang` | D-243 |
+| `CalendarGrid` | a month or week as a `role="grid"`: `view`, `date`, `today` (passed in), `events`, `maxPerDay`, `onDate`, `onEvent`, `lang`; Monday first, arrow-key navigation, the selected day listed in full below | D-243 |
+| `SpringChatPanel` | Spring's chat panel: `messages` (an `approval` draws an ApprovalCard), `onSend`, `pending`, `error`, `onRetry`, `lang`; `role="log"`, Enter sends, Shift+Enter a new line | D-243 |
+| `BoardLanes` | lanes of cards: `lanes`, `onMove`, `label`, `lang`; every card has a "Move to..." select (no drag needed), lanes scroll inside themselves | D-243 |
 
 The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
 

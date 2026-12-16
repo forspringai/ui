@@ -24,6 +24,19 @@ export {
   type ApprovalStatus,
 } from './approval-card.ts'
 export {
+  type BoardCard,
+  type BoardFact,
+  type BoardLane,
+  BoardLanes,
+  type BoardLanesProps,
+} from './board-lanes.ts'
+export {
+  type CalendarEvent,
+  CalendarGrid,
+  type CalendarGridProps,
+  type CalendarLang,
+} from './calendar-grid.ts'
+export {
   ConfirmDestructive,
   type ConfirmDestructiveProps,
   HoldToConfirm,
@@ -70,7 +83,22 @@ export {
   type PageHeaderProps,
   type PageHeaderStatus,
 } from './page-header.ts'
+export {
+  type RecordFact,
+  type RecordOffer,
+  type RecordSection,
+  type RecordTabsControlled,
+  type RecordTabsLinks,
+  RecordView,
+  type RecordViewLang,
+  type RecordViewProps,
+} from './record-view.ts'
 export { RefusedState, type RefusedStateProps } from './refused-state.ts'
+export {
+  type ChatMessage,
+  SpringChatPanel,
+  type SpringChatPanelProps,
+} from './spring-chat-panel.ts'
 export { type Stat, type StatDelta, StatStrip, type StatStripProps } from './stat-strip.ts'
 export {
   type ToastAction,
