@@ -92,8 +92,8 @@ export { getUi, setUi, type UiMode }
 
 /** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
  *  buttons have no per-call option, so they follow setUi()'s default. */
-const bt = (spec: BtnSpec, kitClass?: string): Html =>
-  raw(attrs(btnAttrs(undefined, spec, kitClass)))
+const bt = (spec: BtnSpec, kitClass?: string, ui?: UiMode): Html =>
+  raw(attrs(btnAttrs(ui, spec, kitClass)))
 
 /** Button attributes (D-239): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
  *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
@@ -1117,6 +1117,8 @@ export type NoticeOptions = {
   ref?: string
   /** The page's language, for the label and the ref's words; Danish by default. */
   lang?: Lang
+  /** The markup system for this call (D-244): 'barecn' draws `div.alert[data-variant]` with a `<section>`; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 // The kind of message in words, so the tone is never told by colour or icon alone (hub D-120).
@@ -1148,6 +1150,7 @@ const NOTICE_BUTTON: Record<Tone, string> = {
  * monitored state (D-13): the neutral fill with the signal's mark as its icon.
  */
 export function notice(o: NoticeOptions): Html {
+  if ((o.ui ?? getUi()) === 'barecn') return barecnNotice(o)
   const lang = o.lang ?? 'da'
   const ref = o.ref ? errorRef({ lang, ref: o.ref }) : ''
   const title = o.title ? html`<strong class="notice-title">${o.title}</strong>` : ''
@@ -1164,6 +1167,52 @@ export function notice(o: NoticeOptions): Html {
   const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status'
   const label = html`<span class="notice-label">${o.label ?? NOTICE_LABEL[lang][tone]}</span>`
   return html`<div class="${cls('notice', tone !== 'info' && tone)!}" role="${role}">${icon(o.icon ?? NOTICE_ICON[tone])}<div class="notice-body">${label}${title}${o.text}${ref}</div>${act(NOTICE_BUTTON[tone])}</div>`
+}
+
+// barecn's alert (D-244): svg, a <strong> title, a <section> body, an optional <footer> action. The label word stays visible
+// as the title, so the tone is still told in words (D-120); a notice title leads the body. Info has no data-variant.
+const ALERT_VARIANT: Record<Tone, string | undefined> = {
+  info: undefined,
+  success: 'success',
+  warning: 'warning',
+  error: 'destructive',
+}
+
+function barecnNotice(o: NoticeOptions): Html {
+  const lang = o.lang ?? 'da'
+  const ref = o.ref ? errorRef({ lang, ref: o.ref }) : ''
+  const title = o.title ? html`<p><strong>${o.title}</strong></p>` : ''
+  const tone = o.tone ?? 'info'
+  const act = (btn: string) =>
+    o.action
+      ? html`<footer><a${bt({ variant: btn, small: true }, undefined, o.ui)} href="${safeHref(o.action.href)}">${o.action.label}</a></footer>`
+      : ''
+  const head = (
+    variant: string | undefined,
+    role: string,
+    mark: Html,
+    label: Content,
+    btn: string,
+  ) =>
+    html`<div${raw(attrs({ class: 'alert', 'data-variant': variant, role }))}>${mark}${label ? html`<strong>${label}</strong>` : ''}<section>${title}${o.text}${ref}</section>${act(btn)}</div>`
+  if (o.signal) {
+    const role = o.signal === 'down' || o.signal === 'warn' ? 'alert' : 'status'
+    return head(
+      undefined,
+      role,
+      o.icon ? icon(o.icon) : signalMark(o.signal),
+      o.label ?? '',
+      'ghost',
+    )
+  }
+  const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status'
+  return head(
+    ALERT_VARIANT[tone],
+    role,
+    icon(o.icon ?? NOTICE_ICON[tone]),
+    o.label ?? NOTICE_LABEL[lang][tone],
+    NOTICE_BUTTON[tone],
+  )
 }
 
 /** One error in a form, for errorSummary(): the field's id (its link target) and what to do. */
@@ -1230,7 +1279,22 @@ export function crumbs(label: string, items: Link[]): Html {
   return html`<nav class="crumbs" aria-label="${label}"><ol>${items.map((i) => html`<li><a href="${safeHref(i.href)}">${i.label}</a></li>`)}</ol></nav>`
 }
 
-export function tag(text: Content, tone?: 'primary' | 'success' | 'warning' | 'danger'): Html {
+// kit tone -> barecn badge variant (D-244): the plain tag is the outline pill, primary the filled default.
+const BADGE_VARIANT = {
+  primary: undefined,
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+} as const
+
+/** `o.ui` is the per-call markup system (D-244): 'barecn' draws `span.badge[data-variant]`; unset, setUi()'s default. */
+export function tag(
+  text: Content,
+  tone?: 'primary' | 'success' | 'warning' | 'danger',
+  o: { ui?: UiMode } = {},
+): Html {
+  if ((o.ui ?? getUi()) === 'barecn')
+    return html`<span${raw(attrs({ class: 'badge', 'data-variant': tone ? BADGE_VARIANT[tone] : 'outline' }))}>${text}</span>`
   return html`<span class="${cls('tag', tone)!}">${text}</span>`
 }
 
@@ -1821,6 +1885,8 @@ export type TableOptions = {
   controls?: TableControls
   /** Rows a person ticks, then does one thing to (D-53). */
   selectable?: TableSelectable
+  /** The markup system for this call (D-244): 'barecn' puts `class="table"` on the `<table>` (the `.table-wrap` frame stays); unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 export type TableSelectable = {
@@ -1896,7 +1962,7 @@ export function table(o: TableOptions): Html {
     sel
       ? html`<td class="select"><input type="checkbox" name="${sel.name}" value="${sel.ids[i]!}" aria-label="${st!.row(sel.labels[i]!)}"${raw(ticked.has(sel.ids[i]!) ? ' checked' : '')}></td>`
       : ''
-  const frame0 = html`<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table>${o.caption ? html`<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map(
+  const frame0 = html`<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table${raw(attrs({ class: (o.ui ?? getUi()) === 'barecn' ? 'table' : undefined }))}>${o.caption ? html`<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map(
     (r, n) =>
       html`<tr>${selectCell(n)}${r.map((cell, i) => html`<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`,
   )}</tbody></table></div>`
@@ -1924,7 +1990,7 @@ export function table(o: TableOptions): Html {
         value: s.value,
         placeholder: s.placeholder,
       }),
-    )}>${button({ label: t.search, variant: 'ghost', small: true })}</form>`
+    )}>${button({ label: t.search, variant: 'ghost', small: true, ...(o.ui ? { ui: o.ui } : {}) })}</form>`
   }
   const filters = k.filters?.length
     ? html`<nav class="table-filters" aria-label="${t.filters(o.label)}"><ul>${k.filters.map(

@@ -507,6 +507,8 @@ export type NoticeOptions = {
     ref?: string;
     /** The page's language, for the label and the ref's words; Danish by default. */
     lang?: Lang;
+    /** The markup system for this call (D-244): 'barecn' draws `div.alert[data-variant]` with a `<section>`; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /**
  * What is true about this page, in words: errors and warnings are alerts, the rest polite status
@@ -558,7 +560,10 @@ export declare function errorState(o: ErrorStateOptions): Html;
 export declare function signal(text: Content, s: Signal): Html;
 /** Where the page sits: its parents as links, before the h1. The page itself is the h1, not a crumb. */
 export declare function crumbs(label: string, items: Link[]): Html;
-export declare function tag(text: Content, tone?: 'primary' | 'success' | 'warning' | 'danger'): Html;
+/** `o.ui` is the per-call markup system (D-244): 'barecn' draws `span.badge[data-variant]`; unset, setUi()'s default. */
+export declare function tag(text: Content, tone?: 'primary' | 'success' | 'warning' | 'danger', o?: {
+    ui?: UiMode;
+}): Html;
 export type RemovableTagOptions = {
     text: Content;
     tone?: 'primary' | 'success' | 'warning' | 'danger';
@@ -878,6 +883,8 @@ export type TableOptions = {
     controls?: TableControls;
     /** Rows a person ticks, then does one thing to (D-53). */
     selectable?: TableSelectable;
+    /** The markup system for this call (D-244): 'barecn' puts `class="table"` on the `<table>` (the `.table-wrap` frame stays); unset, setUi()'s default. */
+    ui?: UiMode;
 };
 export type TableSelectable = {
     lang: Lang;
