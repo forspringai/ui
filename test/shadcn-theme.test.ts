@@ -65,4 +65,16 @@ describe('css/shadcn-theme.css', () => {
     expect(body).toContain('.btn[data-variant="destructive"] {')
     expect(body).toContain('border-color: var(--danger);')
   })
+
+  test('Basecoat alert gets the success and warning tones the kit notice has (t5r, FlowSpring slice 1)', () => {
+    expect(body).toContain('.alert[data-variant="success"] {')
+    expect(body).toContain('.alert[data-variant="warning"] {')
+    expect(body).toContain('background: var(--strip-warn);')
+  })
+
+  test('the layer order is one statement in shadcn.css and components.css, the kit layers last', () => {
+    const order = '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;'
+    expect(readFileSync(join(root, 'css/shadcn.css'), 'utf8')).toContain(order)
+    expect(readFileSync(join(root, 'css/components.css'), 'utf8')).toContain(order)
+  })
 })

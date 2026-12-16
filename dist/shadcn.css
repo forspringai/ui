@@ -15,7 +15,7 @@
    test/components.test.ts holds both files to the same rules, and holds this one to the audit's
    table of slots (RICH_SLOTS in src/audit/audit.ts). */
 
-@layer theme, base, components, utilities, forspring-shadcn;
+@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;
 
 @layer forspring-shadcn {
   /* A control's line box is what its height leaves after the padding and the 1px borders, as in
