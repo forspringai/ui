@@ -15,7 +15,7 @@ When to use which helper, and how forms and errors behave, is [docs/usage.md](do
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.116.0
+pnpm add github:forspringai/ui#v0.117.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -957,6 +957,8 @@ finds one away from its trigger or past the window) and `surface-distinct` (a pa
 apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) is an error: a row or control
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
+
+**New in 0.117.0 (epic doz, D-238):** `@forspring/ui/blocks`: the first two AppSpring blocks, `AppShell` and `PageHeader`, on shadcn parts and the kit theme (React; `dist/blocks/`).
 
 **New in 0.116.0 (tick fvm, epic doz):** `css/shadcn-theme.css` gives Basecoat/barecn `.btn` the two tones the kit button has (`data-variant="success"` and `"warning"`, filled, label in the primary-foreground role), an 8 px gap at every size (was 6 px), and `data-variant="destructive"` in the kit danger colours (the old tint named no token). CSS only.
 
