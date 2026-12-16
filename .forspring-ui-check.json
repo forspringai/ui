@@ -15,7 +15,11 @@
     "/dist/demo/blocks/data-table.html",
     "/dist/demo/blocks/form.html",
     "/dist/demo/blocks/action-button.html",
-    "/dist/demo/blocks/typed-value.html"
+    "/dist/demo/blocks/typed-value.html",
+    "/dist/demo/blocks/record-view.html",
+    "/dist/demo/blocks/calendar.html",
+    "/dist/demo/blocks/spring-chat.html",
+    "/dist/demo/blocks/board.html"
   ],
   "budgetJs": "20kb",
   "globs": {

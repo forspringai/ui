@@ -2,6 +2,8 @@
 // SVGs (from the tokens and the outlined wordmarks, hub D-101) and the demo page. Like the token outputs they are committed in dist/ (D-2) and checked by
 // test/build.test.ts against a fresh build.
 
+import { blocksCalendarPage, blocksRecordViewPage } from '../demo/blocks-pages-4a.ts'
+import { blocksBoardPage, blocksSpringChatPage } from '../demo/blocks-pages-4b.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { actionButtonPage, dataTablePage, formPage, typedValuePage } from '../demo/blocks/batch2.ts'
@@ -47,6 +49,10 @@ export function assets(root: string): Record<string, string> {
     'demo/blocks/nav-states.html': blocksNavStatesPage(),
     'demo/blocks/actions.html': blocksActionsPage(),
     'demo/blocks/dialogs.html': blocksDialogsPage(),
+    'demo/blocks/record-view.html': blocksRecordViewPage(),
+    'demo/blocks/calendar.html': blocksCalendarPage(),
+    'demo/blocks/spring-chat.html': blocksSpringChatPage(),
+    'demo/blocks/board.html': blocksBoardPage(),
     'demo/blocks/data-table.html': dataTablePage(),
     'demo/blocks/form.html': formPage(),
     'demo/blocks/action-button.html': actionButtonPage(),
