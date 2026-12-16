@@ -76,7 +76,7 @@ export { setUi, getUi };
 /** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
  *  buttons have no per-call option, so they follow setUi()'s default. */
 const bt = (spec, kitClass) => raw(attrs(btnAttrs(undefined, spec, kitClass)));
-/** Button attributes (D-188): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
+/** Button attributes (D-239): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
  *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
 function btnAttrs(ui, spec, kitClass) {
     return (ui ?? getUi()) === 'barecn' ? barecnButton(spec) : { class: kitClass };

@@ -5,12 +5,12 @@ type Common = {
     /** 'secondary' is the kit's ghost: the quiet bordered button is the only secondary look it has (css/components.css). */
     variant?: ButtonVariant;
     size?: 'default' | 'small';
-    /** The markup system for this button (D-188): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default. */
+    /** The markup system for this button (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default. */
     ui?: UiMode;
 };
 /** The classes after `button` or on a bare <button>, in button()'s order: variant, small, icon-only. */
 export declare function buttonClasses(variant: ButtonVariant | undefined, size: 'default' | 'small' | undefined, iconOnly: boolean | undefined, className: string | undefined): string | undefined;
-/** The barecn `className` and data-* props (D-188), or undefined in kit mode. `secondary` is barecn's own secondary here
+/** The barecn `className` and data-* props (D-239), or undefined in kit mode. `secondary` is barecn's own secondary here
  *  (in kit mode it is the ghost). */
 export declare function barecnProps(ui: UiMode | undefined, variant: ButtonVariant | undefined, size: 'default' | 'small' | undefined, iconOnly: boolean | undefined, className: string | undefined): {
     className: string;

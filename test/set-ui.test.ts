@@ -1,4 +1,4 @@
-// setUi() and the per-call `ui` option (D-188): the buttons draw barecn/Basecoat markup (`class="btn" data-variant data-size`)
+// setUi() and the per-call `ui` option (D-239): the buttons draw barecn/Basecoat markup (`class="btn" data-variant data-size`)
 // instead of the kit's classes. Default stays 'kit'.
 
 import { createElement } from 'react'

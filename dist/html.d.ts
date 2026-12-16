@@ -397,7 +397,7 @@ export type ButtonOptions = {
         working?: string;
         done?: string;
     };
-    /** The markup system for this call (D-188): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default ('kit'). */
+    /** The markup system for this call (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default ('kit'). */
     ui?: UiMode;
 };
 export declare function button(o: ButtonOptions): Html;
@@ -1003,7 +1003,7 @@ export declare function dialogTrigger(o: {
     label: Content;
     variant?: ButtonOptions['variant'];
     small?: boolean;
-    /** The markup system for this call (D-188); unset, setUi()'s default. */
+    /** The markup system for this call (D-239); unset, setUi()'s default. */
     ui?: UiMode;
 }): Html;
 /**

@@ -28,7 +28,7 @@ type Common = {
   /** 'secondary' is the kit's ghost: the quiet bordered button is the only secondary look it has (css/components.css). */
   variant?: ButtonVariant
   size?: 'default' | 'small'
-  /** The markup system for this button (D-188): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default. */
+  /** The markup system for this button (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default. */
   ui?: UiMode
 }
 
@@ -47,7 +47,7 @@ export function buttonClasses(
   )
 }
 
-/** The barecn `className` and data-* props (D-188), or undefined in kit mode. `secondary` is barecn's own secondary here
+/** The barecn `className` and data-* props (D-239), or undefined in kit mode. `secondary` is barecn's own secondary here
  *  (in kit mode it is the ghost). */
 export function barecnProps(
   ui: UiMode | undefined,

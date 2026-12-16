@@ -94,7 +94,7 @@ export { setUi, getUi, type UiMode }
  *  buttons have no per-call option, so they follow setUi()'s default. */
 const bt = (spec: BtnSpec, kitClass?: string): Html => raw(attrs(btnAttrs(undefined, spec, kitClass)))
 
-/** Button attributes (D-188): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
+/** Button attributes (D-239): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
  *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
 function btnAttrs(ui: UiMode | undefined, spec: BtnSpec, kitClass: string | undefined): Record<string, AttrValue> {
   return (ui ?? getUi()) === 'barecn' ? barecnButton(spec) : { class: kitClass }
@@ -864,7 +864,7 @@ export type ButtonOptions = {
    *  is the idle button. With buttonScript() on the page, a submit sets "working" and the product
    *  sends `ui:button-done` when it is finished. Not for links. */
   progress?: { lang: Lang; state?: 'working' | 'done'; working?: string; done?: string }
-  /** The markup system for this call (D-188): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default ('kit'). */
+  /** The markup system for this call (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default ('kit'). */
   ui?: UiMode
 }
 
@@ -2078,7 +2078,7 @@ export function dialogTrigger(o: {
   label: Content
   variant?: ButtonOptions['variant']
   small?: boolean
-  /** The markup system for this call (D-188); unset, setUi()'s default. */
+  /** The markup system for this call (D-239); unset, setUi()'s default. */
   ui?: UiMode
 }): Html {
   const variant = o.variant && o.variant !== 'primary' ? o.variant : null

@@ -1,4 +1,4 @@
-// The button markup system (D-188): 'kit' draws the kit's classes (`<button class="small ghost">`, `<a class="button ...">`),
+// The button markup system (D-239): 'kit' draws the kit's classes (`<button class="small ghost">`, `<a class="button ...">`),
 // 'barecn' draws barecn/Basecoat's (`<button class="btn" data-variant="ghost" data-size="sm">`). Module state, so the
 // default is per JS realm: a Worker calls setUi() once at module start. A per-call `ui` option overrides it. This file
 // imports nothing, so react-button.ts can load it alone.

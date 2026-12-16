@@ -302,7 +302,7 @@ export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(pr
 export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
   variant?: ButtonVariant
   size?: 'default' | 'small'
-  /** The markup system for this link (D-188); unset, setUi()'s default. */
+  /** The markup system for this link (D-239); unset, setUi()'s default. */
   ui?: UiMode
 } & ({ iconOnly: true; 'aria-label': string } | { iconOnly?: false }) &
   (

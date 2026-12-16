@@ -14,6 +14,7 @@
     "src/connect.ts",
     "src/refusals.ts",
     "src/react.ts",
+    "src/blocks/index.ts",
     "src/theme.ts",
     "src/suite.ts",
     "src/share-image.ts",

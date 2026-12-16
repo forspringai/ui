@@ -171,7 +171,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   invitation"), never "OK", "Submit" or "Klik her" (voice §6). An icon-only button needs `ariaLabel`.
   Don't pass `disabled`: it stays only so the account's markup keeps working (D-5); section 4 has
   what to do instead.
-- **`setUi('barecn')`** (D-238; `getUi()` reads the mode) makes the buttons draw barecn/Basecoat markup, `<button class="btn" data-variant data-size>`, instead of the kit's classes: call it once at module start, or pass `ui: 'barecn'` to one `button()`, `dialogTrigger()`, `ActionButton` or `LinkButton`. Default is `'kit'`. Buttons only; fields, notices and tables stay in the kit.
+- **`setUi('barecn')`** (D-239; `getUi()` reads the mode) makes the buttons draw barecn/Basecoat markup, `<button class="btn" data-variant data-size>`, instead of the kit's classes: call it once at module start, or pass `ui: 'barecn'` to one `button()`, `dialogTrigger()`, `ActionButton` or `LinkButton`. Default is `'kit'`. Buttons only; fields, notices and tables stay in the kit.
 - **Every button is one of the inventory's sizes** (ui.appspring.app/buttons, D-69): default, small,
   icon-only small, or a tag's x. On a phone a small one keeps its 32 px box and takes a 44 px hit area (D-138); a row's folded "..." is `button({ icon: "more-horizontal", label: "", ariaLabel: "More", variant: "ghost", small: true, rowMenu: true })`, borderless on a phone. The bar's nav button, or any icon that is the whole control, is `button({ icon: "menu", label: "", ariaLabel: "Menu", bare: true })` (no border, a 44 px tap area on a phone; D-139); an org's mark that does nothing is `orgBadge(name, logo?)`, never a bordered chip. A filter on a phone is a sheet: `sheet({ id, title, body, close, footer })` opened by `dialogTrigger()`, its body `.filter-groups` of `.filter-group` (a label above its chips, always), the active filters on the page as one `.chip-row`, the trigger a small button with a `.badge` count (D-139).
   ui-audit's `button-shape` (D-78, a warning for now) measures every button that draws a box against those
@@ -609,6 +609,19 @@ rename, so an import by name survives a kit bump. One line each: the name, what 
 | `Tabs`, `TabList`, `Tab`, `TabPanel` | tabs over views of one thing | D-165 |
 | `fromHtml` | any helper's Html (one outer element) as a React element | D-17 |
 | `helpConfigOf` | the `configure()` argument for a Help's callbacks | D-136 |
+
+### AppSpring blocks (`@forspring/ui/blocks`, D-238)
+
+Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.css`, built from shadcn's new-york-v4 parts (vendored as source in `src/blocks/ui/`, no `@radix-ui`, `class-variance-authority` or `clsx`). The classes are Tailwind v4 strings: let your Tailwind scan `node_modules/@forspring/ui/dist/blocks`, and load `tokens.css`, `fonts.css`, `components.css` (the bar is the kit's) and `shadcn-theme.css`. Put `data-kit` on the app's root if it has one: both blocks draw their own `data-forspring-ui` island.
+
+| Export | Use | Decision |
+|---|---|---|
+| `AppShell` | the app bar and `<main id="main" class="wrap">`: `product`, `orgs` (name, `role` AccessLevel, `href`, `current`), `user` (`UserMenu`), `lang` (`da` or `en`), `products`, `help` (`{ href }` or the help panel's options), `peopleHref`, `path`, children. It is `Bar` of `@forspring/ui/react` (details menus, the phone's two rows, D-236): no script, no Radix | D-238 |
+| `PageHeader` | the page's one h1: `title`, `lede`, `back` (the kit's `.back`), `primary` and `secondary` actions (shadcn `Button`; `href` draws a link), `status` (a `Badge` with its word). Actions stack at 560 px and under, each full width and 44 px | D-238 |
+| `Button`, `Badge`, `buttonVariants` | shadcn's `data-slot="button"` and `"badge"` parts with `data-variant` and `data-size` as `shadcn-theme.css` reads them; `asChild` as `LinkButton`'s | D-238 |
+| `barOptionsOf` | the `bar()` options an `AppShell`'s props draw, for a test | D-238 |
+
+The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
 
 ## 3. Spacing and surfaces
 

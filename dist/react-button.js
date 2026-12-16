@@ -10,7 +10,7 @@ export function buttonClasses(variant, size, iconOnly, className) {
         .filter(Boolean)
         .join(' ') || undefined);
 }
-/** The barecn `className` and data-* props (D-188), or undefined in kit mode. `secondary` is barecn's own secondary here
+/** The barecn `className` and data-* props (D-239), or undefined in kit mode. `secondary` is barecn's own secondary here
  *  (in kit mode it is the ghost). */
 export function barecnProps(ui, variant, size, iconOnly, className) {
     if ((ui ?? getUi()) !== 'barecn')
