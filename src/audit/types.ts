@@ -99,6 +99,7 @@ type Rule =
   | 'one-language'
   | 'ladder-role'
   | 'notice-touch'
+  | 'stacked-touch'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

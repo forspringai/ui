@@ -100,3 +100,16 @@ If nothing changes, a product copying our demo pages would need: 1 block-gap wai
 1. Decide whether the 12 px and 20 px gaps (`.table-select-bar`, `details.explain`, `details.approval-details`) are kit CSS faults (css/components.css).
 2. Decide whether the one-page print sheet stays in the audited list.
 3. Fix the standard-pages test to pass each page's own product key (test/audit.test.ts).
+
+## stacked-touch (D-240): calibration over our own pages
+
+Audited at the D-240 head on `lead-ui/audit-block-touch` (from main 5cc35507, ui v0.116.0): every `dist/demo/**/*.html` (36 files: the product demo, buttons, theme-preview, blocks, 29 standard pages and the two brand pages), `--settle 600 --product dataspring`, 1280 and 380 px, light and dark = 144 page runs. The rule is geometry only, so the product key does not change it.
+
+| Run | stacked-touch findings |
+|---|---|
+| first pass (rule as first written) | 4: `brand/index.html` 380 px light and dark, `div.bg-lockup` on `div.bg-lockup` (a light and a dark logo swatch stacked on a phone, 0 px, no border, different grounds: one specimen); `theme-preview.html` 380 px light and dark, the approval actions' "Godkend og send" (a form) above "Ret først" (`a.button.ghost`, a drawn box by its border, not a form control) |
+| after the two tightenings | 0 in 144 page runs |
+
+Both first-pass findings were false alarms (no kit fault), so the rule was tightened, the demo left alone: (1) a button or link-button never counts as the lower "box"; (2) two unbordered panels of different grounds are a split-tone pair. Each has a case in `test/fixtures/stacked-touch-negatives.html`. New errors on kit demo pages: 0.
+
+Fixture numbers (`test/fixtures/stacked-touch-red.html`, 1280 px): "Inviter en til at kommentere" (`p#invite-row`) on `div#draft`: 0 px; "Send alle til Spring" (`p#all-row`) on `div#first`: 0 px; `div#one` on `div#two`: 0 px. `stacked-touch-green.html` is the same markup with `--rhythm-stack` (16 px) under each button and `--rhythm-flow` (24 px) between the cards: 0 findings.
