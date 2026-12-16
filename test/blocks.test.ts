@@ -20,10 +20,20 @@ import {
 import { bar } from '../src/html.ts'
 
 const BLOCK_EXPORTS = [
+  'ActionButton',
   'AppShell',
   'Badge',
   'Button',
+  'Checkbox',
+  'DataTable',
+  'FormBlock',
+  'FormField',
+  'Input',
+  'Label',
   'PageHeader',
+  'Select',
+  'Textarea',
+  'TypedValue',
   'barOptionsOf',
   'buttonVariants',
 ]

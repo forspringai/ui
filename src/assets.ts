@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { actionButtonPage, dataTablePage, formPage, typedValuePage } from '../demo/blocks/batch2.ts'
 import { blocksBarePage, blocksPage } from '../demo/blocks.ts'
 import { demoPage, standardPages } from '../demo/index.ts'
 import { brandSvgs, readWordmarks } from './brand.ts'
@@ -38,6 +39,10 @@ export function assets(root: string): Record<string, string> {
     'demo/index.html': demoPage() + '\n',
     'demo/blocks/index.html': blocksPage(),
     'demo/blocks/bare.html': blocksBarePage(),
+    'demo/blocks/data-table.html': dataTablePage(),
+    'demo/blocks/form.html': formPage(),
+    'demo/blocks/action-button.html': actionButtonPage(),
+    'demo/blocks/typed-value.html': typedValuePage(),
     ...brandSvgs(model(join(root, 'tokens')), readWordmarks(root)),
     ...Object.fromEntries(Object.entries(standardPages()).map(([k, v]) => [`demo/${k}`, v])),
   }
