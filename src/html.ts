@@ -88,15 +88,20 @@ export function safeHref(href: string): string {
 const cls = (...names: (string | false | null | undefined)[]) =>
   names.filter(Boolean).join(' ') || undefined
 
-export { setUi, getUi, type UiMode }
+export { getUi, setUi, type UiMode }
 
 /** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
  *  buttons have no per-call option, so they follow setUi()'s default. */
-const bt = (spec: BtnSpec, kitClass?: string): Html => raw(attrs(btnAttrs(undefined, spec, kitClass)))
+const bt = (spec: BtnSpec, kitClass?: string): Html =>
+  raw(attrs(btnAttrs(undefined, spec, kitClass)))
 
 /** Button attributes (D-239): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
  *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
-function btnAttrs(ui: UiMode | undefined, spec: BtnSpec, kitClass: string | undefined): Record<string, AttrValue> {
+function btnAttrs(
+  ui: UiMode | undefined,
+  spec: BtnSpec,
+  kitClass: string | undefined,
+): Record<string, AttrValue> {
   return (ui ?? getUi()) === 'barecn' ? barecnButton(spec) : { class: kitClass }
 }
 
@@ -681,7 +686,11 @@ function tasksItem(k: NonNullable<BarOptions['tasks']>, word: string): Html {
   const shown = n > 99 ? '99+' : String(n)
   const label = k.label ?? word
   const a = {
-    ...btnAttrs(undefined, { variant: 'ghost', small: true, iconOnly: true, keep: ['bare', 'bar-item', 'bar-tasks'] }, 'button ghost small icon-only bare bar-item bar-tasks'),
+    ...btnAttrs(
+      undefined,
+      { variant: 'ghost', small: true, iconOnly: true, keep: ['bare', 'bar-item', 'bar-tasks'] },
+      'button ghost small icon-only bare bar-item bar-tasks',
+    ),
     href: safeHref(k.href),
     'aria-label': n > 0 ? `${label}, ${shown}` : label,
     'aria-current': k.current ? 'page' : undefined,
@@ -887,7 +896,11 @@ function buttonProgress(o: ButtonOptions, variant: string | null): Html {
           ? html`${icon(o.icon)}${o.label}`
           : o.label
   const a = {
-    ...btnAttrs(o.ui, { variant, small: o.small, wide: o.wide }, cls(variant, o.small && 'small', o.wide && 'wide')),
+    ...btnAttrs(
+      o.ui,
+      { variant, small: o.small, wide: o.wide },
+      cls(variant, o.small && 'small', o.wide && 'wide'),
+    ),
     type: o.type ?? 'submit',
     name: o.name,
     value: o.value,
@@ -909,7 +922,12 @@ export function button(o: ButtonOptions): Html {
   const variant = o.variant && o.variant !== 'primary' ? o.variant : null
   // An icon with no words is a square of the control's height (D-69): .icon-only.
   const only = o.icon && !String(o.label).trim() ? 'icon-only' : null
-  const keep = [o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu']
+  const keep = [
+    o.rowMenu && 'row-menu',
+    o.bare && 'bare',
+    o.bar && 'bar-item',
+    o.pageMenu && 'page-menu',
+  ]
   const spec: BtnSpec = { variant, small: o.small, wide: o.wide, iconOnly: Boolean(only), keep }
   if (o.progress && o.href === undefined) return buttonProgress(o, variant)
   if (o.href !== undefined) {
@@ -3855,7 +3873,11 @@ export function holdToConfirm(o: HoldToConfirmOptions): Html {
   const hint = o.holdLabel ?? HOLD[o.lang]
   const a = raw(
     attrs({
-      ...btnAttrs(undefined, { variant: 'danger', keep: ['hold-button'] }, 'button danger hold-button'),
+      ...btnAttrs(
+        undefined,
+        { variant: 'danger', keep: ['hold-button'] },
+        'button danger hold-button',
+      ),
       href: safeHref(o.href),
       'data-dialog-open': o.dialog,
       'data-hold-form': o.id,
