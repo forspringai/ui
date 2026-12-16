@@ -90,7 +90,8 @@
     line-height: var(--_control-line-small);
   }
 
-  .btn:is([data-size="sm"], [data-size="xs"]) {
+  /* Basecoat's gap is 6 px (1.5 x its spacing unit), off the 4 px scale: 8 px for every size. */
+  .btn {
     gap: var(--space-2);
   }
 
@@ -116,6 +117,20 @@
 
   /* The two tones Basecoat has no variant for (D-44): filled in the notice's colour, the label the primary-foreground role, as the kit's
      button.success and button.warning are. A server page writes class="btn" data-variant="success"|"warning". */
+  /* Destructive is the kit's .danger (D-44): the danger role as text and edge on the surface, an 8 % wash on hover. Basecoat's own tint is a
+     10 % mix that resolves to a colour no token names. */
+  .btn[data-variant="destructive"] {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .btn[data-variant="destructive"]:hover {
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
   .btn[data-variant="success"],
   .btn[data-variant="warning"] {
     color: var(--primary-foreground);

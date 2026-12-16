@@ -958,7 +958,7 @@ apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) 
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 
-**New in the next release (tick fvm, epic doz):** `css/shadcn-theme.css` gives Basecoat/barecn `.btn` the two tones the kit button has: `data-variant="success"` and `data-variant="warning"` (filled, label in the primary-foreground role). CSS only.
+**New in the next release (tick fvm, epic doz):** `css/shadcn-theme.css` gives Basecoat/barecn `.btn` the two tones the kit button has (`data-variant="success"` and `"warning"`, filled, label in the primary-foreground role), an 8 px gap at every size (was 6 px), and `data-variant="destructive"` in the kit danger colours (the old tint named no token). CSS only.
 
 **New in the next release (D-217; the version is set at release):** `control-radius` also reports a control drawn as a pill (a corner of half its height or more, and above the 3 px token, or 999px), alone or with others: use `var(--radius-control)` (3 px); a pill is for `.tag`, `.badge` and avatars. A button-drawn switch or radio (`role="switch"`, `role="radio"`) is round by design and is not reported. A product with pill buttons may see new errors on bumping.
 **New in 0.113.0 (D-236):** with an org switcher the one-row bar becomes two rows on a phone, so the brand and the org name are no longer clipped at 390 px (the bar is 113 px tall there, was 65). Products that carry their own override for this (SiteSpring's `.bar-one-row`) can drop it when they bump. The kit's visual baselines for the phone bar and the open dialog at 380 moved with it.

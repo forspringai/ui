@@ -59,4 +59,10 @@ describe('css/shadcn-theme.css', () => {
     }
     expect(body).toContain('color: var(--primary-foreground);')
   })
+
+  test('Basecoat button: 8 px gap at every size, destructive in the kit danger colours (audit, 16 Dec)', () => {
+    expect(body).toMatch(/\n  \.btn \{\n    gap: var\(--space-2\);/)
+    expect(body).toContain('.btn[data-variant="destructive"] {')
+    expect(body).toContain('border-color: var(--danger);')
+  })
 })
