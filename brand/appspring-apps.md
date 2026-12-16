@@ -10,11 +10,11 @@ Sources: hub D-103 item 4 (the two looks), hub D-117 (the three theme levels), t
 D-33 and D-34, and AppSpring's own `docs/design/kernel/pages.md` (questions 7 to 9) and its public
 `canonify-springml` skill. Where this file and a decision disagree, the decision wins; fix this file.
 
-**Who does what.** A screen in AppSpring is a SpringML view: a file of Spring UI elements (`Page`,
+**Who does what.** A screen in an AppSpring app is a view: a file of Spring UI elements (`Page`,
 `RecordPage`, `Query`, `Table`, `Board`, `Form`, `Action` and the rest) that says what is on the screen and
-never how it looks. AppSpring's renderer owns every pixel. So the rules below are for two readers: the people
-and agents who write views (which element to pick), and AppSpring's renderer (what each element draws like).
-The renderer's work is lead-canonify's (appspring ticks n3z, zcr, nf7, 23q, vk2); this file is what it
+never how it looks. The app generator owns every pixel. So the rules below are for two readers: the people
+and agents who write views (which element to pick), and the app generator (what each element draws like).
+The app generator's work is lead-canonify's (appspring ticks n3z, zcr, nf7, 23q, vk2); this file is what it
 implements against.
 
 ## 1. Two surfaces, two looks
@@ -37,7 +37,7 @@ implements against.
 ## 2. Screens
 
 An author picks the element by the screen's job (the `canonify-springml` skill's "Which component" table);
-the renderer draws it like the package's pattern for that job. Markup from `@forspring/ui/html` or the
+the app generator draws it like the package's pattern for that job. Markup from `@forspring/ui/html` or the
 React wrappers in `@forspring/ui/react`, or the same classes on shadcn's `data-slot` parts (D-33).
 
 | Spring UI element | Renders like | Rules |
@@ -116,7 +116,7 @@ folded at the end; each card the company's name, the contact, the next meeting a
 
 A `Form` is the screen whose job is one action's input (a booking, a new case); an `Action` elsewhere opens
 the same inputs in a generated dialog. The model owns each input's label, help and whether it is required;
-the renderer draws them by docs/usage.md section 4.
+the app generator draws them by docs/usage.md section 4.
 
 - **Every label is visible,** from the model's label. A placeholder is at most an example of the format.
 - **Required or optional is said in words,** "(påkrævet)" / "(required)" or "(valgfri)" / "(optional)",
@@ -247,7 +247,7 @@ tables (appspring nf7), since AppSpring lays out text by measured widths (sectio
   the file for a person.
 - **A person approves it by promoting it in AppSpring.** Nothing an agent drafts reaches the customer's
   screens before that.
-- **The renderer applies it** with `customerTheme()` (appspring n3z): role custom properties under the
+- **The app generator applies it** with `customerTheme()` (appspring n3z): role custom properties under the
   selector of the customer's region, after `tokens.css`. Forspring's chrome never changes.
 
 ## 5. What the kernel guarantees
@@ -255,14 +255,14 @@ tables (appspring nf7), since AppSpring lays out text by measured widths (sectio
 - **Markup carries meaning only.** No element takes a colour, size, class, style, variant or breakpoint; the
   compiler refuses them (`unknown_prop`). Attention comes only from named conditions in the model, so
   "overdue" looks the same on every screen.
-- **The renderer draws on `@forspring/ui`'s roles and tokens:** `tokens.css`, `fonts.css`, the component
+- **The app generator draws on `@forspring/ui`'s roles and tokens:** `tokens.css`, `fonts.css`, the component
   layer, and `shadcn.css` for shadcn parts, checked with `ui-audit --rich-app` (D-33).
 - **No colour literal in the shell or the kernel** (appspring vk2). Every colour is a role; a customer's
   colours enter only through `customerTheme()`'s CSS.
 - **The text font is Archivo,** with Archivo Condensed and Space Mono, self-hosted from the package
   (appspring question 7). The layout chooses each component's form from measured text widths, which is why
   a font is a Guideline matter with its own metrics, not a Brand value.
-- **The design audit runs on the console and a SpringML fixture set** (appspring question 9): contrast, type,
+- **The design audit runs on the console and a fixture set of generated screens** (appspring question 9): contrast, type,
   radii, spacing, colours, touch targets, third-party requests, at 1280 and 380 px, light and dark. The
   fixture set should include a Brand-level theme, so a themed view is audited too.
 - **Emails and PDFs** (`renderHtml`) take the same roles and the customer's theme, written inline.

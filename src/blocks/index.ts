@@ -2,6 +2,13 @@
 // with its export; test/blocks.test.ts records the list.
 
 export {
+  ActionButton,
+  type ActionButtonLang,
+  type ActionButtonProps,
+  type ActionButtonState,
+  type ActionOffer,
+} from './action-button.ts'
+export {
   AppShell,
   type AppShellLang,
   type AppShellOrg,
@@ -22,6 +29,15 @@ export {
   HoldToConfirm,
   type HoldToConfirmProps,
 } from './confirm.ts'
+export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableLang,
+  type DataTablePaging,
+  type DataTableProps,
+  type DataTableRowAction,
+  type DataTableSort,
+} from './data-table.ts'
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './empty-state.ts'
 export {
   type ActiveFilter,
@@ -30,6 +46,14 @@ export {
   type FilterControl,
   type FilterOption,
 } from './filter-bar.ts'
+export {
+  FormBlock,
+  type FormBlockError,
+  type FormBlockLang,
+  type FormBlockProps,
+  FormField,
+  type FormFieldProps,
+} from './form-block.ts'
 export {
   NavBar,
   type NavBarProps,
@@ -55,6 +79,14 @@ export {
   type ToastRegionProps,
   type ToastTone,
 } from './toast-region.ts'
+export {
+  type FileValue,
+  type MoneyValue,
+  TypedValue,
+  type TypedValueKind,
+  type TypedValueLang,
+  type TypedValueProps,
+} from './typed-value.ts'
 export { Badge, type BadgeProps, type ShadcnBadgeVariant } from './ui/badge.ts'
 export {
   Button,
@@ -63,3 +95,15 @@ export {
   type ShadcnButtonSize,
   type ShadcnButtonVariant,
 } from './ui/button.ts'
+export {
+  Checkbox,
+  type CheckboxProps,
+  Input,
+  type InputProps,
+  Label,
+  type LabelProps,
+  Select,
+  type SelectProps,
+  Textarea,
+  type TextareaProps,
+} from './ui/field.ts'

@@ -11,7 +11,11 @@
     "/dist/demo/blocks/nav-states.html",
     "/dist/demo/blocks/actions.html",
     "/dist/demo/blocks/dialogs.html#d-site",
-    "/dist/demo/blocks/dialogs.html#d-order"
+    "/dist/demo/blocks/dialogs.html#d-order",
+    "/dist/demo/blocks/data-table.html",
+    "/dist/demo/blocks/form.html",
+    "/dist/demo/blocks/action-button.html",
+    "/dist/demo/blocks/typed-value.html"
   ],
   "budgetJs": "20kb",
   "globs": {

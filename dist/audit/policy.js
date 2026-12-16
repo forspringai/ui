@@ -69,6 +69,7 @@ export const BASICS_RULES = [
     'one-language',
     'ladder-role',
     'notice-touch',
+    'stacked-touch',
 ];
 /**
  * The rules only `--profile site` adds: the one list the --help text is built from and the test checks against audit.ts.

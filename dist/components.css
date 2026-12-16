@@ -5,7 +5,9 @@
    unchanged (D-5). Colours only through roles: test/components.test.ts fails on a hex, rgb() or hsl()
    literal here. Both layers are named so a product's own unlayered rules win without !important. */
 
-@layer forspring.base, forspring.components;
+/* The order is declared in full, the same statement as shadcn.css's, so it holds whichever file a page loads first: the kit's layers last, so a
+   shadcn base rule (text-wrap on p) never outranks the kit's own (tick fvm, t5r's FlowSpring slice 1). */
+@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;
 
 @layer forspring.base {
   /* Shades the account had as extra tokens (--blue-deep links, --blue-hover, --tint), derived from
