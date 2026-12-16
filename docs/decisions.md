@@ -4891,7 +4891,7 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Proof:** `dist/demo/blocks/nav-states.html`, `actions.html` and `dialogs.html#d-site` / `#d-order` (`demo/blocks-pages-3.ts`, written by `pnpm build`), 0 audit findings at 1280 and 380, light and dark; pictures at 1440 and 390. Tests: test/blocks-3a.test.ts and test/blocks-3b.test.ts, and the recorded export list.
 - **Known limits:** the opened phone SideNav and the keyboard ring on all four sides were checked by lead-brand in pictures; the dialogs' demo is static markup (a small script opens them).
 
-## D-243: `@forspring/ui/blocks`, batch 4: RecordView, CalendarGrid, SpringChatPanel and BoardLanes (no version bump; epic doz, tick lxx; number provisional until batch 3 merges)
+## D-243: `@forspring/ui/blocks`, batch 4: RecordView, CalendarGrid, SpringChatPanel and BoardLanes (no version bump; epic doz, tick lxx)
 
 - **Why:** the last four pieces of the set an app's screens are made of (lxx, Peter 15 Dec 2026): one record's page, a calendar, Spring's chat panel and a board. No new dependency, no CSS change, no new vendored shadcn part: they sit on Button, Badge, ActionButton, TypedValue, NavTabs, ApprovalCard, EmptyState and the field parts.
 - **RecordView:** `lang`, `facts[{label, value}]` (a TypedValue kind each: a `withheld` fact shows a word and a lock, never the value), `factsHeading`, `sections[{heading, facts?, content?, tab?}]`, `tabs` (real links with `aria-current="page"`, or controlled `{items, tab, onTab}` drawn as buttons; sections with a `tab` show only on it), `offers[]` (ActionButtons in a `role="group"`: legal, refused with its reason on the page, hidden draws nothing, as sdk-shape-1). Facts are one column on a phone and two from 561 px.
