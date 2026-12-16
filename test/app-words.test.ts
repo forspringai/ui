@@ -2,7 +2,7 @@
 // "app generator". The old names must not come back in what a person reads: README, the brand files and the usage doc. docs/decisions.md
 // is the log of what was decided at the time and keeps its words; code identifiers (a `.springml` extension, a test server's file name) stay
 // until someone touches them. The one place the old words are quoted is the rule itself, in brand/voice.md.
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 
