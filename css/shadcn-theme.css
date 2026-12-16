@@ -166,6 +166,20 @@
     column-gap: var(--space-3);
   }
 
+  /* The two tones Basecoat's alert has no variant for, drawn as the kit's .notice.success and .notice.warning are (D-44, D-143): the success a
+     tint of its colour on the card with the colour as the edge, the warning the strip's amber at full strength with its ink. */
+  .alert[data-variant="success"] {
+    background: light-dark(color-mix(in srgb, var(--success) 18%, var(--card)), color-mix(in srgb, var(--success) 9%, var(--card)));
+    border-color: var(--success);
+    color: var(--foreground);
+  }
+
+  .alert[data-variant="warning"] {
+    background: var(--strip-warn);
+    border-color: var(--strip-warn-foreground);
+    color: var(--strip-warn-foreground);
+  }
+
   .badge {
     box-sizing: border-box;
     min-height: var(--space-5);

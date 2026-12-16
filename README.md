@@ -960,6 +960,8 @@ A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
 
 **New in 0.117.0 (epic doz, D-238):** `@forspring/ui/blocks`: the first two AppSpring blocks, `AppShell` and `PageHeader`, on shadcn parts and the kit theme (React; `dist/blocks/`).
 
+**New in the next release (tick fvm, t5r):** the cascade layers are declared in one statement, in `shadcn.css`, `components.css` and `google-button.css`, with the kit's layers last, so a page that loads the theme after `components.css` no longer lets shadcn's base `text-wrap` on `p` outrank the kit's own; and `shadcn-theme.css` gives Basecoat's `.alert` the `data-variant="success"` and `"warning"` tones of the kit notice.
+
 **New in 0.116.0 (tick fvm, epic doz):** `css/shadcn-theme.css` gives Basecoat/barecn `.btn` the two tones the kit button has (`data-variant="success"` and `"warning"`, filled, label in the primary-foreground role), an 8 px gap at every size (was 6 px), and `data-variant="destructive"` in the kit danger colours (the old tint named no token). CSS only.
 
 **New in the next release (D-217; the version is set at release):** `control-radius` also reports a control drawn as a pill (a corner of half its height or more, and above the 3 px token, or 999px), alone or with others: use `var(--radius-control)` (3 px); a pill is for `.tag`, `.badge` and avatars. A button-drawn switch or radio (`role="switch"`, `role="radio"`) is round by design and is not reported. A product with pill buttons may see new errors on bumping.
