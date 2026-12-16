@@ -250,12 +250,18 @@ an ads account, a booking system) is an **Integration** to a customer.
 - **The checks:** `ui-audit`'s `customer-words` (warning) reads every rendered page; Spring
   (`customer-words.test.ts`) and AppSpring (`integration-words.test.ts`) check their sources.
 
-### Words for what AppSpring's screens are made of
+### Words for what AppSpring builds and what it is made of (Peter, 15 Dec 2026, q-db72afa3)
 
-- **SpringML elements** (Page, Section, Table, List, Stat, Chart, Form, Action and the rest: 62 of them) are what a
-  screen in AppSpring is built from. Never "ViewSpec" in anything Peter or a customer reads: it is the old Canonify-era
-  name that code still uses (`ViewSpec` in packages/canon). An org or file that carries the old name is named as it is
-  ("the ViewSpec Harness org"), as a name only.
+- **App** is the one word for what people build on AppSpring ("AppSpring app" when the product must be named). Never "HTML app",
+  "script app", "SpringML app" or "Spring App". The glossary is the Factory's `config/names.md`.
+- **Block** is our own standard piece built on shadcn/ui: the app shell, the app and org switcher, navigation, the Spring chat panel,
+  approvals, refusals. **App generator** is what writes the standard screens (list, form, record) from the data model as React code.
+- "SpringML" is retired as a page language; SpringDL (data, actions, permissions) keeps its name. The 62 Spring UI elements (Page, Section,
+  Table, List, Stat, Chart, Form, Action and the rest) are what the app generator's screens are drawn from; call them elements, not "SpringML elements".
+- Never "ViewSpec" in anything Peter or a customer reads: it is the old Canonify-era name that code still uses (`ViewSpec` in packages/canon).
+  An org or file that carries the old name is named as it is ("the ViewSpec Harness org"), as a name only.
+- Code identifiers keep their names until someone touches them (the `.springml` file extension, the `canonify-springml` skill, test file names).
+  The check is `test/app-words.test.ts`.
 
 ### Words for who may do what
 
