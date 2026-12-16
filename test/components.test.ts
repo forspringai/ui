@@ -73,10 +73,19 @@ test('every control rule takes --radius-control (D-155)', () => {
 })
 
 test('both layers are declared in order, and every rule sits in one', () => {
-  expect(code.trimStart().startsWith('@layer forspring.base, forspring.components;')).toBe(true)
+  expect(
+    code
+      .trimStart()
+      .startsWith(
+        '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;',
+      ),
+  ).toBe(true)
   const outside = code
     .replace(/@layer forspring\.(base|components) \{[\s\S]*$/, '')
-    .replace('@layer forspring.base, forspring.components;', '')
+    .replace(
+      '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;',
+      '',
+    )
   expect(outside.trim()).toBe('')
 })
 
@@ -328,11 +337,18 @@ function rules(
 
 test("shadcn.css: one layer, declared after Tailwind's four, and every rule sits in it", () => {
   expect(
-    shadcn.trimStart().startsWith('@layer theme, base, components, utilities, forspring-shadcn;'),
+    shadcn
+      .trimStart()
+      .startsWith(
+        '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;',
+      ),
   ).toBe(true)
   const outside = shadcn
     .replace(/@layer forspring-shadcn \{[\s\S]*$/, '')
-    .replace('@layer theme, base, components, utilities, forspring-shadcn;', '')
+    .replace(
+      '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;',
+      '',
+    )
   expect(outside.trim()).toBe('')
 })
 

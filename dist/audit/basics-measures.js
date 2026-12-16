@@ -2855,6 +2855,150 @@ export function noticeTouch(root = document) {
     return out;
 }
 /**
+ * stacked-touch (D-240): two stacked sibling blocks in one container do not touch. Two faults, one rule, always an error:
+ * (1) a control or a row of actions (a block whose last visible child is a button or a link-button, and that draws no box itself)
+ * above a card, panel, table, fieldset or other drawn box with less than --rhythm-stack (16 px) between them; (2) a box on a box
+ * (both draw a border or a fill, both block-level, neither a form control or a button, not two unbordered panels of different grounds, a light and a dark swatch) with 1 px or less between them. Pairs are consecutive in-flow
+ * visible siblings, one directly above the other and overlapping sideways (a pair side by side, wrapped, absolute, fixed or sticky is
+ * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
+ * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
+ * ([data-kit]), and a pair that overlaps. The measured gap is the drawn one, so a margin collapse is read as drawn. Reported on
+ * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
+ */
+export function stackedTouch(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // the kit's rhythm steps (tokens/geometry.json rhythm.*, px; test/basics-measures.test.ts holds them equal)
+    const STACK = 16;
+    const CONTROL = 'button, a.button, a.btn, .button, .btn, [role="button"], [data-slot="button"], [aria-haspopup]:not([aria-haspopup="false"])';
+    const CARDLIKE = '.card, .panel, [data-slot="card"], table, fieldset, .table-wrap, .notice';
+    const FORM_CONTROL = 'input, select, textarea, button, summary, option, progress, meter, label';
+    const NOT_STACK = 'nav, .bar, [role="navigation"], [role="banner"], [role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"], [role="tablist"], [role="toolbar"], [role="group"], [role="radiogroup"], [role="list"], [role="table"], [role="grid"], [role="row"], [popover], dialog, details, .popover, .menu, .toast, .segmented, table, thead, tbody, tfoot, tr, ul, ol, dl, [data-kit]';
+    const SKIP = 'script, style, template, hr, br, wbr, [role="separator"], [hidden]';
+    const drawsBox = (el) => {
+        const cs = getComputedStyle(el);
+        const border = ['top', 'right', 'bottom', 'left'].some((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
+            cs.getPropertyValue(`border-${s}-style`) !== 'none' &&
+            !/rgba?\([^)]*,\s*0\)$|^transparent$/.test(cs.getPropertyValue(`border-${s}-color`)));
+        return border || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor);
+    };
+    const inFlow = (el) => {
+        if (el.matches(SKIP) || !el.checkVisibility({ visibilityProperty: true }))
+            return false;
+        const cs = getComputedStyle(el);
+        if (/^(contents|none)/.test(cs.display) || cs.display === 'inline')
+            return false;
+        if (/absolute|fixed|sticky/.test(cs.position))
+            return false;
+        if (cs.float === 'left' || cs.float === 'right')
+            return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 1 && r.height > 1;
+    };
+    // a control, or a block with no box of its own whose last visible child is (one level down at a time, four at most): a row of actions
+    const controlBlock = (el, depth = 0) => {
+        if (el.matches(CONTROL))
+            return true;
+        if (depth >= 4 || el.matches(CARDLIKE) || drawsBox(el))
+            return false;
+        let last = null;
+        for (let n = el.lastChild; n; n = n.previousSibling) {
+            if (n.nodeType === 3) {
+                if (/\S/.test(n.textContent ?? ''))
+                    return false;
+                continue;
+            }
+            if (n.nodeType !== 1)
+                continue;
+            const e = n;
+            if (e.matches(SKIP) || !e.checkVisibility({ visibilityProperty: true }))
+                continue;
+            last = e;
+            break;
+        }
+        return last !== null && controlBlock(last, depth + 1);
+    };
+    const isControl = (el) => el.matches(`${FORM_CONTROL}, ${CONTROL}`);
+    const boxLike = (el) => el.matches(CARDLIKE) || (drawsBox(el) && !isControl(el));
+    // two panels of different grounds and no border (a light and a dark swatch side by side, a split-tone figure) are one specimen
+    const splitTone = (a, b) => {
+        const [x, y] = [getComputedStyle(a), getComputedStyle(b)];
+        const bordered = (c) => ['top', 'right', 'bottom', 'left'].some((s) => parseFloat(c.getPropertyValue(`border-${s}-width`)) > 0 &&
+            c.getPropertyValue(`border-${s}-style`) !== 'none');
+        return x.backgroundColor !== y.backgroundColor && !bordered(x) && !bordered(y);
+    };
+    const words = (el) => {
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        return text === '' ? path(el) : `"${text.length > 28 ? text.slice(0, 27) + '…' : text}"`;
+    };
+    const out = [];
+    const seen = new Set();
+    for (const lower of root.querySelectorAll('*')) {
+        if (out.length >= 20)
+            break;
+        const upper = lower.previousElementSibling;
+        const parent = lower.parentElement;
+        if (!upper || !parent || seen.has(lower))
+            continue;
+        if (parent.closest(NOT_STACK) || lower.matches(NOT_STACK))
+            continue;
+        if (!inFlow(lower) || !inFlow(upper))
+            continue;
+        const a = upper.getBoundingClientRect();
+        const b = lower.getBoundingClientRect();
+        const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const gap = Math.round((b.top - a.bottom) * 100) / 100;
+        // one directly above the other: overlapping sideways, and not overlapping vertically
+        if (across < 1 || gap < -1)
+            continue;
+        const upperControl = controlBlock(upper) && !upper.matches(CARDLIKE) && !drawsBox(upper);
+        let why = null;
+        if (upperControl && boxLike(lower) && gap < STACK - 1e-6)
+            why = `a control is ${r1(gap)} px above a box`;
+        else if (gap <= 1 &&
+            !drawsBox(parent) &&
+            !parent.matches('.card, .panel, [data-slot="card"]') &&
+            boxLike(upper) &&
+            boxLike(lower) &&
+            !splitTone(upper, lower) &&
+            !/^(inline)/.test(getComputedStyle(upper).display) &&
+            !/^(inline)/.test(getComputedStyle(lower).display))
+            why = `a box touches a box (${r1(gap)} px)`;
+        if (why === null)
+            continue;
+        seen.add(lower);
+        out.push({
+            rule: 'stacked-touch',
+            selector: path(lower),
+            message: `${words(upper)} (${path(upper)}) and ${words(lower)} (${path(lower)}) are stacked with ${r1(gap)} px between them: ${why}`,
+            expected: `at least --rhythm-stack (${STACK} px) between a control or an actions row and the box below it, and a gap between two boxes: --rhythm-stack 16, --rhythm-flow 24 or --rhythm-section 48`,
+            note: 'a button or a box with nothing between it and the box under it reads as one broken piece; space the stack with gap or margin on --rhythm-* (D-240)',
+            rect: {
+                x: r1(Math.max(a.left, b.left)),
+                y: r1(Math.min(a.bottom, b.top)),
+                width: r1(across),
+                height: r1(Math.abs(gap)),
+            },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -3430,6 +3574,7 @@ export function basicsMeasures(root = document) {
         ...ladderRole(root),
         ...textWrap(root),
         ...noticeTouch(root),
+        ...stackedTouch(root),
         ...productName(root),
         ...chromeTone(root),
         ...oneLanguage(root),

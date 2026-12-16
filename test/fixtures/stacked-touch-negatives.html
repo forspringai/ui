@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>stacked-touch, negatives: stacks that are not a fault</title>
+<!-- D-240: shapes that must not fire. A form (field, then its actions row), rows in a list and in a card, a table, a cards grid with a
+     gap, a segmented control, a details group, a button row followed by plain text, a light and a dark swatch (even when stacked on a phone), a button stack, and a button row with the step under it. Invented names. -->
+<style>
+  main { max-inline-size: 60rem; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 48px; }
+  #rows { padding: 0; margin: 0; list-style: none; border: 1px solid var(--border); }
+  #rows > li { padding: 8px 16px; border-block-end: 1px solid var(--border); }
+  #inside > .row { border-block-end: 1px solid var(--border); padding: 8px 0; }
+  #cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  #text-after > p { margin: 0; }
+  #step-under > p { margin: 0 0 16px; }
+  #swatch { display: grid; grid-template-columns: 1fr; margin: 0; }
+  #swatch > div { padding: 24px; }
+  #phone { display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+<main>
+  <form id="form" class="stack">
+    <label for="n">Navn</label>
+    <input id="n" type="text">
+    <div class="actions"><button type="submit" class="primary">Gem</button><button type="button">Annuller</button></div>
+    <div class="card" id="after-form"><p>Efter formularen.</p></div>
+  </form>
+  <ul id="rows"><li>Første række</li><li>Anden række</li><li>Tredje række</li></ul>
+  <section class="card" id="inside">
+    <div class="row">Første kommentar</div>
+    <div class="row">Anden kommentar</div>
+    <div class="row"><a class="button small" href="#x">Send til Spring</a></div>
+  </section>
+  <div class="table-wrap"><table><thead><tr><th>Navn</th><th>Status</th></tr></thead><tbody><tr><td>Acme</td><td>Åben</td></tr><tr><td>Globex</td><td>Lukket</td></tr></tbody></table></div>
+  <section id="cards"><div class="card"><p>Et</p></div><div class="card"><p>To</p></div><div class="card"><p>Tre</p></div></section>
+  <div class="segmented" role="group" aria-label="Visning"><button type="button">Liste</button><button type="button">Gitter</button></div>
+  <div id="group"><details><summary>Første</summary><p>Indhold</p></details><details><summary>Anden</summary><p>Indhold</p></details></div>
+  <section id="text-after"><p><a class="button" href="#y">Åbn</a></p><p>Almindelig tekst lige under knappen.</p></section>
+  <section id="step-under"><p><a class="button" href="#z">Inviter</a></p><div class="card"><p>Kortet med skridtet imellem.</p></div></section>
+  <figure id="swatch"><div style="background: #fff; color: #000">Lys</div><div style="background: #111; color: #fff">Mørk</div></figure>
+  <div id="phone"><form><button type="submit" class="primary">Godkend og send</button></form><a class="button ghost" href="#w">Ret først</a></div>
+</main>
+</body>
+</html>
