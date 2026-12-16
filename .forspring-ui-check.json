@@ -5,7 +5,9 @@
   "pages": [
     "/dist/demo/pages/choose-org.da.html",
     "/dist/demo/pages/lead.en.html",
-    "/dist/demo/buttons.html"
+    "/dist/demo/buttons.html",
+    "/dist/demo/blocks/index.html",
+    "/dist/demo/blocks/bare.html"
   ],
   "budgetJs": "20kb",
   "globs": {
@@ -13,6 +15,7 @@
       "css/**/*.css",
       "src/html.ts",
       "src/pages.ts",
+      "src/blocks/*.ts",
       "src/connect.ts",
       "src/scripts/*.ts",
       "demo/**"

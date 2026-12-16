@@ -66,7 +66,7 @@ test("src/page-scripts.ts, the browser scripts' text, matches a fresh compile of
   expect(pageScriptsTs(root)).toBe(readFileSync(file, 'utf8'))
 })
 
-test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family, color and page-scripts (.js, .d.ts) match a fresh compile of src/', () => {
+test('dist/html, icons/lucide, refusals, pages, connect, react, blocks, theme, family, color and page-scripts (.js, .d.ts) match a fresh compile of src/', () => {
   const out = htmlCompile()
   for (const f of [
     'html',
@@ -75,6 +75,7 @@ test('dist/html, icons/lucide, refusals, pages, connect, react, theme, family, c
     'pages',
     'connect',
     'react',
+    'blocks/index',
     'theme',
     'family',
     'color',

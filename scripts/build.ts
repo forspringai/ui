@@ -56,7 +56,7 @@ try {
     join(root, 'dist', 'audit', 'vendor', 'alignment-measure.js'),
   )
   console.log(
-    `dist/: ${[...Object.keys(files), 'html, icons, icons/paths, icons/lucide, refusals, pages, connect, react, theme, chart-svg, family, color, page-scripts (.js, .d.ts)', 'audit/', 'brand/<product>/ (3 SVG, 5 PNG, site.webmanifest)'].filter((n) => !n.startsWith('brand/') || n.includes('<')).join(', ')}`,
+    `dist/: ${[...Object.keys(files), 'html, icons, icons/paths, icons/lucide, refusals, pages, connect, react, blocks/index, theme, chart-svg, family, color, page-scripts (.js, .d.ts)', 'audit/', 'brand/<product>/ (3 SVG, 5 PNG, site.webmanifest)'].filter((n) => !n.startsWith('brand/') || n.includes('<')).join(', ')}`,
   )
 } catch (e) {
   if (!(e instanceof TokenProblems)) throw e

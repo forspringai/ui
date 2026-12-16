@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { blocksBarePage, blocksPage } from '../demo/blocks.ts'
 import { demoPage, standardPages } from '../demo/index.ts'
 import { brandSvgs, readWordmarks } from './brand.ts'
 import { model } from './emit.ts'
@@ -35,6 +36,8 @@ export function assets(root: string): Record<string, string> {
     // The vendored icons' licence (Lucide's ISC and Feather's MIT, D-26), beside dist/icons/lucide.js.
     'icons/LICENSE': readFileSync(join(root, 'src/icons/LICENSE'), 'utf8'),
     'demo/index.html': demoPage() + '\n',
+    'demo/blocks/index.html': blocksPage(),
+    'demo/blocks/bare.html': blocksBarePage(),
     ...brandSvgs(model(join(root, 'tokens')), readWordmarks(root)),
     ...Object.fromEntries(Object.entries(standardPages()).map(([k, v]) => [`demo/${k}`, v])),
   }

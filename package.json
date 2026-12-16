@@ -53,6 +53,10 @@
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
     },
+    "./blocks": {
+      "types": "./dist/blocks/index.d.ts",
+      "default": "./dist/blocks/index.js"
+    },
     "./theme": {
       "types": "./dist/theme.d.ts",
       "default": "./dist/theme.js"

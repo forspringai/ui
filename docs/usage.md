@@ -609,6 +609,19 @@ rename, so an import by name survives a kit bump. One line each: the name, what 
 | `fromHtml` | any helper's Html (one outer element) as a React element | D-17 |
 | `helpConfigOf` | the `configure()` argument for a Help's callbacks | D-136 |
 
+### AppSpring blocks (`@forspring/ui/blocks`, D-238)
+
+Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.css`, built from shadcn's new-york-v4 parts (vendored as source in `src/blocks/ui/`, no `@radix-ui`, `class-variance-authority` or `clsx`). The classes are Tailwind v4 strings: let your Tailwind scan `node_modules/@forspring/ui/dist/blocks`, and load `tokens.css`, `fonts.css`, `components.css` (the bar is the kit's) and `shadcn-theme.css`. Put `data-kit` on the app's root if it has one: both blocks draw their own `data-forspring-ui` island.
+
+| Export | Use | Decision |
+|---|---|---|
+| `AppShell` | the app bar and `<main id="main" class="wrap">`: `product`, `orgs` (name, `role` AccessLevel, `href`, `current`), `user` (`UserMenu`), `lang` (`da` or `en`), `products`, `help` (`{ href }` or the help panel's options), `peopleHref`, `path`, children. It is `Bar` of `@forspring/ui/react` (details menus, the phone's two rows, D-236): no script, no Radix | D-238 |
+| `PageHeader` | the page's one h1: `title`, `lede`, `back` (the kit's `.back`), `primary` and `secondary` actions (shadcn `Button`; `href` draws a link), `status` (a `Badge` with its word). Actions stack at 560 px and under, each full width and 44 px | D-238 |
+| `Button`, `Badge`, `buttonVariants` | shadcn's `data-slot="button"` and `"badge"` parts with `data-variant` and `data-size` as `shadcn-theme.css` reads them; `asChild` as `LinkButton`'s | D-238 |
+| `barOptionsOf` | the `bar()` options an `AppShell`'s props draw, for a test | D-238 |
+
+The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
+
 ## 3. Spacing and surfaces
 
 The defaults carry the rhythm, so markup with no class comes out right (D-41). Don't add margins of
