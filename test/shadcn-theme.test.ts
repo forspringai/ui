@@ -50,4 +50,13 @@ describe('css/shadcn-theme.css', () => {
     expect(body).toContain('outline: 2px solid var(--ring);')
     expect(body).toContain('min-height: var(--control-touch);')
   })
+
+  test('Basecoat button gets the success and warning tones the kit button has (fvm)', () => {
+    for (const tone of ['success', 'warning']) {
+      expect(body, tone).toContain(`.btn[data-variant="${tone}"] {`)
+      expect(body, tone).toContain(`background: var(--${tone});`)
+      expect(tokens, `--${tone}`).toContain(`--${tone}:`)
+    }
+    expect(body).toContain('color: var(--primary-foreground);')
+  })
 })

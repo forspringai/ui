@@ -112,6 +112,33 @@
     border-color: var(--ring);
   }
 
+  /* The two tones Basecoat has no variant for (D-44): filled in the notice's colour, the label the primary-foreground role, as the kit's
+     button.success and button.warning are. A server page writes class="btn" data-variant="success"|"warning". */
+  .btn[data-variant="success"],
+  .btn[data-variant="warning"] {
+    color: var(--primary-foreground);
+  }
+
+  .btn[data-variant="success"] {
+    background: var(--success);
+    border-color: var(--success);
+  }
+
+  .btn[data-variant="warning"] {
+    background: var(--warning);
+    border-color: var(--warning);
+  }
+
+  .btn[data-variant="success"]:hover {
+    background: color-mix(in srgb, var(--success) 85%, var(--foreground));
+    border-color: color-mix(in srgb, var(--success) 85%, var(--foreground));
+  }
+
+  .btn[data-variant="warning"]:hover {
+    background: color-mix(in srgb, var(--warning) 85%, var(--foreground));
+    border-color: color-mix(in srgb, var(--warning) 85%, var(--foreground));
+  }
+
   .card {
     border-radius: var(--radius-card);
     box-shadow: none;
