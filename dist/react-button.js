@@ -2,12 +2,21 @@
 // same classes and attributes as button() in html.ts (the test compares them). It is a file of its own that imports
 // only React, so the browser test can load it alone. No JSX, as react.ts.
 import { Children, cloneElement, createElement, isValidElement, version, } from 'react';
+import { barecnButton, getUi } from './ui-mode.js';
 /** The classes after `button` or on a bare <button>, in button()'s order: variant, small, icon-only. */
 export function buttonClasses(variant, size, iconOnly, className) {
     const v = variant === 'secondary' ? 'ghost' : variant;
     return ([v && v !== 'primary' && v, size === 'small' && 'small', iconOnly && 'icon-only', className]
         .filter(Boolean)
         .join(' ') || undefined);
+}
+/** The barecn `className` and data-* props (D-188), or undefined in kit mode. `secondary` is barecn's own secondary here
+ *  (in kit mode it is the ghost). */
+export function barecnProps(ui, variant, size, iconOnly, className) {
+    if ((ui ?? getUi()) !== 'barecn')
+        return undefined;
+    const b = barecnButton({ variant, small: size === 'small', iconOnly, keep: [className] });
+    return { className: b.class, 'data-variant': b['data-variant'], 'data-size': b['data-size'] };
 }
 /** React 19 passes a ref as a prop; 18 keeps it on the element (reading element.ref on 19 warns). */
 const PROP_REF = Number(version.split('.')[0]) >= 19;
@@ -75,15 +84,18 @@ const spinner = () => createElement('span', { className: 'spinner', 'aria-hidden
  *  the child element is the button: a <button> keeps button()'s markup, anything else (an <a>, a router Link) takes
  *  `class="button ..."` as button() with `href` does, and `disabled` on it is aria-disabled with the press stopped. */
 export function ActionButton(props) {
-    const { children, variant, size, iconOnly, busy, className, onClick, type, asChild, ...rest } = props;
-    const classes = buttonClasses(variant, size, iconOnly, className);
+    const { children, variant, size, iconOnly, busy, className, onClick, type, asChild, ui, ...rest } = props;
+    const bc = barecnProps(ui, variant, size, iconOnly, className);
+    const classes = bc ? bc.className : buttonClasses(variant, size, iconOnly, className);
+    const data = bc ? { 'data-variant': bc['data-variant'], 'data-size': bc['data-size'] } : {};
     if (asChild) {
         const child = Children.only(children);
         const isButton = isValidElement(child) && child.type === 'button';
         const { disabled, ...more } = rest;
         const own = {
             ...more,
-            className: isButton ? classes : classes ? `button ${classes}` : 'button',
+            ...data,
+            className: bc || isButton ? classes : classes ? `button ${classes}` : 'button',
             'aria-busy': busy ? 'true' : undefined,
             onClick,
         };
@@ -100,6 +112,7 @@ export function ActionButton(props) {
     }
     return createElement('button', {
         ...rest,
+        ...data,
         className: classes,
         type: type ?? 'button',
         'aria-busy': busy ? 'true' : undefined,

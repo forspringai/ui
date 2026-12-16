@@ -4840,3 +4840,12 @@ Context: SiteSpring reported (12 Dec 2026) that the 0.109 one-row bar did not fi
 - **Change:** on a phone (560 px and under) or a coarse pointer, `footer a` and `.back` get the same hit area as the buttons of D-138: relative position at zero specificity and a `::after` at least `--control-touch` tall, as wide as the link plus the half-gap on each side. The drawn box and the layout do not move.
 - **Not changed:** a link inside a run of text stays exempt (WCAG 2.5.8). A product's own toolbar (the guest review toolbar) is the product's.
 - **Test:** test/components.test.ts holds that both selectors are in the hit-area block.
+
+## D-238: barecn mode for the buttons: `setUi('kit' | 'barecn')` and a per-call `ui` option (no version bump)
+
+Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSpring, account) move to barecn/Basecoat markup, so the helpers must be able to draw it. Default stays `kit`; the default markup is byte-identical.
+- **API:** `setUi(mode)` and `getUi()` in `@forspring/ui/html` (module state; a Worker calls `setUi` once at module start). `ui?: 'kit' | 'barecn'` on `ButtonOptions` (so on `button()` and the React `Button`), on `dialogTrigger()`, and on `ActionButton` and `LinkButton`; it overrides the default for that call. Code is `src/ui-mode.ts`, which imports nothing.
+- **Map:** `class="btn"`; secondary (React) -> `data-variant="secondary"`; ghost -> ghost; danger, critical -> destructive; warning, success keep their name; small -> `data-size="sm"`; icon-only -> `data-variant="ghost" data-size="icon"` (a named variant wins over ghost; aria-label stays); `wide` stays as a class (`btn wide`); row-menu, bare, bar-item, page-menu and a caller's className stay next to `btn`. `<a>` takes the same. Every other attribute is as in kit mode. In kit mode React `secondary` is still the ghost.
+- **Helpers that draw buttons follow the default** (they have no per-call option): notice action, errorState retry, pagination, toast action, undo and dismiss, dialog footer and close, help panel, approval and request buttons, tasks bar item, holdToConfirm.
+- **Not covered yet:** fields, notices, tables and tags (their barecn CSS does not exist); buttons made by page scripts' own markup, `.strip-action`, `.mc-chip-remove`, `.org-picker-row`, `switchButton`, `googleButton`, the tag remove button, the tooltip trigger.
+- Test: test/set-ui.test.ts. Docs: one line under `button()` in docs/usage.md.

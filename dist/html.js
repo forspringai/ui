@@ -11,6 +11,7 @@ import { ICON_NAMES, ICON_PATHS } from './icons/lucide.js';
 import { iconSvg } from './icons.js';
 import { safeLogo } from './logo.js';
 import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.js';
+import { barecnButton, getUi, setUi } from './ui-mode.js';
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.js';
 // A consent page's headers (D-77): never framed, never stored.
 export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.js';
@@ -71,6 +72,15 @@ export function safeHref(href) {
     return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : '#';
 }
 const cls = (...names) => names.filter(Boolean).join(' ') || undefined;
+export { setUi, getUi };
+/** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
+ *  buttons have no per-call option, so they follow setUi()'s default. */
+const bt = (spec, kitClass) => raw(attrs(btnAttrs(undefined, spec, kitClass)));
+/** Button attributes (D-188): `kitClass` verbatim in kit mode (each site keeps its own class order), or barecn's class +
+ *  data-variant + data-size from `spec` in barecn mode. `ui` is the per-call override of setUi(). */
+function btnAttrs(ui, spec, kitClass) {
+    return (ui ?? getUi()) === 'barecn' ? barecnButton(spec) : { class: kitClass };
+}
 /** Each product's name as its wordmark writes it (hub D-101): never lowercase, never split. */
 export const PRODUCT_NAMES = {
     forspring: 'Forspring',
@@ -379,7 +389,7 @@ function tasksItem(k, word) {
     const shown = n > 99 ? '99+' : String(n);
     const label = k.label ?? word;
     const a = {
-        class: 'button ghost small icon-only bare bar-item bar-tasks',
+        ...btnAttrs(undefined, { variant: 'ghost', small: true, iconOnly: true, keep: ['bare', 'bar-item', 'bar-tasks'] }, 'button ghost small icon-only bare bar-item bar-tasks'),
         href: safeHref(k.href),
         'aria-label': n > 0 ? `${label}, ${shown}` : label,
         'aria-current': k.current ? 'page' : undefined,
@@ -487,7 +497,7 @@ function buttonProgress(o, variant) {
                 ? html `${icon(o.icon)}${o.label}`
                 : o.label;
     const a = {
-        class: cls(variant, o.small && 'small', o.wide && 'wide'),
+        ...btnAttrs(o.ui, { variant, small: o.small, wide: o.wide }, cls(variant, o.small && 'small', o.wide && 'wide')),
         type: o.type ?? 'submit',
         name: o.name,
         value: o.value,
@@ -510,13 +520,15 @@ export function button(o) {
     const variant = o.variant && o.variant !== 'primary' ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
     const only = o.icon && !String(o.label).trim() ? 'icon-only' : null;
+    const keep = [o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'];
+    const spec = { variant, small: o.small, wide: o.wide, iconOnly: Boolean(only), keep };
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
     if (o.href !== undefined) {
-        return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`;
+        return html `<a${raw(attrs({ ...btnAttrs(o.ui, spec, cls('button', variant, o.small && 'small', o.wide && 'wide', only, ...keep)), href: safeHref(o.href), 'aria-label': o.ariaLabel, 'aria-describedby': o.describedBy }))}>${label}</a>`;
     }
     const a = {
-        class: cls(variant, o.small && 'small', o.wide && 'wide', only, o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'),
+        ...btnAttrs(o.ui, spec, cls(variant, o.small && 'small', o.wide && 'wide', only, ...keep)),
         type: o.type ?? 'submit',
         name: o.name,
         value: o.value,
@@ -643,7 +655,7 @@ export function notice(o) {
     const ref = o.ref ? errorRef({ lang, ref: o.ref }) : '';
     const title = o.title ? html `<strong class="notice-title">${o.title}</strong>` : '';
     const act = (btn) => o.action
-        ? html `<a class="${`button small ${btn}`}" href="${safeHref(o.action.href)}">${o.action.label}</a>`
+        ? html `<a${bt({ variant: btn, small: true }, `button small ${btn}`)} href="${safeHref(o.action.href)}">${o.action.label}</a>`
         : '';
     if (o.signal) {
         const role = o.signal === 'down' || o.signal === 'warn' ? 'alert' : 'status';
@@ -680,7 +692,7 @@ const ERROR_STATE = {
 export function errorState(o) {
     const t = ERROR_STATE[o.lang];
     const retry = o.retry?.safe
-        ? html `<a class="button small critical" href="${safeHref(o.retry.href)}">${t.retry}</a>`
+        ? html `<a${bt({ variant: 'critical', small: true }, 'button small critical')} href="${safeHref(o.retry.href)}">${t.retry}</a>`
         : '';
     return html `<div class="notice error error-state" role="alert">${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span>${o.text}<details class="error-details"><summary>${t.details}</summary>${errorRef({ lang: o.lang, ref: o.trace })}</details></div>${retry}</div>`;
 }
@@ -743,8 +755,8 @@ export function taskRow(o) {
     const described = raw(` aria-describedby="${esc(o.id)}"`);
     const words = AGENT[o.lang];
     const action = o.approve
-        ? html `<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit" class="small"${described}>${o.approve.label ?? words.approve}</button></form>${o.reject
-            ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="small ghost"${described}>${o.reject.label ?? words.reject}</button></form>`
+        ? html `<div class="actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${bt({ small: true }, 'small')}${described}>${o.approve.label ?? words.approve}</button></form>${o.reject
+            ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit"${bt({ variant: 'ghost', small: true }, 'small ghost')}${described}>${o.reject.label ?? words.reject}</button></form>`
             : ''}</div>`
         : o.menu;
     return { name: html `<span id="${o.id}">${o.title}</span>`, meta, action };
@@ -996,8 +1008,8 @@ export function pagination(o) {
         ? `${count(o.from, o.lang)}–${count(o.to, o.lang)} ${t.of} ${count(o.total, o.lang)}`
         : `0 ${t.of} 0`;
     const step = (href, label, rel) => href === undefined
-        ? html `<span class="button ghost small" aria-disabled="true">${label}</span>`
-        : html `<a class="button ghost small" href="${safeHref(href)}" rel="${rel}">${label}</a>`;
+        ? html `<span${bt({ variant: 'ghost', small: true }, 'button ghost small')} aria-disabled="true">${label}</span>`
+        : html `<a${bt({ variant: 'ghost', small: true }, 'button ghost small')} href="${safeHref(href)}" rel="${rel}">${label}</a>`;
     const order = o.order ? html `<span class="pagination-order">, ${o.order}</span>` : '';
     return html `<nav class="pagination" aria-label="${o.label ?? t.pages()}"><p class="pagination-range">${range}${order}</p><span class="pagination-steps">${step(o.prevHref, t.prev, 'prev')}${step(o.nextHref, t.next, 'next')}</span></nav>`;
 }
@@ -1125,8 +1137,8 @@ export function dialog(o) {
     const close = o.page
         ? // The fallback page sets no autofocus (D-69): a page load has no keyboard behind it, yet browsers
             // draw the focus ring on an autofocused control, which read as a second border (Peter's review).
-            html `<a class="button ghost" href="${safeHref(o.page.closeHref)}">${o.close}</a>`
-        : html `<button type="submit" class="ghost" form="${closeId}" value="close" autofocus>${o.close}</button>`;
+            html `<a${bt({ variant: 'ghost' }, 'button ghost')} href="${safeHref(o.page.closeHref)}">${o.close}</a>`
+        : html `<button type="submit"${bt({ variant: 'ghost' }, 'ghost')} form="${closeId}" value="close" autofocus>${o.close}</button>`;
     const inner = html `<div class="dialog-body" id="${`${o.id}-body`}">${o.body}</div><div class="dialog-actions">${close}${o.actions}</div>`;
     const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
     const content = o.form
@@ -1155,7 +1167,7 @@ export function dialog(o) {
 export function sheet(o) {
     const titleId = `${o.id}-title`;
     const closeId = `${o.id}-close`;
-    const close = html `<button${raw(attrs({ class: 'ghost small icon-only bare', type: 'submit', form: closeId, value: 'close', 'aria-label': o.close, autofocus: '' }))}>${icon('x')}</button>`;
+    const close = html `<button${raw(attrs({ ...btnAttrs(undefined, { variant: 'ghost', small: true, iconOnly: true, keep: ['bare'] }, 'ghost small icon-only bare'), type: 'submit', form: closeId, value: 'close', 'aria-label': o.close, autofocus: '' }))}>${icon('x')}</button>`;
     const inner = html `<div class="sheet-header"><h2 class="sheet-title" id="${titleId}">${o.title}</h2>${close}</div><div class="sheet-body">${o.body}</div>${o.footer ? html `<div class="sheet-footer">${o.footer}</div>` : ''}`;
     const fields = Object.entries(o.form?.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`);
     const content = o.form
@@ -1167,7 +1179,7 @@ export function sheet(o) {
  *  dialogScript() turns into showModal() on the dialog with id `dialog`. */
 export function dialogTrigger(o) {
     const variant = o.variant && o.variant !== 'primary' ? o.variant : null;
-    return html `<a${raw(attrs({ class: cls('button', variant, o.small && 'small'), href: safeHref(o.href), 'data-dialog-open': o.dialog }))}>${o.label}</a>`;
+    return html `<a${raw(attrs({ ...btnAttrs(o.ui, { variant, small: o.small }, cls('button', variant, o.small && 'small')), href: safeHref(o.href), 'data-dialog-open': o.dialog }))}>${o.label}</a>`;
 }
 /**
  * The triggers' script, as text: put it on the page once (dialogScript(nonce) writes the tag), or
@@ -1466,8 +1478,8 @@ export function help(o) {
     };
     const word = html `${icon('help-circle')}<span class="help-trigger-word">${t.trigger}</span>`;
     const trigger = o.href !== undefined
-        ? html `<a class="button ghost small help-trigger" href="${safeHref(o.href)}" data-help-open="${id}" aria-haspopup="dialog">${word}</a>`
-        : html `<button type="button" class="ghost small help-trigger" data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
+        ? html `<a${bt({ variant: 'ghost', small: true, keep: ['help-trigger'] }, 'button ghost small help-trigger')} href="${safeHref(o.href)}" data-help-open="${id}" aria-haspopup="dialog">${word}</a>`
+        : html `<button type="button"${bt({ variant: 'ghost', small: true, keep: ['help-trigger'] }, 'ghost small help-trigger')} data-help-open="${id}" aria-haspopup="dialog">${word}</button>`;
     const row = (label, value, fill) => html `<div><dt>${label}</dt><dd${raw(fill ? ` data-help-fill="${fill}"` : '')}>${value}</dd></div>`;
     const context = html `<div class="help-context"><p class="help-context-label" id="${ids.context}">${t.context}</p><dl aria-labelledby="${ids.context}">${row(t.product, o.product)}${row(t.url, '', 'url')}${o.org ? row(t.org, o.org) : ''}${row(t.time, '', 'time')}${row(t.browser, '', 'browser')}${o.appVersion ? row(t.version, o.appVersion) : ''}</dl></div>`;
     const field = html `<div class="field"><label for="${ids.text}">${t.field}</label><textarea id="${ids.text}" name="text" required maxlength="4000" autofocus></textarea><p class="field-error" id="${`${ids.text}-error`}" data-help-text-error hidden>${t.missing}</p></div>`;
@@ -1475,20 +1487,20 @@ export function help(o) {
     // notice() takes the panel's language (D-234), so the error ref's words follow it too. The script writes
     // the failure's words into data-help-error-text: the server's note, what to do (sign in, wait), and that the text is kept.
     const failed = html `<div class="help-error" data-help-error data-kept="${t.kept}" data-sign-in="${t.signIn}" data-wait="${t.waitMinutes}" hidden>${notice({ tone: 'error', label: t.errorLabel, title: t.failed, text: html `<span data-help-error-text>${t.kept}</span>`, lang: o.lang })}</div>`;
-    const casesButton = html `<button type="button" class="ghost" data-help-cases-open hidden>${t.cases}</button>`;
-    const close = html `<button type="button" class="ghost" data-help-close>${t.close}</button>`;
-    const send = html `<button type="submit" data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
+    const casesButton = html `<button type="button"${bt({ variant: 'ghost' }, 'ghost')} data-help-cases-open hidden>${t.cases}</button>`;
+    const close = html `<button type="button"${bt({ variant: 'ghost' }, 'ghost')} data-help-close>${t.close}</button>`;
+    const send = html `<button type="submit"${bt({})} data-help-send data-send="${t.send}" data-sending="${t.sending}" data-retry="${t.retry}">${t.send}</button>`;
     // Only an https URL or a path on this site: a sign-in link must not lead off to anything else.
     const signInHref = o.signInHref !== undefined &&
         (/^https:\/\/[^\s]+$/i.test(o.signInHref) || /^\/(?![/\\])\S*$/.test(o.signInHref))
         ? o.signInHref
         : undefined;
     const signIn = signInHref
-        ? html `<a class="button" href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>`
+        ? html `<a${bt({}, 'button')} href="${safeHref(signInHref)}" data-help-sign-in hidden>${t.signInButton}</a>`
         : '';
     const report = html `<section class="help-view" data-help-view="report"><h2 class="dialog-title" id="${ids.report}">${t.title}</h2><form class="help-form" novalidate data-help-form><div class="dialog-body">${o.before ? html `<div class="help-before">${o.before}</div>` : ''}${field}${context}${shot}</div><div class="help-foot">${failed}<div class="dialog-actions">${casesButton}${close}${send}${signIn}</div></div></form></section>`;
     const sent = html `<section class="help-view" data-help-view="sent" hidden><h2 class="dialog-title" id="${ids.sent}" tabindex="-1">${t.sent}</h2><div class="dialog-body"><p>${t.sentText}</p></div><div class="help-foot"><div class="dialog-actions">${casesButton}${close}</div></div></section>`;
-    const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button" class="ghost" data-help-report-open>${t.newCase}</button>${close}<button type="button" data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
+    const cases = html `<section class="help-view" data-help-view="cases" hidden><h2 class="dialog-title" id="${ids.cases}" tabindex="-1">${t.cases}</h2><div class="dialog-body" data-help-cases></div><div class="help-foot"><div class="dialog-actions"><button type="button"${bt({ variant: 'ghost' }, 'ghost')} data-help-report-open>${t.newCase}</button>${close}<button type="button"${bt({})} data-help-cases-retry hidden>${t.retry}</button></div></div></section>`;
     // The list that failed looks like the send that failed: the same error notice, words only; its retry is the foot's primary,
     // where a failed send's is.
     const casesFailed = notice({
@@ -1874,12 +1886,12 @@ export function toast(o) {
         'data-toast-undo': seconds,
     }));
     const undo = o.undo
-        ? html `<form class="toast-undo-form" method="post" action="${safeHref(o.undo.action)}">${hidden(o.undo.fields)}<button type="submit" class="ghost small" aria-describedby="${textId}">${o.undo.label ?? t.undo}</button></form>`
+        ? html `<form class="toast-undo-form" method="post" action="${safeHref(o.undo.action)}">${hidden(o.undo.fields)}<button type="submit"${bt({ variant: 'ghost', small: true }, 'ghost small')} aria-describedby="${textId}">${o.undo.label ?? t.undo}</button></form>`
         : '';
     const action = o.action
-        ? html `<a class="button ghost small" href="${safeHref(o.action.href)}" aria-describedby="${textId}">${o.action.label}</a>`
+        ? html `<a${bt({ variant: 'ghost', small: true }, 'button ghost small')} href="${safeHref(o.action.href)}" aria-describedby="${textId}">${o.action.label}</a>`
         : undo;
-    return html `<div${a}>${icon(TOAST_ICON[tone])}<p class="toast-text" id="${textId}"><span class="visually-hidden">${t.tone[tone]}: </span>${o.text}</p><span class="toast-actions">${action}<a class="button ghost small icon-only toast-dismiss" href="${safeHref(o.dismissHref)}" data-toast-dismiss="${id}" aria-describedby="${textId}">${icon('x')}<span class="visually-hidden">${t.dismiss}</span></a></span></div>`;
+    return html `<div${a}>${icon(TOAST_ICON[tone])}<p class="toast-text" id="${textId}"><span class="visually-hidden">${t.tone[tone]}: </span>${o.text}</p><span class="toast-actions">${action}<a${bt({ variant: 'ghost', small: true, iconOnly: true, keep: ['toast-dismiss'] }, 'button ghost small icon-only toast-dismiss')} href="${safeHref(o.dismissHref)}" data-toast-dismiss="${id}" aria-describedby="${textId}">${icon('x')}<span class="visually-hidden">${t.dismiss}</span></a></span></div>`;
 }
 /** Several toasts stacked at the bottom of the window, newest last, in a region named "Beskeder" /
  *  "Messages" that a screen reader can jump to. */
@@ -2173,9 +2185,9 @@ export function approval(o) {
     const described = raw(` aria-describedby="${esc(titleId)}"`);
     const actions = o.outcome
         ? outcomeLine(o.outcome, t, o.lang, titleId)
-        : html `<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${described}>${o.approve.label ?? t.approve}</button></form>${o.edit
-            ? html `<a class="button ghost" href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>`
-            : ''}${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit" class="ghost"${described}>${o.reject.label ?? t.reject}</button></form>` : ''}${o.draftHref ? html `<a class="go" href="${safeHref(o.draftHref)}">${t.draft}</a>` : ''}</div>`;
+        : html `<div class="approval-actions"><form method="post" action="${safeHref(o.approve.action)}">${hidden(o.approve.fields)}<button type="submit"${bt({})}${described}>${o.approve.label ?? t.approve}</button></form>${o.edit
+            ? html `<a${bt({ variant: 'ghost' }, 'button ghost')} href="${safeHref(o.edit.href)}"${described}>${o.edit.label ?? t.edit}</a>`
+            : ''}${o.reject ? html `<form method="post" action="${safeHref(o.reject.action)}">${hidden(o.reject.fields)}<button type="submit"${bt({ variant: 'ghost' }, 'ghost')}${described}>${o.reject.label ?? t.reject}</button></form>` : ''}${o.draftHref ? html `<a class="go" href="${safeHref(o.draftHref)}">${t.draft}</a>` : ''}</div>`;
     const kicker = html `<p class="approval-kicker"><span class="approval-agent">${o.agent}</span>${o.outcome ? '' : html ` · ${t.waiting}`}</p>`;
     const title = raw(`<h${h} class="approval-title" id="${esc(titleId)}">${render(o.title)}</h${h}>`);
     const details = o.details?.items.length
@@ -2443,7 +2455,7 @@ const HOLD = {
 export function holdToConfirm(o) {
     const hint = o.holdLabel ?? HOLD[o.lang];
     const a = raw(attrs({
-        class: 'button danger hold-button',
+        ...btnAttrs(undefined, { variant: 'danger', keep: ['hold-button'] }, 'button danger hold-button'),
         href: safeHref(o.href),
         'data-dialog-open': o.dialog,
         'data-hold-form': o.id,
