@@ -624,6 +624,14 @@ Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.c
 | `ActionButton` | the button of an AppSpring action: `offer` `legal` (dry run `onDry`, preview, Commit or Cancel, `onCommit`, pending and error with Retry), `refused` (aria-disabled, focusable, the `reason` on a line under it) or `hidden` (nothing) | D-241 |
 | `TypedValue` | one value by `kind`: `money`, `date`, `datetime`, `number`, `file`, `text`, `boolean`, `withheld` (a word and a lock, never the value); `lang` `da` or `en`; empty is an en dash with "no value" for a screen reader | D-241 |
 | `Input`, `Textarea`, `Select`, `Checkbox`, `Label` | shadcn's field parts (`data-slot`), vendored in `src/blocks/ui/field.ts`; `Select` is the native select | D-241 |
+| `NavTabs`, `NavBar`, `SideNav` | one family of in-app navigation: `label` (the nav's accessible name) and `items` of `{ label, href, current?, count?, disabled?, icon? }`; real `<a href>` links, the current one `aria-current="page"`; `SideNav` also takes `groups` and `menuLabel` and folds into a `details` disclosure at 560 px and under | D-242 |
+| `RefusedState` | what an app shows when something is refused: `reason` (a code of `src/refusals.ts`), `lang`, optional `title`, `text`, `fix`, `action`; the kit's warning notice with the kit's own words; `assertive` makes it `role="alert"` | D-242 |
+| `EmptyState` | `title`, `text`, `icon`, `primary`, `secondary` (link buttons), `compact` for inside a table or panel | D-242 |
+| `StatStrip` | 2 to 6 `stats` of `{ label, value, hint?, delta?, status? }` in a `dl`; the value is the caller's string; a delta carries its direction as a glyph and a hidden word | D-242 |
+| `ApprovalCard` | a pending change waiting for yes or no: `title`, `requestedBy`, `facts`, `status` (a word), `approve` and `decline` (a `form method=post` with no handlers, buttons with `onApprove` and `onDecline`) | D-242 |
+| `ConfirmDestructive`, `HoldToConfirm` | an alertdialog with Cancel focused first and an optional `typeToConfirm`; a button that fires only after a hold (pointer, Space or Enter, 800 to 5000 ms) | D-242 |
+| `FilterBar` | a `form method=get role=search`: a search field, up to four native selects, applied-filter chips with "Remove filter X", a polite count, Clear | D-242 |
+| `ToastRegion` | a fixed live region (polite and assertive) for toasts the caller owns; an `action` makes the undo pattern, held at least 8 s, paused on hover and focus | D-242 |
 
 The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
 

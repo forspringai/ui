@@ -13,7 +13,7 @@ const VARIANT = {
     destructive: 'border border-destructive bg-transparent text-destructive hover:bg-destructive/10',
     outline: 'border bg-background text-foreground hover:bg-accent hover:text-accent-foreground',
     secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-    ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
+    ghost: 'bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
     link: 'text-primary underline-offset-4 hover:underline',
 };
 const SIZE = {
