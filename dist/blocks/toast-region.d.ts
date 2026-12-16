@@ -22,7 +22,6 @@ export type ToastRegionProps = {
     /** 'fixed' (default) floats over the page; 'inline' draws in the flow (for a preview or a test). */
     placement?: 'fixed' | 'inline';
 };
-export declare const UNDO_MIN_MS = 8000;
 /** How long a toast stays: an undo toast never under 8 s. */
 export declare function toastDuration(t: Pick<ToastData, 'durationMs' | 'action'>): number;
 export declare function ToastRegion(props: ToastRegionProps): ReactElement;

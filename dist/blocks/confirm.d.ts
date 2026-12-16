@@ -30,8 +30,6 @@ export type HoldToConfirmProps = {
     hint?: string;
     disabled?: boolean;
 };
-export declare const HOLD_MIN = 800;
-export declare const HOLD_MAX = 5000;
 /** The hold time a prop asks for, kept in the 800..5000 ms range. */
 export declare function clampHold(ms: number | undefined): number;
 export declare function HoldToConfirm(props: HoldToConfirmProps): ReactElement;

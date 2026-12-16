@@ -53,7 +53,7 @@ const TONE_TEXT: Record<ToastTone, string> = {
   error: 'text-destructive',
 }
 
-export const UNDO_MIN_MS = 8000
+const UNDO_MIN_MS = 8000
 
 /** How long a toast stays: an undo toast never under 8 s. */
 export function toastDuration(t: Pick<ToastData, 'durationMs' | 'action'>): number {

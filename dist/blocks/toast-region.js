@@ -26,7 +26,7 @@ const TONE_TEXT = {
     warning: 'text-warning',
     error: 'text-destructive',
 };
-export const UNDO_MIN_MS = 8000;
+const UNDO_MIN_MS = 8000;
 /** How long a toast stays: an undo toast never under 8 s. */
 export function toastDuration(t) {
     const base = t.durationMs ?? (t.action ? UNDO_MIN_MS : 5000);

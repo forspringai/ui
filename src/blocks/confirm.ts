@@ -196,8 +196,8 @@ export type HoldToConfirmProps = {
   disabled?: boolean
 }
 
-export const HOLD_MIN = 800
-export const HOLD_MAX = 5000
+const HOLD_MIN = 800
+const HOLD_MAX = 5000
 
 /** The hold time a prop asks for, kept in the 800..5000 ms range. */
 export function clampHold(ms: number | undefined): number {
