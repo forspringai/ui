@@ -90,6 +90,7 @@ import {
   signInLinks,
   skipLink,
   skippedHeading,
+  stackedTouch,
   statusNeedsWord,
   stretchedImage,
   suiteRowCheck,
@@ -2356,6 +2357,8 @@ async function auditPage(
       textWrap,
       // notice-touch (D-233): always an error
       noticeTouch,
+      // stacked-touch (D-240): always an error
+      stackedTouch,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

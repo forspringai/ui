@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>stacked-touch, red: a button glued on the card under it</title>
+<!-- D-240: SiteSpring's review workspace. The button "Inviter en til at kommentere" sits on the work card with 0 px between them, "Send alle til Spring" sits on the first comment card with 0 px, and the two cards in #pair touch (box on box). The kit's own CSS is loaded; the page zeroes the margins, as the product's override did. Invented names. -->
+<style>
+  .work { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; max-inline-size: 72rem; margin-inline: auto; padding: 16px; }
+  .work p, .work h2, .work .card { margin: 0; }
+  #first { margin-block-end: 0; }
+</style>
+</head>
+<body>
+<main class="work">
+  <section id="left">
+    <p id="invite-row"><a class="button" id="invite" href="#invite">Inviter en til at kommentere</a></p>
+    <div class="card" id="draft"><h2>Velkommen til testsiden</h2><p>Dette er en testside.</p></div>
+  </section>
+  <section id="pair" style="grid-column: 1 / -1">
+    <div class="card" id="one"><p>Et kort.</p></div>
+    <div class="card" id="two"><p>Et kort mere.</p></div>
+  </section>
+  <aside id="right" class="card">
+    <h2>Kommentarer</h2>
+    <p id="all-row"><a class="button small" id="all" href="#all">Send alle til Spring</a></p>
+    <div class="card" id="first"><p>Gæst: overskriften kunne være kortere.</p><a class="button small" href="#one">Send til Spring</a></div>
+    <div class="card" id="second"><p>Gæst 2: kontaktoplysninger mangler.</p></div>
+  </aside>
+</main>
+</body>
+</html>

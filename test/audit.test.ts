@@ -6202,6 +6202,66 @@ describe('notice-touch (D-233)', () => {
   }, 120_000)
 })
 
+// stacked-touch (D-240): a control or an actions row is not glued to the box below it, and a box is not glued to a box. Always an
+// error, one finding per lower block, naming both and the measured gap.
+describe('stacked-touch (D-240)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('the review workspace before: a button on the card under it (0 px), twice, and a card on a card, are errors naming both', async () => {
+    const r = await audit(options([fx('stacked-touch-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const f = of(r, 'stacked-touch')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'div#draft',
+      'div#first',
+      'div#two',
+    ])
+    const d = f.find((x) => x.selector.endsWith('div#draft'))!
+    expect(d.value).toMatch(
+      /"Inviter en til at kommentere".*0 px between them: a control is 0 px above a box/,
+    )
+    expect(d.expected).toMatch(/--rhythm-stack \(16 px\)/)
+    expect(f.find((x) => x.selector.endsWith('div#first'))!.value).toMatch(
+      /"Send alle til Spring".*0 px/,
+    )
+    expect(f.find((x) => x.selector.endsWith('div#two'))!.value).toMatch(
+      /a box touches a box \(0 px\)/,
+    )
+  }, 60_000)
+
+  test('the same markup with the rhythm token under each button and between the cards has no finding, light and dark, 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'stacked-touch')).toEqual([])
+  }, 60_000)
+
+  test('a form, a list, rows in a card, a table, a cards grid, a segmented control, details and text under a button are not read', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-negatives')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(of(r, 'stacked-touch').map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test("ui's own demo, button inventory and standard pages have no stacked-touch finding at 380 and 1280, light and dark", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(
+      of(r, 'stacked-touch').map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+  }, 120_000)
+})
+
 // product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
 describe('product-name and chrome-tone (D-173)', () => {

@@ -6,7 +6,7 @@
    (the account's). The colours are Google's, not ours, which is why this block lives outside
    components.css and its no-literal-colours test. */
 
-@layer forspring.base, forspring.components;
+@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;
 
 @layer forspring.components {
   .gsi {
