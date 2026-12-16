@@ -21,9 +21,20 @@ import { bar } from '../src/html.ts'
 
 const BLOCK_EXPORTS = [
   'AppShell',
+  'ApprovalCard',
   'Badge',
   'Button',
+  'ConfirmDestructive',
+  'EmptyState',
+  'FilterBar',
+  'HoldToConfirm',
+  'NavBar',
+  'NavTabs',
   'PageHeader',
+  'RefusedState',
+  'SideNav',
+  'StatStrip',
+  'ToastRegion',
   'barOptionsOf',
   'buttonVariants',
 ]

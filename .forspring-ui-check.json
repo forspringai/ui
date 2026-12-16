@@ -7,7 +7,11 @@
     "/dist/demo/pages/lead.en.html",
     "/dist/demo/buttons.html",
     "/dist/demo/blocks/index.html",
-    "/dist/demo/blocks/bare.html"
+    "/dist/demo/blocks/bare.html",
+    "/dist/demo/blocks/nav-states.html",
+    "/dist/demo/blocks/actions.html",
+    "/dist/demo/blocks/dialogs.html#d-site",
+    "/dist/demo/blocks/dialogs.html#d-order"
   ],
   "budgetJs": "20kb",
   "globs": {

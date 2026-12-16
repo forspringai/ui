@@ -13,6 +13,8 @@ export type ButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
     /** The one child element (an <a>, a router's Link) is the button, with no element of ours around it. */
     asChild?: boolean;
     children?: ReactNode;
+    /** A data attribute of the block's own (HoldToConfirm's `data-hold`), which createElement's literal check would refuse. */
+    [attribute: `data-${string}`]: string | undefined;
 };
 /** shadcn's Button: `data-slot="button"`, `data-variant` and `data-size`, which shadcn-theme.css reads. */
 export declare function Button(props: ButtonProps): ReactElement;

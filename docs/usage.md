@@ -619,6 +619,14 @@ Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.c
 | `PageHeader` | the page's one h1: `title`, `lede`, `back` (the kit's `.back`), `primary` and `secondary` actions (shadcn `Button`; `href` draws a link), `status` (a `Badge` with its word). Actions stack at 560 px and under, each full width and 44 px | D-238 |
 | `Button`, `Badge`, `buttonVariants` | shadcn's `data-slot="button"` and `"badge"` parts with `data-variant` and `data-size` as `shadcn-theme.css` reads them; `asChild` as `LinkButton`'s | D-238 |
 | `barOptionsOf` | the `bar()` options an `AppShell`'s props draw, for a test | D-238 |
+| `NavTabs`, `NavBar`, `SideNav` | one family of in-app navigation: `label` (the nav's accessible name) and `items` of `{ label, href, current?, count?, disabled?, icon? }`; real `<a href>` links, the current one `aria-current="page"`; `SideNav` also takes `groups` and `menuLabel` and folds into a `details` disclosure at 560 px and under | D-240 |
+| `RefusedState` | what an app shows when something is refused: `reason` (a code of `src/refusals.ts`), `lang`, optional `title`, `text`, `fix`, `action`; the kit's warning notice with the kit's own words; `assertive` makes it `role="alert"` | D-240 |
+| `EmptyState` | `title`, `text`, `icon`, `primary`, `secondary` (link buttons), `compact` for inside a table or panel | D-240 |
+| `StatStrip` | 2 to 6 `stats` of `{ label, value, hint?, delta?, status? }` in a `dl`; the value is the caller's string; a delta carries its direction as a glyph and a hidden word | D-240 |
+| `ApprovalCard` | a pending change waiting for yes or no: `title`, `requestedBy`, `facts`, `status` (a word), `approve` and `decline` (a `form method=post` with no handlers, buttons with `onApprove` and `onDecline`) | D-240 |
+| `ConfirmDestructive`, `HoldToConfirm` | an alertdialog with Cancel focused first and an optional `typeToConfirm`; a button that fires only after a hold (pointer, Space or Enter, 800 to 5000 ms) | D-240 |
+| `FilterBar` | a `form method=get role=search`: a search field, up to four native selects, applied-filter chips with "Remove filter X", a polite count, Clear | D-240 |
+| `ToastRegion` | a fixed live region (polite and assertive) for toasts the caller owns; an `action` makes the undo pattern, held at least 8 s, paused on hover and focus | D-240 |
 
 The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
 
