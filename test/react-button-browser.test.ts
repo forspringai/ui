@@ -68,6 +68,8 @@ beforeAll(async () => {
       )
     if (path === '/react-button.js')
       return js(stripTypeScriptTypes(readFileSync(join(root, 'src', 'react-button.ts'), 'utf8')))
+    if (path === '/ui-mode.ts')
+      return js(stripTypeScriptTypes(readFileSync(join(root, 'src', 'ui-mode.ts'), 'utf8')))
     return route.fulfill({ contentType: 'text/html', body: PAGE })
   })
   await page.goto(`${ORIGIN}/`)
