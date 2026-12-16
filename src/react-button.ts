@@ -143,8 +143,19 @@ const spinner = () => createElement('span', { className: 'spinner', 'aria-hidden
  *  the child element is the button: a <button> keeps button()'s markup, anything else (an <a>, a router Link) takes
  *  `class="button ..."` as button() with `href` does, and `disabled` on it is aria-disabled with the press stopped. */
 export function ActionButton(props: ActionButtonProps): ReactElement {
-  const { children, variant, size, iconOnly, busy, className, onClick, type, asChild, ui, ...rest } =
-    props
+  const {
+    children,
+    variant,
+    size,
+    iconOnly,
+    busy,
+    className,
+    onClick,
+    type,
+    asChild,
+    ui,
+    ...rest
+  } = props
   const bc = barecnProps(ui, variant, size, iconOnly, className)
   const classes = bc ? bc.className : buttonClasses(variant, size, iconOnly, className)
   const data = bc ? { 'data-variant': bc['data-variant'], 'data-size': bc['data-size'] } : {}

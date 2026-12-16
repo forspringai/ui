@@ -20,7 +20,7 @@ export declare const raw: (s: string) => Html;
 /** A template whose interpolations are escaped unless they are Html. */
 export declare function html(strings: TemplateStringsArray, ...values: Content[]): Html;
 export declare function safeHref(href: string): string;
-export { setUi, getUi, type UiMode };
+export { getUi, setUi, type UiMode };
 export type Lang = 'da' | 'en' | 'es';
 /** The suite's products (hub D-90, D-101); the same list as tokens.js's products, checked by a test. */
 export type Product = 'forspring' | 'spring' | 'sitespring' | 'dataspring' | 'appspring' | 'pulsespring' | 'flowspring';

@@ -9,7 +9,8 @@ let current: UiMode = 'kit'
 
 /** The process-wide default for the markup helpers (buttons only so far). A Worker sets it once at module start. */
 export function setUi(mode: UiMode): void {
-  if (mode !== 'kit' && mode !== 'barecn') throw new Error(`setUi: 'kit' or 'barecn', not ${String(mode)}`)
+  if (mode !== 'kit' && mode !== 'barecn')
+    throw new Error(`setUi: 'kit' or 'barecn', not ${String(mode)}`)
   current = mode
 }
 
@@ -36,7 +37,11 @@ const VARIANT: Record<string, string> = {
 }
 
 /** The barecn class and data-* attributes for a button spec: class `btn` (+ `wide`, + kept classes), data-variant, data-size. */
-export function barecnButton(s: BtnSpec): { class: string; 'data-variant'?: string; 'data-size'?: string } {
+export function barecnButton(s: BtnSpec): {
+  class: string
+  'data-variant'?: string
+  'data-size'?: string
+} {
   const named = s.variant && s.variant !== 'primary' ? VARIANT[s.variant] : undefined
   const variant = s.iconOnly ? (named ?? 'ghost') : named
   const size = s.iconOnly ? 'icon' : s.small ? 'sm' : undefined

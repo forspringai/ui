@@ -72,7 +72,7 @@ export function safeHref(href) {
     return !/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^(https?|mailto):/i.test(bare) ? href : '#';
 }
 const cls = (...names) => names.filter(Boolean).join(' ') || undefined;
-export { setUi, getUi };
+export { getUi, setUi };
 /** btnAttrs() as markup for a template: ` class="..." data-variant=".."` (nothing for a bare kit button). The helpers' own
  *  buttons have no per-call option, so they follow setUi()'s default. */
 const bt = (spec, kitClass) => raw(attrs(btnAttrs(undefined, spec, kitClass)));
@@ -520,7 +520,12 @@ export function button(o) {
     const variant = o.variant && o.variant !== 'primary' ? o.variant : null;
     // An icon with no words is a square of the control's height (D-69): .icon-only.
     const only = o.icon && !String(o.label).trim() ? 'icon-only' : null;
-    const keep = [o.rowMenu && 'row-menu', o.bare && 'bare', o.bar && 'bar-item', o.pageMenu && 'page-menu'];
+    const keep = [
+        o.rowMenu && 'row-menu',
+        o.bare && 'bare',
+        o.bar && 'bar-item',
+        o.pageMenu && 'page-menu',
+    ];
     const spec = { variant, small: o.small, wide: o.wide, iconOnly: Boolean(only), keep };
     if (o.progress && o.href === undefined)
         return buttonProgress(o, variant);
