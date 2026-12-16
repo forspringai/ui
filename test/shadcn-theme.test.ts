@@ -50,4 +50,19 @@ describe('css/shadcn-theme.css', () => {
     expect(body).toContain('outline: 2px solid var(--ring);')
     expect(body).toContain('min-height: var(--control-touch);')
   })
+
+  test('Basecoat button gets the success and warning tones the kit button has (fvm)', () => {
+    for (const tone of ['success', 'warning']) {
+      expect(body, tone).toContain(`.btn[data-variant="${tone}"] {`)
+      expect(body, tone).toContain(`background: var(--${tone});`)
+      expect(tokens, `--${tone}`).toContain(`--${tone}:`)
+    }
+    expect(body).toContain('color: var(--primary-foreground);')
+  })
+
+  test('Basecoat button: 8 px gap at every size, destructive in the kit danger colours (audit, 16 Dec)', () => {
+    expect(body).toMatch(/\n  \.btn \{\n    gap: var\(--space-2\);/)
+    expect(body).toContain('.btn[data-variant="destructive"] {')
+    expect(body).toContain('border-color: var(--danger);')
+  })
 })
