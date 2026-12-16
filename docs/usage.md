@@ -619,6 +619,11 @@ Page-level blocks for a React app on shadcn/ui and `@forspring/ui/shadcn-theme.c
 | `PageHeader` | the page's one h1: `title`, `lede`, `back` (the kit's `.back`), `primary` and `secondary` actions (shadcn `Button`; `href` draws a link), `status` (a `Badge` with its word). Actions stack at 560 px and under, each full width and 44 px | D-238 |
 | `Button`, `Badge`, `buttonVariants` | shadcn's `data-slot="button"` and `"badge"` parts with `data-variant` and `data-size` as `shadcn-theme.css` reads them; `asChild` as `LinkButton`'s | D-238 |
 | `barOptionsOf` | the `bar()` options an `AppShell`'s props draw, for a test | D-238 |
+| `DataTable` | typed `columns` (`key`, `header`, `cell`, `align` start or end, `sortable`, `rowHeader`) over `rows` with a `rowKey`; a controlled `sort` and `onSortChange` (asc, desc, none); `rowActions` (one small button, from two the kit's row menu); `empty`, `loading` and `filters` slots; `paging` (`page`, `pageSize`, `total`, `onPageChange`, shown as "Showing 1–6 of 48"). A labelled, focusable scroll region, `th scope`, numbers at the end in tabular figures | D-241 |
+| `FormBlock`, `FormField` | a form with an optional fieldset and legend, an error summary at the top (role alert, a link to each field, focus on a new list), and the save bar at its end (Save, Cancel; not sticky). `FormField` wires label, hint, error (`aria-describedby`, `aria-invalid`) for one `Input`, `Textarea`, `Select` or `Checkbox`. `pending` disables the buttons and shows a spinner in Save without changing its width. 16 / 8 / 4 px rhythm | D-241 |
+| `ActionButton` | the button of an AppSpring action: `offer` `legal` (dry run `onDry`, preview, Commit or Cancel, `onCommit`, pending and error with Retry), `refused` (aria-disabled, focusable, the `reason` on a line under it) or `hidden` (nothing) | D-241 |
+| `TypedValue` | one value by `kind`: `money`, `date`, `datetime`, `number`, `file`, `text`, `boolean`, `withheld` (a word and a lock, never the value); `lang` `da` or `en`; empty is an en dash with "no value" for a screen reader | D-241 |
+| `Input`, `Textarea`, `Select`, `Checkbox`, `Label` | shadcn's field parts (`data-slot`), vendored in `src/blocks/ui/field.ts`; `Select` is the native select | D-241 |
 
 The names it exports are a recorded list (`BLOCK_EXPORTS` in test/blocks.test.ts): add, never rename.
 

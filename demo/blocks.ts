@@ -43,7 +43,7 @@ export const UTILITIES = `
 export const PREFLIGHT =
   'button{color:inherit;font:inherit;background:transparent;border:0 solid var(--border);padding:0;cursor:pointer}'
 
-const SHELL: Omit<AppShellProps, 'children'> = {
+export const SHELL: Omit<AppShellProps, 'children'> = {
   lang: 'en',
   product: { key: 'appspring', name: 'AppSpring' },
   orgs: [
