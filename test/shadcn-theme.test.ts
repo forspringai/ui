@@ -73,7 +73,8 @@ describe('css/shadcn-theme.css', () => {
   })
 
   test('the layer order is one statement in shadcn.css and components.css, the kit layers last', () => {
-    const order = '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;'
+    const order =
+      '@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;'
     expect(readFileSync(join(root, 'css/shadcn.css'), 'utf8')).toContain(order)
     expect(readFileSync(join(root, 'css/components.css'), 'utf8')).toContain(order)
   })
