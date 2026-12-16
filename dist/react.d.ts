@@ -3,6 +3,7 @@ import { type ConnectPanelOptions } from './connect.ts';
 import { type ActionsOptions, type ApprovalOptions, type BarOptions, type ButtonOptions, type ChangedValueOptions, type ConfirmDestructiveOptions, type CutoffOptions, type DialogOptions, type DiffOptions, type ErrorSummaryOptions, type ExplainOptions, type HelpCallbacks, type HelpConfig, type HelpOptions, type HoldToConfirmOptions, type Html, type IconName, type Lang, type MultiComboboxOptions, type PaginationOptions, type ProgressOptions, type RevisionsOptions, type SegmentedOptions, type TableOptions, type ToastOptions, type TooltipOptions } from './html.ts';
 import { type ChooseOrgOptions, type NoOrgOptions, type OrgPickerOptions, type RefusedOptions } from './pages.ts';
 import { type ButtonVariant } from './react-button.ts';
+import type { UiMode } from './ui-mode.ts';
 export { ActionButton, type ActionButtonProps, type ButtonVariant } from './react-button.ts';
 /** Html with one outer element, as a React element: its attributes as props, the rest as inner HTML. */
 export declare function fromHtml(h: Html, key?: string): ReactElement;
@@ -105,6 +106,8 @@ export declare const Button: (props: ButtonOptions) => ReactElement;
 export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
     variant?: ButtonVariant;
     size?: 'default' | 'small';
+    /** The markup system for this link (D-239); unset, setUi()'s default. */
+    ui?: UiMode;
 } & ({
     iconOnly: true;
     'aria-label': string;

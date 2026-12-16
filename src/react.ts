@@ -80,7 +80,8 @@ import {
   type RefusedOptions,
   refusedPage,
 } from './pages.ts'
-import { type ButtonVariant, buttonClasses, slot } from './react-button.ts'
+import { type ButtonVariant, barecnProps, buttonClasses, slot } from './react-button.ts'
+import type { UiMode } from './ui-mode.ts'
 
 export { ActionButton, type ActionButtonProps, type ButtonVariant } from './react-button.ts'
 
@@ -301,6 +302,8 @@ export const Button = (props: ButtonOptions): ReactElement => fromHtml(button(pr
 export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children'> & {
   variant?: ButtonVariant
   size?: 'default' | 'small'
+  /** The markup system for this link (D-239); unset, setUi()'s default. */
+  ui?: UiMode
 } & ({ iconOnly: true; 'aria-label': string } | { iconOnly?: false }) &
   (
     | { asChild?: false; href: string; children?: ReactNode }
@@ -313,11 +316,13 @@ export type LinkButtonProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'childre
  *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
  *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
 export function LinkButton(props: LinkButtonProps): ReactElement {
-  const { children, variant, size, iconOnly, className, href, asChild, ...rest } = props
+  const { children, variant, size, iconOnly, className, href, asChild, ui, ...rest } = props
+  const bc = barecnProps(ui, variant, size, iconOnly, className)
   const more = buttonClasses(variant, size, iconOnly, className)
-  const cls = more ? `button ${more}` : 'button'
-  if (asChild) return slot(children, { ...rest, className: cls })
-  return createElement('a', { ...rest, className: cls, href: safeHref(href) }, children)
+  const cls = bc ? bc.className : more ? `button ${more}` : 'button'
+  const data = bc ? { 'data-variant': bc['data-variant'], 'data-size': bc['data-size'] } : {}
+  if (asChild) return slot(children, { ...rest, ...data, className: cls })
+  return createElement('a', { ...rest, ...data, className: cls, href: safeHref(href) }, children)
 }
 
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */

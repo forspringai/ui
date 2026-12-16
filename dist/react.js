@@ -10,7 +10,7 @@ import { cloneElement, createElement, useEffect, useRef, } from 'react';
 import { connectPanel } from './connect.js';
 import { actions, approval, bar, button, changedValue, confirmDestructive, cutoff, dialog, diff, errorSummary, explain, help, holdToConfirm, icon, multiCombobox, pagination, progress, revisions, safeHref, segmented, table, toast, toastRegion, tooltip, } from './html.js';
 import { accountUnavailablePage, chooseOrgPage, noOrgPage, orgPicker, refusedPage, } from './pages.js';
-import { buttonClasses, slot } from './react-button.js';
+import { barecnProps, buttonClasses, slot } from './react-button.js';
 export { ActionButton } from './react-button.js';
 const UNESCAPE = {
     '&amp;': '&',
@@ -188,12 +188,14 @@ export const Button = (props) => fromHtml(button(props));
  *  goes through safeHref as button()'s does. `className` goes after the kit's classes; `ref` is a prop (React 19). With
  *  `asChild` the one child element (a router's Link) is the link, with no element of ours around it. */
 export function LinkButton(props) {
-    const { children, variant, size, iconOnly, className, href, asChild, ...rest } = props;
+    const { children, variant, size, iconOnly, className, href, asChild, ui, ...rest } = props;
+    const bc = barecnProps(ui, variant, size, iconOnly, className);
     const more = buttonClasses(variant, size, iconOnly, className);
-    const cls = more ? `button ${more}` : 'button';
+    const cls = bc ? bc.className : more ? `button ${more}` : 'button';
+    const data = bc ? { 'data-variant': bc['data-variant'], 'data-size': bc['data-size'] } : {};
     if (asChild)
-        return slot(children, { ...rest, className: cls });
-    return createElement('a', { ...rest, className: cls, href: safeHref(href) }, children);
+        return slot(children, { ...rest, ...data, className: cls });
+    return createElement('a', { ...rest, ...data, className: cls, href: safeHref(href) }, children);
 }
 /** A value that just changed (changedValue(), D-53); send `ui:changed` on a node to tint it again. */
 export const ChangedValue = (props) => fromHtml(changedValue(props.children, props));

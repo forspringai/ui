@@ -1,5 +1,6 @@
 import { ICON_NAMES, type IconName } from './icons/lucide.ts';
 import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.ts';
+import { getUi, setUi, type UiMode } from './ui-mode.ts';
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.ts';
 export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.ts';
 export { ICON_NAMES, type IconName };
@@ -19,6 +20,7 @@ export declare const raw: (s: string) => Html;
 /** A template whose interpolations are escaped unless they are Html. */
 export declare function html(strings: TemplateStringsArray, ...values: Content[]): Html;
 export declare function safeHref(href: string): string;
+export { getUi, setUi, type UiMode };
 export type Lang = 'da' | 'en' | 'es';
 /** The suite's products (hub D-90, D-101); the same list as tokens.js's products, checked by a test. */
 export type Product = 'forspring' | 'spring' | 'sitespring' | 'dataspring' | 'appspring' | 'pulsespring' | 'flowspring';
@@ -395,6 +397,8 @@ export type ButtonOptions = {
         working?: string;
         done?: string;
     };
+    /** The markup system for this call (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default ('kit'). */
+    ui?: UiMode;
 };
 export declare function button(o: ButtonOptions): Html;
 export type ActionsOptions = {
@@ -999,6 +1003,8 @@ export declare function dialogTrigger(o: {
     label: Content;
     variant?: ButtonOptions['variant'];
     small?: boolean;
+    /** The markup system for this call (D-239); unset, setUi()'s default. */
+    ui?: UiMode;
 }): Html;
 /**
  * The triggers' script, as text: put it on the page once (dialogScript(nonce) writes the tag), or

@@ -13,6 +13,7 @@ import {
   type Ref,
   version,
 } from 'react'
+import { barecnButton, getUi, type UiMode } from './ui-mode.ts'
 
 export type ButtonVariant =
   | 'primary'
@@ -27,6 +28,8 @@ type Common = {
   /** 'secondary' is the kit's ghost: the quiet bordered button is the only secondary look it has (css/components.css). */
   variant?: ButtonVariant
   size?: 'default' | 'small'
+  /** The markup system for this button (D-239): 'barecn' draws `class="btn" data-variant data-size`; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /** The classes after `button` or on a bare <button>, in button()'s order: variant, small, icon-only. */
@@ -42,6 +45,20 @@ export function buttonClasses(
       .filter(Boolean)
       .join(' ') || undefined
   )
+}
+
+/** The barecn `className` and data-* props (D-239), or undefined in kit mode. `secondary` is barecn's own secondary here
+ *  (in kit mode it is the ghost). */
+export function barecnProps(
+  ui: UiMode | undefined,
+  variant: ButtonVariant | undefined,
+  size: 'default' | 'small' | undefined,
+  iconOnly: boolean | undefined,
+  className: string | undefined,
+): { className: string; 'data-variant'?: string; 'data-size'?: string } | undefined {
+  if ((ui ?? getUi()) !== 'barecn') return undefined
+  const b = barecnButton({ variant, small: size === 'small', iconOnly, keep: [className] })
+  return { className: b.class, 'data-variant': b['data-variant'], 'data-size': b['data-size'] }
 }
 
 /** An icon-only button has no words, so it must be given a name. */
@@ -126,16 +143,30 @@ const spinner = () => createElement('span', { className: 'spinner', 'aria-hidden
  *  the child element is the button: a <button> keeps button()'s markup, anything else (an <a>, a router Link) takes
  *  `class="button ..."` as button() with `href` does, and `disabled` on it is aria-disabled with the press stopped. */
 export function ActionButton(props: ActionButtonProps): ReactElement {
-  const { children, variant, size, iconOnly, busy, className, onClick, type, asChild, ...rest } =
-    props
-  const classes = buttonClasses(variant, size, iconOnly, className)
+  const {
+    children,
+    variant,
+    size,
+    iconOnly,
+    busy,
+    className,
+    onClick,
+    type,
+    asChild,
+    ui,
+    ...rest
+  } = props
+  const bc = barecnProps(ui, variant, size, iconOnly, className)
+  const classes = bc ? bc.className : buttonClasses(variant, size, iconOnly, className)
+  const data = bc ? { 'data-variant': bc['data-variant'], 'data-size': bc['data-size'] } : {}
   if (asChild) {
     const child = Children.only(children)
     const isButton = isValidElement(child) && child.type === 'button'
     const { disabled, ...more } = rest
     const own: AnyProps = {
       ...more,
-      className: isButton ? classes : classes ? `button ${classes}` : 'button',
+      ...data,
+      className: bc || isButton ? classes : classes ? `button ${classes}` : 'button',
       'aria-busy': busy ? 'true' : undefined,
       onClick,
     }
@@ -152,6 +183,7 @@ export function ActionButton(props: ActionButtonProps): ReactElement {
     'button',
     {
       ...rest,
+      ...data,
       className: classes,
       type: type ?? 'button',
       'aria-busy': busy ? 'true' : undefined,
