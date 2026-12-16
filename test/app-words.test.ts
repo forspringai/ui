@@ -7,7 +7,13 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 
 const root = join(import.meta.dirname, '..')
-const files = ['README.md', 'docs/usage.md', ...readdirSync(join(root, 'brand')).filter((f) => f.endsWith('.md')).map((f) => `brand/${f}`)]
+const files = [
+  'README.md',
+  'docs/usage.md',
+  ...readdirSync(join(root, 'brand'))
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => `brand/${f}`),
+]
 
 const QUOTED_RULE = /Never "HTML app",\s+"script app", "SpringML app" or "Spring App"\./
 const OLD = [
