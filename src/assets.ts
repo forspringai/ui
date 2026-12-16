@@ -2,8 +2,6 @@
 // SVGs (from the tokens and the outlined wordmarks, hub D-101) and the demo page. Like the token outputs they are committed in dist/ (D-2) and checked by
 // test/build.test.ts against a fresh build.
 
-import { blocksCalendarPage, blocksRecordViewPage } from '../demo/blocks-pages-4a.ts'
-import { blocksBoardPage, blocksSpringChatPage } from '../demo/blocks-pages-4b.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { actionButtonPage, dataTablePage, formPage, typedValuePage } from '../demo/blocks/batch2.ts'
@@ -13,6 +11,8 @@ import {
   blocksDialogsPage,
   blocksNavStatesPage,
 } from '../demo/blocks-pages-3.ts'
+import { blocksCalendarPage, blocksRecordViewPage } from '../demo/blocks-pages-4a.ts'
+import { blocksBoardPage, blocksSpringChatPage } from '../demo/blocks-pages-4b.ts'
 import { demoPage, standardPages } from '../demo/index.ts'
 import { brandSvgs, readWordmarks } from './brand.ts'
 import { model } from './emit.ts'

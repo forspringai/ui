@@ -3,6 +3,8 @@
 export { ActionButton, } from './action-button.js';
 export { AppShell, barOptionsOf, } from './app-shell.js';
 export { ApprovalCard, } from './approval-card.js';
+export { BoardLanes, } from './board-lanes.js';
+export { CalendarGrid, } from './calendar-grid.js';
 export { ConfirmDestructive, HoldToConfirm, } from './confirm.js';
 export { DataTable, } from './data-table.js';
 export { EmptyState } from './empty-state.js';
@@ -10,7 +12,9 @@ export { FilterBar, } from './filter-bar.js';
 export { FormBlock, FormField, } from './form-block.js';
 export { NavBar, NavTabs, SideNav, } from './nav.js';
 export { PageHeader, } from './page-header.js';
+export { RecordView, } from './record-view.js';
 export { RefusedState } from './refused-state.js';
+export { SpringChatPanel, } from './spring-chat-panel.js';
 export { StatStrip } from './stat-strip.js';
 export { ToastRegion, } from './toast-region.js';
 export { TypedValue, } from './typed-value.js';
