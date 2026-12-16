@@ -17,6 +17,7 @@
     "src/pages.ts",
     "src/connect.ts",
     "src/react.ts",
+    "src/blocks/index.ts",
     "src/theme.ts",
     "src/share-image.ts",
     "src/suite.ts",
