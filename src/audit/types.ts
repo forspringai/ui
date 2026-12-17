@@ -102,6 +102,8 @@ type Rule =
   | 'stacked-touch'
   | 'edge-align'
   | 'row-align'
+  | 'table-scroll-needless'
+  | 'cell-baselines'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

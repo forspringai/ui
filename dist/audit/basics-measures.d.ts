@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -264,6 +264,24 @@ export declare function stackedTouch(root?: ParentNode): BasicsFinding[];
  * the others. Runs in one document, in the page and in each frame, like stacked-touch.
  */
 export declare function loneOffset(root?: ParentNode): BasicsFinding[];
+/**
+ * table-scroll-needless (D-250): a table that scrolls sideways inside a container capped narrower than the window. Always an error.
+ * A `.table-wrap`, or any element whose scroll port holds a table (overflow-x auto or scroll, a `table` as its child), whose scrollWidth
+ * is more than 1 px over its clientWidth, while its container, the nearest ancestor up to the body with a max-width, leaves 200 px or
+ * more of the window free to its right. A phone (the container is as wide as the window's content box, under 200 px free) and a
+ * window that really cannot hold the table are not read. Reported on the scroller with the numbers and the container. Runs in one
+ * document, in the page and in each frame, like stacked-touch.
+ */
+export declare function tableScrollNeedless(root?: ParentNode): BasicsFinding[];
+/**
+ * cell-baselines (D-250): in a table cell, the inline items that carry text share one baseline. Always an error. In a `td` or `th`, two or
+ * more inline, inline-block or inline-flex children (and the cell's own text counts through them) whose first text sits on one line and
+ * whose first-line baselines differ by more than 1.5 px, for example a signal's dot and word beside a link, or a tag, one drawn higher. The
+ * baseline is the text range's top plus the font's ascent (read from the font itself), so a different size alone is not a finding. A child that
+ * wraps onto a line of its own, and one with no text, are not read. Reported on the cell, naming the two furthest apart. Runs in one document,
+ * in the page and in each frame, like stacked-touch.
+ */
+export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
 /**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a

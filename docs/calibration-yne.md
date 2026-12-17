@@ -126,3 +126,14 @@ Audited at the D-249 head on `lead-ui/rule-f` (main 37685c94, ui v0.121.0): ever
 
 The 134 first-pass findings were five patterns, all false alarms (no kit fault): an icon or a status mark in a `.notice` beside a multi-line `.notice-body` (the icon sits on the first line; tops and centres differ by design), a `span.sub` in the brand lockup, a ghost small button in the micro demo row, a badge in a wrapping flex row (2 lines, not one), the same inside the theme-preview frame. Fixes, one round: a fourth alignment mode, the centres of the items' first lines within 2 px, and a row that wraps is not read. Each has a case in `test/fixtures/lone-offset-negatives.html`. Red cases are the two plants and an 8 px item in a three-item row. New errors on kit demo pages: 0.
 
+
+## table-scroll-needless and cell-baselines (D-250): calibration over our own pages
+
+Audited at the D-250 head on `lead-ui/table-wide` (main e5bc7d00, ui v0.122.0): every `dist/demo/**/*.html` (47 files, 188 page runs: 1280 and 380 px, light and dark), `--settle 600 --product dataspring`, before the demo's new table section was added; the demo index with its section is in the second row.
+
+| Run | table-scroll-needless | cell-baselines |
+|---|---|---|
+| all 47 demo files, 188 page runs, rules as first written | 0 | 0 |
+| demo/index.html with the new "Tabel i fuld bredde" section (4 page runs) | 0 | 0 |
+
+No tuning round was needed, no exemption was added to reach zero, both rules ship as errors. (The run's other findings, palette, spacing and so on, are the `--product dataspring` and `--settle` run's known noise and are not these rules.) Fixture numbers: `test/fixtures/table-wide-red.html` at 1440 px: `div#flows` scrolls (content 900 px in a frame of 710 px) inside `main#box`, capped at 760px, with 260 px of the window free to its right (1280 px; at 1440 more); `td#last`: "Kørt" and "20. dec 2026" are 6 px apart on the baseline. The Flows fixture (Peter's page, 6 columns, 9 rows) before the fix: link 4 px above the signal's baseline; after: 0 px.

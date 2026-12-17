@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>table-scroll-needless and cell-baselines, negatives</title>
+<style>
+  main { max-inline-size: 760px; margin-inline: auto; padding: 24px; }
+  /* wider than any window the test uses: it scrolls in a window that is full of it, 380 or 1280 */
+  #huge table { min-inline-size: 3000px; }
+  /* a phone's table: wider than the window at 380, fits at 700 and up */
+  #phone table { min-inline-size: 600px; }
+  @media (min-width: 700px) { #phone table { min-inline-size: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Negatives</h1>
+  <!-- a code block is not a table: it scrolls in its own frame -->
+  <pre id="code">a very long line of code that runs on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on</pre>
+  <div class="table-wrap" id="huge" role="region" aria-label="Wide" tabindex="0">
+    <table>
+      <thead><tr><th>Flow</th><th>Mere</th></tr></thead>
+      <tbody><tr><td>Flow</td><td>Wider than any window: it scrolls, and growing the frame would not help</td></tr></tbody>
+    </table>
+  </div>
+  <div class="table-wrap" id="phone" role="region" aria-label="Flows" tabindex="0">
+    <table>
+      <thead><tr><th>Flow</th><th>Seneste kørsel</th></tr></thead>
+      <tbody>
+        <!-- a signal, a word, a link and a tag on one baseline; a bigger link on the same baseline; an icon-only child; a child on a line of its own -->
+        <tr><td>Flow</td><td><span class="signal ok"><span class="signal-mark ok"></span>Kørt</span> <a href="#" style="font-size: 1.25rem">20. dec</a> <span class="tag">Ny</span> <span aria-hidden="true" style="display:inline-block;inline-size:8px;block-size:8px;vertical-align:6px"></span></td></tr>
+        <tr><td>Flow</td><td><span class="signal down"><span class="signal-mark down"></span>Fejlet</span><span style="display:inline-block;inline-size:100%"></span><a href="#">19. dec</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

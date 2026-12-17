@@ -1113,6 +1113,17 @@
     max-width: 760px;
   }
 
+  /* A page with a table uses the window (D-250): the frame and main grow to the table page's measure
+     (1600px) instead of the reading measure, so a table scrolls sideways only when the window really
+     cannot hold it. A page without a table keeps 1120 and 760. */
+  .has-menu:has(.table-wrap) .wrap {
+    max-width: 1600px;
+  }
+
+  .app:has(> main .table-wrap) > main {
+    max-width: min(100%, 1600px);
+  }
+
   /* The sidebar is a pane beside main (D-41): the card surface, a border and the card radius on the
      page's ground, its top level with main's first line. The fold on a narrow screen is the same
      surface. */
@@ -1365,6 +1376,16 @@
 
   .signal > .signal-mark {
     translate: 0 calc((var(--_line) - 100%) / 2);
+  }
+
+  /* In a table cell the signal shares the cell's baseline with the text and links beside it (D-250): the flex
+     row takes its baseline from the words, and the mark sits on it, so a word, a date link and a tag are one line. */
+  :is(td, th) .signal {
+    align-items: baseline;
+  }
+
+  :is(td, th) .signal > .signal-mark {
+    translate: none;
   }
 
   .signal-mark.ok {
@@ -2084,6 +2105,21 @@
 
   .table-wrap:focus-visible {
     outline-offset: 2px;
+  }
+
+  /* The first column, the row's name, is never cut (D-250): it stays at the inline start while the rest scrolls,
+     on the card ground (th keeps its own muted one), and wraps instead of running on. :where keeps the
+     specificity at zero, so a selected or targeted row's ground still wins. A selectable table's tick column is left alone. */
+  .table-wrap table :where(tr > :is(th, td):first-child:not(.select)) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    min-inline-size: 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap table :where(tr > td:first-child:not(.select)) {
+    background: var(--card);
   }
 
   .table-wrap caption {

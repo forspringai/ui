@@ -6318,6 +6318,68 @@ describe('edge-align and row-align (D-249)', () => {
   }, 60_000)
 })
 
+// table-scroll-needless and cell-baselines (D-250): a table that scrolls in a frame capped under the window, and a cell whose items sit on two baselines. Errors.
+describe('table-scroll-needless and cell-baselines (D-250)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const wide = { widths: [1440], themes: ['light' as const] }
+
+  test('a table that scrolls in a 760 px container in a 1440 px window, and a link 6 px off the signal, are errors with the numbers', async () => {
+    const r = await audit(options([fx('table-wide-red')], wide), browser)
+    expect(r.ok).toBe(false)
+    const scroll = of(r, 'table-scroll-needless')
+    expect(scroll.map((x) => x.selector.split(' > ').pop())).toEqual(['div#flows'])
+    expect(scroll[0]!.value).toMatch(
+      /scrolls sideways \(content \d+ px in a frame of \d+ px\) inside main#box, which is capped at 760px/,
+    )
+    expect(scroll[0]!.value).toMatch(/the window leaves \d+(\.\d)? px free to its right/)
+    const cell = of(r, 'cell-baselines')
+    expect(cell.map((x) => x.selector.split(' > ').pop())).toEqual(['td#last'])
+    expect(cell[0]!.value).toMatch(/"Kørt".*"20\. dec 2026".*baselines are 6(\.\d)? px apart/)
+    expect(new Set([...scroll, ...cell].map((x) => x.severity))).toEqual(new Set(['error']))
+  }, 60_000)
+
+  test('the fixed markup, a wide container and the kit signal on the cell baseline, has no finding, light and dark, 1440 and 1920', async () => {
+    const r = await audit(
+      options([fx('table-wide-green')], { widths: [1440, 1920], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect([...of(r, 'table-scroll-needless'), ...of(r, 'cell-baselines')]).toEqual([])
+  }, 60_000)
+
+  test('a code block, a table no window holds, a phone table as wide as the window, a bigger link, a tag, an icon and a wrapped child are not read', async () => {
+    const r = await audit(
+      options([fx('table-wide-negatives')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(
+      [...of(r, 'table-scroll-needless'), ...of(r, 'cell-baselines')].map(
+        (f) => `${f.width} ${f.selector}: ${f.value}`,
+      ),
+    ).toEqual([])
+  }, 60_000)
+
+  test('a page with a table takes the window and a page without one keeps 760 and 1120 (computed widths)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 900 } })
+    const page = await ctx.newPage()
+    const measure = () =>
+      page.evaluate(() => {
+        const w = (s: string) => document.querySelector(s)?.getBoundingClientRect().width ?? -1
+        return { wrap: Math.round(w('.wrap')), main: Math.round(w('.app > main')) }
+      })
+    try {
+      await page.goto(fx('table-shell-menu'))
+      const withTable = await measure()
+      expect(withTable.wrap).toBe(1600)
+      expect(withTable.main).toBeGreaterThan(1200)
+      await page.goto(fx('table-shell-menu-none'))
+      expect(await measure()).toEqual({ wrap: 1120, main: 760 })
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+})
+
 // product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
 describe('product-name and chrome-tone (D-173)', () => {

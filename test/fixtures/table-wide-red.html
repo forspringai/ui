@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>table-scroll-needless and cell-baselines, red: a table in a 760 px container, a link 6 px off the signal's baseline</title>
+<style>
+  main { max-inline-size: 760px; margin-inline: auto; padding: 24px; }
+  table { min-inline-size: 900px; }
+</style>
+</head>
+<body>
+<main id="box">
+  <h1>Flows</h1>
+  <div class="table-wrap" id="flows" role="region" aria-label="Flows" tabindex="0">
+    <table>
+      <thead><tr><th>Flow</th><th>Udløsere</th><th>Tilstand</th><th>Seneste kørsel</th><th>Ejer</th><th>Næste</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#">Ugentlig kundeopfølgning efter levering</a></td><td>Webhook</td><td><span class="tag success">Aktiv</span></td><td id="last"><span class="signal ok"><span class="signal-mark ok"></span>Kørt</span> <a id="when" href="#" style="vertical-align: 6px">20. dec 2026</a></td><td>Mette</td><td>I morgen 06:00</td></tr>
+        <tr><td><a href="#">Faktura rykker efter 14 dage</a></td><td>Tidsplan</td><td><span class="tag warning">Pause</span></td><td><span class="signal down"><span class="signal-mark down"></span>Fejlet</span> <a href="#">19. dec 2026</a></td><td>Jonas</td><td>Ikke planlagt</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
