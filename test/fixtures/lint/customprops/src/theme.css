@@ -1,0 +1,4 @@
+.btn, .tag, table, header h1, input, .field {
+  --radius: 4px;
+  --pad: 2px;
+}

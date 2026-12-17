@@ -1,0 +1,4 @@
+/* kit only: tokens and layout */
+:root { --brand: #123; }
+.card { display: grid; gap: 8px; padding: 16px; }
+.tag-token { --tag-bg: red; }

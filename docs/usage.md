@@ -863,6 +863,47 @@ tilbage hertil." (voice §6).
       brand §9): no `control-text-centre`, `off-scale`, `clip` (D-42) or `menu-row-inset` (D-76), and no `control-gap`, `stack-rhythm`,
       `popover-anchor` or `surface-distinct` warnings.
 
+## Local styles: `forspring-ui-lint` in a console's CI (D-251)
+
+A product writes no markup or CSS of its own for what the kit already has: tables, tags, buttons, page headers and forms.
+`forspring-ui-lint` is a bin of this package that fails CI when it finds one, and holds the ones a product already has to
+named waivers that expire. Wire it in with one script and run it in the console's CI:
+
+```json
+{ "scripts": { "lint:ui": "forspring-ui-lint" } }
+```
+
+(or `node node_modules/@forspring/ui/dist/lint/cli.js`). It reads `forspring-ui-lint.json` in the repo root (or `--config <file>`):
+
+```json
+{
+  "css": ["src/**/*.css"],
+  "sources": ["src/**/*.{ts,tsx,html}"],
+  "ignore": ["**/components.css", "**/shadcn-theme.css", "**/barecn-console-*.css", "**/@forspring/ui/**"],
+  "waivers": [
+    { "id": "tag-1", "file": "src/app.css", "selector": ".chip", "category": "tag",
+      "reason": "the status chip, moves to tag()", "owner": "lead-xyz", "tick": "abc", "expires": "2027-02-01" }
+  ]
+}
+```
+
+- `css`: globs of CSS the product owns; every rule is read. `sources`: globs of template files whose `<style>` blocks and
+  `style="..."` attributes are read. `ignore`: vendored kit files (also skipped for `sources`). `node_modules` and `.git` are never read.
+- A rule is a hit when the last compound of a selector is one of: **table** (`table`, `thead`..`td`, `.table`, `.table-wrap`,
+  `.data-table`, `[role=table|grid|row|cell|columnheader]`), **tag** (`.tag`, `.badge`, `.chip`, `.pill`, `.status`, `.signal`,
+  `.label-tag`, `span[data-variant]`), **button** (`button`, `.btn`, `.button`, `[type=submit|button|reset]`, `[role=button]`),
+  **header** (`header`, `.page-header*`, `.page-title`, `.header`, `.topbar`, `.pagehead`, an `h1` under a header) or **form**
+  (`form`, `input`, `select`, `textarea`, `label`, `fieldset`, `legend`, `.field`, `.form-*`, `.input`, `.select`, `.textarea`,
+  `.alert`, `.notice`, `.error-summary`); `-suffix` names count (`.btn-primary`); `:hover` and friends are ignored. And it
+  declares at least one property that is not a custom property: a rule that only sets `--tokens` is fine. A selector list is
+  read one selector at a time, through `@media`, `@layer`, `@supports` and CSS nesting. Inline `style=""` on such an element counts too.
+- A waiver matches a hit by `file` glob, `category` and `selector` (the hit's selector contains the waiver's). Exit 1 on an
+  unwaived hit, on a waiver past `expires` (its hits count as unwaived again) and on a waiver that matches nothing (remove it).
+  Exit 2 on a config error. `--json` prints the report; the last line of the text report is `local-css-lines: N`.
+- `--root <dir>` reads another directory than the config's. First baseline: `forspring-ui-lint --init-waivers --owner lead-xyz --tick abc --days 45` writes every current hit as a waiver.
+- Limits: it reads the last compound only, not the cascade; an element's family comes from its own tag, class, `type` and `role`
+  in the same tag, not from a class defined elsewhere; `style={{...}}` objects in JSX are not read.
+
 ## Before done: the design check in an agent's Stop hook (D-190)
 
 `forspring-ui-before-done` is a bin of this package. An agent that edits a product's UI gets the audit at the moment it says
