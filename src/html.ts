@@ -128,7 +128,7 @@ export const PRODUCT_NAMES: Record<Product, string> = {
 }
 
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = '0.120.0'
+export const VERSION = '0.121.0'
 export type Theme = 'light' | 'dark'
 
 // --- Fonts ------------------------------------------------------------------------------------------
@@ -1083,6 +1083,9 @@ export function errorRef(o: { lang: Lang; ref: string }): Html {
   return html`<p class="error-ref">${t.ref}: <code>${o.ref}</code><br>${t.refHint}</p>`
 }
 
+// strip()'s action (D-246): the kit's bordered `.strip-action`, or barecn's ghost small button (`.strip .btn` takes the strip's ink).
+const stripBtn = (ui?: UiMode): Html => bt({ variant: 'ghost', small: true }, 'strip-action', ui)
+
 export type StripOptions = {
   /** The bold lead: "Viewing as Sales." */
   title?: Content
@@ -1092,6 +1095,8 @@ export type StripOptions = {
   action?:
     | { label: Content; href: string }
     | { label: Content; post: string; fields?: Record<string, string> }
+  /** The markup system for this call (D-246): 'barecn' draws the action as a barecn ghost small button; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /** The platform's loud line for an unusual truth, above the bar (D-48): viewing as another role. The
@@ -1102,9 +1107,40 @@ export function strip(o: StripOptions): Html {
   const action = !a
     ? ''
     : 'href' in a
-      ? html`<a class="strip-action" href="${safeHref(a.href)}">${a.label}</a>`
-      : html`<form method="post" action="${safeHref(a.post)}">${Object.entries(a.fields ?? {}).map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`)}<button class="strip-action" type="submit">${a.label}</button></form>`
+      ? html`<a${stripBtn(o.ui)} href="${safeHref(a.href)}">${a.label}</a>`
+      : html`<form method="post" action="${safeHref(a.post)}">${Object.entries(a.fields ?? {}).map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`)}<button${stripBtn(o.ui)} type="submit">${a.label}</button></form>`
   return html`<div class="strip warning" role="status"><p>${o.title ? html`<strong>${o.title}</strong> ` : ''}${o.text ?? ''}</p>${action}</div>`
+}
+
+export type PageHeaderOptions = {
+  /** The page's one h1. */
+  title: Content
+  lede?: Content
+  /** The way up: the kit's `.back` link. */
+  back?: { label: Content; href: string }
+  /** A status in words beside the title, drawn with tag(). */
+  status?: { label: Content; tone?: 'primary' | 'success' | 'warning' | 'danger' }
+  /** The one main action, drawn first. */
+  primary?: ButtonOptions
+  /** The other actions, ghost buttons unless a `variant` says otherwise. */
+  secondary?: ButtonOptions[]
+  /** The markup system for this call (D-246): the buttons and the status tag follow it; unset, setUi()'s default. */
+  ui?: UiMode
+}
+
+/**
+ * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
+ * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
+ * action comes first. Place it first in main.
+ */
+export function pageHeader(o: PageHeaderOptions): Html {
+  const ui = o.ui
+  const actions = [
+    ...(o.primary ? [o.primary] : []),
+    ...(o.secondary ?? []).map((a): ButtonOptions => ({ variant: 'ghost', ...a })),
+  ]
+  const status = o.status ? tag(o.status.label, o.status.tone, { ui }) : ''
+  return html`<header class="page-header">${o.back ? html`<a class="back" href="${safeHref(o.back.href)}">${o.back.label}</a>` : ''}<div class="page-header-row"><div class="page-header-title"><div class="page-header-heading"><h1>${o.title}</h1>${status}</div>${o.lede ? html`<p class="lede">${o.lede}</p>` : ''}</div>${actions.length ? html`<div class="page-header-actions">${actions.map((a) => button({ ...a, ui: a.ui ?? ui }))}</div>` : ''}</div></header>`
 }
 
 export type NoticeOptions = {

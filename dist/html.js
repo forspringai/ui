@@ -92,7 +92,7 @@ export const PRODUCT_NAMES = {
     flowspring: 'FlowSpring',
 };
 /** This package's version, the same as package.json's (a test checks), for the default brand path. */
-export const VERSION = '0.120.0';
+export const VERSION = '0.121.0';
 // --- Fonts ------------------------------------------------------------------------------------------
 // The files' own coverage: Google Fonts' "latin" subset (Basic Latin, Latin-1 and the common
 // punctuation), as forspring.ai and the account ship them. Roboto is Latin-1 only.
@@ -621,6 +621,8 @@ export function errorRef(o) {
     const t = FORM[o.lang];
     return html `<p class="error-ref">${t.ref}: <code>${o.ref}</code><br>${t.refHint}</p>`;
 }
+// strip()'s action (D-246): the kit's bordered `.strip-action`, or barecn's ghost small button (`.strip .btn` takes the strip's ink).
+const stripBtn = (ui) => bt({ variant: 'ghost', small: true }, 'strip-action', ui);
 /** The platform's loud line for an unusual truth, above the bar (D-48): viewing as another role. The
  *  amber at full strength with ink text in both themes; never an app's colour. Place it before bar().
  *  role="status": assistive tech hears it when it appears without a reload. */
@@ -629,9 +631,23 @@ export function strip(o) {
     const action = !a
         ? ''
         : 'href' in a
-            ? html `<a class="strip-action" href="${safeHref(a.href)}">${a.label}</a>`
-            : html `<form method="post" action="${safeHref(a.post)}">${Object.entries(a.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`)}<button class="strip-action" type="submit">${a.label}</button></form>`;
+            ? html `<a${stripBtn(o.ui)} href="${safeHref(a.href)}">${a.label}</a>`
+            : html `<form method="post" action="${safeHref(a.post)}">${Object.entries(a.fields ?? {}).map(([name, value]) => html `<input type="hidden" name="${name}" value="${value}">`)}<button${stripBtn(o.ui)} type="submit">${a.label}</button></form>`;
     return html `<div class="strip warning" role="status"><p>${o.title ? html `<strong>${o.title}</strong> ` : ''}${o.text ?? ''}</p>${action}</div>`;
+}
+/**
+ * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
+ * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
+ * action comes first. Place it first in main.
+ */
+export function pageHeader(o) {
+    const ui = o.ui;
+    const actions = [
+        ...(o.primary ? [o.primary] : []),
+        ...(o.secondary ?? []).map((a) => ({ variant: 'ghost', ...a })),
+    ];
+    const status = o.status ? tag(o.status.label, o.status.tone, { ui }) : '';
+    return html `<header class="page-header">${o.back ? html `<a class="back" href="${safeHref(o.back.href)}">${o.back.label}</a>` : ''}<div class="page-header-row"><div class="page-header-title"><div class="page-header-heading"><h1>${o.title}</h1>${status}</div>${o.lede ? html `<p class="lede">${o.lede}</p>` : ''}</div>${actions.length ? html `<div class="page-header-actions">${actions.map((a) => button({ ...a, ui: a.ui ?? ui }))}</div>` : ''}</div></header>`;
 }
 // The kind of message in words, so the tone is never told by colour or icon alone (hub D-120).
 const NOTICE_LABEL = {

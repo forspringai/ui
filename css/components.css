@@ -5681,4 +5681,74 @@
       max-block-size: calc(8 * var(--control-touch) + 2 * var(--space-1) + 2px);
     }
   }
+
+  /* --- pageHeader(): the top of a server-drawn page (D-246) ------------------------------------ */
+
+  /* Title left, actions right from 561 px; under 560 px the actions stack, each full width. The status tag and the h1 share a
+     row; 16 px or more to the box below. */
+  .page-header {
+    display: grid;
+    gap: var(--rhythm-stack);
+    margin-block-end: var(--rhythm-flow);
+  }
+
+  .page-header .back {
+    justify-self: start;
+    margin: 0;
+  }
+
+  .page-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--rhythm-stack);
+  }
+
+  .page-header-title {
+    flex: 1 1 20rem;
+    min-inline-size: 0;
+  }
+
+  .page-header-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .page-header-heading > h1 {
+    margin: 0;
+  }
+
+  .page-header-title > .lede {
+    margin: var(--space-2) 0 0;
+  }
+
+  .page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rhythm-actions);
+  }
+
+  @media (max-width: 560px) {
+    .page-header-actions {
+      flex-direction: column;
+      align-items: stretch;
+      inline-size: 100%;
+    }
+  }
+
+  /* strip() with a barecn action (D-246): the ghost small button takes the strip's ink, as .strip-action does. */
+  .strip .btn {
+    flex: none;
+    color: inherit;
+    border-color: currentColor;
+    background: transparent;
+  }
+
+  .strip .btn:hover {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
 }
