@@ -168,11 +168,14 @@ test.each([
     'html says dark, the token scope sets no theme: the scope does not shadow it',
   ],
   ['bar-nested-light.html', 'dark', LIGHT, 'the nearest data-theme wins: light inside dark'],
-] as const)('the bar follows the nearest theme: %s, system %s (%s)', async (file, system, want) => {
-  const p = await open(file, 1440, system)
-  expect(await barBg(p)).toBe(want)
-  await p.context().close()
-})
+] as const)(
+  'the bar follows the nearest theme: %s, system %s (%s)',
+  async (file, system, want, _why) => {
+    const p = await open(file, 1440, system)
+    expect(await barBg(p)).toBe(want)
+    await p.context().close()
+  },
+)
 
 test("the DataTable scrolls sideways inside its frame at 390 px, never clipped, with the server table's edge shadows", async () => {
   const p = await open('table.html', 390)
