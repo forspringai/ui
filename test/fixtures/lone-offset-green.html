@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>edge-align and row-align, green: the same page with nothing off</title>
+<style>
+  main { max-inline-size: 48rem; margin-inline: auto; padding: 24px; }
+  #head-row { display: flex; gap: 16px; align-items: flex-start; }
+  #head-row h2, #head-row p { margin: 0; }
+  #three { display: flex; gap: 16px; align-items: flex-start; margin-block-start: 24px; }
+  #three > div { block-size: 40px; inline-size: 120px; }
+  #stack { margin-block-start: 24px; }
+  #stack p { margin-block: 0 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tagdækker</h1>
+  <div id="head-row"><h2>Venstre</h2><p>Højre tekst i rækkens top</p></div>
+  <div id="three"><div>Et</div><div>To</div><div>Tre</div></div>
+  <div id="stack">
+    <p>Første afsnit starter ved kanten.</p>
+    <p>Andet afsnit starter ved kanten.</p>
+    <p>Tredje afsnit starter ved kanten.</p>
+  </div>
+</main>
+</body>
+</html>

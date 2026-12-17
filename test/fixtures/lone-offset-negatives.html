@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>edge-align and row-align, negatives: things that are indented or off on purpose</title>
+<style>
+  main { max-inline-size: 48rem; margin-inline: auto; padding: 24px; }
+  main > * { margin-block: 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .row { display: flex; gap: 16px; }
+  #centred { max-inline-size: 20rem; margin-inline: auto; }
+  #pushed { margin-inline-start: auto; align-self: flex-end; }
+</style>
+</head>
+<body>
+<main>
+  <p>Brødtekst før en liste.</p>
+  <ul><li>Første punkt</li><li>Andet punkt<ul><li>Indlejret punkt</li><li>Endnu et</li></ul></li></ul>
+  <p>Brødtekst efter listen.</p>
+  <blockquote>Et citat er rykket ind med vilje.</blockquote>
+  <p>Brødtekst efter citatet.</p>
+  <pre>kode er sin egen blok</pre>
+  <p id="centred">En smal blok midt i kolonnen.</p>
+  <p>Brødtekst efter den centrerede blok.</p>
+  <div class="grid"><div class="card">Kort et</div><div class="card">Kort to</div><div class="card">Kort tre</div></div>
+  <div class="row" style="align-items: baseline"><h2 style="margin:0">Overskrift</h2><p style="margin:0">Tekst på samme grundlinje</p></div>
+  <div class="row" style="align-items: center"><h2 style="margin:0">Overskrift</h2><p style="margin:0">Tekst midt i rækken</p></div>
+  <div class="row" style="align-items: flex-start"><p style="margin:0">Venstre</p><p id="pushed" style="margin:0">Højre, bevidst nederst</p></div>
+</main>
+</body>
+</html>

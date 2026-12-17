@@ -143,6 +143,14 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['stacked-touch-red.html'],
     green: ['stacked-touch-green.html', 'stacked-touch-negatives.html'],
   },
+  'edge-align': {
+    red: ['lone-offset-red.html'],
+    green: ['lone-offset-green.html', 'lone-offset-negatives.html'],
+  },
+  'row-align': {
+    red: ['lone-offset-red.html'],
+    green: ['lone-offset-green.html', 'lone-offset-negatives.html'],
+  },
 }
 
 /** block-gap is the one basics rule that is a warning, not an error, and is kept out of BASICS_RULES on purpose (D-159). */

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>edge-align and row-align, red: one block indented, one item off its row</title>
+<!-- D-249: the two plants of SiteSpring's alignment check (tick 4lo). Invented names. -->
+<style>
+  main { max-inline-size: 48rem; margin-inline: auto; padding: 24px; }
+  #head-row { display: flex; gap: 16px; align-items: flex-start; }
+  #head-row h2, #head-row p { margin: 0; }
+  #late { margin-block-start: 9px !important; }
+  #three { display: flex; gap: 16px; align-items: flex-start; margin-block-start: 24px; }
+  #three > div { block-size: 40px; inline-size: 120px; }
+  #three > #lower { margin-block-start: 8px; }
+  #stack { margin-block-start: 24px; }
+  #stack p { margin-block: 0 12px; }
+  #indented { margin-inline-start: 37px !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tagdækker</h1>
+  <div id="head-row"><h2>Venstre</h2><p id="late">Højre tekst skubbet ned 9 px fra rækkens top</p></div>
+  <div id="three"><div>Et</div><div>To</div><div id="lower">Tre</div></div>
+  <div id="stack">
+    <p>Første afsnit starter ved kanten.</p>
+    <p id="indented">Dette afsnit er rykket 37 px ind.</p>
+    <p>Tredje afsnit starter ved kanten.</p>
+  </div>
+</main>
+</body>
+</html>

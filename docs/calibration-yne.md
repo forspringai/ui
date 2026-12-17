@@ -113,3 +113,16 @@ Audited at the D-240 head on `lead-ui/audit-block-touch` (from main 5cc35507, ui
 Both first-pass findings were false alarms (no kit fault), so the rule was tightened, the demo left alone: (1) a button or link-button never counts as the lower "box"; (2) two unbordered panels of different grounds are a split-tone pair. Each has a case in `test/fixtures/stacked-touch-negatives.html`. New errors on kit demo pages: 0.
 
 Fixture numbers (`test/fixtures/stacked-touch-red.html`, 1280 px): "Inviter en til at kommentere" (`p#invite-row`) on `div#draft`: 0 px; "Send alle til Spring" (`p#all-row`) on `div#first`: 0 px; `div#one` on `div#two`: 0 px. `stacked-touch-green.html` is the same markup with `--rhythm-stack` (16 px) under each button and `--rhythm-flow` (24 px) between the cards: 0 findings.
+
+## edge-align and row-align (D-249): calibration over our own pages
+
+Audited at the D-249 head on `lead-ui/rule-f` (main 37685c94, ui v0.121.0): every `dist/demo/**/*.html` (47 files, 188 page runs: 1280 and 380 px, light and dark) and SiteSpring's console harness (`audit:ui --serve`: owner, new, platform, review, review-viewer, a site page, the approve page; 28 page runs).
+
+| Run | edge-align | row-align |
+|---|---|---|
+| first pass (rule as first written), demo | 0 | 134 |
+| after first-line mode and no wrapping rows, demo | 0 | 0 |
+| SiteSpring console harness | 0 | 0 |
+
+The 134 first-pass findings were five patterns, all false alarms (no kit fault): an icon or a status mark in a `.notice` beside a multi-line `.notice-body` (the icon sits on the first line; tops and centres differ by design), a `span.sub` in the brand lockup, a ghost small button in the micro demo row, a badge in a wrapping flex row (2 lines, not one), the same inside the theme-preview frame. Fixes, one round: a fourth alignment mode, the centres of the items' first lines within 2 px, and a row that wraps is not read. Each has a case in `test/fixtures/lone-offset-negatives.html`. Red cases are the two plants and an 8 px item in a three-item row. New errors on kit demo pages: 0.
+

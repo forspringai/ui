@@ -70,6 +70,8 @@ export type BasicsRule =
   | 'one-dark-surface'
   | 'notice-touch'
   | 'stacked-touch'
+  | 'edge-align'
+  | 'row-align'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3148,6 +3150,199 @@ export function stackedTouch(root: ParentNode = document): BasicsFinding[] {
 }
 
 /**
+ * edge-align and row-align (D-249, tick 1bv: the alignment check's rule F): the two faults the alignment skill's own rules do not see,
+ * ONE item off its siblings. Always errors. (1) edge-align: in a plain block container three or more in-flow blocks stacked one under
+ * the other, all but one starting on the same left edge, the one starting 4 px or more to the right or the left of it. Left out: a
+ * list, definition list, blockquote, pre, figure, details, dialog, aside, table, form control, media or drawn box as the odd one
+ * (those are indented or inset on purpose), a block centred in its parent, a container that is flex or grid (not a stack), and a stack
+ * that is not one column (a pair side by side, floated, wrapped, absolute). (2) row-align: in a flex row two or more items on one
+ * line (a wrapping row is left out) of which no single alignment holds for all (tops, centres or bottoms within 1.5 px, or the centres of their first lines within 2 px), where one
+ * item is the cause: taking it out makes one alignment hold (two items: the lower-placed one). Left out: align-items baseline (the
+ * author chose it), an item with its own align-self, and an item that is out of flow or hidden. Reported on the odd item, naming
+ * the others. Runs in one document, in the page and in each frame, like stacked-touch.
+ */
+export function loneOffset(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const SKIP = 'script, style, template, hr, br, wbr, [role="separator"], [hidden]'
+  // indented or inset on purpose: never the odd one of a stack
+  const INSET =
+    'ul, ol, dl, menu, blockquote, pre, figure, details, dialog, aside, table, form, fieldset, input, select, textarea, button, img, svg, video, picture, canvas, iframe, nav, [role="dialog"], [role="group"], [role="list"], [role="region"], [data-kit]'
+  const NOT_COLUMN =
+    'nav, [role="navigation"], [role="menu"], [role="listbox"], [role="tablist"], [role="toolbar"]'
+  const inFlow = (el: Element) => {
+    if (el.matches(SKIP) || !el.checkVisibility({ visibilityProperty: true })) return false
+    const cs = getComputedStyle(el)
+    if (/^(contents|none)/.test(cs.display) || cs.display === 'inline') return false
+    if (/absolute|fixed|sticky/.test(cs.position)) return false
+    if (cs.float === 'left' || cs.float === 'right') return false
+    const r = el.getBoundingClientRect()
+    return r.width > 1 && r.height > 1
+  }
+  const drawsBox = (el: Element) => {
+    const cs = getComputedStyle(el)
+    const border = ['top', 'right', 'bottom', 'left'].some(
+      (s) =>
+        parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
+        cs.getPropertyValue(`border-${s}-style`) !== 'none' &&
+        !/rgba?\([^)]*,\s*0\)$|^transparent$/.test(cs.getPropertyValue(`border-${s}-color`)),
+    )
+    return border || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)
+  }
+  const words = (el: Element) => {
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    return text === '' ? path(el) : `"${text.length > 28 ? text.slice(0, 27) + '…' : text}"`
+  }
+  const out: BasicsFinding[] = []
+  for (const parent of root.querySelectorAll('*')) {
+    if (out.length >= 20) break
+    if (parent.matches(SKIP) || parent.matches(NOT_COLUMN) || parent.closest(NOT_COLUMN)) continue
+    const pcs = getComputedStyle(parent)
+    if (!/^(block|flow-root|flex|inline-flex)$/.test(pcs.display)) continue
+    const kids = [...parent.children].filter(inFlow)
+    if (kids.length < 2) continue
+    const rects = kids.map((k) => k.getBoundingClientRect())
+    const flexRow = /flex/.test(pcs.display) && /^row/.test(pcs.flexDirection)
+    if (flexRow) {
+      if (/baseline/.test(pcs.alignItems) || pcs.flexWrap !== 'nowrap') continue
+      // one line: every item overlaps the first one's vertical span
+      const first = rects[0] as DOMRect
+      if (!rects.every((r) => Math.min(r.bottom, first.bottom) - Math.max(r.top, first.top) > 1))
+        continue
+      const own = kids.map((k) => /^(auto|normal)$/.test(getComputedStyle(k).alignSelf))
+      const used = kids.map((_, i) => i).filter((i) => own[i])
+      if (used.length < 2) continue
+      const TOL = 1.5
+      const holds = (idx: number[], f: (r: DOMRect) => number) => {
+        const v = idx.map((i) => f(rects[i] as DOMRect))
+        return Math.max(...v) - Math.min(...v) <= TOL
+      }
+      // an icon or a mark beside a paragraph sits on the paragraph's FIRST line: the centre of an item's first
+      // line, which for a box with one line (or no text) is its own centre
+      const firstLine = (i: number) => {
+        const el = kids[i] as Element
+        const r = rects[i] as DOMRect
+        const cs = getComputedStyle(el)
+        const lh = parseFloat(cs.lineHeight) || 1.2 * parseFloat(cs.fontSize)
+        const hasText =
+          (el.textContent ?? '').trim() !== '' && !el.matches('svg, img, canvas, video')
+        return hasText && r.height > 1.6 * lh
+          ? r.top + parseFloat(cs.paddingTop) + lh / 2
+          : (r.top + r.bottom) / 2
+      }
+      const holdsFirst = (idx: number[]) => {
+        const v = idx.map(firstLine)
+        return Math.max(...v) - Math.min(...v) <= 2
+      }
+      const modes: ((r: DOMRect) => number)[] = [
+        (r) => r.top,
+        (r) => (r.top + r.bottom) / 2,
+        (r) => r.bottom,
+      ]
+      const ok = (idx: number[]) => modes.some((f) => holds(idx, f)) || holdsFirst(idx)
+      if (ok(used)) continue
+      let odd = -1
+      if (used.length === 2) {
+        // two items and no shared alignment: the one set lower is the odd one
+        odd =
+          (rects[used[1] as number] as DOMRect).top >= (rects[used[0] as number] as DOMRect).top
+            ? (used[1] as number)
+            : (used[0] as number)
+      } else {
+        const causes = used.filter((i) => ok(used.filter((j) => j !== i)))
+        if (causes.length === 1) odd = causes[0] as number
+      }
+      if (odd < 0) continue
+      const others = used.filter((i) => i !== odd)
+      const base = rects[others[0] as number] as DOMRect
+      const r = rects[odd] as DOMRect
+      const dTop = r1(r.top - base.top)
+      const dMid = r1((r.top + r.bottom) / 2 - (base.top + base.bottom) / 2)
+      out.push({
+        rule: 'row-align',
+        selector: path(kids[odd] as Element),
+        message: `${words(kids[odd] as Element)} (${path(kids[odd] as Element)}) is off its row: ${Math.abs(dTop)} px from the others' top and ${Math.abs(dMid)} px from their centre, and no one alignment (tops, centres, bottoms) holds for the row`,
+        expected:
+          'the items of one row share their tops, their centres or their bottoms (align-items), within 1.5 px',
+        note: 'one item sitting off its row reads as a slip: drop the margin or padding that moves it, or set align-items on the row (D-249)',
+        rect: {
+          x: r1(r.left),
+          y: r1(Math.min(r.top, base.top)),
+          width: r1(r.width),
+          height: r1(Math.abs(dTop)),
+        },
+        error: true,
+      })
+      continue
+    }
+    // edge-align: a plain block stack of three or more
+    if (pcs.display !== 'block' && pcs.display !== 'flow-root') continue
+    if (kids.length < 3) continue
+    if (!kids.every((k) => /^(block|flow-root|list-item|table)$/.test(getComputedStyle(k).display)))
+      continue
+    let stacked = true
+    for (let i = 1; i < rects.length; i++) {
+      if ((rects[i] as DOMRect).top < (rects[i - 1] as DOMRect).bottom - 1) stacked = false
+    }
+    if (!stacked) continue
+    const edges = rects.map((r) => Math.round(r.left * 2) / 2)
+    const common = edges.filter(
+      (e) => edges.filter((x) => Math.abs(x - e) <= 1).length === kids.length - 1,
+    )
+    if (common.length !== kids.length - 1) continue
+    const oddIdx = edges.findIndex((e) => !common.some((c) => Math.abs(c - e) <= 1))
+    if (oddIdx < 0) continue
+    const el = kids[oddIdx] as Element
+    const r = rects[oddIdx] as DOMRect
+    const edge = common[0] as number
+    const off = r1(r.left - edge)
+    if (Math.abs(off) < 4) continue
+    if (
+      el.matches(INSET) ||
+      drawsBox(el) ||
+      (el.querySelector(':scope > :is(ul, ol, dl, blockquote, pre)') !== null &&
+        /^(ul|ol|dl)$/i.test(el.tagName))
+    )
+      continue
+    const pr = parent.getBoundingClientRect()
+    // centred in its parent: equal room on both sides
+    if (Math.abs(r.left - pr.left - (pr.right - r.right)) <= 2) continue
+    out.push({
+      rule: 'edge-align',
+      selector: path(el),
+      message: `${words(el)} (${path(el)}) starts ${Math.abs(off)} px ${off > 0 ? 'right' : 'left'} of the ${kids.length - 1} blocks around it, which share one left edge`,
+      expected: `one left edge for blocks stacked in one column: the others start at ${r1(edge)} px, this one at ${r1(r.left)} px`,
+      note: 'a block that starts off the edge of its siblings reads as a mistake: remove the margin or padding that moves it, or make it a list, quote or card if it is meant to stand apart (D-249)',
+      rect: {
+        x: r1(Math.min(r.left, edge)),
+        y: r1(r.top),
+        width: r1(Math.abs(off)),
+        height: r1(r.height),
+      },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -3746,6 +3941,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...textWrap(root),
     ...noticeTouch(root),
     ...stackedTouch(root),
+    ...loneOffset(root),
     ...productName(root),
     ...chromeTone(root),
     ...oneLanguage(root),

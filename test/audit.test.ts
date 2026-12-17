@@ -6280,6 +6280,44 @@ describe('stacked-touch (D-240)', () => {
   }, 120_000)
 })
 
+// edge-align and row-align (D-249, tick 1bv): one block off the left edge of the blocks around it, and one item off its row. Errors.
+describe('edge-align and row-align (D-249)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+
+  test('a paragraph indented 37 px among three, and an item 9 px and one 8 px off their rows, are errors naming the odd one', async () => {
+    const r = await audit(options([fx('lone-offset-red')], desk), browser)
+    expect(r.ok).toBe(false)
+    const edge = of(r, 'edge-align')
+    expect(edge.map((x) => x.selector.split(' > ').pop())).toEqual(['p#indented'])
+    expect(edge[0]!.value).toMatch(/starts 37 px right of the 2 blocks around it/)
+    const row = of(r, 'row-align')
+    expect(row.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(['div#lower', 'p#late'])
+    expect(new Set([...edge, ...row].map((x) => x.severity))).toEqual(new Set(['error']))
+  }, 60_000)
+
+  test('the same page with nothing off has no finding, light and dark, 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('lone-offset-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect([...of(r, 'edge-align'), ...of(r, 'row-align')]).toEqual([])
+  }, 60_000)
+
+  test('a list indent, a nested list, a quote, a pre, a centred block, a cards grid, baseline and centre rows and an item with its own align-self are not read', async () => {
+    const r = await audit(
+      options([fx('lone-offset-negatives')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(
+      [...of(r, 'edge-align'), ...of(r, 'row-align')].map(
+        (f) => `${f.width} ${f.selector}: ${f.value}`,
+      ),
+    ).toEqual([])
+  }, 60_000)
+})
+
 // product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
 describe('product-name and chrome-tone (D-173)', () => {
