@@ -4914,3 +4914,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **API:** `ui?: 'kit' | 'barecn'` on `FieldOptions`, `ErrorSummaryOptions`, `ErrorStateOptions`, `RemovableTagOptions` and `PaginationOptions`. Unset, `setUi()`'s default.
 - **Map:** field: `div.field.grid` (gap set once in the console CSS: label to control 12 px), `label.label`, `input.input` / `textarea.textarea` / `select.select`, hint `p.text-muted-foreground`, error `p.text-destructive`; ids, `for`, `aria-describedby` and `aria-invalid` as in kit. errorSummary: `div.alert[data-variant=destructive]` with the same id, `role="alert"`, `tabindex="-1"`, `autofocus` and `aria-labelledby`; icon, `<h2>` title, `<section><ul>` of links. errorState: the same alert with a `<strong>` label, `<section>` (text, `details` with the ref) and a `<footer>` holding the retry as a barecn destructive small button. removableTag: `span.badge` (tone mapped as `tag()`), the remove button keeps `tag-remove` and its visually-hidden label as the only name. pagination: the nav, range and steps stay; the two buttons are barecn ghost small, an end is a `span` with `aria-disabled`.
 - **Not covered:** the table's search and chips, `state()`, `strip()`; the table's `paging` option follows `setUi()`'s default, not the table's `ui`.
+
+## D-247: barecn mode for `state()` (no version bump; epic doz)
+
+- **Context:** D-244 and D-245 left `state()`. Default stays `kit`; the default markup is byte-identical (tested against fixed strings).
+- **API:** `ui?: 'kit' | 'barecn'` on `StateOptions`. Unset, `setUi()`'s default.
+- **Map:** a FAILED state draws `div.alert[data-variant=destructive][role=alert]` with the error icon, the title as `<strong>`, the text and the ref in the `<section>`, the action in a `<footer>` (as `errorState()`, D-245). EMPTY and LOADING stay the kit's markup in both modes: barecn/Basecoat has no empty-state or skeleton component in the compiled console CSS yet; a later decision maps them when lead-ui's CSS has them.
+- **Not covered:** the table's chips.
