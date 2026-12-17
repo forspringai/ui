@@ -27,6 +27,7 @@
     "src/check/cli.ts",
     "src/check/before-done.ts",
     "src/check/waivers.ts",
+    "src/lint/cli.ts",
     "scripts/*.ts",
     "demo/*.ts",
     "infra/ci-worker/worker.ts",

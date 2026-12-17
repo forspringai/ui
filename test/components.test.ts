@@ -174,7 +174,7 @@ test('inputs, selects and buttons take their height from the control tokens', ()
   )
   expect(
     rule(
-      '  input:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)',
+      '  input:where(:not([role="switch"])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),\n  textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)',
     ),
   ).not.toContain('min-height')
   expect(rule('  :is(button, .button).small')).toContain('min-height: var(--control-height-small);')
