@@ -1114,14 +1114,15 @@
   }
 
   /* A page with a table uses the window (D-250): the frame and main grow to the table page's measure
-     (1600px) instead of the reading measure, so a table scrolls sideways only when the window really
-     cannot hold it. A page without a table keeps 1120 and 760. */
+     (2560px, D-254; was 1600px in D-250) instead of the reading measure, so a table scrolls sideways only
+     when the window really cannot hold it. The frame's own side padding stays as the gutter. A page without
+     a table keeps 1120 and 760. */
   .has-menu:has(.table-wrap) .wrap {
-    max-width: 1600px;
+    max-width: 2560px;
   }
 
   .app:has(> main .table-wrap) > main {
-    max-width: min(100%, 1600px);
+    max-width: min(100%, 2560px);
   }
 
   /* The sidebar is a pane beside main (D-41): the card surface, a border and the card radius on the

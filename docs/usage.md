@@ -285,7 +285,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   dates, states. Past about one screen of rows, or when a person looks for one row, give it `controls`
   (search, filter chips, the stated order, paging; D-25). Sorting is the server's, never the browser's
   on one page of many. **A page with a table uses the window** (D-250): the frame and `main` grow to
-  1600 px when the page holds a `.table-wrap` (a page without one keeps its 760 and 1120), so a table
+  2560 px (D-254; 1600 in D-250) when the page holds a `.table-wrap` (a page without one keeps its 760 and 1120), so a table
   scrolls sideways only when the window cannot hold it; the first column, the row's name, stays at the
   start while the rest scrolls and wraps instead of being cut. **One fact per column:** put the status
   (`signal()`) and the time or date in separate columns, or on one aligned line; the kit puts a signal's
