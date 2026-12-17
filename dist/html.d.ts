@@ -486,11 +486,40 @@ export type StripOptions = {
         post: string;
         fields?: Record<string, string>;
     };
+    /** The markup system for this call (D-246): 'barecn' draws the action as a barecn ghost small button; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /** The platform's loud line for an unusual truth, above the bar (D-48): viewing as another role. The
  *  amber at full strength with ink text in both themes; never an app's colour. Place it before bar().
  *  role="status": assistive tech hears it when it appears without a reload. */
 export declare function strip(o: StripOptions): Html;
+export type PageHeaderOptions = {
+    /** The page's one h1. */
+    title: Content;
+    lede?: Content;
+    /** The way up: the kit's `.back` link. */
+    back?: {
+        label: Content;
+        href: string;
+    };
+    /** A status in words beside the title, drawn with tag(). */
+    status?: {
+        label: Content;
+        tone?: 'primary' | 'success' | 'warning' | 'danger';
+    };
+    /** The one main action, drawn first. */
+    primary?: ButtonOptions;
+    /** The other actions, ghost buttons unless a `variant` says otherwise. */
+    secondary?: ButtonOptions[];
+    /** The markup system for this call (D-246): the buttons and the status tag follow it; unset, setUi()'s default. */
+    ui?: UiMode;
+};
+/**
+ * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
+ * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
+ * action comes first. Place it first in main.
+ */
+export declare function pageHeader(o: PageHeaderOptions): Html;
 export type NoticeOptions = {
     tone?: Tone;
     signal?: Signal;
