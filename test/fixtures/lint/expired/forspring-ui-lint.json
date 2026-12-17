@@ -1,0 +1,64 @@
+{
+  "css": [
+    "src/**/*.css"
+  ],
+  "sources": [
+    "src/**/*.html"
+  ],
+  "ignore": [
+    "**/components.css",
+    "**/@forspring/ui/**"
+  ],
+  "waivers": [
+    {
+      "id": "t1",
+      "file": "src/app.css",
+      "selector": ".tag",
+      "category": "tag",
+      "reason": "existing local style",
+      "owner": "lead-x",
+      "tick": "abc",
+      "expires": "2026-12-01"
+    },
+    {
+      "id": "t2",
+      "file": "src/app.css",
+      "selector": "table td",
+      "category": "table",
+      "reason": "existing local style",
+      "owner": "lead-x",
+      "tick": "abc",
+      "expires": "2030-01-01"
+    },
+    {
+      "id": "b1",
+      "file": "src/app.css",
+      "selector": ".btn-primary",
+      "category": "button",
+      "reason": "existing local style",
+      "owner": "lead-x",
+      "tick": "abc",
+      "expires": "2030-01-01"
+    },
+    {
+      "id": "h1",
+      "file": "src/app.css",
+      "selector": "header h1",
+      "category": "header",
+      "reason": "existing local style",
+      "owner": "lead-x",
+      "tick": "abc",
+      "expires": "2030-01-01"
+    },
+    {
+      "id": "f1",
+      "file": "src/app.css",
+      "selector": "input[type=text]",
+      "category": "form",
+      "reason": "existing local style",
+      "owner": "lead-x",
+      "tick": "abc",
+      "expires": "2030-01-01"
+    }
+  ]
+}
