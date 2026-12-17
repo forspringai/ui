@@ -193,6 +193,14 @@ describe('the book as written', () => {
     }
   })
 
+  test('no table row is labelled with a lower-case product key', () => {
+    for (const [name, text] of Object.entries(files))
+      for (const [, cell] of text.matchAll(/<tr><td[^>]*>([^<]*)<\/td>/g))
+        expect(m.products, `${name}: row label ${cell}`).not.toContain(cell)
+    expect(files['book/02-produkter.html']).toContain('Forspring (kontoen)')
+    expect(files['book/02-produkter.html']).toContain('PulseSpring')
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const text of Object.values(files)) {

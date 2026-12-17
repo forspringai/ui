@@ -18,6 +18,8 @@ import {
   type Html,
   html,
   notice,
+  PRODUCT_NAMES,
+  type Product,
   raw,
   shell,
   signal,
@@ -73,6 +75,13 @@ const LADDER = {
   marketing: 'Hjemmeside og tryk',
 } as Record<string, string>
 
+/** A product's name as the kit writes it (PRODUCT_NAMES in src/html.ts); the account's own row says what it is. */
+const productLabel = (p: string): string => {
+  const name = PRODUCT_NAMES[p as Product]
+  if (!name) throw new Error(`no display name for product "${p}"`)
+  return p === 'forspring' ? `${name} (kontoen)` : name
+}
+
 const swatch = (hex: string) =>
   html`<span class="book-swatch" style="${`background:${hex}`}" aria-hidden="true"></span><code>${hex}</code>`
 
@@ -104,7 +113,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
         { label: 'Papir på farven (lys)', num: true },
       ],
       rows: m.products.map((p) => [
-        p,
+        productLabel(p),
         swatch(m.product[p]!.primary.light),
         swatch(m.product[p]!.primary.dark),
         oneDecimal(paperOn(m, p, 'light')),
