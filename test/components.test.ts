@@ -101,6 +101,7 @@ test('every class in the demo page and the standard pages has a rule', () => {
     'demo-row',
     'demo-head',
     'demo-grid',
+    'demo-two',
     'demo-toasts',
     'demo-phone',
     'demo-icons',

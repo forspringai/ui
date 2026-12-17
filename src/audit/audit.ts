@@ -46,6 +46,7 @@ import {
   buttonGap,
   canvasMotion,
   cardFlat,
+  cellBaselines,
   checkShape,
   chromeTone,
   contentWidth,
@@ -95,6 +96,7 @@ import {
   statusNeedsWord,
   stretchedImage,
   suiteRowCheck,
+  tableScrollNeedless,
   measure as textMeasure,
   textWrap,
   tightLeading,
@@ -2362,6 +2364,9 @@ async function auditPage(
       stackedTouch,
       // edge-align, row-align (D-249): always errors
       loneOffset,
+      // table-scroll-needless, cell-baselines (D-250): always errors
+      tableScrollNeedless,
+      cellBaselines,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

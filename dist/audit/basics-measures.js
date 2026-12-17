@@ -3209,6 +3209,180 @@ export function loneOffset(root = document) {
     return out;
 }
 /**
+ * table-scroll-needless (D-250): a table that scrolls sideways inside a container capped narrower than the window. Always an error.
+ * A `.table-wrap`, or any element whose scroll port holds a table (overflow-x auto or scroll, a `table` as its child), whose scrollWidth
+ * is more than 1 px over its clientWidth, while its container, the nearest ancestor up to the body with a max-width, leaves 200 px or
+ * more of the window free to its right. A phone (the container is as wide as the window's content box, under 200 px free) and a
+ * window that really cannot hold the table are not read. Reported on the scroller with the numbers and the container. Runs in one
+ * document, in the page and in each frame, like stacked-touch.
+ */
+export function tableScrollNeedless(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const FREE = 200;
+    const docW = document.documentElement.clientWidth;
+    const out = [];
+    for (const el of root.querySelectorAll('.table-wrap, :has(> table)')) {
+        if (out.length >= 20)
+            break;
+        if (!el.checkVisibility())
+            continue;
+        if (el.scrollWidth <= el.clientWidth + 1)
+            continue;
+        if (!/^(auto|scroll)$/.test(getComputedStyle(el).overflowX))
+            continue;
+        let box = null;
+        for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            if (getComputedStyle(n).maxWidth !== 'none') {
+                box = n;
+                break;
+            }
+        }
+        if (!box)
+            continue;
+        const br = box.getBoundingClientRect();
+        const free = docW - br.right;
+        if (free < FREE)
+            continue;
+        // the window cannot hold the table even with the whole width to the right of it: scrolling is right
+        if (el.scrollWidth > docW - el.getBoundingClientRect().left)
+            continue;
+        out.push({
+            rule: 'table-scroll-needless',
+            selector: path(el),
+            message: `${path(el)} scrolls sideways (content ${el.scrollWidth} px in a frame of ${el.clientWidth} px) inside ${path(box)}, which is capped at ${getComputedStyle(box).maxWidth} and ends ${r1(br.right)} px from the left, while the window leaves ${r1(free)} px free to its right`,
+            expected: `a table uses the window's width: it scrolls sideways only when the window is full (under ${FREE} px free to the right of its container)`,
+            note: 'a page with a table lifts the reading measure: the kit does it for .app > main and .has-menu .wrap (D-250); a frame of your own that caps a table narrower than the window needs the same lift',
+            rect: {
+                x: r1(el.getBoundingClientRect().left),
+                y: r1(el.getBoundingClientRect().top),
+                width: r1(el.clientWidth),
+                height: r1(el.getBoundingClientRect().height),
+            },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * cell-baselines (D-250): in a table cell, the inline items that carry text share one baseline. Always an error. In a `td` or `th`, two or
+ * more inline, inline-block or inline-flex children (and the cell's own text counts through them) whose first text sits on one line and
+ * whose first-line baselines differ by more than 1.5 px, for example a signal's dot and word beside a link, or a tag, one drawn higher. The
+ * baseline is the text range's top plus the font's ascent (read from the font itself), so a different size alone is not a finding. A child that
+ * wraps onto a line of its own, and one with no text, are not read. Reported on the cell, naming the two furthest apart. Runs in one document,
+ * in the page and in each frame, like stacked-touch.
+ */
+export function cellBaselines(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const TOL = 1.5;
+    const ctx = document.createElement('canvas').getContext('2d');
+    const words = (el) => {
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        return text === '' ? path(el) : `"${text.length > 20 ? text.slice(0, 19) + '…' : text}"`;
+    };
+    // the first visible text of an element: its first line's box and the font's ascent
+    const firstLine = (el) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+            const parent = t.parentElement;
+            if (!parent || (t.textContent ?? '').trim() === '')
+                continue;
+            if (!parent.checkVisibility({ visibilityProperty: true }))
+                continue;
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            const rect = [...range.getClientRects()].find((r) => r.width > 0 && r.height > 0);
+            if (!rect)
+                continue;
+            const cs = getComputedStyle(parent);
+            if (!ctx)
+                return null;
+            ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const ascent = ctx.measureText('x').fontBoundingBoxAscent;
+            if (!Number.isFinite(ascent) || ascent <= 0)
+                return null;
+            return { top: rect.top, bottom: rect.bottom, baseline: rect.top + ascent };
+        }
+        return null;
+    };
+    const out = [];
+    for (const cell of root.querySelectorAll('td, th')) {
+        if (out.length >= 20)
+            break;
+        if (!cell.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const items = [];
+        for (const kid of cell.children) {
+            const cs = getComputedStyle(kid);
+            if (!/^(inline|inline-block|inline-flex|inline-grid)$/.test(cs.display))
+                continue;
+            if (/absolute|fixed/.test(cs.position) || cs.float !== 'none')
+                continue;
+            const line = firstLine(kid);
+            if (line)
+                items.push({ el: kid, line });
+        }
+        if (items.length < 2)
+            continue;
+        let worst = null;
+        for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) {
+                const a = items[i];
+                const b = items[j];
+                // on one line: the two text boxes share vertical room
+                const overlap = Math.min(a.line.bottom, b.line.bottom) - Math.max(a.line.top, b.line.top);
+                if (overlap <= Math.min(a.line.bottom - a.line.top, b.line.bottom - b.line.top) / 2)
+                    continue;
+                const d = Math.abs(a.line.baseline - b.line.baseline);
+                if (d > TOL && (!worst || d > worst.d))
+                    worst = { a, b, d };
+            }
+        }
+        if (!worst)
+            continue;
+        const r = cell.getBoundingClientRect();
+        out.push({
+            rule: 'cell-baselines',
+            selector: path(cell),
+            message: `${path(cell)}: ${words(worst.a.el)} (${path(worst.a.el)}) and ${words(worst.b.el)} (${path(worst.b.el)}) sit on one line but their text baselines are ${r1(worst.d)} px apart (${r1(worst.a.line.baseline)} and ${r1(worst.b.line.baseline)})`,
+            expected: `one baseline for the inline items of a cell: the baselines within ${TOL} px`,
+            note: 'a mark, a word, a link or a tag in one cell share a baseline: the kit does it for signal() in a cell (D-250); remove the vertical-align, margin or flex alignment that moves one, or put the two facts in separate columns',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -3786,6 +3960,8 @@ export function basicsMeasures(root = document) {
         ...noticeTouch(root),
         ...stackedTouch(root),
         ...loneOffset(root),
+        ...tableScrollNeedless(root),
+        ...cellBaselines(root),
         ...productName(root),
         ...chromeTone(root),
         ...oneLanguage(root),

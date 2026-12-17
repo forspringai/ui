@@ -188,6 +188,7 @@ const head =
 .demo-row { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-3); align-items: center; margin-bottom: var(--space-4); }
 .demo-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .demo-grid > * { margin: 0; }
+.demo-grid.demo-two { grid-template-columns: repeat(auto-fit, minmax(max(16rem, 40%), 1fr)); }
 .demo-toasts > .toast-region { position: static; inline-size: auto; max-inline-size: 30rem; margin-bottom: var(--space-6); }
 .demo-icons { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 .demo-icons li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
@@ -464,6 +465,45 @@ ${holdToConfirm({ lang: 'da', id: 'micro-hold', label: 'Slet hjemmesiden', holdL
 <h3>Fremdrift, der ikke lyver</h3>
 <div class="demo-grid">${progress({ id: 'micro-p0', value: 0, max: 10, label: '0 af 10 låst' })}${progress({ id: 'micro-p4', value: 4, max: 10, label: '4 af 10 låst' })}${progress({ id: 'micro-p10', value: 10, max: 10, label: '10 af 10 låst' })}</div>
 </section>`
+
+const TABLE_WIDE = table({
+  label: 'Flows, rul vandret hvis vinduet er for smalt',
+  caption: 'Flows',
+  columns: [
+    { label: 'Flow' },
+    { label: 'Udløsere' },
+    { label: 'Tilstand' },
+    { label: 'Seneste kørsel' },
+    { label: 'Ejer' },
+    { label: 'Næste' },
+  ],
+  rows: [
+    [
+      html`<a href="#">Bestilling: godkend ordren, send bekræftelsen og opdater lageret hos grossisten</a>`,
+      'Ny ordre, tidsplan hver time',
+      tag('Aktiv', 'success'),
+      html`${signal('Kørt', 'ok')} <a href="#">20. dec 08:10</a>`,
+      'Mette',
+      'I morgen 06:00',
+    ],
+    [
+      html`<a href="#">Faktura-rykker efter 14 dage</a>`,
+      'Tidsplan',
+      tag('Pause', 'warning'),
+      html`${signal('Fejlet', 'down')} <a href="#">19. dec 17:42</a>`,
+      'Jonas',
+      'Ikke planlagt',
+    ],
+    [
+      html`<a href="#">Retur og kreditnota</a>`,
+      'Webhook',
+      tag('Aktiv', 'success'),
+      html`${signal('Kørt', 'ok')} <a href="#">20. dec 06:00</a>`,
+      'Sofie',
+      'I morgen 06:00',
+    ],
+  ],
+})
 
 const peopleTable = table({
   label: 'Brugere og produkter',
@@ -896,7 +936,7 @@ ${actions({ primary: button({ label: 'Send invitation' }), secondary: button({ l
 </section>
 
 <section><h2>Tomt, henter og fejl</h2>
-<div class="demo-grid">
+<div class="demo-grid demo-two">
 ${state({ kind: 'empty', title: 'Ingen kunder endnu', text: 'Når du opretter en kunde, står den her.', action: button({ label: 'Opret kunde', small: true }) })}
 ${state({ kind: 'empty', title: 'Ingen kunder matcher “Østerbro”', text: 'Der er 14 kunder i alt.', action: button({ label: 'Ryd søgningen', variant: 'ghost', small: true, type: 'button' }) })}
 ${state({ kind: 'loading', title: 'Henter kunder' })}
@@ -1064,6 +1104,10 @@ ${errorState({ lang: 'en', text: 'The payment did not go through. Check the card
 <section id="bar-phone"><h2>Topbjælke på telefon</h2>
 <p>På en telefon får organisationsvælgeren sin egen række under mærket, så et langt navn står helt, og mærket aldrig bliver skåret. Uden organisationsvælger bliver bjælken på én række. Rammen her er 390 px bred, som en telefon.</p>
 ${BAR_PHONE_DEMO}
+</section>
+<section id="table-wide"><h2>Tabel i fuld bredde</h2>
+<p>En side med en tabel bruger vinduets bredde: rammen og siden vokser til 1600 px, og tabellen ruller kun sidelæns, når vinduet ikke kan rumme den. Den første kolonne, rækkens navn, står fast i starten og skæres aldrig. I en celle står signalets prik og ord, teksten og linket på én grundlinje. Ét faktum pr. kolonne: tilstanden og tidspunktet har hver sin kolonne, eller står på én linje.</p>
+${TABLE_WIDE}
 </section>
 ${connectScript()}
 ${dialogScript()}

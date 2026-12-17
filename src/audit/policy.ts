@@ -76,6 +76,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'stacked-touch',
   'edge-align',
   'row-align',
+  'table-scroll-needless',
+  'cell-baselines',
 ]
 
 /**

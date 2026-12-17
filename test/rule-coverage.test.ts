@@ -151,6 +151,14 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['lone-offset-red.html'],
     green: ['lone-offset-green.html', 'lone-offset-negatives.html'],
   },
+  'table-scroll-needless': {
+    red: ['table-wide-red.html'],
+    green: ['table-wide-green.html', 'table-wide-negatives.html'],
+  },
+  'cell-baselines': {
+    red: ['table-wide-red.html'],
+    green: ['table-wide-green.html', 'table-wide-negatives.html'],
+  },
 }
 
 /** block-gap is the one basics rule that is a warning, not an error, and is kept out of BASICS_RULES on purpose (D-159). */
