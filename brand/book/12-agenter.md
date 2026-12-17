@@ -1,8 +1,8 @@
 ---
 title: Til AI-agenter
-lede: Giv agenten SKILL.md. Den kan bygge en side og selv finde sine fejl.
+lede: Giv agenten denne bog. Den kan bygge en side og selv finde sine fejl.
 ---
-Arbejdsgangen står i `SKILL.md`. Kort:
+Arbejdsgangen i korte træk (en samlet SKILL.md kommer sammen med tjekket):
 1. Find opgaven og start fra den nærmeste side.
 2. Link tokens og brug kun rollerne.
 3. Tag logoet fra filerne. Tegn det aldrig.
@@ -14,4 +14,4 @@ Arbejdsgangen står i `SKILL.md`. Kort:
 Spørg et menneske om: ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 
 ## Regler og filer
-Hver regel har et navn og en status i `rules.json`. Rækken Findes af tjekket viser om audit kan finde den. Resten skal et menneske eller en agent se efter.
+Hver regel får et navn og en status i en regelfil, når tjekket kommer. Så vises det for hver regel om audit kan finde den. Resten skal et menneske eller en agent se efter.
