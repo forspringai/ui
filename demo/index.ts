@@ -188,6 +188,7 @@ const head =
 .demo-row { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-3); align-items: center; margin-bottom: var(--space-4); }
 .demo-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .demo-grid > * { margin: 0; }
+.demo-grid.two { grid-template-columns: repeat(auto-fit, minmax(max(16rem, 40%), 1fr)); }
 .demo-toasts > .toast-region { position: static; inline-size: auto; max-inline-size: 30rem; margin-bottom: var(--space-6); }
 .demo-icons { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 .demo-icons li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
@@ -935,7 +936,7 @@ ${actions({ primary: button({ label: 'Send invitation' }), secondary: button({ l
 </section>
 
 <section><h2>Tomt, henter og fejl</h2>
-<div class="demo-grid">
+<div class="demo-grid two">
 ${state({ kind: 'empty', title: 'Ingen kunder endnu', text: 'Når du opretter en kunde, står den her.', action: button({ label: 'Opret kunde', small: true }) })}
 ${state({ kind: 'empty', title: 'Ingen kunder matcher “Østerbro”', text: 'Der er 14 kunder i alt.', action: button({ label: 'Ryd søgningen', variant: 'ghost', small: true, type: 'button' }) })}
 ${state({ kind: 'loading', title: 'Henter kunder' })}
