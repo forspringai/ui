@@ -78,6 +78,7 @@ test('the export points at the built file, which imports nothing (it runs in a f
     'marketingType',
     'productName',
     'chromeTone',
+    'textRules',
     'blockGap',
     'blockGapMarketing',
     'faceByRole',
@@ -559,4 +560,20 @@ test("blockGap's rhythm and blockGapMarketing's section padding are tokens/geome
     phone: t.space['10'],
     breakpoint: t.breakpoint.phone,
   })
+})
+
+// text-rules (D-256): the one mark is data-example-wrong; data-tjek is an error, never a way out
+test('textRules has no escape hatch but data-example-wrong', () => {
+  const src = readFileSync(new URL('../src/audit/basics-measures.ts', import.meta.url), 'utf8')
+  const start = src.indexOf('export function textRules')
+  const fn = src.slice(start, src.indexOf('export function contentWidth', start))
+  expect(fn).toContain('data-example-wrong')
+  expect(
+    [...fn.matchAll(/data-[a-z-]+/g)]
+      .map((m) => m[0])
+      .filter((v, i, a) => a.indexOf(v) === i)
+      .sort(),
+  ).toEqual(['data-example-wrong', 'data-third-party-words', 'data-tjek', 'data-user-content'])
+  expect(fn.match(/\[data-tjek\]/g)).toHaveLength(1)
+  expect(fn).toMatch(/\[data-tjek\]'\)\)\s+add\(\s+'text-opt-out'/)
 })

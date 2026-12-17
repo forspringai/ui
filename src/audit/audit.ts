@@ -98,6 +98,7 @@ import {
   suiteRowCheck,
   tableScrollNeedless,
   measure as textMeasure,
+  textRules,
   textWrap,
   tightLeading,
   vagueLinkText,
@@ -2395,6 +2396,9 @@ async function auditPage(
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
+      // em-dash, exclamation-mark, emoji, heading-number, heading-comma, alt-text, text-opt-out (D-256): errors; many-commas and the
+      // count of data-example-wrong are review
+      textRules,
       faceByRole,
       rowControlBaseline,
       // accent-heading (D-172): always an error too (focus-ring runs after axe, below)

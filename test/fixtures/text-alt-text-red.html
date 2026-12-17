@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-alt-text: red</title>
+<!-- D-256, red. Findings: an img with no alt, a role=img with no label, an input type=image with no alt (errors), a role=img labelled 'billede' and an input type=image alt 'image' (review). Left out: alt="", role=presentation, an aria-label, a hidden image, a marked wrong example. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; } .gone { display: none; } .hidden { visibility: hidden; }</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <img id="noalt" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+  <div id="roleimg" role="img" style="width:40px;height:40px;background:#ccc"></div>
+  <input id="inputimg" type="image" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+  <div id="vague" role="img" aria-label="billede" style="width:40px;height:40px;background:#ccc"></div>
+  <input id="vagueinput" type="image" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="image">
+  <!-- left out -->
+  <img id="empty" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+  <img id="pres" role="presentation" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+  <div id="labelled" role="img" aria-label="Et bord i eg" style="width:40px;height:40px;background:#ccc"></div>
+  <svg id="svgtitle" role="img" width="20" height="20"><title>Logo for Holm</title></svg>
+  <img id="gone" class="gone" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+  <img id="wrong" data-example-wrong src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+</main>
+</body>
+</html>

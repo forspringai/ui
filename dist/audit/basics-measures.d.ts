@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -287,9 +287,11 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
  * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
- * "spring" alone are left alone (a valid name, a season), and so is "Springs". Left out: text in code, pre, kbd, samp, script, style,
+ * "spring" alone are left alone (a valid name, a season), and so is "Springs". A Danish genitive s after the name is part of it (Forsprings,
+ * D-256): "forsprings" is a finding, "Forsprings" is not. Left out: text in code, pre, kbd, samp, script, style,
  * template, noscript, svg, textarea, option, [data-slop-ok] (the slop lint's skip rules) and [data-user-content] (a customer's own
- * words); attribute values and URLs (only text nodes are read); a word that is an address, a path, an e-mail, a flag, a repo or
+ * words) and [data-example-wrong] (a wrong example shown on purpose, D-256); URLs and every attribute but alt, title, aria-label and
+ * placeholder of a visible element (those and the meta description are read since D-256, with the same skips); a word that is an address, a path, an e-mail, a flag, a repo or
  * package name (it holds a dot and a letter after it, a slash, an @, a colon, a hyphen or an underscore beside the name, or starts with
  * $ ~ or --); a command, a text node that is all lower case, starts with the name and has at most five words and no sentence
  * punctuation (`sitespring deploy`); and the text of a link whose href holds the lower-case form (`<a href="https://sitespring.app">
@@ -297,18 +299,36 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  * error. Runs in one document.
  */
 export declare function productName(root?: ParentNode): BasicsFinding[];
-/**
- * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
- * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
- * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
- * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
- * [data-slop-ok] and [data-third-party-words]; the skip list is slop.ts's SLOP_SKIP_SELECTOR, a test holds the two the same). A
- * paragraph in a page body, a heading, a table cell or a card's text is not chrome by this rule (marketing copy has the slop lint). An
- * emoji is an emoji presentation character or a pictograph with the emoji variation selector: (c), (R), TM, arrows, check marks and
- * other symbols that draw as text are not. One finding per distinct (selector path, text). Em dashes are the slop lint's. Always an
- * error. Runs in one document.
- */
 export declare function chromeTone(root?: ParentNode): BasicsFinding[];
+/**
+ * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
+ * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
+ * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
+ *   numeric range (10-20 with an en dash) passes.
+ * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
+ *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
+ *   with a mark gives both findings.
+ * - `emoji` ("emoji"): the Unicode Extended_Pictographic property and the regional indicators (flags), so a star, a bolt, a heart, a check
+ *   mark and a flag are all found. Not read: the text symbols the kit draws as marks (the copyright, registered and trade mark signs, the
+ *   information sign, arrows, the small geometric play and square marks), unless U+FE0F follows (the emoji form).
+ * - `heading-number` ("overskrift-nummer"): an h1 to h6 or role=heading that starts with a number and a full stop or a bracket
+ *   ("1.", "2)", "1.1"). "3 ting du skal vide", "24 timer" and a date ("24. december") are not.
+ * - `heading-comma` ("overskrift-komma", review): a comma in a heading; a decimal comma ("2,5 mio. kr.") is not. Review, not an error:
+ *   the kit's own Danish demo has five headings with a comma (a list, a clause), so the rule is advice (calibration, D-256).
+ * - `many-commas` ("mange-kommaer", review): a sentence with four commas or more, outside decimals and abbreviations (kr., fx., bl.a.,
+ *   f.eks., m.fl., e.g., i.e., etc.). The text of a block is read whole, so a sentence broken by an inline tag counts as one. Not
+ *   counted (the one tuning round): a comma inside parentheses, and a comma beside a number (a list of measures or a colour value,
+ *   "12px by 20px of padding, 600 at 14px").
+ * - `alt-text` ("alt-tekst"): an img with no alt attribute, a role=img with no aria-label, aria-labelledby or (svg) title, and an
+ *   input type=image with no alt are errors; an alt on an input type=image, or an aria-label on a role=img, that says nothing (image,
+ *   billede, foto, img, logo alone, a file name) is review. An img's own meaningless alt is alt-says-nothing (D-178, an error).
+ * - `text-opt-out`: the only mark is `data-example-wrong`: an element (and everything in it) that shows a wrong example on purpose is
+ *   not read, and the run says how many such elements there are (review). `data-tjek` is not an escape hatch: any use is an error.
+ * Skipped: code, kbd, samp, pre, script, style, template, noscript, math, textarea, option, head, `[data-user-content]` and
+ * `[data-third-party-words]` (a customer's or another's words, as chrome-tone), and a hidden element. At most 20 findings per rule.
+ * Runs in one document.
+ */
+export declare function textRules(root?: ParentNode): BasicsFinding[];
 /**
  * content-width (D-168; brand/README.md section on marketing, "Content width about 1200 px", and marketing.md): at the desktop audit
  * width (the window is 1280 px or wider, the wide breakpoint) a direct child block of main is at most 1200 px of content, plus its own

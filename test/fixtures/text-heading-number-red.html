@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-heading-number: red</title>
+<!-- D-256, red. Findings: '1.', '2)', '1.1', a role=heading, an h5 and an h6, a nested strong. Left out: '3 ting du skal vide', '24 timer', a date, a marked wrong example, a numbered list item. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; } .gone { display: none; } .hidden { visibility: hidden; }</style>
+</head>
+<body>
+<main>
+  <h1 id="a">1. Velkommen</h1>
+  <h2 id="b">2) Vores værksted</h2>
+  <h3 id="c">1.1 Træ</h3>
+  <div id="d" role="heading" aria-level="2">3. Pris</div>
+  <h5 id="e">4. Levering</h5>
+  <h6 id="f"><strong>5.</strong> Kontakt</h6>
+  <!-- left out -->
+  <h2 id="g">3 ting du skal vide</h2>
+  <h2 id="h">24 timer til levering</h2>
+  <h2 id="i">24. december er lukkedag</h2>
+  <h2 id="j" data-example-wrong>1. Aldrig sådan</h2>
+  <ol><li id="k">1. Et punkt står i en liste</li></ol>
+</main>
+</body>
+</html>

@@ -74,6 +74,14 @@ export type BasicsRule =
   | 'row-align'
   | 'table-scroll-needless'
   | 'cell-baselines'
+  | 'em-dash'
+  | 'exclamation-mark'
+  | 'emoji'
+  | 'heading-number'
+  | 'heading-comma'
+  | 'many-commas'
+  | 'alt-text'
+  | 'text-opt-out'
 export type BasicsFinding = {
   rule: BasicsRule
   /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -3515,9 +3523,11 @@ export function cellBaselines(root: ParentNode = document): BasicsFinding[] {
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
  * differs from the right one is a finding naming both. "for spring" is left alone (plain English: "for spring break"), "Spring" and
- * "spring" alone are left alone (a valid name, a season), and so is "Springs". Left out: text in code, pre, kbd, samp, script, style,
+ * "spring" alone are left alone (a valid name, a season), and so is "Springs". A Danish genitive s after the name is part of it (Forsprings,
+ * D-256): "forsprings" is a finding, "Forsprings" is not. Left out: text in code, pre, kbd, samp, script, style,
  * template, noscript, svg, textarea, option, [data-slop-ok] (the slop lint's skip rules) and [data-user-content] (a customer's own
- * words); attribute values and URLs (only text nodes are read); a word that is an address, a path, an e-mail, a flag, a repo or
+ * words) and [data-example-wrong] (a wrong example shown on purpose, D-256); URLs and every attribute but alt, title, aria-label and
+ * placeholder of a visible element (those and the meta description are read since D-256, with the same skips); a word that is an address, a path, an e-mail, a flag, a repo or
  * package name (it holds a dot and a letter after it, a slash, an @, a colon, a hyphen or an underscore beside the name, or starts with
  * $ ~ or --); a command, a text node that is all lower case, starts with the name and has at most five words and no sentence
  * punctuation (`sitespring deploy`); and the text of a link whose href holds the lower-case form (`<a href="https://sitespring.app">
@@ -3555,20 +3565,15 @@ export function productName(root: ParentNode = document): BasicsFinding[] {
     brainspring: 'BrainSpring',
   }
   const SKIP =
-    'code, kbd, samp, pre, script, style, template, noscript, svg, math, textarea, option, head, [data-slop-ok], [data-user-content]'
+    'code, kbd, samp, pre, script, style, template, noscript, svg, math, textarea, option, head, [data-slop-ok], [data-user-content], [data-example-wrong]'
+  // an s after the name is the Danish genitive (Forsprings): the name is read, the s kept
   const NAME =
-    /(?<![\p{L}\p{N}])(for|site|data|app|pulse|flow|brain)([  -]?)spring(?![\p{L}\p{N}])/giu
+    /(?<![\p{L}\p{N}])(for|site|data|app|pulse|flow|brain)([  -]?)spring(s?)(?![\p{L}\p{N}])/giu
   const seen = new Set<string>()
   const out: BasicsFinding[] = []
   const body = (root as Document).body ?? (root as Element)
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (out.length >= 20) break
-    const parent = node.parentElement
-    const raw = node.nodeValue ?? ''
-    if (!parent || !/spring/i.test(raw)) continue
-    if (parent.closest(SKIP)) continue
-    if (!parent.checkVisibility({ visibilityProperty: true })) continue
+  // one piece of text (a text node, or the value of an alt, title, aria-label or placeholder) of the element `parent`
+  const read = (raw: string, parent: Element, where: string) => {
     const link = parent.closest('a[href]')
     const text = raw.replace(/\s+/g, ' ').trim()
     // a command: all lower case, starts with the name, a few words, no sentence punctuation
@@ -3579,13 +3584,14 @@ export function productName(root: ParentNode = document): BasicsFinding[] {
       words.length <= 5 &&
       !/[.!?,;]$/.test(text)
     )
-      continue
+      return
     for (const m of text.matchAll(NAME)) {
+      if (out.length >= 20) return
       const found = m[0]
       const key = (m[1]! + 'spring').toLowerCase()
       // "for spring" is English; only the joined "forspring" is the name
       if (key === 'forspring' && m[2] !== '') continue
-      const right = NAMES[key]!
+      const right = NAMES[key]! + (m[3] ?? '').toLowerCase()
       if (found === right) continue
       // the word the match sits in, to read an address, a path, a flag or a package name
       const at = m.index ?? 0
@@ -3604,28 +3610,39 @@ export function productName(root: ParentNode = document): BasicsFinding[] {
       out.push({
         rule: 'product-name',
         selector: path(parent),
-        message: `text says "${found}"; write ${right}`,
+        message: `${where}says "${found}"; write ${right}`,
         expected: `${right}: one word, a capital S in the middle (the suite's product names)`,
-        note: 'a product name is written the same way everywhere, never lower case, upper case or split in two (brand/README.md section 2, D-173); an address, a command or a link to the lower-case form is not read',
+        note: 'a product name is written the same way everywhere, never lower case, upper case or split in two (brand/README.md section 2, D-173); a genitive s and an alt, title, aria-label or placeholder are read too (D-256); an address, a command or a link to the lower-case form is not read',
         rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
         error: true,
       })
     }
   }
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (out.length >= 20) break
+    const parent = node.parentElement
+    const raw = node.nodeValue ?? ''
+    if (!parent || !/spring/i.test(raw)) continue
+    if (parent.closest(SKIP)) continue
+    if (!parent.checkVisibility({ visibilityProperty: true })) continue
+    read(raw, parent, 'text ')
+  }
+  // alt, title, aria-label and placeholder of a visible element, and the meta description (D-256)
+  for (const el of body.querySelectorAll('[alt], [title], [aria-label], [placeholder]')) {
+    if (out.length >= 20) break
+    if (el.closest(SKIP) || !el.checkVisibility({ visibilityProperty: true })) continue
+    for (const attr of ['alt', 'title', 'aria-label', 'placeholder']) {
+      const v = el.getAttribute(attr)
+      if (v && /spring/i.test(v)) read(v, el, `${attr} `)
+    }
+  }
+  const meta = document.querySelector('meta[name="description" i]')
+  if (meta && /spring/i.test(meta.getAttribute('content') ?? ''))
+    read(meta.getAttribute('content') ?? '', meta, 'meta description ')
   return out
 }
 
-/**
- * chrome-tone (D-173): in product chrome there is no exclamation mark and no emoji (brand/README.md section 7). Chrome is what the
- * product says about itself: the labels of buttons, links, tabs and menu items, table heads, form labels and legends, summaries, notices
- * (title, label and text), toasts, dialog and sheet titles, and empty states. Free user content is not chrome and not read:
- * [data-user-content] and the slop lint's own skips (code, kbd, samp, pre, script, style, svg, textarea, select, option, and
- * [data-slop-ok] and [data-third-party-words]; the skip list is slop.ts's SLOP_SKIP_SELECTOR, a test holds the two the same). A
- * paragraph in a page body, a heading, a table cell or a card's text is not chrome by this rule (marketing copy has the slop lint). An
- * emoji is an emoji presentation character or a pictograph with the emoji variation selector: (c), (R), TM, arrows, check marks and
- * other symbols that draw as text are not. One finding per distinct (selector path, text). Em dashes are the slop lint's. Always an
- * error. Runs in one document.
- */
 export function chromeTone(root: ParentNode = document): BasicsFinding[] {
   const r1 = (n: number) => Math.round(n * 10) / 10
   const path = (el: Element): string => {
@@ -3712,6 +3729,319 @@ export function chromeTone(root: ParentNode = document): BasicsFinding[] {
       error: true,
     })
   }
+  return out
+}
+
+/**
+ * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
+ * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
+ * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
+ *   numeric range (10-20 with an en dash) passes.
+ * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
+ *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
+ *   with a mark gives both findings.
+ * - `emoji` ("emoji"): the Unicode Extended_Pictographic property and the regional indicators (flags), so a star, a bolt, a heart, a check
+ *   mark and a flag are all found. Not read: the text symbols the kit draws as marks (the copyright, registered and trade mark signs, the
+ *   information sign, arrows, the small geometric play and square marks), unless U+FE0F follows (the emoji form).
+ * - `heading-number` ("overskrift-nummer"): an h1 to h6 or role=heading that starts with a number and a full stop or a bracket
+ *   ("1.", "2)", "1.1"). "3 ting du skal vide", "24 timer" and a date ("24. december") are not.
+ * - `heading-comma` ("overskrift-komma", review): a comma in a heading; a decimal comma ("2,5 mio. kr.") is not. Review, not an error:
+ *   the kit's own Danish demo has five headings with a comma (a list, a clause), so the rule is advice (calibration, D-256).
+ * - `many-commas` ("mange-kommaer", review): a sentence with four commas or more, outside decimals and abbreviations (kr., fx., bl.a.,
+ *   f.eks., m.fl., e.g., i.e., etc.). The text of a block is read whole, so a sentence broken by an inline tag counts as one. Not
+ *   counted (the one tuning round): a comma inside parentheses, and a comma beside a number (a list of measures or a colour value,
+ *   "12px by 20px of padding, 600 at 14px").
+ * - `alt-text` ("alt-tekst"): an img with no alt attribute, a role=img with no aria-label, aria-labelledby or (svg) title, and an
+ *   input type=image with no alt are errors; an alt on an input type=image, or an aria-label on a role=img, that says nothing (image,
+ *   billede, foto, img, logo alone, a file name) is review. An img's own meaningless alt is alt-says-nothing (D-178, an error).
+ * - `text-opt-out`: the only mark is `data-example-wrong`: an element (and everything in it) that shows a wrong example on purpose is
+ *   not read, and the run says how many such elements there are (review). `data-tjek` is not an escape hatch: any use is an error.
+ * Skipped: code, kbd, samp, pre, script, style, template, noscript, math, textarea, option, head, `[data-user-content]` and
+ * `[data-third-party-words]` (a customer's or another's words, as chrome-tone), and a hidden element. At most 20 findings per rule.
+ * Runs in one document.
+ */
+export function textRules(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const MARKED = '[data-example-wrong], [data-user-content], [data-third-party-words]'
+  const SKIP = `code, kbd, samp, pre, script, style, template, noscript, math, textarea, option, head, svg title, svg desc, ${MARKED}`
+  const body = (root as Document).body ?? (root as Element)
+  const out: BasicsFinding[] = []
+  const counts = new Map<string, number>()
+  const seen = new Set<string>()
+  const clip = (s: string) => (s.length > 40 ? s.slice(0, 39) + '…' : s)
+  const add = (
+    rule: BasicsRule,
+    el: Element,
+    message: string,
+    expected: string,
+    note: string,
+    review = false,
+  ) => {
+    const key = `${rule} ${path(el)} ${message}`
+    if (seen.has(key) || (counts.get(rule) ?? 0) >= 20) return
+    seen.add(key)
+    counts.set(rule, (counts.get(rule) ?? 0) + 1)
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule,
+      selector: path(el),
+      message,
+      expected,
+      note,
+      rect: { x: r1(r.x), y: r1(r.y), width: r1(r.width), height: r1(r.height) },
+      ...(review ? { advisory: true } : { error: true }),
+    })
+  }
+  const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true })
+  // the visible, read text nodes of the document, each with its element
+  const nodes: { text: string; el: Element }[] = []
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement
+    const text = n.nodeValue ?? ''
+    if (!el || text.trim() === '' || el.closest(SKIP) || !visible(el)) continue
+    nodes.push({ text, el })
+  }
+  const BANG = /[!！]/
+  const note = (da: string, why: string) =>
+    `${why} (Danish rule "${da}", brand/README.md how we write, D-256)`
+  const EMOJI = /(\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])(️?)/gu
+  const TEXT_MARK = /^[©®™ℹ↔-↪▪▫▶◀◻-◾]$/u
+  const emojiIn = (s: string): string | null => {
+    for (const m of s.matchAll(EMOJI)) if (m[2] === '️' || !TEXT_MARK.test(m[1]!)) return m[1]!
+    return null
+  }
+  const hex = (s: string) => `U+${s.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+  for (const { text, el } of nodes) {
+    const flat = text.replace(/\s+/g, ' ').trim()
+    if (/—|\s–\s/.test(text.replace(/\s+/g, ' ')))
+      add(
+        'em-dash',
+        el,
+        `"${clip(flat)}" has ${/—/.test(text) ? 'an em dash' : 'a spaced en dash'}`,
+        'no em dash and no spaced en dash: a full stop, a colon, a comma or a new sentence; an unspaced range (10–20) is fine',
+        note('tankestreg', 'a dash used as a pause reads as machine copy'),
+      )
+    if (BANG.test(text))
+      add(
+        'exclamation-mark',
+        el,
+        `"${clip(flat)}" has an exclamation mark`,
+        'a full stop: we state, we do not shout',
+        note('udraabstegn', 'the brand voice is calm and plain'),
+      )
+    const e = emojiIn(text)
+    if (e)
+      add(
+        'emoji',
+        el,
+        `"${clip(flat)}" has an emoji (${hex(e)})`,
+        'words and the kit icons: no emoji, no flag, no star or check mark pictograph',
+        note('emoji', 'the brand does not use emoji'),
+      )
+  }
+  // attributes of a visible element, and the meta description, for the exclamation mark
+  for (const el of body.querySelectorAll('[placeholder], [alt], [title], [aria-label]')) {
+    if (el.closest(SKIP) || !visible(el)) continue
+    for (const attr of ['placeholder', 'alt', 'title', 'aria-label']) {
+      const v = el.getAttribute(attr)
+      if (v && BANG.test(v))
+        add(
+          'exclamation-mark',
+          el,
+          `${attr}="${clip(v)}" has an exclamation mark`,
+          'a full stop: we state, we do not shout',
+          note('udraabstegn', 'the brand voice is calm and plain'),
+        )
+    }
+  }
+  const meta = document.querySelector('meta[name="description" i]')
+  const desc = meta?.getAttribute('content') ?? ''
+  if (meta && BANG.test(desc))
+    add(
+      'exclamation-mark',
+      meta,
+      `meta description "${clip(desc)}" has an exclamation mark`,
+      'a full stop: we state, we do not shout',
+      note('udraabstegn', 'the brand voice is calm and plain'),
+    )
+  // headings: the heading's visible text, found by its tag or its role
+  const textOf = (el: Element) =>
+    nodes
+      .filter((n) => el.contains(n.el))
+      .map((n) => n.text)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const MONTH =
+    /^\d{1,2}\.\s+(?:januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)\b/i
+  const headingEls = [...body.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')]
+  const headingSet = new Set(headingEls)
+  for (const h of headingEls) {
+    if (h.closest(SKIP) || !visible(h)) continue
+    const t = textOf(h)
+    if (t === '') continue
+    if (!MONTH.test(t) && /^(?:\d{1,3}[.)]|\d{1,3}(?:\.\d{1,3})+\.?)(?=\s|$)/.test(t))
+      add(
+        'heading-number',
+        h,
+        `heading "${clip(t)}" starts with a number and a full stop or bracket`,
+        'a heading without a list number: the order is the page’s, not the heading’s',
+        note('overskrift-nummer', 'a numbered heading reads as a manual'),
+      )
+    if (/(?<!\d),|,(?!\d)/.test(t))
+      add(
+        'heading-comma',
+        h,
+        `heading "${clip(t)}" has a comma`,
+        'a heading is a short phrase with no comma: split it, or move the second thought into the text below',
+        note('overskrift-komma', 'a comma makes a heading a sentence'),
+        true,
+      )
+  }
+  // many commas: the text of one block (its own text and its inline children, joined), sentence by sentence
+  const ABBR = /\b(kr|fx|bl\.a|f\.eks|m\.fl|e\.g|i\.e|etc|vs|ca|osv|dvs|mv)\./gi
+  const blocks = new Map<Element, string>()
+  for (const { text, el } of nodes) {
+    let b: Element | null = el
+    while (b && b !== body && /^(inline|contents)/.test(getComputedStyle(b).display))
+      b = b.parentElement
+    if (!b || headingSet.has(b) || b.closest('h1, h2, h3, h4, h5, h6, [role="heading"]')) continue
+    blocks.set(b, (blocks.get(b) ?? '') + text)
+  }
+  for (const [b, raw] of blocks) {
+    const flat = raw
+      .replace(/\s+/g, ' ')
+      .replace(ABBR, (m) => m.replace(/\./g, ''))
+      .replace(/(\d),(\d)/g, '$1$2')
+      .trim()
+    for (const sentence of flat.split(/(?<=[.!?…])\s+/)) {
+      const bare = sentence.replace(/\([^)]*\)/g, '')
+      let n = 0
+      for (let at = bare.indexOf(','); at >= 0; at = bare.indexOf(',', at + 1)) {
+        const before = bare.slice(0, at).split(/\s/).pop() ?? ''
+        const after =
+          bare
+            .slice(at + 1)
+            .trimStart()
+            .split(/\s/)[0] ?? ''
+        if (!/\d/.test(before) && !/\d/.test(after)) n++
+      }
+      if (n >= 4)
+        add(
+          'many-commas',
+          b,
+          `a sentence has ${n} commas: "${clip(sentence)}"`,
+          'a sentence of three commas at most: split it in two (advice)',
+          note('mange-kommaer', 'a long sentence with many commas is hard to read'),
+          true,
+        )
+    }
+  }
+  // images
+  const gone = (el: Element) =>
+    el.closest(`[aria-hidden="true"], ${MARKED}`) !== null || !visible(el)
+  const GENERIC =
+    /^(?:image|img|picture|photo|foto|billede|logo|icon|ikon|graphic|grafik|screenshot)(?: \d+)?$|\.(?:png|jpe?g|gif|webp|avif|svg)$/i
+  for (const el of body.querySelectorAll('img, [role="img"], input[type="image" i]')) {
+    if (gone(el)) continue
+    const role = el.getAttribute('role')
+    if (el.tagName === 'IMG' && role !== 'img') {
+      if (el.getAttribute('alt') === null && role !== 'presentation' && role !== 'none')
+        add(
+          'alt-text',
+          el,
+          `img has no alt attribute (src ${clip(el.getAttribute('src') ?? '')})`,
+          'alt with what the image shows or means here, or alt="" when it is only decoration',
+          note('alt-tekst', 'a screen reader reads the alt in place of the image'),
+        )
+    } else if (el.tagName === 'INPUT') {
+      const alt = (el.getAttribute('alt') ?? '').trim()
+      if (alt === '')
+        add(
+          'alt-text',
+          el,
+          'input type=image has no alt',
+          'alt with what the button does ("Search")',
+          note('alt-tekst', 'an image button is named by its alt'),
+        )
+      else if (GENERIC.test(alt.replace(/[\s._-]+/g, ' ')))
+        add(
+          'alt-text',
+          el,
+          `alt="${clip(alt)}" says nothing`,
+          'alt with what the button does',
+          note('alt-tekst', 'a generic word or file name tells the listener nothing'),
+          true,
+        )
+    } else if (role === 'img') {
+      const label = (el.getAttribute('aria-label') ?? '').trim()
+      const by = el.getAttribute('aria-labelledby')
+      const title =
+        el.tagName.toLowerCase() === 'svg'
+          ? el.querySelector(':scope > title')?.textContent?.trim()
+          : ''
+      if (label === '' && !by && !title)
+        add(
+          'alt-text',
+          el,
+          `${el.tagName.toLowerCase()} role=img has no aria-label`,
+          'aria-label with what the image shows or means here',
+          note(
+            'alt-tekst',
+            'an image with no name is skipped or read as "image" by a screen reader',
+          ),
+        )
+      else if (label !== '' && GENERIC.test(label.replace(/[\s._-]+/g, ' ')))
+        add(
+          'alt-text',
+          el,
+          `aria-label="${clip(label)}" says nothing`,
+          'aria-label with what the image shows or means here',
+          note('alt-tekst', 'a generic word or file name tells the listener nothing'),
+          true,
+        )
+    }
+  }
+  // the one mark: data-example-wrong. data-tjek is no mark at all.
+  for (const el of body.querySelectorAll('[data-tjek]'))
+    add(
+      'text-opt-out',
+      el,
+      'data-tjek is used',
+      'no data-tjek: it is not a mark in this kit; fix the text, or mark a wrong example on purpose with data-example-wrong',
+      'the only way out of the text rules is data-example-wrong on a wrong example the design book shows (D-256)',
+    )
+  const marked = [...body.querySelectorAll('[data-example-wrong]')].filter(
+    (e) => !e.parentElement?.closest('[data-example-wrong]'),
+  )
+  if (marked.length > 0)
+    add(
+      'text-opt-out',
+      marked[0]!,
+      `${marked.length} element${marked.length === 1 ? ' is' : 's are'} marked data-example-wrong: the text rules skip ${marked.length === 1 ? 'it' : 'them'}`,
+      'data-example-wrong only on a wrong example shown on purpose',
+      'a count line, so a page that marks too much shows it (D-256)',
+      true,
+    )
   return out
 }
 
@@ -4114,6 +4444,7 @@ export function basicsMeasures(root: ParentNode = document): BasicsFinding[] {
     ...cellBaselines(root),
     ...productName(root),
     ...chromeTone(root),
+    ...textRules(root),
     ...oneLanguage(root),
     ...blockGap(root),
     ...faceByRole(root),
