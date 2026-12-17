@@ -19,6 +19,12 @@
     "src/check/org-lists.ts",
     "src/check/overrides.ts",
     "src/check/tokens.ts",
-    "src/check/waivers.ts"
+    "src/check/waivers.ts",
+    "src/lint/classify.ts",
+    "src/lint/cli.ts",
+    "src/lint/css.ts",
+    "src/lint/glob.ts",
+    "src/lint/lint.ts",
+    "src/lint/main.ts"
   ]
 }

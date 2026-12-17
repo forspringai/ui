@@ -1,0 +1,13 @@
+@media (max-width: 600px) {
+  .btn { padding: 2px; }
+  @supports (display: grid) {
+    th { display: block; }
+  }
+}
+@layer base {
+  .field label, textarea { margin: 0; }
+}
+@keyframes spin { from { transform: none; } to { transform: rotate(1turn); } }
+.card, .alert,
+.layout { gap: 4px; }
+.card { & .pill { color: red; } }

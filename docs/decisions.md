@@ -4949,6 +4949,15 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Number:** D-249 is the next free after D-246 (main), D-247 (twice: #288 merged, #289 open) and D-248 (reserved); the lead checks open PRs.
 
 
+## D-251: `forspring-ui-lint`: a console's local styles for tables, tags, buttons, headers and forms fail CI, existing ones held to waivers that expire (no version bump)
+
+- **Rule (Peter, via cos):** no hand-made markup or local CSS for anything the kit already has. The kit now ships the check, so each console repo runs it in its own CI: `forspring-ui-lint` (bin; `node node_modules/@forspring/ui/dist/lint/cli.js`), source in `src/lint/`, built into `dist/lint/` by the audit compile, like `dist/check/`.
+- **What it reads:** `forspring-ui-lint.json` (`css`, `sources`, `ignore`, `waivers`). Its own small CSS reader (no postcss: the package has one runtime dependency and a git install runs no build) that handles comments, strings, `url(...;...)`, selector lists, `@media`/`@layer`/`@supports`/`@container`/`@scope` and CSS nesting, and skips `@keyframes`/`@font-face`. A hit is a rule whose selector's last compound is a table, tag, button, header or form name and that declares a non-custom property. Inline `<style>` blocks and `style=""` on such elements count the same.
+- **Waivers:** `id`, `file` glob, `selector` (substring), `category`, `reason`, `owner`, `tick`, `expires`. Exit 1 for an unwaived hit, an expired waiver (its hits are unwaived again) or a waiver that matches nothing, so the list only shrinks. Exit 2 for a config error. `--init-waivers` writes the baseline. The clock is `FORSPRING_UI_LINT_TODAY` (tests) or the system date. The report ends with `local-css-lines: N` (non-blank, non-comment lines of the `css` globs) for the inventory.
+- **Honest limits:** the last compound only (no cascade, no "this class is used on a table"), so `.cell-x` on a `td` is not seen; inline styles are matched on the element's own tag/class/type/role; JSX `style={{}}` objects are not read; a name outside the list (`.btn`-like `.cta`) is not a hit. The list is the spec's, widened only by `-suffix` names.
+- **Tests:** test/lint.test.ts over test/fixtures/lint/ (clean, red with all five categories, waived, expired, stale, custom-property-only, vendored, inline, media/list/nesting), plus the bin's exit codes; test/build.test.ts now also checks `dist/lint/`.
+- **Number:** D-251 is the next free after D-249 (main) with D-250 taken by the open table-width work; checked against `gh pr list` (none open) and origin/main.
+
 ## D-253: a switch input is not a text field: the kit's field rules leave `input[role="switch"]` alone (no version bump)
 
 - **Fault (Infinitary, account admin):** a Basecoat/barecn switch, `<input type="checkbox" role="switch" class="input">`, took the kit's field rules: the 3 px `--radius-control` (square corners on a pill track) and the 18 px checkbox box (width and height) over the switch's own 2rem x 1.15rem. The kit sits in the last layer, so it beat the barecn layer.
