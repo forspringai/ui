@@ -911,6 +911,13 @@ named waivers that expire. Wire it in with one script and run it in the console'
 - Limits: it reads the last compound only, not the cascade; an element's family comes from its own tag, class, `type` and `role`
   in the same tag, not from a class defined elsewhere; `style={{...}}` objects in JSX are not read.
 
+## The design book: build it and add a page (D-255)
+
+- `pnpm run book` (also the last step of `pnpm run build`) writes `dist/book/`. The source is `brand/book/NN-name.md`, one page per file, numbered with no gap, with `title:` and `lede:` front matter. The rules and the placeholder table are in `brand/book/README.md`.
+- To add a page: add the file (the next number), write only headings (`##`), paragraphs, lists, tables, bold, code and links, and use a placeholder for every value (`{{color:primary:light}}`, `{{space:4}}`, `{{table:roles}}`, `:::sample button` and `:::`). Link another page as `[text](03-farver.md#roles)`. Run `pnpm run book`: a rule broken in a page fails with `file:line`.
+- A rule value that is not a token (a width, a minimum size) goes in `brand/book/allowed-numbers.json`. A new sample is a name in `SAMPLES` in `scripts/book.ts`, built from the helpers of `src/html.ts`.
+- Commit the rebuilt `dist/book/`; `test/book.test.ts` fails when it is stale.
+
 ## Before done: the design check in an agent's Stop hook (D-190)
 
 `forspring-ui-before-done` is a bin of this package. An agent that edits a product's UI gets the audit at the moment it says

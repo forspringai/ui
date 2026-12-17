@@ -1,0 +1,644 @@
+// pnpm book (and the last step of pnpm build): brand/book/*.md -> dist/book/<slug>.html and dist/book/index.html.
+// Every value on a page is a placeholder resolved here from the tokens (src/emit.ts model(), the one reader
+// the build of dist/tokens.css uses); a live sample is drawn by the kit's own helpers (src/html.ts), as the
+// demo does. The spec for authors is brand/book/README.md. A page that breaks a rule fails the build with
+// file:line: an unknown placeholder or sample, a placeholder that resolves to nothing, a value typed in the
+// prose, a broken link, a page missing from the order.
+
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { brandSvgs, readWordmarks } from '../src/brand.ts'
+import { contrast } from '../src/color.ts'
+import { type Model, model } from '../src/emit.ts'
+import {
+  button,
+  type Content,
+  card,
+  field,
+  type Html,
+  html,
+  notice,
+  PRODUCT_NAMES,
+  type Product,
+  raw,
+  shell,
+  signal,
+  table,
+  tag,
+} from '../src/html.ts'
+
+const ROOT = join(import.meta.dirname, '..')
+
+/** A rule broken in a page: the message starts with file:line. */
+export class BookProblem extends Error {}
+const fail = (file: string, line: number, msg: string): never => {
+  throw new BookProblem(`${file}:${line}: ${msg}`)
+}
+
+// --- The samples: each is built from the helpers the demo uses ----------------------------------------------
+
+export const SAMPLES: Record<string, () => Html> = {
+  button: () =>
+    html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
+  field: () =>
+    html`<div class="book-stack">${field({ label: 'Navn', name: 'navn', value: 'Acme A/S', lang: 'da' })}${field({ label: 'E-mail', name: 'mail', type: 'email', hint: 'Vi skriver kun om din konto.', lang: 'da' })}${field({ label: 'Telefon', name: 'telefon', value: '12', error: 'Skriv otte cifre.', lang: 'da' })}</div>`,
+  notice: () =>
+    html`<div class="book-stack">${notice({ tone: 'info', text: 'Acme har ændret prisen fra første i måneden.', lang: 'da' })}${notice({ tone: 'success', text: 'Fakturaen er sendt til Globex.', lang: 'da' })}${notice({ tone: 'warning', text: 'Abonnementet udløber om otte dage.', lang: 'da' })}${notice({ tone: 'error', text: 'Betalingen blev afvist.', lang: 'da' })}</div>`,
+  tag: () =>
+    html`<div class="book-row">${tag('Ny')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Aktiv', 'primary')}</div>`,
+  card: () =>
+    card(
+      html`<strong>Acme A/S</strong><p>Kunde siden 2021. Tre aktive abonnementer.</p>${button({ label: 'Åbn kunden', variant: 'ghost', small: true })}`,
+    ),
+  table: () =>
+    table({
+      label: 'Kunder',
+      columns: [{ label: 'Navn' }, { label: 'Status' }, { label: 'Beløb', num: true }],
+      rows: [
+        ['Acme A/S', tag('Betalt', 'success'), '12.400'],
+        ['Globex ApS', tag('Forfalden', 'warning'), '8.950'],
+        ['Initech', tag('Ny'), '1.200'],
+      ],
+    }),
+  signal: () =>
+    html`<div class="book-row">${signal('I orden', 'ok')}${signal('Vær opmærksom', 'warn')}${signal('Nede', 'down')}${signal('Slukket', 'off')}</div>`,
+}
+
+// --- Placeholders ---------------------------------------------------------------------------------------------
+
+const da = (n: number, digits = 2) => String(Number(n.toFixed(digits))).replace('.', ',')
+const px = (n: number) => `${n} px`
+// The number of ladder steps in the type table keep their Danish names; the ladder names are the tokens'.
+const LADDER = {
+  chrome: 'App, tæt',
+  content: 'App, læsning',
+  marketing: 'Hjemmeside og tryk',
+} as Record<string, string>
+
+/** A product's name as the kit writes it (PRODUCT_NAMES in src/html.ts); the account's own row says what it is. */
+const productLabel = (p: string): string => {
+  const name = PRODUCT_NAMES[p as Product]
+  if (!name) throw new Error(`no display name for product "${p}"`)
+  return p === 'forspring' ? `${name} (kontoen)` : name
+}
+
+const swatch = (hex: string) =>
+  html`<span class="book-swatch" style="${`background:${hex}`}" aria-hidden="true"></span><code>${hex}</code>`
+
+/** A paper-on-accent contrast, floored to one decimal so a 4.98 is never shown as 5. */
+const paperOn = (m: Model, product: string, mode: 'light' | 'dark') =>
+  contrast(m.colors.background![mode]!, m.product[product]!.primary[mode])
+const oneDecimal = (n: number) => da(Math.floor(n * 10) / 10, 1)
+
+const TABLES: Record<string, (m: Model) => Html> = {
+  roles: (m) =>
+    table({
+      label: 'Farvernes roller',
+      columns: [{ label: 'Rolle' }, { label: 'Lys' }, { label: 'Mørk' }],
+      rows: m.roles
+        .filter((r) => !/^chart-/.test(r))
+        .map((r) => [
+          html`<code>${r}</code>`,
+          swatch(m.colors[r]!.light),
+          swatch(m.colors[r]!.dark),
+        ]),
+    }),
+  accents: (m) =>
+    table({
+      label: 'Produkternes farver',
+      columns: [
+        { label: 'Produkt' },
+        { label: 'Lys' },
+        { label: 'Mørk' },
+        { label: 'Papir på farven (lys)', num: true },
+      ],
+      rows: m.products.map((p) => [
+        productLabel(p),
+        swatch(m.product[p]!.primary.light),
+        swatch(m.product[p]!.primary.dark),
+        oneDecimal(paperOn(m, p, 'light')),
+      ]),
+    }),
+  chart: (m) =>
+    table({
+      label: 'Diagramfarver',
+      columns: [{ label: 'Nr.' }, { label: 'Lys' }, { label: 'Mørk' }],
+      rows: m.roles
+        .filter((r) => /^chart-\d+$/.test(r))
+        .map((r) => [
+          r.replace('chart-', ''),
+          swatch(m.colors[r]!.light),
+          swatch(m.colors[r]!.dark),
+        ]),
+    }),
+  space: (m) =>
+    table({
+      label: 'Afstandstrin',
+      columns: [{ label: 'Trin' }, { label: 'Afstand', num: true }, { label: 'Billede' }],
+      rows: Object.entries(m.space).map(([k, v]) => [
+        k,
+        px(v),
+        html`<span class="book-space" style="${`inline-size:${v}px`}" aria-hidden="true"></span>`,
+      ]),
+    }),
+  radius: (m) =>
+    table({
+      label: 'Hjørner',
+      columns: [{ label: 'Navn' }, { label: 'Hjørne', num: true }, { label: 'Billede' }],
+      rows: ['control', 'tile', 'card', 'panel'].map((n) => [
+        html`<code>${n}</code>`,
+        px(m.radius[n]!),
+        html`<span class="book-corner" style="${`border-radius:${m.radius[n]}px`}" aria-hidden="true"></span>`,
+      ]),
+    }),
+  type: (m) =>
+    table({
+      label: 'Skriftstørrelser',
+      columns: [
+        { label: 'Trin' },
+        { label: 'Størrelse', num: true },
+        { label: 'Linjehøjde', num: true },
+        { label: 'Skala' },
+      ],
+      rows: Object.entries(m.text).flatMap(([ladder, steps]) =>
+        Object.entries(steps).map(([step, size]) => [
+          html`<code>${ladder}-${step}</code>`,
+          px(size),
+          da(m.leading[ladder]![step]!),
+          LADDER[ladder] ?? ladder,
+        ]),
+      ),
+    }),
+}
+
+/** The value one `{{spec}}` stands for. Throws a plain Error for an unknown or empty one. */
+export function resolvePlaceholder(spec: string, m: Model): string {
+  const [kind, a, b] = spec.split(':')
+  const need = (ok: boolean, why: string) => {
+    if (!ok) throw new Error(why)
+  }
+  const mode = (v: string | undefined) => {
+    need(v === 'light' || v === 'dark', `the mode is light or dark, not "${v ?? ''}"`)
+    return v as 'light' | 'dark'
+  }
+  let out: string | undefined
+  switch (kind) {
+    case 'color': {
+      need(!!a && !!m.colors[a], `no colour role "${a ?? ''}"`)
+      out = m.colors[a!]![mode(b)]
+      break
+    }
+    case 'accent': {
+      need(!!a && !!m.product[a], `no product "${a ?? ''}"`)
+      out = m.product[a!]!.primary[mode(b)]
+      break
+    }
+    case 'contrast': {
+      need(!!a && !!m.product[a] && b === undefined, `no product "${a ?? ''}"`)
+      out = oneDecimal(paperOn(m, a!, 'light'))
+      break
+    }
+    case 'space': {
+      need(!!a && m.space[a] !== undefined, `no spacing step "${a ?? ''}"`)
+      out = px(m.space[a!]!)
+      break
+    }
+    case 'radius': {
+      need(!!a && ['control', 'tile', 'card', 'panel'].includes(a), `no corner "${a ?? ''}"`)
+      out = px(m.radius[a!]!)
+      break
+    }
+    case 'type': {
+      const [ladder, ...rest] = (a ?? '').split('-')
+      const step = rest.join('-')
+      const size = m.text[ladder!]?.[step]
+      need(size !== undefined, `no type step "${a ?? ''}"`)
+      out = px(size!)
+      break
+    }
+    case 'control': {
+      need(a === 'height' || a === 'touch', `no control size "${a ?? ''}"`)
+      out = px(m.control[a!]!)
+      break
+    }
+    case 'motion': {
+      const s = a ? m.motion.duration[a] : undefined
+      need(a === 'fast' || a === 'base' || a === 'slow', `no duration "${a ?? ''}"`)
+      out = `${da(s!)} sekunder`
+      break
+    }
+    case 'measure':
+      need(a === undefined, 'measure takes no argument')
+      out = px(m.layout.measure!)
+      break
+    default:
+      throw new Error(`unknown placeholder "${spec}"`)
+  }
+  if (!out || /undefined|NaN/.test(out)) throw new Error(`"${spec}" resolves to nothing`)
+  return out
+}
+
+// --- The prose check --------------------------------------------------------------------------------------------
+
+export type Allowed = { px?: number[]; seconds?: number[]; hex?: string[] }
+
+const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b/gi
+const NUM = '\\d+(?:[.,]\\d+)?'
+// 1920 gange 1080 pixels: the unit at the end belongs to every number in the chain.
+const PX = new RegExp(`(${NUM}(?:\\s*(?:gange|×|x)\\s*${NUM})*)\\s*(?:px|pixels?)\\b`, 'gi')
+const SEC = new RegExp(`(${NUM})\\s*(?:ms|sekunder?|sek\\.?|s)(?![\\p{L}\\d])`, 'giu')
+
+/** A hex colour, a px value or a seconds/ms value typed in a page's text (README rule 1) that is not on the allowed list.
+ *  Fenced code blocks are examples of code and are left out; everything else, front matter and code spans too, is checked. */
+export function proseProblems(
+  file: string,
+  src: string,
+  allowed: Allowed,
+): { line: number; value: string }[] {
+  const out: { line: number; value: string }[] = []
+  let fenced = false
+  src
+    .replace(/\r/g, '')
+    .split('\n')
+    .forEach((text, i) => {
+      if (/^```/.test(text)) {
+        fenced = !fenced
+        return
+      }
+      if (fenced) return
+      for (const m of text.matchAll(HEX))
+        if (!(allowed.hex ?? []).includes(m[0].toLowerCase()))
+          out.push({ line: i + 1, value: m[0] })
+      for (const m of text.matchAll(PX))
+        for (const n of m[1]!.split(/\s*(?:gange|×|x)\s*/i)) {
+          const v = Number(n.replace(',', '.'))
+          if (!(allowed.px ?? []).includes(v)) out.push({ line: i + 1, value: `${n} px` })
+        }
+      for (const m of text.matchAll(SEC)) {
+        const v = Number(m[1]!.replace(',', '.'))
+        if (!(allowed.seconds ?? []).includes(v)) out.push({ line: i + 1, value: m[0] })
+      }
+    })
+  void file
+  return out
+}
+
+// --- Pages ------------------------------------------------------------------------------------------------------
+
+export type Page = {
+  file: string
+  slug: string
+  n: number
+  title: string
+  lede: string
+  src: string
+  bodyFrom: number
+}
+
+export function readPages(dir: string): Page[] {
+  const files = readdirSync(dir)
+    .filter((f) => /^\d\d-.+\.md$/.test(f))
+    .sort()
+  const pages = files.map((f): Page => {
+    const src = readFileSync(join(dir, f), 'utf8').replace(/\r/g, '')
+    const lines = src.split('\n')
+    const rel = `brand/book/${f}`
+    if (lines[0] !== '---') return fail(rel, 1, 'the page starts with front matter (---)')
+    const end = lines.indexOf('---', 1)
+    if (end < 0) return fail(rel, 1, 'the front matter is not closed with ---')
+    const front: Record<string, string> = {}
+    lines.slice(1, end).forEach((l, i) => {
+      const m = /^(title|lede): (.+)$/.exec(l)
+      if (!m) return fail(rel, i + 2, 'front matter holds only title: and lede:')
+      front[m[1]!] = m[2]!
+    })
+    for (const k of ['title', 'lede']) if (!front[k]) fail(rel, 1, `front matter has no ${k}`)
+    return {
+      file: rel,
+      slug: f.replace(/\.md$/, ''),
+      n: Number(f.slice(0, 2)),
+      title: front.title!,
+      lede: front.lede!,
+      src,
+      bodyFrom: end + 1,
+    }
+  })
+  pages.forEach((p, i) => {
+    if (p.n !== i + 1)
+      fail(
+        p.file,
+        1,
+        `the pages are numbered 01, 02, ... with no gap; this one is ${p.n}, expected ${i + 1}`,
+      )
+  })
+  if (!pages.length) throw new BookProblem(`${dir}: no pages (NN-name.md)`)
+  return pages
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+const slugOf = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^a-z0-9æøå]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+type Ctx = {
+  m: Model
+  pages: Page[]
+  page: Page
+  logos: Record<string, string>
+  ids: Set<string>
+  links: Link[]
+}
+type Link = { from: Page; line: number; page: Page | undefined; id: string | undefined }
+
+/** Placeholders in a piece of source text, resolved. A table placeholder is a block of its own: not here. */
+function resolveText(c: Ctx, line: number, text: string): string {
+  const out = text.replace(/\{\{([^{}]*)\}\}/g, (_, spec: string) => {
+    if (spec.startsWith('table:'))
+      return fail(c.page.file, line, `{{${spec}}} stands alone on a line`)
+    try {
+      return resolvePlaceholder(spec, c.m)
+    } catch (e) {
+      return fail(c.page.file, line, (e as Error).message)
+    }
+  })
+  if (/\{\{|\}\}/.test(out)) fail(c.page.file, line, 'a {{ without its }}')
+  return out
+}
+
+function inline(c: Ctx, line: number, raw0: string): string {
+  const text = resolveText(c, line, raw0)
+  const codes: string[] = []
+  let t = text.replace(/`([^`]+)`/g, (_, code: string) => `\u0000${codes.push(code) - 1}\u0000`)
+  t = esc(t)
+  t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => {
+    const u = href.replace(/&amp;/g, '&')
+    if (/^https:\/\//.test(u)) return `<a href="${esc(u)}">${label}</a>`
+    const m = /^(\d\d-[^#]+)\.md(?:#(.+))?$/.exec(u)
+    const hash = /^#(.+)$/.exec(u)
+    if (hash) {
+      c.links.push({ from: c.page, line, page: c.page, id: hash[1] })
+      return `<a href="#${hash[1]}">${label}</a>`
+    }
+    if (!m)
+      return fail(
+        c.page.file,
+        line,
+        `the link ${u} is neither an https address nor a page (NN-name.md)`,
+      )
+    const target = c.pages.find((p) => p.slug === m[1])
+    c.links.push({ from: c.page, line, page: target, id: m[2] })
+    if (!target) return fail(c.page.file, line, `the link ${u} goes to a page that does not exist`)
+    return `<a href="${target.slug}.html${m[2] ? `#${m[2]}` : ''}">${label}</a>`
+  })
+  t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i: string) => `<code>${esc(codes[Number(i)]!)}</code>`)
+}
+
+const cells = (row: string) =>
+  row
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split(/(?<!\\)\|/)
+    .map((x) => x.trim().replace(/\\\|/g, '|'))
+
+const ALLOWED_PAGE_FORMS =
+  'only headings (##), paragraphs, lists, tables, bold, code and links (brand/book/README.md)'
+
+/** A page's body as HTML, and the ids of its headings (for the link check). */
+function renderBody(c: Ctx): string {
+  const p = c.page
+  const lines = p.src.split('\n')
+  const out: string[] = []
+  let i = p.bodyFrom
+  const at = (k: number) => lines[k] ?? ''
+  while (i < lines.length) {
+    const l = at(i)
+    const ln = i + 1
+    if (l.trim() === '') {
+      i++
+      continue
+    }
+    let m: RegExpExecArray | null
+    if ((m = /^(#{1,6}) (.+)$/.exec(l))) {
+      const level = m[1]!.length
+      if (level < 2 || level > 4)
+        fail(p.file, ln, 'headings are ## to ####; the page title is the h1')
+      const text = resolveText(c, ln, m[2]!)
+      let id = slugOf(text) || `del-${ln}`
+      for (let k = 2; c.ids.has(id); k++) id = `${slugOf(text)}-${k}`
+      c.ids.add(id)
+      out.push(`<h${level} id="${id}">${inline(c, ln, m[2]!)}</h${level}>`)
+      i++
+    } else if (/^```/.test(l)) {
+      const body: string[] = []
+      for (i++; i < lines.length && !/^```/.test(at(i)); i++) body.push(at(i))
+      if (i >= lines.length) fail(p.file, ln, 'a ``` block is never closed')
+      i++
+      out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`)
+    } else if ((m = /^:::(sample|logo) (\S+)$/.exec(l))) {
+      if (at(i + 1) !== ':::')
+        fail(p.file, ln, `:::${m[1]} ${m[2]} is closed with ::: on the next line`)
+      i += 2
+      if (m[1] === 'sample') {
+        const sample = Object.hasOwn(SAMPLES, m[2]!) ? SAMPLES[m[2]!]! : undefined
+        if (!sample)
+          fail(
+            p.file,
+            ln,
+            `no sample "${m[2]}"; the samples are ${Object.keys(SAMPLES).join(', ')}`,
+          )
+        out.push(`<div class="book-sample" data-sample="${m[2]}">${String(sample!())}</div>`)
+      } else {
+        const logo = c.logos[`brand/${m[2]}/logo.svg`]
+        if (!logo) fail(p.file, ln, `no logo for "${m[2]}" in brand/`)
+        out.push(
+          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(m[2]!)}, logo" height="64"></figure>`,
+        )
+      }
+    } else if ((m = /^\{\{table:([a-z]+)\}\}$/.exec(l.trim()))) {
+      const make = Object.hasOwn(TABLES, m[1]!) ? TABLES[m[1]!]! : undefined
+      if (!make)
+        fail(p.file, ln, `no table "${m[1]}"; the tables are ${Object.keys(TABLES).join(', ')}`)
+      out.push(`<div class="book-table">${String(make!(c.m))}</div>`)
+      i++
+    } else if (/^\|/.test(l)) {
+      const rows: string[][] = []
+      const start = ln
+      for (; i < lines.length && /^\|/.test(at(i)); i++) rows.push(cells(at(i)))
+      const sep = rows[1]
+      if (!sep || !sep.every((x) => /^:?-+:?$/.test(x)))
+        fail(p.file, start, 'a table has a header row and a --- row')
+      const width = rows[0]!.length
+      rows.forEach((r, k) => {
+        if (r.length !== width)
+          fail(p.file, start + k, `the row has ${r.length} cells, the header ${width}`)
+      })
+      out.push(
+        `<div class="book-table">${String(
+          table({
+            label: rows[0]!.join(', '),
+            columns: rows[0]!.map((label, k) => ({ label: raw(inline(c, start, label)) })),
+            rows: rows
+              .slice(2)
+              .map((r, k) => r.map((x) => raw(inline(c, start + 2 + k, x)) as Content)),
+          }),
+        )}</div>`,
+      )
+    } else if (/^- /.test(l) || /^\d+\. /.test(l)) {
+      const ordered = /^\d+\. /.test(l)
+      const items: string[] = []
+      for (; i < lines.length && (ordered ? /^\d+\. / : /^- /).test(at(i)); i++)
+        items.push(`<li>${inline(c, i + 1, at(i).replace(ordered ? /^\d+\. / : /^- /, ''))}</li>`)
+      const tagName = ordered ? 'ol' : 'ul'
+      out.push(`<${tagName} class="prose">${items.join('')}</${tagName}>`)
+    } else if (/^(>|!\[|<)/.test(l)) {
+      fail(p.file, ln, `this form is not used: ${ALLOWED_PAGE_FORMS}`)
+    } else {
+      const para: string[] = []
+      for (
+        ;
+        i < lines.length &&
+        at(i).trim() !== '' &&
+        !/^(#|\||- |\d+\. |:::|```|\{\{table:)/.test(at(i));
+        i++
+      )
+        para.push(inline(c, i + 1, at(i)))
+      out.push(`<p class="prose">${para.join(' ')}</p>`)
+    }
+  }
+  return out.join('\n')
+}
+
+const BOOK_CSS = `
+.book-prose-wide { max-inline-size: 100%; }
+.book-sample { max-inline-size: 75rem; margin-block: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); display: grid; gap: var(--space-4); }
+.book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.book-stack > * { margin-block: 0; }
+.book-stack { display: grid; gap: var(--space-3); max-inline-size: var(--layout-measure); }
+.book-swatch { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: var(--radius-control); border: 1px solid var(--border); vertical-align: middle; margin-inline-end: var(--space-2); }
+.book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
+.book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
+.book-table code { white-space: nowrap; }
+.book-logo { margin: var(--space-4) 0; }
+.book-logo img { display: block; max-inline-size: 100%; block-size: auto; }
+.book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
+.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
+.book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
+.book-contents li { display: grid; gap: var(--space-1); }
+`
+
+/** Every page, plus the contents page, as { 'book/<slug>.html': html }. */
+export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record<string, string> {
+  const root = o.root ?? ROOT
+  const dir = join(root, 'brand', 'book')
+  const allowed: Allowed =
+    o.allowed ?? JSON.parse(readFileSync(join(dir, 'allowed-numbers.json'), 'utf8'))
+  const m = model(join(root, 'tokens'))
+  const pages = readPages(dir)
+  const logos = brandSvgs(m, readWordmarks(root))
+  const problems: string[] = []
+  for (const p of pages)
+    for (const h of proseProblems(p.file, p.src, allowed))
+      problems.push(
+        `${p.file}:${h.line}: ${h.value} is a value typed in the text; write a placeholder (brand/book/README.md) or add it to allowed-numbers.json`,
+      )
+  if (problems.length) throw new BookProblem(problems.join('\n'))
+
+  const ctxs = pages.map((page): Ctx => ({ m, pages, page, logos, ids: new Set(), links: [] }))
+  const bodies = ctxs.map((c) => renderBody(c))
+  // Links to a heading must find it.
+  for (const c of ctxs)
+    for (const l of c.links) {
+      if (!l.id) continue
+      const target = ctxs[pages.indexOf(l.page!)]!
+      if (!target.ids.has(l.id))
+        fail(
+          l.from.file,
+          l.line,
+          `the link goes to #${l.id}, which is not a heading of ${l.page!.slug}`,
+        )
+    }
+
+  const head = raw(
+    `<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>${BOOK_CSS}</style>`,
+  )
+  const menu = {
+    label: 'Designbogen',
+    toggle: 'Menu',
+    groups: [
+      {
+        items: [
+          { label: 'Indhold', href: 'index.html' },
+          ...pages.map((p) => ({ label: p.title, href: `${p.slug}.html` })),
+        ],
+      },
+    ],
+  }
+  const wrap = (title: string, current: string, body: Content) =>
+    String(
+      shell({
+        lang: 'da',
+        title,
+        productLabel: 'designbog',
+        homeLabel: 'Forspring designbog, indhold',
+        home: 'index.html',
+        brandBase: '../brand/',
+        head,
+        menu: {
+          ...menu,
+          groups: [
+            {
+              items: menu.groups[0]!.items.map((it) => ({ ...it, current: it.href === current })),
+            },
+          ],
+        },
+        footer: [{ label: 'forspring.ai', href: 'https://forspring.ai' }],
+        body,
+      }),
+    ) + '\n'
+
+  const files: Record<string, string> = {}
+  pages.forEach((p, k) => {
+    const prev = pages[k - 1]
+    const next = pages[k + 1]
+    const pager = html`<nav class="book-pager" aria-label="Sider">${prev ? html`<a href="${prev.slug}.html">← ${prev.title}</a>` : html`<a href="index.html">← Indhold</a>`}${next ? html`<a href="${next.slug}.html">${next.title} →</a>` : ''}</nav>`
+    files[`book/${p.slug}.html`] = wrap(
+      p.title,
+      `${p.slug}.html`,
+      html`<h1>${p.title}</h1><p class="lede prose">${p.lede}</p>${raw(bodies[k]!)}${pager}`,
+    )
+  })
+  files['book/index.html'] = wrap(
+    'Designbogen',
+    'index.html',
+    html`<h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p><ol class="book-contents">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.title}</strong></a><span>${p.lede}</span></li>`)}</ol><nav class="book-pager" aria-label="Sider"><span></span><a href="${pages[0]!.slug}.html">${pages[0]!.title} →</a></nav>`,
+  )
+  return files
+}
+
+/** Writes dist/book/. */
+export function writeBook(root = ROOT): string[] {
+  const files = renderBook({ root })
+  rmSync(join(root, 'dist', 'book'), { recursive: true, force: true })
+  mkdirSync(join(root, 'dist', 'book'), { recursive: true })
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(root, 'dist', name), text)
+  return Object.keys(files)
+}
+
+if (import.meta.main) {
+  try {
+    const names = writeBook()
+    console.log(
+      `dist/book/: ${names.length} pages (${names.map((n) => n.replace('book/', '')).join(', ')})`,
+    )
+  } catch (e) {
+    if (!(e instanceof BookProblem)) throw e
+    console.error(e.message)
+    process.exit(1)
+  }
+}
