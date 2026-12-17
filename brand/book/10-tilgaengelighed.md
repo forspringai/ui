@@ -3,7 +3,7 @@ title: Tilgængelighed
 lede: WCAG 2.2 AA på alle flader i både lys og mørk visning.
 ---
 - Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.
-- Mål er mindst 24 pixels. Hovedkontroller er {{control:touch}} under 560 pixels.
+- Mål er mindst 24 px. Hovedkontroller er {{control:touch}} under 560 px.
 - Fokus er altid synligt og tegnes med `--ring`. Hver side har et spring-til-indhold.
 - Bevægelse slås fra når brugeren har bedt om det.
 - Status er aldrig kun farve. Der er et ord eller et ikon med.

@@ -14,7 +14,7 @@ lede: Vi skriver til en ejer som ikke arbejder med teknik. Pointen står først.
 - Næsten ingen kommaer. Sæt punktum i stedet. (Dansk skrivevejledning. Ingen automatisk kontrol.)
 - Skriv I på hjemmesiden og du i apps.
 - Ingen udråbstegn og ingen numre foran overskrifter.
-- Ingen lange tankestreger. Et bindestreg i et tal-interval er i orden.
+- Ingen lange tankestreger. En kort tankestreg i et tal-interval er i orden.
 - Ingen emojis.
 - Produktnavne er ét ord med stort S i midten.
 - Et tal har kilde og årstal. Opfind aldrig tal, kunder eller citater.

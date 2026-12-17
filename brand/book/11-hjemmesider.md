@@ -1,6 +1,6 @@
 ---
 title: Marketingsider
-lede: Hjemmesider bygges på SiteSpring med de samme tokens og følger alt ovenfor.
+lede: Marketingsider bygges på SiteSpring med de samme tokens og følger alt ovenfor.
 ---
 - Lighthouse 100 i alle fire kategorier.
 - Vis budskabet og pynt ikke. En animation fortæller en del af historien eller udgår.

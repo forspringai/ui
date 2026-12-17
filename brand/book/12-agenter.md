@@ -8,7 +8,7 @@ Arbejdsgangen står i `SKILL.md`. Kort:
 3. Tag logoet fra filerne. Tegn det aldrig.
 4. Skriv teksten efter reglerne i denne bog.
 5. Kør tjekket og ret alt. Tjekket er `forspring-ui-audit`. Er du uenig i en melding så meld den. Slå den ikke fra.
-6. Se siden ved 390 og 1440 pixels i lys og mørk visning.
+6. Se siden ved 390 og 1440 px i lys og mørk visning.
 7. Gå de manuelle regler igennem.
 
 Spørg et menneske om: ny farve, nyt logo, nyt produktnavn, priser og kundenavne.

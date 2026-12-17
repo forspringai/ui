@@ -10,7 +10,7 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 
 ## Fri plads og mindste størrelse
 - Hold en kvart figurhøjde fri på alle sider.
-- Figuren er mindst 16 pixels høj.
+- Figuren er mindst 16 px høj.
 - Navnet står altid efter figuren.
 - Hent altid logoet fra filerne i `brand/<produkt>/`.
 

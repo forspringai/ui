@@ -5,7 +5,7 @@ lede: Alle afstande er delelige med fire. Hjørnerne er små og rolige.
 {{table:space}}
 
 ## Faste regler
-- Indholdet er cirka 1200 pixels bredt og lang tekst højst {{measure}} bred i en konsol.
+- Indholdet er cirka 1200 px bredt og lang tekst højst {{measure}} bred i en konsol.
 - En boks har kant hele vejen rundt eller slet ingen.
 - Kun menuer og dialoger har skygge. Kontakten har en lille skygge på knappen.
 - Knapper er {{control:height}} høje.

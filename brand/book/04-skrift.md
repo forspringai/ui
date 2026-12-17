@@ -2,13 +2,13 @@
 title: Smalle overskrifter og rolig tekst
 lede: Archivo Condensed til overskrifter. Archivo til resten. Space Mono til kode.
 ---
-## Til hjemmesider og tryk
+## Skalaen
 {{table:type}}
 
 På mobil er den store overskrift og overskriften mindre (se tabellen). Klasserne hedder `.display-h1`, `.display-h2`, `.display-h3`, `.lede`, `.body`, `.small` og `.eyebrow`.
 
 ## Til apps og konsoller
-Apps bruger den lille skala fra kittet. Den står i `tokens/` og vises i tabellen ovenfor under app. Ingen tekst er under 11 pixels.
+Apps bruger den lille skala fra kittet. Den står i `tokens/` og vises i tabellen ovenfor under app. Ingen tekst er under 11 px.
 
 ## Skrift
 - Overskrift: `var(--font-display)`. Alt andet: `var(--font-sans)`. Kode: `var(--font-mono)`.
