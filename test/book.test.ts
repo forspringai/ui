@@ -1,0 +1,228 @@
+// The design book (brand/book/*.md -> dist/book/): its placeholders, its rules and the built pages
+// (scripts/book.ts). dist/ is committed (D-2), so dist/book must equal a fresh render.
+
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import {
+  BookProblem,
+  proseProblems,
+  renderBook,
+  resolvePlaceholder,
+  SAMPLES,
+} from '../scripts/book.ts'
+import { model } from '../src/emit.ts'
+
+const root = join(import.meta.dirname, '..')
+const bookDir = join(root, 'brand', 'book')
+const pages = readdirSync(bookDir).filter((f) => /^\d\d-.+\.md$/.test(f))
+const m = model(join(root, 'tokens'))
+
+// A temporary kit root with the real tokens and wordmarks and the pages given.
+function fixture(book: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'book-'))
+  cpSync(join(root, 'tokens'), join(dir, 'tokens'), { recursive: true })
+  mkdirSync(join(dir, 'brand', 'book'), { recursive: true })
+  cpSync(join(root, 'brand', 'wordmarks.json'), join(dir, 'brand', 'wordmarks.json'))
+  writeFileSync(join(dir, 'brand', 'book', 'allowed-numbers.json'), JSON.stringify({ px: [16] }))
+  for (const [name, text] of Object.entries(book))
+    writeFileSync(join(dir, 'brand', 'book', name), text)
+  return dir
+}
+const page = (body: string) => `---\ntitle: Prøve\nlede: En prøveside.\n---\n${body}\n`
+const problem = (body: string, extra: Record<string, string> = {}) => {
+  try {
+    renderBook({ root: fixture({ '01-a.md': page(body), ...extra }) })
+  } catch (e) {
+    if (e instanceof BookProblem) return e.message
+    throw e
+  }
+  return ''
+}
+
+describe('placeholders (brand/book/README.md)', () => {
+  test.each([
+    ['color:background:light', /^#[0-9a-f]{6}$/],
+    ['color:background:dark', /^#[0-9a-f]{6}$/],
+    ['accent:dataspring:dark', /^#[0-9a-f]{6}$/],
+    ['contrast:appspring', /^\d,\d$/],
+    ['space:4', /^16 px$/],
+    ['radius:card', /^\d+ px$/],
+    ['type:marketing-h1', /^\d+ px$/],
+    ['type:content-h2', /^\d+ px$/],
+    ['control:height', /^\d+ px$/],
+    ['control:touch', /^\d+ px$/],
+    ['motion:fast', /^0,15 sekunder$/],
+    ['motion:slow', /^0,6 sekunder$/],
+    ['measure', /^\d+ px$/],
+  ])('{{%s}} resolves', (spec, shape) => {
+    expect(resolvePlaceholder(spec, m)).toMatch(shape)
+  })
+
+  test.each([
+    'color:nope:light',
+    'color:card:blue',
+    'accent:nope:light',
+    'space:99',
+    'radius:button',
+    'type:nope',
+    'motion:pulse',
+    'wat',
+  ])('{{%s}} does not', (spec) => {
+    expect(() => resolvePlaceholder(spec, m)).toThrow()
+  })
+
+  test('every table placeholder in the README table builds', () => {
+    const files = renderBook({
+      root: fixture({
+        '01-a.md': page(
+          ['roles', 'accents', 'chart', 'space', 'radius', 'type']
+            .map((t) => `{{table:${t}}}\n`)
+            .join('\n'),
+        ),
+      }),
+    })
+    const html = files['book/01-a.html']!
+    expect(html.match(/<table/g)?.length).toBe(6)
+    expect(html).toContain(m.colors.background!.light)
+  })
+
+  test('the page values are the tokens', () => {
+    const files = renderBook({
+      root: fixture({ '01-a.md': page('{{color:primary:light}} {{space:3}}') }),
+    })
+    expect(files['book/01-a.html']).toContain(m.colors.primary!.light)
+    expect(files['book/01-a.html']).toContain(`${m.space['3']} px`)
+  })
+})
+
+describe('the rules fail the build with file:line', () => {
+  test('an unknown placeholder', () => {
+    expect(problem('Tekst {{farve:x}}')).toMatch(/01-a\.md:5: unknown placeholder "farve:x"/)
+  })
+  test('a placeholder that resolves to nothing', () => {
+    expect(problem('Tekst {{space:99}}')).toMatch(/01-a\.md:5: no spacing step "99"/)
+  })
+  test('a hex colour in the prose', () => {
+    expect(problem('Blå er #3a4fd1 her.')).toMatch(
+      /01-a\.md:5: #3a4fd1 is a value typed in the text/,
+    )
+  })
+  test('a px value and a seconds value in the prose', () => {
+    expect(problem('Knappen er 44 px høj.')).toMatch(/01-a\.md:5: 44 px/)
+    expect(problem('Det tager 0,3 sekunder.')).toMatch(/01-a\.md:5: 0,3 sekunder/)
+    expect(problem('Det tager 200ms.')).toMatch(/01-a\.md:5: 200ms/)
+  })
+  test('a value on the allowed list passes, a value in a fenced code block is an example', () => {
+    expect(problem('Mindst 16 pixels.\n\n```\ncolor: #3a4fd1\n```')).toBe('')
+  })
+  test('an unknown sample', () => {
+    expect(problem(':::sample nonexistent\n:::')).toMatch(/01-a\.md:5: no sample "nonexistent"/)
+  })
+  test('an unknown logo', () => {
+    expect(problem(':::logo nonexistent\n:::')).toMatch(/01-a\.md:5: no logo for "nonexistent"/)
+  })
+  test('a missing page in the order', () => {
+    expect(problem('x', { '03-c.md': page('y') })).toMatch(/03-c\.md:1: .*expected 2/)
+  })
+  test('a broken internal link, and a link to a heading that is not there', () => {
+    expect(problem('Se [side](09-nej.md).')).toMatch(/01-a\.md:5: .*page that does not exist/)
+    expect(problem('Se [side](01-a.md#nej).')).toMatch(/01-a\.md:5: .*#nej/)
+    expect(problem('## Her\n\nSe [side](01-a.md#her).')).toBe('')
+  })
+  test('a form the book does not use', () => {
+    expect(problem('> et citat')).toMatch(/01-a\.md:5: this form is not used/)
+    expect(problem('Se [x](http://eksempel.dk).')).toMatch(/neither an https address/)
+  })
+  test('proseProblems names the value', () => {
+    expect(proseProblems('f', 'a\n1920 gange 1080 pixels', { px: [1080] })).toEqual([
+      { line: 2, value: '1920 px' },
+    ])
+  })
+})
+
+describe('the samples', () => {
+  test.each(Object.keys(SAMPLES))('%s draws', (name) => {
+    expect(String(SAMPLES[name]!())).toMatch(/^<[a-z]/)
+  })
+})
+
+describe('the book as written', () => {
+  const files = renderBook()
+
+  test('13 pages and a contents page', () => {
+    expect(pages).toHaveLength(13)
+    expect(Object.keys(files).sort()).toEqual(
+      [...pages.map((p) => `book/${p.replace(/\.md$/, '.html')}`), 'book/index.html'].sort(),
+    )
+  })
+
+  test('dist/book is what a fresh render gives', () => {
+    for (const [name, text] of Object.entries(files))
+      expect(readFileSync(join(root, 'dist', name), 'utf8'), `dist/${name}: run pnpm book`).toBe(
+        text,
+      )
+    expect(readdirSync(join(root, 'dist', 'book')).sort()).toEqual(
+      Object.keys(files)
+        .map((n) => n.replace('book/', ''))
+        .sort(),
+    )
+  })
+
+  test('every internal link and anchor resolves', () => {
+    const ids = (html: string) => new Set([...html.matchAll(/ id="([^"]+)"/g)].map((x) => x[1]!))
+    for (const [name, text] of Object.entries(files))
+      for (const [, href] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+        if (/^(https?:|mailto:)/.test(href!)) continue
+        const [file, hash = ''] = href!.split('#')
+        const target = file ? files[`book/${file}`] : text
+        expect(target, `${name}: ${href}`).toBeDefined()
+        if (hash) expect(ids(target!).has(hash), `${name}: ${href}`).toBe(true)
+      }
+  })
+
+  test('every sample is drawn, every page has its stylesheets', () => {
+    expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
+    for (const text of Object.values(files)) {
+      expect(text).toContain('href="../tokens.css"')
+      expect(text).toContain('href="../components.css"')
+    }
+  })
+})
+
+const URL_OK =
+  /^(https?:\/\/)?([a-z0-9-]+\.)*forspring\.ai(\/|$)|^(https?:\/\/)?github\.com\/forspringai(\/|$)/i
+
+describe('names (brand/book/README.md rule 2)', () => {
+  test.each(readdirSync(bookDir).filter((f) => f.endsWith('.md') || f.endsWith('.json')))(
+    '%s holds no e-mail address and no URL outside forspring.ai and github.com/forspringai',
+    (f) => {
+      readFileSync(join(bookDir, f), 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          expect(line, `${f}:${i + 1} holds an e-mail address`).not.toMatch(
+            /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/i,
+          )
+          for (const [u] of line.matchAll(/(https?:\/\/|www\.)[^\s)>`'"]+/gi))
+            expect(URL_OK.test(u), `${f}:${i + 1} links to ${u}`).toBe(true)
+        })
+    },
+  )
+
+  // Customer and person names are the D-57 guard's job: its list is the secret UI_NAME_GUARD (not in the repo, not even as
+  // hashes), and scripts/name-guard.ts scans every tracked text file, brand/book included.
+  test.skipIf(!process.env.UI_NAME_GUARD)(
+    'scripts/name-guard.ts finds no name in the tracked files',
+    () => {
+      const out = spawnSync('node', ['scripts/name-guard.ts'], { cwd: root, encoding: 'utf8' })
+      expect(out.stdout, out.stderr).toMatch(/name-guard: clean/)
+      expect(out.status).toBe(0)
+    },
+  )
+  if (!process.env.UI_NAME_GUARD)
+    console.log(
+      'book names: name-guard test skipped (UI_NAME_GUARD is not set here; ui-ci sets it)',
+    )
+})
