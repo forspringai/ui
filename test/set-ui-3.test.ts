@@ -2,7 +2,15 @@
 // Default 'kit' stays byte-identical.
 
 import { afterEach, describe, expect, test } from 'vitest'
-import { errorState, errorSummary, field, pagination, removableTag, setUi } from '../src/html.ts'
+import {
+  type ErrorSummaryOptions,
+  errorState,
+  errorSummary,
+  field,
+  pagination,
+  removableTag,
+  setUi,
+} from '../src/html.ts'
 
 afterEach(() => setUi('kit'))
 
@@ -42,7 +50,10 @@ describe('field()', () => {
 })
 
 describe('errorSummary()', () => {
-  const o = { lang: 'en', errors: [{ field: 'mail', message: 'Bad <x>' }] } as const
+  const o: ErrorSummaryOptions = {
+    lang: 'en',
+    errors: [{ field: 'mail', message: 'Bad <x>' }],
+  }
   test('kit is byte-identical', () => {
     expect(String(errorSummary(o))).toMatch(
       /^<div class="notice error error-summary" id="error-summary" role="alert" tabindex="-1" autofocus="" aria-labelledby="error-summary-title"><svg.*<\/svg><div class="notice-body"><span class="notice-label">Error<\/span><h2 class="notice-title" id="error-summary-title">Fix these fields<\/h2><ul class="error-summary-list"><li><a href="#mail">Bad &lt;x&gt;<\/a><\/li><\/ul><\/div><\/div>$/,
