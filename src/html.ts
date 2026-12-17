@@ -2060,7 +2060,7 @@ export type StateOptions = {
   ref?: string
   /** The page's language, for the ref's words; Danish by default. */
   lang?: Lang
-  /** The markup system for this call (D-247): 'barecn' draws a failed state as `div.alert[data-variant=destructive]`; empty and loading stay the kit's. Unset, setUi()'s default. */
+  /** The markup system for this call (D-248): 'barecn' draws a failed state as `div.alert[data-variant=destructive]`; empty and loading stay the kit's. Unset, setUi()'s default. */
   ui?: UiMode
 }
 

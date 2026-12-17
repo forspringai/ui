@@ -1,4 +1,4 @@
-// setUi() and the per-call `ui` option on state() (D-247). Default 'kit' stays byte-identical; only a failed state changes.
+// setUi() and the per-call `ui` option on state() (D-248). Default 'kit' stays byte-identical; only a failed state changes.
 
 import { afterEach, describe, expect, test } from 'vitest'
 import { setUi, state } from '../src/html.ts'
