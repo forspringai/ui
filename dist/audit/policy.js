@@ -74,6 +74,14 @@ export const BASICS_RULES = [
     'row-align',
     'table-scroll-needless',
     'cell-baselines',
+    'em-dash',
+    'exclamation-mark',
+    'emoji',
+    'heading-number',
+    'heading-comma',
+    'many-commas',
+    'alt-text',
+    'text-opt-out',
 ];
 /**
  * The rules only `--profile site` adds: the one list the --help text is built from and the test checks against audit.ts.

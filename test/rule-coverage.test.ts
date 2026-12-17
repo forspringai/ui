@@ -66,7 +66,10 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
   'section-rhythm': { red: ['section-rhythm.html'], green: ['section-rhythm-green.html'] },
   'section-grounds': { red: ['section-grounds.html'], green: ['section-grounds-green.html'] },
   'one-dark-surface': { red: ['one-dark-surface.html'], green: ['one-dark-surface-green.html'] },
-  'product-name': { red: ['product-name-red.html'], green: ['product-name-green.html'] },
+  'product-name': {
+    red: ['product-name-red.html', 'text-product-name-red.html'],
+    green: ['product-name-green.html', 'text-product-name-green.html'],
+  },
   'chrome-tone': { red: ['chrome-tone-red.html'], green: ['chrome-tone-green.html'] },
   // the rules added after this table was first written (kit trains 3 and 4), one row each
   'block-gap': {
@@ -159,6 +162,23 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['table-wide-red.html'],
     green: ['table-wide-green.html', 'table-wide-negatives.html'],
   },
+  'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
+  'exclamation-mark': {
+    red: ['text-exclamation-mark-red.html'],
+    green: ['text-exclamation-mark-green.html'],
+  },
+  emoji: { red: ['text-emoji-red.html'], green: ['text-emoji-green.html'] },
+  'heading-number': {
+    red: ['text-heading-number-red.html'],
+    green: ['text-heading-number-green.html'],
+  },
+  'heading-comma': {
+    red: ['text-heading-comma-red.html'],
+    green: ['text-heading-comma-green.html'],
+  },
+  'many-commas': { red: ['text-many-commas-red.html'], green: ['text-many-commas-green.html'] },
+  'alt-text': { red: ['text-alt-text-red.html'], green: ['text-alt-text-green.html'] },
+  'text-opt-out': { red: ['text-opt-out-red.html'], green: ['text-opt-out-green.html'] },
 }
 
 /** block-gap is the one basics rule that is a warning, not an error, and is kept out of BASICS_RULES on purpose (D-159). */

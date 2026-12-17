@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-heading-comma: red</title>
+<!-- D-256, red (review). Findings: a comma in an h1, an h3 and a role=heading. Left out: a decimal comma, a comma in body text. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; } .gone { display: none; } .hidden { visibility: hidden; }</style>
+</head>
+<body>
+<main>
+  <h1 id="a">Bord, stole og skabe</h1>
+  <h3 id="b">Hurtig levering, lav pris</h3>
+  <div id="c" role="heading" aria-level="2">Se, hvad vi laver</div>
+  <!-- left out -->
+  <h2 id="d">Fra 2,5 mio. kr.</h2>
+  <p id="e">Bord, stole, skabe.</p>
+  <h2 id="f" data-example-wrong>Aldrig, aldrig</h2>
+</main>
+</body>
+</html>

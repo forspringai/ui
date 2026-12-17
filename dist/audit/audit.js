@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cellBaselines, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableScrollNeedless, measure as textMeasure, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cellBaselines, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableScrollNeedless, measure as textMeasure, textRules, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1965,6 +1965,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             // product-name and chrome-tone (D-173): always errors
             productName,
             chromeTone,
+            // em-dash, exclamation-mark, emoji, heading-number, heading-comma, alt-text, text-opt-out (D-256): errors; many-commas and the
+            // count of data-example-wrong are review
+            textRules,
             faceByRole,
             rowControlBaseline,
             // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
@@ -2010,7 +2013,9 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         basics.push(...(await inPage(oneH1)));
         // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
         basics.push(...(await inPage(dialogFit)));
-        found.push(...basicsFindings(basics));
+        found.push(...basicsFindings(opts.commaAdvice
+            ? basics
+            : basics.filter((b) => b.rule !== 'heading-comma' && b.rule !== 'many-commas')));
         // reduced-motion (D-211): with the reduce preference emulated, in the page and each frame; after the other measures, so they
         // read the animations as the page runs them; the preference is restored after
         if (sc.profile === 'site' && sc.marketing) {

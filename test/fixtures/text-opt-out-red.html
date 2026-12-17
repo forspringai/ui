@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>text-opt-out: red</title>
+<!-- D-256, red. Findings: data-tjek is used (error), and one count line for the data-example-wrong elements (review; the text inside is not read). Invented names only. -->
+<style>body { font: 16px/1.5 sans-serif; max-width: 40rem; } .gone { display: none; } .hidden { visibility: hidden; }</style>
+</head>
+<body>
+<main>
+  <h1>Holm Snedkeri</h1>
+  <p id="tjek" data-tjek="nej">Vi laver bord — og stole!</p>
+  <div id="wrong" data-example-wrong><p>Aldrig sådan!</p><p>Eller sådan — heller ikke.</p></div>
+  <p id="wrong2" data-example-wrong>Også aldrig 🚀</p>
+</main>
+</body>
+</html>

@@ -104,6 +104,14 @@ type Rule =
   | 'row-align'
   | 'table-scroll-needless'
   | 'cell-baselines'
+  | 'em-dash'
+  | 'exclamation-mark'
+  | 'emoji'
+  | 'heading-number'
+  | 'heading-comma'
+  | 'many-commas'
+  | 'alt-text'
+  | 'text-opt-out'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'
@@ -183,6 +191,8 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean
+  /** Also report the comma advice of the text rules, heading-comma and many-commas (D-256). Off by default: our own pages have long Danish headings and sentences, and the advice is for a writer, not for CI. */
+  commaAdvice?: boolean
   /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
   basicsError?: boolean
   /** The profile (D-164): `app` (the default) is the kit's own screens; `site` is a marketing site on SiteSpring and adds icon-tile-stack, kicker-above-heading and one-cta. */

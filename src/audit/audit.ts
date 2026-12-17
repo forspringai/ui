@@ -98,6 +98,7 @@ import {
   suiteRowCheck,
   tableScrollNeedless,
   measure as textMeasure,
+  textRules,
   textWrap,
   tightLeading,
   vagueLinkText,
@@ -2395,6 +2396,9 @@ async function auditPage(
       // product-name and chrome-tone (D-173): always errors
       productName,
       chromeTone,
+      // em-dash, exclamation-mark, emoji, heading-number, heading-comma, alt-text, text-opt-out (D-256): errors; many-commas and the
+      // count of data-example-wrong are review
+      textRules,
       faceByRole,
       rowControlBaseline,
       // accent-heading (D-172): always an error too (focus-ring runs after axe, below)
@@ -2439,7 +2443,13 @@ async function auditPage(
     basics.push(...(await inPage(oneH1)))
     // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
     basics.push(...(await inPage(dialogFit)))
-    found.push(...basicsFindings(basics))
+    found.push(
+      ...basicsFindings(
+        opts.commaAdvice
+          ? basics
+          : basics.filter((b) => b.rule !== 'heading-comma' && b.rule !== 'many-commas'),
+      ),
+    )
     // reduced-motion (D-211): with the reduce preference emulated, in the page and each frame; after the other measures, so they
     // read the animations as the page runs them; the preference is restored after
     if (sc.profile === 'site' && sc.marketing) {

@@ -7764,3 +7764,157 @@ describe('kit rhythm (D-213)', () => {
     expect(all(preview).filter((f) => f.rule === 'form-rhythm')).toEqual([])
   }, 120_000)
 })
+
+// text-rules (D-256): seven brand text checks on the real DOM (em-dash, exclamation-mark, emoji, heading-number, heading-comma,
+// many-commas, alt-text), the data-example-wrong mark and the one rule's count line, and product-name's genitive and attributes.
+describe('text rules (D-256)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
+  const desk = { widths: [1280], themes: ['light' as const] }
+  const run = async (name: string, extra: Partial<AuditOptions> = {}) =>
+    audit(options([fx(name)], { ...desk, ...extra }), browser)
+  const advice = { commaAdvice: true }
+  const ids = (r: AuditResult, rule: string) =>
+    of(r, rule).map((f) => f.selector.split(' > ').pop()!.replace(/^.*#/, ''))
+
+  test('em-dash: an em dash and a spaced en dash are errors; a range, hidden text, code and a marked example are not', async () => {
+    const r = await run('text-em-dash-red')
+    const f = of(r, 'em-dash')
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(ids(r, 'em-dash')).toEqual(['em', 'en', 'cell'])
+    expect(of(await run('text-em-dash-green'), 'em-dash')).toEqual([])
+  }, 90_000)
+
+  test('exclamation-mark: text, placeholder, alt, title, aria-label and the meta description; not code, pre, hidden, a marked example or a customer', async () => {
+    const r = await run('text-exclamation-mark-red')
+    expect(new Set(of(r, 'exclamation-mark').map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(ids(r, 'exclamation-mark').sort()).toEqual([
+      'alt',
+      'aria',
+      'h',
+      'meta',
+      'p',
+      'ph',
+      'title',
+    ])
+    expect(of(await run('text-exclamation-mark-green'), 'exclamation-mark')).toEqual([])
+  }, 90_000)
+
+  test('emoji: a rocket, a flag, a star, a bolt, a heart, check marks and a text symbol in emoji form; not text symbols or code', async () => {
+    const r = await run('text-emoji-red')
+    expect(new Set(of(r, 'emoji').map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(ids(r, 'emoji')).toEqual([
+      'rocket',
+      'flag',
+      'star',
+      'bolt',
+      'heart',
+      'check',
+      'selector',
+    ])
+    expect(of(await run('text-emoji-green'), 'emoji')).toEqual([])
+  }, 90_000)
+
+  test('heading-number: "1.", "2)", "1.1", role=heading, h5, h6 and a nested strong; not "3 ting", "24 timer", a date or a list item', async () => {
+    const r = await run('text-heading-number-red')
+    expect(new Set(of(r, 'heading-number').map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(ids(r, 'heading-number')).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+    expect(of(await run('text-heading-number-green'), 'heading-number')).toEqual([])
+  }, 90_000)
+
+  test('heading-comma: a comma in a heading is review (advice, as many-commas); a decimal comma and a comma in body text are not', async () => {
+    const r = await run('text-heading-comma-red', advice)
+    expect(new Set(of(r, 'heading-comma').map((x) => x.severity))).toEqual(new Set(['review']))
+    expect(ids(r, 'heading-comma')).toEqual(['a', 'b', 'c'])
+    expect(of(await run('text-heading-comma-green', advice), 'heading-comma')).toEqual([])
+  }, 90_000)
+
+  test('many-commas: four commas in a sentence, also across inline tags, is review, not an error; decimals and abbreviations are not counted', async () => {
+    const r = await run('text-many-commas-red', advice)
+    expect(new Set(of(r, 'many-commas').map((x) => x.severity))).toEqual(new Set(['review']))
+    expect(ids(r, 'many-commas')).toEqual(['a', 'b'])
+    // off by default: without --comma-advice the same page gives neither comma rule
+    const off = await run('text-many-commas-red')
+    expect([...of(off, 'many-commas'), ...of(off, 'heading-comma')]).toEqual([])
+    expect(of(await run('text-many-commas-green', advice), 'many-commas')).toEqual([])
+  }, 90_000)
+
+  test('alt-text: no alt, a role=img with no name and an image input with no alt are errors; a vague label is review', async () => {
+    const r = await run('text-alt-text-red')
+    const f = of(r, 'alt-text')
+    expect(f.map((x) => [x.selector.split(' > ').pop()!.replace(/^.*#/, ''), x.severity])).toEqual([
+      ['noalt', 'error'],
+      ['roleimg', 'error'],
+      ['inputimg', 'error'],
+      ['vague', 'review'],
+      ['vagueinput', 'review'],
+    ])
+    expect(of(await run('text-alt-text-green'), 'alt-text')).toEqual([])
+  }, 90_000)
+
+  test('text-opt-out: data-tjek is an error; data-example-wrong skips its subtree and shows one count line (review)', async () => {
+    const r = await run('text-opt-out-red')
+    const f = of(r, 'text-opt-out')
+    expect(f.map((x) => x.severity)).toEqual(['error', 'review'])
+    expect(f[0]!.value).toBe('data-tjek is used')
+    expect(f[1]!.value).toMatch(/^2 elements are marked data-example-wrong/)
+    // the marked elements' text gave no other finding; the unmarked data-tjek paragraph did
+    expect(of(r, 'exclamation-mark').map((x) => x.selector.split(' > ').pop())).toEqual(['p#tjek'])
+    expect(of(r, 'emoji')).toEqual([])
+    expect(of(await run('text-opt-out-green'), 'text-opt-out')).toEqual([])
+  }, 90_000)
+
+  test('product-name: a name before a full stop, a genitive and an attribute or the meta description are found; the right spellings are not', async () => {
+    const r = await run('text-product-name-red')
+    expect(of(r, 'product-name').map((f) => f.value)).toEqual([
+      'text says "sitespring"; write SiteSpring',
+      'text says "forsprings"; write Forsprings',
+      'alt says "Pulsespring"; write PulseSpring',
+      'title says "Flow spring"; write FlowSpring',
+      'placeholder says "DATASPRING"; write DataSpring',
+      'meta description says "brain spring"; write BrainSpring',
+    ])
+    expect(of(await run('text-product-name-green'), 'product-name')).toEqual([])
+  }, 90_000)
+
+  test("ui's own demo and button inventory have no finding of the text rules (D-256); with --comma-advice only the two comma rules speak", async () => {
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    const rules = new Set([
+      'em-dash',
+      'exclamation-mark',
+      'emoji',
+      'heading-number',
+      'heading-comma',
+      'many-commas',
+      'alt-text',
+      'text-opt-out',
+      'product-name',
+    ])
+    expect(
+      all(r)
+        .filter((f) => rules.has(f.rule))
+        .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
+    ).toEqual([])
+    const adv = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [1280],
+        themes: ['light'],
+        commaAdvice: true,
+      }),
+      browser,
+    )
+    expect(
+      new Set(
+        all(adv)
+          .filter((f) => rules.has(f.rule))
+          .map((f) => f.rule),
+      ),
+    ).toEqual(new Set(['heading-comma', 'many-commas']))
+  }, 180_000)
+})
