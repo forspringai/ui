@@ -100,6 +100,8 @@ type Rule =
   | 'ladder-role'
   | 'notice-touch'
   | 'stacked-touch'
+  | 'edge-align'
+  | 'row-align'
   | 'alignment-shared-edge'
   | 'alignment-shared-baseline'
   | 'alignment-ink-centre'

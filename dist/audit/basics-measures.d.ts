@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -251,6 +251,19 @@ export declare function noticeTouch(root?: ParentNode): BasicsFinding[];
  * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function stackedTouch(root?: ParentNode): BasicsFinding[];
+/**
+ * edge-align and row-align (D-249, tick 1bv: the alignment check's rule F): the two faults the alignment skill's own rules do not see,
+ * ONE item off its siblings. Always errors. (1) edge-align: in a plain block container three or more in-flow blocks stacked one under
+ * the other, all but one starting on the same left edge, the one starting 4 px or more to the right or the left of it. Left out: a
+ * list, definition list, blockquote, pre, figure, details, dialog, aside, table, form control, media or drawn box as the odd one
+ * (those are indented or inset on purpose), a block centred in its parent, a container that is flex or grid (not a stack), and a stack
+ * that is not one column (a pair side by side, floated, wrapped, absolute). (2) row-align: in a flex row two or more items on one
+ * line (a wrapping row is left out) of which no single alignment holds for all (tops, centres or bottoms within 1.5 px, or the centres of their first lines within 2 px), where one
+ * item is the cause: taking it out makes one alignment hold (two items: the lower-placed one). Left out: align-items baseline (the
+ * author chose it), an item with its own align-self, and an item that is out of flow or hidden. Reported on the odd item, naming
+ * the others. Runs in one document, in the page and in each frame, like stacked-touch.
+ */
+export declare function loneOffset(root?: ParentNode): BasicsFinding[];
 /**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a

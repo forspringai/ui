@@ -66,6 +66,7 @@ import {
   ladderRole,
   ladderRoleMarketing,
   lineClip,
+  loneOffset,
   looksLikeControl,
   marketingMotion,
   marketingType,
@@ -2359,6 +2360,8 @@ async function auditPage(
       noticeTouch,
       // stacked-touch (D-240): always an error
       stackedTouch,
+      // edge-align, row-align (D-249): always errors
+      loneOffset,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

@@ -74,6 +74,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'ladder-role',
   'notice-touch',
   'stacked-touch',
+  'edge-align',
+  'row-align',
 ]
 
 /**
