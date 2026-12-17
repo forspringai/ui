@@ -177,6 +177,8 @@ export function DataTable(props) {
         'data-slot': 'table-container',
         className: 'overflow-x-auto rounded-card border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     }, createElement('table', { 'data-slot': 'table', className: 'w-full min-w-max border-collapse' }, createElement('caption', {
+        'data-slot': 'table-caption',
+        'data-visible': caption ? '' : undefined,
         className: caption
             ? 'px-4 py-3 text-start font-semibold text-foreground'
             : 'visually-hidden',

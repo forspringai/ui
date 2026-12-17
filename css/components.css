@@ -2091,6 +2091,22 @@
     color: var(--foreground);
   }
 
+  /* The kit DataTable's row header (th scope=row) is a cell of the body, not a header: the bare th rule above would tint it and set it in the
+     header's small muted type (D-252). */
+  [data-slot="table-body"] > tr > th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    background: var(--card);
+    color: var(--foreground);
+    font: 500 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
+  }
+
+  [data-slot="table-body"] > tr:hover > th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    background: var(--muted);
+  }
+
+  [data-slot="table-body"] > tr:last-child > th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    border-bottom: 0;
+  }
+
   /* A header that sorts is a link; the one in force says its order with an arrow beside the word,
      and aria-sort says it to a screen reader, so the order is never shown by colour alone. */
   .sort {

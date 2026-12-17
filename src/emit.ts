@@ -246,7 +246,9 @@ function tokensCss(m: Model): string {
   const root = [
     // light-dark() picks by the used color-scheme of the element where a role is finally used, so
     // the explicit overrides below only have to set color-scheme and every role follows.
-    'color-scheme: light dark;',
+    // --_scheme carries the nearest explicit theme down the tree (a custom property inherits): a token scope that is not the root
+    // (a product scoping this file under its own class) re-declares color-scheme, and without it would shadow the theme html chose.
+    'color-scheme: var(--_scheme, light dark);',
     ...m.roles.map((r) => `--${r}: ${pair(m.colors[r]!)};`),
     ...geometry(m),
   ]
@@ -254,8 +256,8 @@ function tokensCss(m: Model): string {
     `/* ${HEADER} */\n`,
     block(':root', root),
     "/* An explicit theme (the person's choice, or an MCP host's) wins over the system setting. */",
-    block('[data-theme="light"]', ['color-scheme: light;']),
-    block('[data-theme="dark"]', ['color-scheme: dark;']),
+    block('[data-theme="light"]', ['--_scheme: light;', 'color-scheme: light;']),
+    block('[data-theme="dark"]', ['--_scheme: dark;', 'color-scheme: dark;']),
     '/* Under reduced motion every duration is 0 (D-27): what is built on the tokens stops moving. */',
     `@media (prefers-reduced-motion: reduce) {\n${block(
       '  :root',
