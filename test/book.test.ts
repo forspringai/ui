@@ -183,6 +183,16 @@ describe('the book as written', () => {
       }
   })
 
+  test('no title, contents entry or link text starts with a number and a dot', () => {
+    for (const [name, text] of Object.entries(files)) {
+      expect(text, `${name}: <title>`).not.toMatch(/<title>\s*\d+\./)
+      expect(text, `${name}: a heading or contents entry`).not.toMatch(
+        /<(h1|strong|a)[^>]*>\s*\d+\.\s/,
+      )
+      expect(text, `${name}: the side menu`).not.toMatch(/class="menu-link"[^>]*>\s*\d+\./)
+    }
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const text of Object.values(files)) {

@@ -125,11 +125,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
   space: (m) =>
     table({
       label: 'Afstandstrin',
-      columns: [
-        { label: 'Trin', num: true },
-        { label: 'Afstand', num: true },
-        { label: 'Billede' },
-      ],
+      columns: [{ label: 'Trin' }, { label: 'Afstand', num: true }, { label: 'Billede' }],
       rows: Object.entries(m.space).map(([k, v]) => [
         k,
         px(v),
@@ -150,17 +146,17 @@ const TABLES: Record<string, (m: Model) => Html> = {
     table({
       label: 'Skriftstørrelser',
       columns: [
-        { label: 'Skala' },
         { label: 'Trin' },
         { label: 'Størrelse', num: true },
         { label: 'Linjehøjde', num: true },
+        { label: 'Skala' },
       ],
       rows: Object.entries(m.text).flatMap(([ladder, steps]) =>
         Object.entries(steps).map(([step, size]) => [
-          LADDER[ladder] ?? ladder,
           html`<code>${ladder}-${step}</code>`,
           px(size),
           da(m.leading[ladder]![step]!),
+          LADDER[ladder] ?? ladder,
         ]),
       ),
     }),
@@ -522,7 +518,7 @@ const BOOK_CSS = `
 .book-logo { margin: var(--space-4) 0; }
 .book-logo img { display: block; max-inline-size: 100%; block-size: auto; }
 .book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
-.book-pager { display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
+.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
 .book-contents li { display: grid; gap: var(--space-1); }
 `
@@ -569,7 +565,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
       {
         items: [
           { label: 'Indhold', href: 'index.html' },
-          ...pages.map((p) => ({ label: `${p.n}. ${p.title}`, href: `${p.slug}.html` })),
+          ...pages.map((p) => ({ label: p.title, href: `${p.slug}.html` })),
         ],
       },
     ],
@@ -611,7 +607,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p><ol class="book-contents">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.n}. ${p.title}</strong></a><span>${p.lede}</span></li>`)}</ol><nav class="book-pager" aria-label="Sider"><span></span><a href="${pages[0]!.slug}.html">${pages[0]!.title} →</a></nav>`,
+    html`<h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p><ol class="book-contents">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.title}</strong></a><span>${p.lede}</span></li>`)}</ol><nav class="book-pager" aria-label="Sider"><span></span><a href="${pages[0]!.slug}.html">${pages[0]!.title} →</a></nav>`,
   )
   return files
 }
