@@ -4930,6 +4930,13 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/audit.test.ts `stacked-touch (D-240)`: `stacked-touch-bands-negatives.html` (two bands, different fills: none), `stacked-touch-bands-red.html` (same fill: one error); red, green and negatives unchanged.
 - **Number:** D-246 may be taken on another open PR, so this is D-247.
 
+## D-248: barecn mode for `state()` (no version bump; epic doz)
+
+- **Context:** D-244 and D-245 left `state()`. Default stays `kit`; the default markup is byte-identical (tested against fixed strings).
+- **API:** `ui?: 'kit' | 'barecn'` on `StateOptions`. Unset, `setUi()`'s default.
+- **Map:** a FAILED state draws `div.alert[data-variant=destructive][role=alert]` with the error icon, the title as `<strong>`, the text and the ref in the `<section>`, the action in a `<footer>` (as `errorState()`, D-245). EMPTY and LOADING stay the kit's markup in both modes: barecn/Basecoat has no empty-state or skeleton component in the compiled console CSS yet; a later decision maps them when lead-ui's CSS has them.
+- **Not covered:** the table's chips.
+
 ## D-249: `edge-align` and `row-align`: one block off its siblings' edge, one item off its row, are audit errors (no version bump; tick 1bv, rule F)
 
 - **Fault (promise p-57ad37c9, SiteSpring's alignment check):** the alignment rules released since v0.109 (`alignment-shared-edge`, `-shared-baseline`) read only a stack that mostly shares one edge and one text line in a row with a 2 px spread. Two planted faults on a test page gave no finding: one paragraph indented 37 px among three, and one text 9 px below the top of its row.

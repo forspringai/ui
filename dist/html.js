@@ -1183,6 +1183,10 @@ export function state(o) {
     if (o.kind === 'loading') {
         return html `<div class="data-state loading" role="status" aria-live="polite"><span class="visually-hidden">${o.title}</span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>`;
     }
+    if (o.kind === 'failed' && (o.ui ?? getUi()) === 'barecn') {
+        const ref = o.ref ? errorRef({ lang: o.lang ?? 'da', ref: o.ref }) : '';
+        return html `<div class="alert" data-variant="destructive" role="alert">${icon(NOTICE_ICON.error)}<strong>${o.title}</strong><section>${o.text ?? ''}${ref}</section>${o.action ? html `<footer>${o.action}</footer>` : ''}</div>`;
+    }
     const role = o.kind === 'failed' ? raw(' role="alert"') : '';
     return html `<div class="data-state ${o.kind}"${role}><p class="data-state-title">${o.title}</p>${o.text ? html `<p class="data-state-text">${o.text}</p>` : ''}${o.ref && o.kind === 'failed' ? errorRef({ lang: o.lang ?? 'da', ref: o.ref }) : ''}${o.action ? html `<div class="data-state-actions">${o.action}</div>` : ''}</div>`;
 }
