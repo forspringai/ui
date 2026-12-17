@@ -3523,7 +3523,7 @@ export function cellBaselines(root: ParentNode = document): BasicsFinding[] {
  * table-last-control-visible (D-257): the last column of a table never has its control cut by the table's scroll area. Always an error. In
  * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
  * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
- * LAST cell of a row must lie fully inside the container's visible box (its padding box) and inside the padding box of every ancestor
+ * LAST cell of a row must lie inside the container's visible box (its padding box) at the end it is scrolled to (the start side is one scroll back, so it is not read) and inside the padding box of every ancestor
  * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
  * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
@@ -3582,7 +3582,10 @@ export function tableLastControlVisible(root: ParentNode = document): BasicsFind
           const top = nr.top + n.clientTop
           const right = left + n.clientWidth
           const bottom = top + n.clientHeight
-          const x = Math.max(0, left - r.left, r.right - right)
+          // the scroll area itself is read at its end only: what lies before its start (under a sticky first column, in a cell wider than the room left) is one scroll back, not cut
+          const x = isBox
+            ? Math.max(0, r.right - right)
+            : Math.max(0, left - r.left, r.right - right)
           const y = isBox ? 0 : Math.max(0, top - r.top, r.bottom - bottom)
           if ((cs.overflowX !== 'visible' || isBox) && x > clipX) {
             clipX = x
