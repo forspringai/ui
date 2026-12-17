@@ -385,6 +385,8 @@ export function DataTable<Row>(props: DataTableProps<Row>): ReactElement {
         createElement(
           'caption',
           {
+            'data-slot': 'table-caption',
+            'data-visible': caption ? '' : undefined,
             className: caption
               ? 'px-4 py-3 text-start font-semibold text-foreground'
               : 'visually-hidden',
