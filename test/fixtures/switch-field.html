@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch next to a text field</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/components.css">
+<style>
+  /* A stand-in for Basecoat/barecn's switch: it sits in an EARLIER layer than the kit's (barecn ships in `components`), sets only what the
+     real one sets that matters here (appearance, 2rem x 1.15rem, a pill radius). The kit's field rules are in the last layer, so they win. */
+  @layer components {
+    input.input[type="checkbox"][role="switch"] {
+      appearance: none;
+      width: 2rem;
+      height: 1.15rem;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: radial-gradient(circle at 10px 50%, var(--background) 7px, transparent 7.5px) var(--input);
+      flex: none;
+    }
+    input.input[type="checkbox"][role="switch"]:checked { background: radial-gradient(circle at 22px 50%, var(--background) 7px, transparent 7.5px) var(--primary); }
+  }
+  body { margin: 0; padding: 24px; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  .row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .row label { flex: none; }
+</style>
+</head>
+<body>
+<div class="row"><label for="s1">Notify me</label><input id="s1" class="input" type="checkbox" role="switch" checked></div>
+<div class="row"><label for="s2">Digest</label><input id="s2" class="input" type="checkbox" role="switch"></div>
+<div class="row"><label for="t1">Name</label><input id="t1" type="text" value="Acme"></div>
+</body>
+</html>

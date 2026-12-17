@@ -192,7 +192,7 @@
     color: var(--primary-foreground);
   }
 
-  input:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  input:where(:not([role="switch"])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
   select:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
   textarea:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 400 var(--text-content-body)/var(--_control-line) var(--font-sans);
@@ -272,7 +272,7 @@
 
 
 
-  input[type="checkbox"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  input[type="checkbox"]:where(:not([role="switch"])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
   input[type="radio"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     width: 18px;
     height: 18px;
