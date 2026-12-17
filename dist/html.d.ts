@@ -457,6 +457,8 @@ export type FieldOptions = {
     /** Beside the label, outside it: a tooltip() with more about the field (D-26). Not for what a
      *  person needs to fill it in; that is the hint, which is always shown. */
     help?: Content;
+    /** The markup system for this call (D-245): 'barecn' draws label.label, input/textarea/select with barecn's classes; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /** A label, its control, a hint and an error, wired with aria-describedby and aria-invalid. */
 export declare function field(o: FieldOptions): Html;
@@ -529,6 +531,8 @@ export type ErrorSummaryOptions = {
     title?: Content;
     /** The summary's own id, for a page that moves focus to it; "error-summary" by default. */
     id?: string;
+    /** The markup system for this call (D-245): 'barecn' draws `div.alert[data-variant=destructive]`; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /**
  * A failed submit's summary, at the top of the form (D-30, docs/usage.md section 4): the error
@@ -549,6 +553,8 @@ export type ErrorStateOptions = {
         href: string;
         safe: boolean;
     };
+    /** The markup system for this call (D-245): 'barecn' draws `div.alert[data-variant=destructive]`; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /**
  * The one error component (D-232): the error notice with a plain line on what happened, a closed fold with the trace id
@@ -580,6 +586,8 @@ export type RemovableTagOptions = {
         /** Where it submits, when that is not the form's own action. */
         formAction?: string;
     };
+    /** The markup system for this call (D-245): 'barecn' draws `span.badge[data-variant]`; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /**
  * A tag with a remove button inside it (D-52): "Chef" with an x that takes the role away. The button
@@ -826,6 +834,8 @@ export type PaginationOptions = {
     label?: string | undefined;
     /** The order the rows are in, after the range: "1–6 af 248, værst først". */
     order?: Content;
+    /** The markup system for this call (D-245): 'barecn' draws barecn's ghost small buttons; unset, setUi()'s default. */
+    ui?: UiMode;
 };
 /**
  * "1–6 af 248" and Previous and Next as links, in a labelled nav. At an end the word stays where it

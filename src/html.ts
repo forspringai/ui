@@ -1002,10 +1002,13 @@ export type FieldOptions = {
   /** Beside the label, outside it: a tooltip() with more about the field (D-26). Not for what a
    *  person needs to fill it in; that is the hint, which is always shown. */
   help?: Content
+  /** The markup system for this call (D-245): 'barecn' draws label.label, input/textarea/select with barecn's classes; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /** A label, its control, a hint and an error, wired with aria-describedby and aria-invalid. */
 export function field(o: FieldOptions): Html {
+  const bc = (o.ui ?? getUi()) === 'barecn'
   const id = o.id ?? o.name
   const hintId = o.hint ? `${id}-hint` : undefined
   const errorId = o.error ? `${id}-error` : undefined
@@ -1023,10 +1026,10 @@ export function field(o: FieldOptions): Html {
   }
   const control =
     o.control === 'textarea'
-      ? html`<textarea${raw(attrs({ ...common, placeholder: o.placeholder }))}>${o.value ?? ''}</textarea>`
+      ? html`<textarea${raw(attrs({ class: bc ? 'textarea' : undefined, ...common, placeholder: o.placeholder }))}>${o.value ?? ''}</textarea>`
       : o.control === 'select'
-        ? html`<select${raw(attrs(common))}>${(o.options ?? []).map((op) => html`<option${raw(attrs({ value: op.value, selected: op.selected }))}>${op.label}</option>`)}</select>`
-        : html`<input${raw(attrs({ ...common, type: o.type ?? 'text', value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`
+        ? html`<select${raw(attrs({ class: bc ? 'select' : undefined, ...common }))}>${(o.options ?? []).map((op) => html`<option${raw(attrs({ value: op.value, selected: op.selected }))}>${op.label}</option>`)}</select>`
+        : html`<input${raw(attrs({ class: bc ? 'input' : undefined, ...common, type: o.type ?? 'text', value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`
   const word = o.required
     ? o.requiredWord === false
       ? undefined
@@ -1034,7 +1037,9 @@ export function field(o: FieldOptions): Html {
     : o.optional
       ? FORM[o.lang ?? 'da'].optional
       : undefined
-  const label = html`<label for="${id}">${o.label}${word ? html` <span class="field-mark">(${word})</span>` : ''}</label>`
+  const label = html`<label${raw(attrs({ class: bc ? 'label' : undefined, for: id }))}>${o.label}${word ? html` <span class="field-mark">(${word})</span>` : ''}</label>`
+  if (bc)
+    return html`<div class="field grid">${o.help ? html`<div class="field-head">${label}${o.help}</div>` : label}${control}${o.hint ? html`<p class="text-muted-foreground" id="${hintId!}">${o.hint}</p>` : ''}${o.error ? html`<p class="text-destructive" id="${errorId!}">${o.error}</p>` : ''}</div>`
   return html`<div class="field">${o.help ? html`<div class="field-head">${label}${o.help}</div>` : label}${control}${o.hint ? html`<p class="hint" id="${hintId!}">${o.hint}</p>` : ''}${o.error ? html`<p class="field-error" id="${errorId!}">${o.error}</p>` : ''}</div>`
 }
 
@@ -1225,6 +1230,8 @@ export type ErrorSummaryOptions = {
   title?: Content
   /** The summary's own id, for a page that moves focus to it; "error-summary" by default. */
   id?: string
+  /** The markup system for this call (D-245): 'barecn' draws `div.alert[data-variant=destructive]`; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /**
@@ -1236,6 +1243,8 @@ export type ErrorSummaryOptions = {
 export function errorSummary(o: ErrorSummaryOptions): Html {
   if (!o.errors.length) return html``
   const id = o.id ?? 'error-summary'
+  if ((o.ui ?? getUi()) === 'barecn')
+    return html`<div${raw(attrs({ class: 'alert', 'data-variant': 'destructive', id, role: 'alert', tabindex: '-1', autofocus: '', 'aria-labelledby': `${id}-title` }))}>${icon(NOTICE_ICON.error)}<h2 id="${`${id}-title`}">${o.title ?? FORM[o.lang].summary}</h2><section><ul>${o.errors.map((e) => html`<li><a href="${`#${e.field}`}">${e.message}</a></li>`)}</ul></section></div>`
   return html`<div${raw(attrs({ class: 'notice error error-summary', id, role: 'alert', tabindex: '-1', autofocus: '', 'aria-labelledby': `${id}-title` }))}>${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span><h2 class="notice-title" id="${`${id}-title`}">${o.title ?? FORM[o.lang].summary}</h2><ul class="error-summary-list">${o.errors.map((e) => html`<li><a href="${`#${e.field}`}">${e.message}</a></li>`)}</ul></div></div>`
 }
 
@@ -1248,6 +1257,8 @@ export type ErrorStateOptions = {
   /** "Prøv igen" / "Try again", a link to repeat the action. Drawn only when `safe` is true: the caller says that
    *  repeating it cannot do harm (a read, or a write with an idempotency key). Never retry a payment or a send by default. */
   retry?: { href: string; safe: boolean }
+  /** The markup system for this call (D-245): 'barecn' draws `div.alert[data-variant=destructive]`; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 const ERROR_STATE: Record<Lang, { details: string; retry: string }> = {
@@ -1263,9 +1274,12 @@ const ERROR_STATE: Record<Lang, { details: string; retry: string }> = {
  */
 export function errorState(o: ErrorStateOptions): Html {
   const t = ERROR_STATE[o.lang]
+  const bc = (o.ui ?? getUi()) === 'barecn'
   const retry = o.retry?.safe
-    ? html`<a${bt({ variant: 'critical', small: true }, 'button small critical')} href="${safeHref(o.retry.href)}">${t.retry}</a>`
+    ? html`<a${bt({ variant: 'critical', small: true }, 'button small critical', o.ui)} href="${safeHref(o.retry.href)}">${t.retry}</a>`
     : ''
+  if (bc)
+    return html`<div class="alert" data-variant="destructive" role="alert">${icon(NOTICE_ICON.error)}<strong>${NOTICE_LABEL[o.lang].error}</strong><section>${o.text}<details class="error-details"><summary>${t.details}</summary>${errorRef({ lang: o.lang, ref: o.trace })}</details></section>${retry ? html`<footer>${retry}</footer>` : ''}</div>`
   return html`<div class="notice error error-state" role="alert">${icon(NOTICE_ICON.error)}<div class="notice-body"><span class="notice-label">${NOTICE_LABEL[o.lang].error}</span>${o.text}<details class="error-details"><summary>${t.details}</summary>${errorRef({ lang: o.lang, ref: o.trace })}</details></div>${retry}</div>`
 }
 
@@ -1314,6 +1328,8 @@ export type RemovableTagOptions = {
     /** Where it submits, when that is not the form's own action. */
     formAction?: string
   }
+  /** The markup system for this call (D-245): 'barecn' draws `span.badge[data-variant]`; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /**
@@ -1335,6 +1351,8 @@ export function removableTag(o: RemovableTagOptions): Html {
     form: o.remove.form,
     formaction: o.remove.formAction === undefined ? undefined : safeHref(o.remove.formAction),
   }
+  if ((o.ui ?? getUi()) === 'barecn')
+    return html`<span${raw(attrs({ class: 'badge', 'data-variant': o.tone ? BADGE_VARIANT[o.tone] : 'outline' }))}>${o.text}<button${raw(attrs(a))}>${icon('x')}<span class="visually-hidden">${o.remove.label}</span></button></span>`
   return html`<span class="${cls('tag', o.tone, 'removable')!}">${o.text}<button${raw(attrs(a))}>${icon('x')}<span class="visually-hidden">${o.remove.label}</span></button></span>`
 }
 
@@ -1818,6 +1836,8 @@ export type PaginationOptions = {
   label?: string | undefined
   /** The order the rows are in, after the range: "1–6 af 248, værst først". */
   order?: Content
+  /** The markup system for this call (D-245): 'barecn' draws barecn's ghost small buttons; unset, setUi()'s default. */
+  ui?: UiMode
 }
 
 /**
@@ -1833,8 +1853,8 @@ export function pagination(o: PaginationOptions): Html {
       : `0 ${t.of} 0`
   const step = (href: string | undefined, label: string, rel: string) =>
     href === undefined
-      ? html`<span${bt({ variant: 'ghost', small: true }, 'button ghost small')} aria-disabled="true">${label}</span>`
-      : html`<a${bt({ variant: 'ghost', small: true }, 'button ghost small')} href="${safeHref(href)}" rel="${rel}">${label}</a>`
+      ? html`<span${bt({ variant: 'ghost', small: true }, 'button ghost small', o.ui)} aria-disabled="true">${label}</span>`
+      : html`<a${bt({ variant: 'ghost', small: true }, 'button ghost small', o.ui)} href="${safeHref(href)}" rel="${rel}">${label}</a>`
   const order = o.order ? html`<span class="pagination-order">, ${o.order}</span>` : ''
   return html`<nav class="pagination" aria-label="${o.label ?? t.pages()}"><p class="pagination-range">${range}${order}</p><span class="pagination-steps">${step(o.prevHref, t.prev, 'prev')}${step(o.nextHref, t.next, 'next')}</span></nav>`
 }
