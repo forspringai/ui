@@ -2123,6 +2123,46 @@
     background: var(--card);
   }
 
+  /* The last column's control is never cut (D-257). The scroll area ends with room: the last cell keeps a little more than the others
+     at its inline end, and a scroll that snaps or jumps to a control leaves the same room. A cell holds no overflow of its own. */
+  .table-wrap {
+    scroll-padding-inline-end: var(--space-5);
+  }
+
+  .table-wrap table :where(tr > :is(th, td):last-child:not(:first-child)) {
+    padding-inline-end: calc(var(--space-4) + var(--space-1));
+  }
+
+  /* A fold in a cell (<details><summary>) draws its own marker, a chevron in the cell's text colour, inside the summary's box: the browser's
+     triangle is a list item's marker and goes when a product makes the summary a flex box (FlowSpring's run page at 390 px, "Output" with no
+     triangle). It sets no display, so a product's own display on the summary still applies and the marker stays. */
+  .table-wrap table :where(td, th) > details > summary {
+    list-style: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .table-wrap table :where(td, th) > details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .table-wrap table :where(td, th) > details > summary::before {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-end: var(--space-2);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-1px) rotate(-45deg);
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .table-wrap table :where(td, th) > details[open] > summary::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+
   .table-wrap caption {
     text-align: left;
     padding: var(--space-3) var(--space-4);

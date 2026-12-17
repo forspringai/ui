@@ -6388,6 +6388,67 @@ describe('table-scroll-needless and cell-baselines (D-250)', () => {
   }, 60_000)
 })
 
+// table-last-control-visible (D-257): the last column's control is whole at the far right end of the table's scroll area. Always an error.
+describe('table-last-control-visible (D-257)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'table-last-control-visible')
+
+  test('a toggle in the last cell that the cell clips is an error naming the element, the container and the clipped px', async () => {
+    const r = await audit(
+      options([fx('table-last-control-red')], { widths: [390, 1440], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r)
+    expect(f.length).toBeGreaterThan(0)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f[0]!.selector.split(' > ').pop()).toBe('summary')
+    expect(f[0]!.value).toMatch(
+      /"Output" \(.*summary\) in the last column of div#steps is cut by details.* at the far right end of the scroll: \d+(\.\d)? px horizontally/,
+    )
+  }, 60_000)
+
+  test('the same table with a product summary display and a frame block with a button and a link is whole, light and dark, from a phone to 1920', async () => {
+    const r = await audit(
+      options([fx('table-last-control-green')], {
+        widths: [390, 1440, 1920],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a fold in a cell keeps its own marker when a product makes the summary a flex box, and the last cell keeps room at its end', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(fx('table-last-control-green'))
+      const m = await page.evaluate(() => {
+        const s = document.querySelector('#out > summary') as HTMLElement
+        const b = getComputedStyle(s, '::before')
+        const td = s.closest('td') as HTMLElement
+        const box = td.closest('.table-wrap') as HTMLElement
+        return {
+          display: getComputedStyle(s).display,
+          marker: { content: b.content, width: b.width },
+          cellEnd: getComputedStyle(td).paddingInlineEnd,
+          scrollPad: getComputedStyle(box).scrollPaddingInlineEnd,
+          inside:
+            s.getBoundingClientRect().right <= box.getBoundingClientRect().right - box.clientLeft,
+        }
+      })
+      expect(m.display).toBe('inline-flex')
+      expect(m.marker).toMatchObject({ content: '""', width: '6px' })
+      expect(parseFloat(m.cellEnd)).toBeGreaterThan(16)
+      expect(parseFloat(m.scrollPad)).toBeGreaterThan(0)
+      expect(m.inside).toBe(true)
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+})
+
 // product-name and chrome-tone (D-173): the brand's spelling of the suite's names, and no exclamation mark or emoji in product chrome.
 // Always errors; the measures run in the page and its frames.
 describe('product-name and chrome-tone (D-173)', () => {

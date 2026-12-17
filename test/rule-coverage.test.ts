@@ -162,6 +162,10 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['table-wide-red.html'],
     green: ['table-wide-green.html', 'table-wide-negatives.html'],
   },
+  'table-last-control-visible': {
+    red: ['table-last-control-red.html'],
+    green: ['table-last-control-green.html'],
+  },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],

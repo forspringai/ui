@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>table-last-control-visible, red: a box in the last cell clips its disclosure (overflow hidden on a narrow box)</title>
+<style>
+  /* a product's truncating box round the toggle: the toggle is wider than the box and the box clips it */
+  td:last-child > details { overflow: hidden; inline-size: 2.5rem; }
+  /* a product's own rule for the toggle in a cell, as FlowSpring's run page has it: at a phone width the summary is a flex box (no list item, so no marker) and a touch target */
+  td > details > summary { white-space: nowrap; }
+  @media (pointer: coarse), (max-width: 560px) {
+    td > details > summary { display: inline-flex; align-items: center; min-height: var(--control-touch); min-width: var(--control-touch); }
+  }
+</style>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Hovedmenu"><ul><li><a href="#" aria-current="page">Kørsler</a></li><li><a href="#">Flows</a></li></ul></nav>
+<main id="box">
+  <h1>Kørsel</h1>
+  <h2>Trin</h2>
+  <div class="table-wrap" id="steps" role="region" aria-label="Trin" tabindex="0">
+    <table>
+      <thead><tr><th>Trin</th><th>Tilstand</th><th>Output</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">rapport</th><td><span class="signal ok"><span class="signal-mark ok"></span>Færdig</span></td><td><details id="out"><summary>Output</summary><pre>{"ok": true}</pre></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</div>
+</div>
+</body>
+</html>

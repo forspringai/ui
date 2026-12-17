@@ -3383,6 +3383,103 @@ export function cellBaselines(root = document) {
     return out;
 }
 /**
+ * table-last-control-visible (D-257): the last column of a table never has its control cut by the table's scroll area. Always an error. In
+ * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
+ * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
+ * LAST cell of a row must lie fully inside the container's visible box (its padding box) and inside the padding box of every ancestor
+ * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
+ * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
+ * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
+ */
+export function tableLastControlVisible(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const TOL = 0.5;
+    const out = [];
+    for (const box of root.querySelectorAll('.table-wrap, [data-slot="table-container"]')) {
+        if (out.length >= 20)
+            break;
+        if (!box.checkVisibility())
+            continue;
+        const before = box.scrollLeft;
+        box.scrollLeft = box.scrollWidth;
+        const cells = new Set();
+        for (const row of box.querySelectorAll('tr')) {
+            const last = row.lastElementChild;
+            if (last && /^(TD|TH)$/.test(last.tagName))
+                cells.add(last);
+        }
+        for (const cell of cells) {
+            const controls = cell.querySelectorAll('a[href], button, summary, input:not([type="hidden"]), select, textarea, [role="button"]');
+            for (const el of controls) {
+                if (out.length >= 20)
+                    break;
+                if (!el.checkVisibility({ visibilityProperty: true }))
+                    continue;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 1 || r.height <= 1)
+                    continue;
+                // the visible box: the container's padding box, then each clipping ancestor's on the way up
+                let clipX = 0;
+                let clipY = 0;
+                let by = box;
+                for (let n = el.parentElement; n; n = n.parentElement) {
+                    const cs = getComputedStyle(n);
+                    const isBox = n === box;
+                    if (!isBox && cs.overflowX === 'visible' && cs.overflowY === 'visible')
+                        continue;
+                    const nr = n.getBoundingClientRect();
+                    const left = nr.left + n.clientLeft;
+                    const top = nr.top + n.clientTop;
+                    const right = left + n.clientWidth;
+                    const bottom = top + n.clientHeight;
+                    const x = Math.max(0, left - r.left, r.right - right);
+                    const y = isBox ? 0 : Math.max(0, top - r.top, r.bottom - bottom);
+                    if ((cs.overflowX !== 'visible' || isBox) && x > clipX) {
+                        clipX = x;
+                        by = n;
+                    }
+                    if (!isBox && cs.overflowY !== 'visible' && y > clipY) {
+                        clipY = y;
+                        by = n;
+                    }
+                    if (isBox)
+                        break;
+                }
+                if (clipX <= TOL && clipY <= TOL)
+                    continue;
+                const what = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+                const label = what === '' ? path(el) : `"${what.length > 20 ? what.slice(0, 19) + '…' : what}"`;
+                out.push({
+                    rule: 'table-last-control-visible',
+                    selector: path(el),
+                    message: `${label} (${path(el)}) in the last column of ${path(box)} is cut by ${by === box ? 'the scroll area' : path(by)} at the far right end of the scroll: ${r1(clipX)} px horizontally${clipY > TOL ? `, ${r1(clipY)} px vertically` : ''} (the control is ${r1(r.left)} to ${r1(r.right)}, the visible box ends at ${r1(by.getBoundingClientRect().left + by.clientLeft + by.clientWidth)})`,
+                    expected: 'the last column keeps its controls whole: inside the scroll area at its far right end, and inside every ancestor that clips',
+                    note: 'the kit gives the last cell room at its inline end and draws a fold marker of its own in a cell (D-257); remove an overflow:hidden or a fixed width on the cell or its box, or a negative margin that pushes the control out',
+                    rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+                    error: true,
+                });
+            }
+        }
+        box.scrollLeft = before;
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -4182,6 +4279,7 @@ export function basicsMeasures(root = document) {
         ...loneOffset(root),
         ...tableScrollNeedless(root),
         ...cellBaselines(root),
+        ...tableLastControlVisible(root),
         ...productName(root),
         ...chromeTone(root),
         ...textRules(root),
