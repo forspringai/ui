@@ -4929,3 +4929,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Rule:** part (2) skips a pair when both boxes are full-bleed (left edge <= 1 px from the document's left edge, right edge <= 1 px from `document.documentElement.clientWidth`) and their computed background colours differ. Two full-bleed boxes of the same colour that touch stay a finding. Part (1), a control above a box, is unchanged.
 - **Tests:** test/audit.test.ts `stacked-touch (D-240)`: `stacked-touch-bands-negatives.html` (two bands, different fills: none), `stacked-touch-bands-red.html` (same fill: one error); red, green and negatives unchanged.
 - **Number:** D-246 may be taken on another open PR, so this is D-247.
+
+## D-248: barecn mode for `state()` (no version bump; epic doz)
+
+- **Context:** D-244 and D-245 left `state()`. Default stays `kit`; the default markup is byte-identical (tested against fixed strings).
+- **API:** `ui?: 'kit' | 'barecn'` on `StateOptions`. Unset, `setUi()`'s default.
+- **Map:** a FAILED state draws `div.alert[data-variant=destructive][role=alert]` with the error icon, the title as `<strong>`, the text and the ref in the `<section>`, the action in a `<footer>` (as `errorState()`, D-245). EMPTY and LOADING stay the kit's markup in both modes: barecn/Basecoat has no empty-state or skeleton component in the compiled console CSS yet; a later decision maps them when lead-ui's CSS has them.
+- **Not covered:** the table's chips.
+
