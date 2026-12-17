@@ -4915,9 +4915,25 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Map:** field: `div.field.grid` (gap set once in the console CSS: label to control 12 px), `label.label`, `input.input` / `textarea.textarea` / `select.select`, hint `p.text-muted-foreground`, error `p.text-destructive`; ids, `for`, `aria-describedby` and `aria-invalid` as in kit. errorSummary: `div.alert[data-variant=destructive]` with the same id, `role="alert"`, `tabindex="-1"`, `autofocus` and `aria-labelledby`; icon, `<h2>` title, `<section><ul>` of links. errorState: the same alert with a `<strong>` label, `<section>` (text, `details` with the ref) and a `<footer>` holding the retry as a barecn destructive small button. removableTag: `span.badge` (tone mapped as `tag()`), the remove button keeps `tag-remove` and its visually-hidden label as the only name. pagination: the nav, range and steps stay; the two buttons are barecn ghost small, an end is a `span` with `aria-disabled`.
 - **Not covered:** the table's search and chips, `state()`, `strip()`; the table's `paging` option follows `setUi()`'s default, not the table's `ui`.
 
+## D-246: `pageHeader()` for a server-drawn page, and barecn mode for `strip()`'s action (no version bump; epic doz)
+
+- **Context:** `PageHeader` (D-238) is a React block; a server-drawn console had no html helper and drew the box by hand (areas/ui PAGE-HEADER-SERVER.md). `strip()` (D-48) kept its own bordered action button in barecn consoles.
+- **API:** `pageHeader({ title, lede?, back?, status?, primary?, secondary?, ui? })` in `@forspring/ui/html`: `<header class="page-header">` with the kit's `.back`, one h1 with an optional `tag()` status, the lede, and `.page-header-actions` (the primary first; the secondaries are ghost buttons unless a `variant` says otherwise). Buttons and tag follow `ui` / `setUi()`. `strip({ ui })`: unset, `setUi()`'s default.
+- **Map:** the strip keeps its box, amber and ellipsis in both modes; only the action changes: kit `.strip-action`, barecn `.btn[data-variant=ghost][data-size=sm]` (a link, or the submit button inside the POST form, hidden fields kept); `.strip .btn` takes the strip's ink.
+- **Layout:** title left and actions right from 561 px; at 560 px and under the actions stack, each full width. CSS in components.css, tokens only. Kit-mode `strip()` output is byte-identical (tested).
+- **Not covered:** `state()` and the table's chips.
+
+## D-247: `stacked-touch` part 2 skips two full-bleed bands of different fills (no version bump)
+
+- **Context:** a website's bands (`main > section.section` followed by `section.section-soft`) each span the whole viewport width, differ in background and touch by design. D-240 part 2 flagged them as a box on a box.
+- **Rule:** part (2) skips a pair when both boxes are full-bleed (left edge <= 1 px from the document's left edge, right edge <= 1 px from `document.documentElement.clientWidth`) and their computed background colours differ. Two full-bleed boxes of the same colour that touch stay a finding. Part (1), a control above a box, is unchanged.
+- **Tests:** test/audit.test.ts `stacked-touch (D-240)`: `stacked-touch-bands-negatives.html` (two bands, different fills: none), `stacked-touch-bands-red.html` (same fill: one error); red, green and negatives unchanged.
+- **Number:** D-246 may be taken on another open PR, so this is D-247.
+
 ## D-248: barecn mode for `state()` (no version bump; epic doz)
 
 - **Context:** D-244 and D-245 left `state()`. Default stays `kit`; the default markup is byte-identical (tested against fixed strings).
 - **API:** `ui?: 'kit' | 'barecn'` on `StateOptions`. Unset, `setUi()`'s default.
 - **Map:** a FAILED state draws `div.alert[data-variant=destructive][role=alert]` with the error icon, the title as `<strong>`, the text and the ref in the `<section>`, the action in a `<footer>` (as `errorState()`, D-245). EMPTY and LOADING stay the kit's markup in both modes: barecn/Basecoat has no empty-state or skeleton component in the compiled console CSS yet; a later decision maps them when lead-ui's CSS has them.
 - **Not covered:** the table's chips.
+

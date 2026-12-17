@@ -6248,6 +6248,24 @@ describe('stacked-touch (D-240)', () => {
     expect(of(r, 'stacked-touch').map((f) => `${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 
+  test('two full-bleed bands of different fills touch by design: no finding (D-247)', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-bands-negatives')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(of(r, 'stacked-touch').map((f) => `${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('two full-bleed bands of the same fill that touch are still an error (D-247)', async () => {
+    const r = await audit(options([fx('stacked-touch-bands-red')], desk), browser)
+    const f = of(r, 'stacked-touch')
+    expect(f.map((x) => x.selector.split(' > ').pop())).toEqual(['section#b'])
+    expect(f[0]!.value).toMatch(/a box touches a box \(0 px\)/)
+  }, 60_000)
+
   test("ui's own demo, button inventory and standard pages have no stacked-touch finding at 380 and 1280, light and dark", async () => {
     const r = await audit(
       options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
