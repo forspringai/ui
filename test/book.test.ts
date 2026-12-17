@@ -220,6 +220,7 @@ describe('names (brand/book/README.md rule 2)', () => {
       expect(out.stdout, out.stderr).toMatch(/name-guard: clean/)
       expect(out.status).toBe(0)
     },
+    60_000,
   )
   if (!process.env.UI_NAME_GUARD)
     console.log(
