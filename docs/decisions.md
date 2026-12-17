@@ -4957,3 +4957,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Honest limits:** the last compound only (no cascade, no "this class is used on a table"), so `.cell-x` on a `td` is not seen; inline styles are matched on the element's own tag/class/type/role; JSX `style={{}}` objects are not read; a name outside the list (`.btn`-like `.cta`) is not a hit. The list is the spec's, widened only by `-suffix` names.
 - **Tests:** test/lint.test.ts over test/fixtures/lint/ (clean, red with all five categories, waived, expired, stale, custom-property-only, vendored, inline, media/list/nesting), plus the bin's exit codes; test/build.test.ts now also checks `dist/lint/`.
 - **Number:** D-251 is the next free after D-249 (main) with D-250 taken by the open table-width work; checked against `gh pr list` (none open) and origin/main.
+
+## D-253: a switch input is not a text field: the kit's field rules leave `input[role="switch"]` alone (no version bump)
+
+- **Fault (Infinitary, account admin):** a Basecoat/barecn switch, `<input type="checkbox" role="switch" class="input">`, took the kit's field rules: the 3 px `--radius-control` (square corners on a pill track) and the 18 px checkbox box (width and height) over the switch's own 2rem x 1.15rem. The kit sits in the last layer, so it beat the barecn layer.
+- **Fix:** `:where(:not([role="switch"]))` in two selectors of css/components.css: the `input, select, textarea` type/radius/width block, the checkbox/radio 18 px rule. Inside `:where()`, so specificity is unchanged. Every other input is byte-identical in behaviour. The kit's own `button[role=switch]` is a button and was never matched.
+- **Test:** test/switch-field-browser.test.ts with test/fixtures/switch-field.html (a barecn-style switch stand-in in an earlier layer plus a text input): switch radius is a pill and its size 32 x 18.4 px; the text input keeps 3 px and 44 px; 1280 and 390 px, light and dark. Red before the fix (radius 3).
+- **Number:** D-253, next free after open PRs D-250 to D-252.
