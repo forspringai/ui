@@ -2858,7 +2858,7 @@ export function noticeTouch(root = document) {
  * stacked-touch (D-240): two stacked sibling blocks in one container do not touch. Two faults, one rule, always an error:
  * (1) a control or a row of actions (a block whose last visible child is a button or a link-button, and that draws no box itself)
  * above a card, panel, table, fieldset or other drawn box with less than --rhythm-stack (16 px) between them; (2) a box on a box
- * (both draw a border or a fill, both block-level, neither a form control or a button, not two unbordered panels of different grounds, a light and a dark swatch) with 1 px or less between them. Pairs are consecutive in-flow
+ * (both draw a border or a fill, both block-level, neither a form control or a button, not two unbordered panels of different grounds, a light and a dark swatch, two full-bleed bands of different fills, D-247) with 1 px or less between them. Pairs are consecutive in-flow
  * visible siblings, one directly above the other and overlapping sideways (a pair side by side, wrapped, absolute, fixed or sticky is
  * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
  * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
@@ -2941,6 +2941,15 @@ export function stackedTouch(root = document) {
             c.getPropertyValue(`border-${s}-style`) !== 'none');
         return x.backgroundColor !== y.backgroundColor && !bordered(x) && !bordered(y);
     };
+    // two full-bleed bands of different fills (a website's sections) touch by design (D-247)
+    const viewW = document.documentElement.clientWidth;
+    const fullBleed = (el) => {
+        const q = el.getBoundingClientRect();
+        return q.left <= 1 && q.right >= viewW - 1;
+    };
+    const bands = (a, b) => fullBleed(a) &&
+        fullBleed(b) &&
+        getComputedStyle(a).backgroundColor !== getComputedStyle(b).backgroundColor;
     const words = (el) => {
         const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
         return text === '' ? path(el) : `"${text.length > 28 ? text.slice(0, 27) + '…' : text}"`;
@@ -2975,6 +2984,7 @@ export function stackedTouch(root = document) {
             boxLike(upper) &&
             boxLike(lower) &&
             !splitTone(upper, lower) &&
+            !bands(upper, lower) &&
             !/^(inline)/.test(getComputedStyle(upper).display) &&
             !/^(inline)/.test(getComputedStyle(lower).display))
             why = `a box touches a box (${r1(gap)} px)`;

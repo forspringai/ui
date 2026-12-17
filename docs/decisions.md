@@ -4922,3 +4922,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Map:** the strip keeps its box, amber and ellipsis in both modes; only the action changes: kit `.strip-action`, barecn `.btn[data-variant=ghost][data-size=sm]` (a link, or the submit button inside the POST form, hidden fields kept); `.strip .btn` takes the strip's ink.
 - **Layout:** title left and actions right from 561 px; at 560 px and under the actions stack, each full width. CSS in components.css, tokens only. Kit-mode `strip()` output is byte-identical (tested).
 - **Not covered:** `state()` and the table's chips.
+
+## D-247: `stacked-touch` part 2 skips two full-bleed bands of different fills (no version bump)
+
+- **Context:** a website's bands (`main > section.section` followed by `section.section-soft`) each span the whole viewport width, differ in background and touch by design. D-240 part 2 flagged them as a box on a box.
+- **Rule:** part (2) skips a pair when both boxes are full-bleed (left edge <= 1 px from the document's left edge, right edge <= 1 px from `document.documentElement.clientWidth`) and their computed background colours differ. Two full-bleed boxes of the same colour that touch stay a finding. Part (1), a control above a box, is unchanged.
+- **Tests:** test/audit.test.ts `stacked-touch (D-240)`: `stacked-touch-bands-negatives.html` (two bands, different fills: none), `stacked-touch-bands-red.html` (same fill: one error); red, green and negatives unchanged.
+- **Number:** D-246 may be taken on another open PR, so this is D-247.
