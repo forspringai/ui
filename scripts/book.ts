@@ -465,7 +465,7 @@ function renderBody(c: Ctx): string {
         const logo = c.logos[`brand/${m[2]}/logo.svg`]
         if (!logo) fail(p.file, ln, `no logo for "${m[2]}" in brand/`)
         out.push(
-          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(m[2]!)}, logo" height="64"></figure>`,
+          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="64"></figure>`,
         )
       }
     } else if ((m = /^\{\{table:([a-z]+)\}\}$/.exec(l.trim()))) {
