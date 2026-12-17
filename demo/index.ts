@@ -1106,7 +1106,7 @@ ${errorState({ lang: 'en', text: 'The payment did not go through. Check the card
 ${BAR_PHONE_DEMO}
 </section>
 <section id="table-wide"><h2>Tabel i fuld bredde</h2>
-<p>En side med en tabel bruger vinduets bredde: rammen og siden vokser til 1600 px, og tabellen ruller kun sidelæns, når vinduet ikke kan rumme den. Den første kolonne, rækkens navn, står fast i starten og skæres aldrig. I en celle står signalets prik og ord, teksten og linket på én grundlinje. Ét faktum pr. kolonne: tilstanden og tidspunktet har hver sin kolonne, eller står på én linje.</p>
+<p>En side med en tabel bruger vinduets bredde: rammen og siden vokser til 2560 px, og tabellen ruller kun sidelæns, når vinduet ikke kan rumme den. Den første kolonne, rækkens navn, står fast i starten og skæres aldrig. I en celle står signalets prik og ord, teksten og linket på én grundlinje. Ét faktum pr. kolonne: tilstanden og tidspunktet har hver sin kolonne, eller står på én linje.</p>
 ${TABLE_WIDE}
 </section>
 ${connectScript()}

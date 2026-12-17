@@ -4989,3 +4989,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Fix:** `:where(:not([role="switch"]))` in two selectors of css/components.css: the `input, select, textarea` type/radius/width block, the checkbox/radio 18 px rule. Inside `:where()`, so specificity is unchanged. Every other input is byte-identical in behaviour. The kit's own `button[role=switch]` is a button and was never matched.
 - **Test:** test/switch-field-browser.test.ts with test/fixtures/switch-field.html (a barecn-style switch stand-in in an earlier layer plus a text input): switch radius is a pill and its size 32 x 18.4 px; the text input keeps 3 px and 44 px; 1280 and 390 px, light and dark. Red before the fix (radius 3).
 - **Number:** D-253, next free after open PRs D-250 to D-252.
+
+## D-254: a page with a table uses the window up to 2560 px (D-250 capped it at 1600) (no version bump; tick q96)
+
+- **Fault (Peter, window about 2758 px wide):** D-250's 1600 px cap left a table 1294 px wide at a 2560 px window (menu 220 + gap + table), about 500 px empty to its right: the page was 50 % blank at a wide window.
+- **Fix (css/components.css):** the cap for a page with a `.table-wrap` is 2560 px: `.has-menu:has(.table-wrap) .wrap { max-width: 2560px }` and `.app:has(> main .table-wrap) > main { max-width: min(100%, 2560px) }`. The frame's own side padding stays as the gutter, so the table never touches the window edge. A page without a table keeps 1120 and 760. D-250's other rules (sticky first column, baselines, the two audit rules) are unchanged; where D-250 says 1600, 2560 now holds. The audit's `table-scroll-needless` reads the container, not the number, so it needs no change.
+- **Tests:** test/audit.test.ts, the computed-width case: with a table the frame is 1920 at a 1920 window, 2560 at 2560 (main = window minus menu, gap, gutters) and 2560 at 2758; without a table 1120 and 760. At 1280 and 380 nothing changes (cap not reached), so the demo's baselines hold.
+- **Number:** D-254, next free after D-253 (origin/main) and the open PRs.

@@ -6359,7 +6359,7 @@ describe('table-scroll-needless and cell-baselines (D-250)', () => {
     ).toEqual([])
   }, 60_000)
 
-  test('a page with a table takes the window and a page without one keeps 760 and 1120 (computed widths)', async () => {
+  test('a page with a table takes the window up to 2560 and a page without one keeps 760 and 1120 (computed widths)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1920, height: 900 } })
     const page = await ctx.newPage()
     const measure = () =>
@@ -6370,8 +6370,16 @@ describe('table-scroll-needless and cell-baselines (D-250)', () => {
     try {
       await page.goto(fx('table-shell-menu'))
       const withTable = await measure()
-      expect(withTable.wrap).toBe(1600)
-      expect(withTable.main).toBeGreaterThan(1200)
+      expect(withTable.wrap).toBe(1920)
+      expect(withTable.main).toBeGreaterThan(1500)
+      await page.setViewportSize({ width: 2560, height: 900 })
+      const wide = await measure()
+      // window minus the menu (220), the gap and the two gutters: the table's frame fills the rest
+      expect(wide.wrap).toBe(2560)
+      expect(wide.main).toBeGreaterThan(2560 - 220 - 48 - 2 * 48)
+      await page.setViewportSize({ width: 2758, height: 900 })
+      const wider = await measure()
+      expect(wider.wrap).toBe(2560)
       await page.goto(fx('table-shell-menu-none'))
       expect(await measure()).toEqual({ wrap: 1120, main: 760 })
     } finally {
