@@ -7771,7 +7771,9 @@ describe('text rules (D-256)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const of = (r: AuditResult, rule: string) => all(r).filter((f) => f.rule === rule)
   const desk = { widths: [1280], themes: ['light' as const] }
-  const run = async (name: string) => audit(options([fx(name)], desk), browser)
+  const run = async (name: string, extra: Partial<AuditOptions> = {}) =>
+    audit(options([fx(name)], { ...desk, ...extra }), browser)
+  const advice = { commaAdvice: true }
   const ids = (r: AuditResult, rule: string) =>
     of(r, rule).map((f) => f.selector.split(' > ').pop()!.replace(/^.*#/, ''))
 
@@ -7821,17 +7823,20 @@ describe('text rules (D-256)', () => {
   }, 90_000)
 
   test('heading-comma: a comma in a heading is review (advice, as many-commas); a decimal comma and a comma in body text are not', async () => {
-    const r = await run('text-heading-comma-red')
+    const r = await run('text-heading-comma-red', advice)
     expect(new Set(of(r, 'heading-comma').map((x) => x.severity))).toEqual(new Set(['review']))
     expect(ids(r, 'heading-comma')).toEqual(['a', 'b', 'c'])
-    expect(of(await run('text-heading-comma-green'), 'heading-comma')).toEqual([])
+    expect(of(await run('text-heading-comma-green', advice), 'heading-comma')).toEqual([])
   }, 90_000)
 
   test('many-commas: four commas in a sentence, also across inline tags, is review, not an error; decimals and abbreviations are not counted', async () => {
-    const r = await run('text-many-commas-red')
+    const r = await run('text-many-commas-red', advice)
     expect(new Set(of(r, 'many-commas').map((x) => x.severity))).toEqual(new Set(['review']))
     expect(ids(r, 'many-commas')).toEqual(['a', 'b'])
-    expect(of(await run('text-many-commas-green'), 'many-commas')).toEqual([])
+    // off by default: without --comma-advice the same page gives neither comma rule
+    const off = await run('text-many-commas-red')
+    expect([...of(off, 'many-commas'), ...of(off, 'heading-comma')]).toEqual([])
+    expect(of(await run('text-many-commas-green', advice), 'many-commas')).toEqual([])
   }, 90_000)
 
   test('alt-text: no alt, a role=img with no name and an image input with no alt are errors; a vague label is review', async () => {
@@ -7872,7 +7877,7 @@ describe('text rules (D-256)', () => {
     expect(of(await run('text-product-name-green'), 'product-name')).toEqual([])
   }, 90_000)
 
-  test("ui's own demo and button inventory have no error of the text rules (D-256); the comma advice is the only review", async () => {
+  test("ui's own demo and button inventory have no finding of the text rules (D-256); with --comma-advice only the two comma rules speak", async () => {
     const r = await audit(
       options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
         widths: [380, 1280],
@@ -7891,12 +7896,25 @@ describe('text rules (D-256)', () => {
       'text-opt-out',
       'product-name',
     ])
-    const mine = all(r).filter((f) => rules.has(f.rule))
     expect(
-      mine
-        .filter((f) => f.severity === 'error')
+      all(r)
+        .filter((f) => rules.has(f.rule))
         .map((f) => `${f.width} ${f.theme} ${f.rule} ${f.selector}: ${f.value}`),
     ).toEqual([])
-    expect(new Set(mine.map((f) => f.rule))).toEqual(new Set(['heading-comma', 'many-commas']))
+    const adv = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/buttons.html`], {
+        widths: [1280],
+        themes: ['light'],
+        commaAdvice: true,
+      }),
+      browser,
+    )
+    expect(
+      new Set(
+        all(adv)
+          .filter((f) => rules.has(f.rule))
+          .map((f) => f.rule),
+      ),
+    ).toEqual(new Set(['heading-comma', 'many-commas']))
   }, 180_000)
 })

@@ -35,6 +35,8 @@ ${SITE_PROFILE_RULES.map((r) => `                            ${r.rule}: ${r.help
                           header and from the footer, always an error (D-202). Without the flag the rule is silent
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
+  --comma-advice          also report heading-comma and many-commas (review: a comma in a heading, a sentence with
+                          four commas or more; the design book's advice, off by default, D-256)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
                           lede 20, h3 24, h2 30 to 36, h1 48 to 72); never for a console
   --rich-app              a React app on shadcn: check each known data-slot's radius, min-height
@@ -101,6 +103,7 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
     let marketing = false;
     let richApp = false;
     let paletteError = false;
+    let commaAdvice = false;
     let basicsError = false;
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
@@ -114,6 +117,8 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
             richApp = true;
         else if (a === '--palette-error')
             paletteError = true;
+        else if (a === '--comma-advice')
+            commaAdvice = true;
         else if (a === '--basics-error')
             basicsError = true;
         else if (a.startsWith('--')) {
@@ -122,6 +127,7 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
             if (name === 'marketing' ||
                 name === 'rich-app' ||
                 name === 'palette-error' ||
+                name === 'comma-advice' ||
                 name === 'basics-error')
                 return usage(`--${name} takes no value`);
             if (DROP_OPTIONS.includes(name)) {
@@ -303,6 +309,7 @@ export function parseArgs(argv, products, env = {}, cwd = process.cwd()) {
             marketing,
             richApp,
             paletteError,
+            commaAdvice,
             basicsError,
             ...(profile === 'site' ? { profile: 'site' } : {}),
             ...(signinUrl !== undefined ? { signinUrl } : {}),
