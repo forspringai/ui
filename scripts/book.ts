@@ -532,7 +532,7 @@ const BOOK_CSS = `
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
 .book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
-.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
