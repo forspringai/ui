@@ -4948,3 +4948,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Pins:** a product that pins the tag carrying these rules can see its `ui-audit` error count rise (two new error rules); the owner meets it on their next pin and fixes the margin or padding the finding names.
 - **Number:** D-249 is the next free after D-246 (main), D-247 (twice: #288 merged, #289 open) and D-248 (reserved); the lead checks open PRs.
 
+
+## D-253: a switch input is not a text field: the kit's field rules leave `input[role="switch"]` alone (no version bump)
+
+- **Fault (Infinitary, account admin):** a Basecoat/barecn switch, `<input type="checkbox" role="switch" class="input">`, took the kit's field rules: the 3 px `--radius-control` (square corners on a pill track) and the 18 px checkbox box (width and height) over the switch's own 2rem x 1.15rem. The kit sits in the last layer, so it beat the barecn layer.
+- **Fix:** `:where(:not([role="switch"]))` in two selectors of css/components.css: the `input, select, textarea` type/radius/width block, the checkbox/radio 18 px rule. Inside `:where()`, so specificity is unchanged. Every other input is byte-identical in behaviour. The kit's own `button[role=switch]` is a button and was never matched.
+- **Test:** test/switch-field-browser.test.ts with test/fixtures/switch-field.html (a barecn-style switch stand-in in an earlier layer plus a text input): switch radius is a pill and its size 32 x 18.4 px; the text input keeps 3 px and 44 px; 1280 and 390 px, light and dark. Red before the fix (radius 3).
+- **Number:** D-253, next free after open PRs D-250 to D-252.
