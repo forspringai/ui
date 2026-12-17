@@ -106,7 +106,8 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "node scripts/build.ts",
+    "build": "node scripts/build.ts && node scripts/book.ts",
+    "book": "node scripts/book.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "name-guard": "node scripts/name-guard.ts",
     "test": "vitest run",

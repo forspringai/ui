@@ -27,7 +27,7 @@ const LADDER = new Set(Object.values(m.text).flatMap((steps) => Object.values(st
 // The doll and wordmark paths of every generated lockup (hub D-101): a template copies one, never draws one.
 const LOGO_PATHS = new Set(
   readdirSync(join(root, 'brand'), { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== 'templates')
+    .filter((d) => d.isDirectory() && d.name !== 'templates' && d.name !== 'book')
     .flatMap((d) =>
       [
         ...readFileSync(join(root, 'brand', d.name, 'logo.svg'), 'utf8').matchAll(/\sd="([^"]+)"/g),
