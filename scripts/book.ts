@@ -737,8 +737,18 @@ function renderBody(c: Ctx): string {
  */
 function pairMode(text: string[], art: string[]): 'side' | 'stack' {
   if (art.length < 2 || art.some((x) => x.startsWith('<figure'))) return 'side'
-  const plain = text.filter((x) => !x.startsWith('<h2')).map((x) => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
-  const lines = plain.reduce((n, t) => n + Math.ceil(t.length / 60) + 1.5, 0) + text.join('').split('<li').length - 1
+  const plain = text
+    .filter((x) => !x.startsWith('<h2'))
+    .map((x) =>
+      x
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+  const lines =
+    plain.reduce((n, t) => n + Math.ceil(t.length / 60) + 1.5, 0) +
+    text.join('').split('<li').length -
+    1
   return lines < art.length * 9 * 0.5 ? 'stack' : 'side'
 }
 
@@ -764,7 +774,10 @@ function pairUp(out: string[]): string[] {
     if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
     else
       res.push(
-        `<div class="book-pair" data-mode="${pairMode(sec.filter((x) => !isArt(x)), art)}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+        `<div class="book-pair" data-mode="${pairMode(
+          sec.filter((x) => !isArt(x)),
+          art,
+        )}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
       )
     k = e
   }
