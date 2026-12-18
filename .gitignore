@@ -3,3 +3,4 @@ node_modules/
 .vitest/
 test/visual/__diff__/
 .forspring-ui-check.pending
+infra/design-worker/site/
