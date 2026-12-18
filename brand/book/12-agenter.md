@@ -1,6 +1,7 @@
 ---
 title: Til AI-agenter
 lede: Giv agenten denne bog. Den kan bygge en side og selv finde sine fejl.
+hero: audit
 ---
 Arbejdsgangen i korte træk (en samlet SKILL.md kommer sammen med tjekket):
 1. Find opgaven og start fra den nærmeste side.

@@ -1,6 +1,7 @@
 ---
 title: Figuren er vores grafik
 lede: Vi gentager figuren og holder resten enkelt. Så behøver vi ikke lagerfotos.
+hero: pattern
 ---
 ## Mønster til bagsider og emballage
 Figuren gentages i én farve på papir.

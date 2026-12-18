@@ -197,6 +197,16 @@ const HEROES: Record<string, (m: Model) => Html> = {
     html`<div class="book-hero-colors" aria-hidden="true"><span style="background:var(--background)"><b>Papir</b></span><span style="background:var(--foreground);color:var(--background)"><b>Blæk</b></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Blå</b></span></div>`,
   shapes: (m) =>
     html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"></span>`)}</div>`,
+  pattern: () =>
+    html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
+  access: (m) =>
+    html`<div class="book-hero-access" aria-hidden="true"><span><b>Aa</b><small>tekst ${oneDecimal(contrast(m.colors.foreground!.light, m.colors.background!.light))}</small></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Aa</b><small>handling</small></span><span style="outline:3px solid var(--ring);outline-offset:3px"><b>Tab</b><small>fokus</small></span></div>`,
+  speed: () =>
+    html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}</div>`,
+  audit: () =>
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ forspring-ui-audit</code><code>390 px lys · 390 px mørk · 1440 px lys · 1440 px mørk</code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+  flow: () =>
+    html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
     html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa</span><span style="font-family:var(--font-sans)">Aa</span><span style="font-family:var(--font-mono)">Aa</span></div>`,
 }
@@ -554,6 +564,18 @@ function renderBody(c: Ctx): string {
 }
 
 const BOOK_CSS = `
+.book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-pattern img { opacity: .9; }
+.book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }
+.book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
+.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
+.book-hero-access small, .book-hero-speed small { font-family: var(--font-mono); }
+.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-panel); background: var(--foreground); color: var(--background); }
+.book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
+.book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-flow i { font-style: normal; font-size: var(--text-content-h1); }
 .book-spaces, .book-radii { display: grid; gap: var(--space-2); }
 .book-spaces { max-inline-size: 36rem; }
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }

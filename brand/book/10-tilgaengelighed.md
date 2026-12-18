@@ -1,6 +1,7 @@
 ---
 title: Tilgængelighed
 lede: WCAG 2.2 AA på alle flader i både lys og mørk visning.
+hero: access
 ---
 - Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.
 - Mål er mindst 24 px. Hovedkontroller er {{control:touch}} under 560 px.
