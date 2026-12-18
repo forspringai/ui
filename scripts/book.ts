@@ -38,6 +38,14 @@ const fail = (file: string, line: number, msg: string): never => {
 // --- The samples: each is built from the helpers the demo uses ----------------------------------------------
 
 export const SAMPLES: Record<string, () => Html> = {
+  slides: () =>
+    html`<div class="book-slides">
+      <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong></div>
+      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong></div>
+      <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div></div>
+      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p></div>
+      <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong></div>
+    </div>`,
   button: () =>
     html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
   field: () =>
@@ -457,7 +465,7 @@ function renderBody(c: Ctx): string {
         const logo = c.logos[`brand/${m[2]}/logo.svg`]
         if (!logo) fail(p.file, ln, `no logo for "${m[2]}" in brand/`)
         out.push(
-          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(m[2]!)}, logo" height="64"></figure>`,
+          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="64"></figure>`,
         )
       }
     } else if ((m = /^\{\{table:([a-z]+)\}\}$/.exec(l.trim()))) {
@@ -483,9 +491,16 @@ function renderBody(c: Ctx): string {
           table({
             label: rows[0]!.join(', '),
             columns: rows[0]!.map((label, k) => ({ label: raw(inline(c, start, label)) })),
-            rows: rows
-              .slice(2)
-              .map((r, k) => r.map((x) => raw(inline(c, start + 2 + k, x)) as Content)),
+            rows: rows.slice(2).map((r, k) =>
+              r.map((x) =>
+                // A cell that starts with {wrong} is an example of what not to write: the one escape hatch of the text rules.
+                x.startsWith('{wrong} ')
+                  ? (raw(
+                      `<span data-example-wrong>${inline(c, start + 2 + k, x.slice(8))}</span>`,
+                    ) as Content)
+                  : (raw(inline(c, start + 2 + k, x)) as Content),
+              ),
+            ),
           }),
         )}</div>`,
       )
@@ -524,6 +539,12 @@ const BOOK_CSS = `
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
 .book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
+.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4); }
+.book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
+.book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
+.book-slide p { margin: 0; color: var(--body-foreground); }
+.book-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .book-logo { margin: var(--space-4) 0; }
 .book-logo img { display: block; max-inline-size: 100%; block-size: auto; }
 .book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }

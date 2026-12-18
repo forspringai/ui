@@ -29,3 +29,6 @@ Kun disse markdown-former bruges: overskrifter, afsnit, punktlister, nummererede
 
 ## Tal der ikke er tokens
 Regelværdier uden token (fx mindste figurhøjde 16, mål 24, mindste tekst 11, bredder 390 og 1440, slidestørrelse 1920 gange 1080, indholdsbredde 1200) står i en lille tilladt liste i bygningens konfiguration (`brand/book/allowed-numbers.json`). Alt andet med px, sekunder eller hexkode i prosaen fejler.
+
+## Eksempler på det forkerte
+En tabelcelle der viser hvad man ikke skal skrive, starter med `{wrong} `. Bygningen sætter `data-example-wrong` på den, og tekstreglerne i audit springer kun den over. Brug det kun til et eksempel på noget forkert, aldrig til at slukke en rigtig melding.

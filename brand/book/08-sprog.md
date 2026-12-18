@@ -4,11 +4,11 @@ lede: Vi skriver til en ejer som ikke arbejder med teknik. Pointen står først.
 ---
 | Ikke | Men |
 | --- | --- |
-| Hurtigt, nemt og effektivt, så I kan fokusere på det, I er bedst til. | Vi svarer jeres kunder når I ikke kan nå det. |
-| AI-drevet automatisering af workflows. | Tilbuddet er skrevet når I er tilbage på kontoret. |
-| Kontakt os for at høre mere! | Book et møde |
-| Der opstod en uventet fejl. | Vi kunne ikke gemme. Prøv igen om lidt. |
-| Markedets bedste løsning. | Et tal med kilde og årstal. Ellers skriver vi det ikke. |
+| {wrong} Hurtigt, nemt og effektivt, så I kan fokusere på det, I er bedst til. | Vi svarer jeres kunder når I ikke kan nå det. |
+| {wrong} AI-drevet automatisering af workflows. | Tilbuddet er skrevet når I er tilbage på kontoret. |
+| {wrong} Kontakt os for at høre mere! | Book et møde |
+| {wrong} Der opstod en uventet fejl. | Vi kunne ikke gemme. Prøv igen om lidt. |
+| {wrong} Markedets bedste løsning. | Et tal med kilde og årstal. Ellers skriver vi det ikke. |
 
 ## Reglerne
 - Næsten ingen kommaer. Sæt punktum i stedet. (Dansk skrivevejledning. Ingen automatisk kontrol.)

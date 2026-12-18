@@ -8,6 +8,21 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 :::logo spring
 :::
 
+:::logo sitespring
+:::
+
+:::logo dataspring
+:::
+
+:::logo appspring
+:::
+
+:::logo flowspring
+:::
+
+:::logo pulsespring
+:::
+
 ## Fri plads og mindste størrelse
 - Hold en kvart figurhøjde fri på alle sider.
 - Figuren er mindst 16 px høj.
