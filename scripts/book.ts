@@ -63,7 +63,7 @@ export const SAMPLES: Record<string, () => Html> = {
         { m: 'Mar', n: 35 },
         { m: 'Apr', n: 41 },
       ],
-      source: 'Eksempeltal, ingen kilde',
+      source: 'eksempeltal',
     }
     const set = (cls: string, w: number, h: number) =>
       `<div class="${cls}">${(['light', 'dark'] as const).map((theme) => `<div class="book-chart book-chart-${theme}">${chartSvg(c, { theme, width: w, height: h, lang: 'da' })}</div>`).join('')}</div>`
@@ -74,7 +74,7 @@ export const SAMPLES: Record<string, () => Html> = {
   icons: () =>
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
-    html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Ét ord pr. handling, teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
+    html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
   box: () =>
     tiles(
       html`<div class="book-box book-box-full">Kant hele vejen rundt</div>`,
@@ -85,7 +85,7 @@ export const SAMPLES: Record<string, () => Html> = {
   logorules: () =>
     tiles(
       html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div>`,
-      'Filen som den er, med fri plads rundt.',
+      'Filen som den er. Med fri plads rundt.',
       html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div>`,
       'Strakt og drejet. Figuren ser altid ens ud.',
     ),
@@ -102,15 +102,15 @@ export const SAMPLES: Record<string, () => Html> = {
     html`<div class="book-pattern" aria-hidden="true">${Array.from({ length: 18 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="32" height="32">`)}</div>`,
   agentsteps: () =>
     tiles(
-      html`<p class="book-say">Link tokens og brug kun rollerne.</p>`,
+      html`<p class="book-say book-code"><code>color: var(--primary)</code></p>`,
       'Rollens navn i koden.',
-      html`<p class="book-say" data-example-wrong>color: #3a4fd1</p>`,
+      html`<p class="book-say book-code" data-example-wrong><code>color: #3a4fd1</code></p>`,
       'En hexkode virker kun i lys visning.',
     ),
   poster: () =>
-    html`<div class="book-poster"><span class="book-poster-mark" aria-hidden="true"></span><strong>Hele fladen i én farve</strong><small>Figuren står i papir.</small></div>`,
+    html`<div class="book-poster"><span class="book-poster-mark" aria-hidden="true"></span><strong>Hele fladen i én farve</strong><small>Figur og tekst i --primary-foreground.</small></div>`,
   padding: () =>
-    html`<div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften inde i en boks er et trin fra skalaen.</small></div>`,
+    html`<div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften er space-5 (20 px), et trin fra skalaen.</small></div>`,
   targets: () =>
     tiles(
       html`<div class="book-row">${button({ label: 'Gem' })}${button({ label: 'Annullér', variant: 'ghost' })}</div>`,
@@ -137,7 +137,7 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<p class="book-say">Fakturaen er sendt til Globex.</p>`,
       'Mindst 4,5 i kontrast mellem tekst og flade.',
       html`<p class="book-say book-faint">Fakturaen er sendt til Globex.</p>`,
-      'Lys grå tekst på papir: under 3.',
+      'Svag grå tekst: under 3.',
     ),
   action: () =>
     tiles(
@@ -148,8 +148,8 @@ export const SAMPLES: Record<string, () => Html> = {
     ),
   audit: () =>
     tiles(
-      html`<p class="book-say">Meld meldingen, og ret siden.</p>`,
-      'Er du uenig i en melding, så meld den.',
+      html`<p class="book-say">Ret siden. Meld en regel, du er uenig i.</p>`,
+      'Uenig i en melding? Meld den.',
       html`<p class="book-say">Slå reglen fra, så tjekket er grønt.</p>`,
       'Et grønt tjek uden at siden er rettet.',
     ),
@@ -202,7 +202,9 @@ const swatch = (hex: string) =>
 
 /** A paper-on-accent contrast, floored to one decimal so a 4.98 is never shown as 5. */
 const paperOn = (m: Model, product: string, mode: 'light' | 'dark') =>
-  contrast(m.colors.background![mode]!, m.product[product]!.primary[mode])
+  contrast(m.colors['primary-foreground']![mode]!, m.product[product]!.primary[mode])
+const paperBoth = (m: Model, product: string) =>
+  `${oneDecimal(paperOn(m, product, 'light'))} / ${oneDecimal(paperOn(m, product, 'dark'))}`
 const oneDecimal = (n: number) => da(Math.floor(n * 10) / 10, 1)
 
 const TABLES: Record<string, (m: Model) => Html> = {
@@ -282,7 +284,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
     }
     return html`<div class="book-products">${m.products.map(
       (p) =>
-        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light}`}" aria-hidden="true"></span><span style="${`background:${m.product[p]!.primary.dark}`}" aria-hidden="true"></span></span><small>papir på farven ${oneDecimal(paperOn(m, p, 'light'))}</small></div>`,
+        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light}`}" aria-hidden="true"></span><span style="${`background:${m.product[p]!.primary.dark}`}" aria-hidden="true"></span></span><small>figur og tekst på farven ${paperBoth(m, p)}</small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -292,13 +294,13 @@ const TABLES: Record<string, (m: Model) => Html> = {
         { label: 'Produkt' },
         { label: 'Lys' },
         { label: 'Mørk' },
-        { label: 'Papir på farven (lys)', num: true },
+        { label: 'Figur og tekst på farven (lys / mørk)', num: true },
       ],
       rows: m.products.map((p) => [
         productLabel(p),
         swatch(m.product[p]!.primary.light),
         swatch(m.product[p]!.primary.dark),
-        oneDecimal(paperOn(m, p, 'light')),
+        paperBoth(m, p),
       ]),
     }),
   chart: (m) =>
@@ -358,7 +360,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   speed: () =>
     html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}</div>`,
   audit: () =>
-    html`<div class="book-hero-audit" aria-hidden="true"><code>$ forspring-ui-audit</code><code>390 px lys · 390 px mørk · 1440 px lys · 1440 px mørk</code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code>390 px lys · 390 px mørk · 1440 px lys · 1440 px mørk</code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
@@ -388,8 +390,11 @@ export function resolvePlaceholder(spec: string, m: Model): string {
       break
     }
     case 'contrast': {
-      need(!!a && !!m.product[a] && b === undefined, `no product "${a ?? ''}"`)
-      out = oneDecimal(paperOn(m, a!, 'light'))
+      need(
+        !!a && !!m.product[a] && (b === undefined || b === 'light' || b === 'dark'),
+        `no product "${a ?? ''}"`,
+      )
+      out = oneDecimal(paperOn(m, a!, b === 'dark' ? 'dark' : 'light'))
       break
     }
     case 'space': {
@@ -768,7 +773,6 @@ function pairUp(out: string[]): string[] {
     const isArt = (x: string) =>
       x.startsWith('<div class="book-sample"') ||
       x.startsWith('<figure class="book-logo"') ||
-      x.startsWith('<div class="book-table"><div class="book-spaces"') ||
       x.startsWith('<div class="book-table"><div class="book-radii"')
     const art = sec.filter(isArt)
     if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
@@ -802,7 +806,7 @@ const BOOK_CSS = `
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; color: var(--primary-foreground); }
 .book-poster .book-poster-mark { inline-size: 56px; block-size: 56px; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/mark.svg) center / contain no-repeat; mask: url(../brand/forspring/mark.svg) center / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
-.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); }
+.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--space-5) color-mix(in srgb, var(--primary) 12%, transparent); }
 .book-padbox small { color: var(--muted-foreground); }
 .book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
 .book-slides { grid-template-columns: minmax(0, 1fr); }
@@ -817,9 +821,9 @@ const BOOK_CSS = `
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
-.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
+.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: calc(var(--layout-measure) + 2 * var(--space-5)); }
 .book-progress h2 { margin-block-start: 0; }
-.book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
+.book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; margin-block: var(--space-4); }
 .book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
 .book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
@@ -853,7 +857,7 @@ const BOOK_CSS = `
 .book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
 .book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
-.book-more { margin-block-start: var(--space-6); }
+.book-more { margin-block: var(--space-4) var(--space-6); }
 .book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
 .book-more[open] > summary { margin-block-end: var(--space-5); }
 .book-role code { overflow-wrap: anywhere; white-space: normal; }
@@ -887,8 +891,11 @@ const BOOK_CSS = `
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
 /* the text+example pair: one grid (columns 1fr 1.2fr), two modes (data-mode), one gap token; the space between blocks is the h2's (below) */
-.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block: 0; }
-.book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; }
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-block: var(--space-8) 0; }
+.book-pair-text > h2:first-child { margin-block-start: 0; }
+.book-pair-art > .book-sample { margin-block: 0; }
+@media (max-width: 1099px) { .book-pair-text > :last-child { margin-block-end: 0; } }
+.book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
 @media (min-width: 1100px) { main ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
 @media (min-width: 1100px) {
   .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: var(--space-8); align-items: start; }
@@ -896,8 +903,6 @@ const BOOK_CSS = `
   .book-pair[data-mode="stack"] > .book-pair-text { grid-column: 1 / -1; }
   .book-pair[data-mode="stack"] > .book-pair-art { display: contents; }
   .book-pair[data-mode="stack"] > .book-pair-art > .book-sample { display: grid; align-content: center; }
-  .book-pair[data-mode="stack"] > .book-pair-art > .book-sample:has(.book-padbox) { align-content: stretch; }
-  .book-pair[data-mode="stack"] .book-padbox { block-size: 100%; grid-template-rows: 1fr auto; }
   .book-pair[data-mode="stack"] > .book-pair-art > * { margin: 0; }
 }
 main h2 { margin-block-start: var(--space-8); }
@@ -980,6 +985,8 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
 .book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
+main .prose code { white-space: nowrap; }
+.book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
 .book-contents li { display: grid; gap: var(--space-1); }
 `
@@ -1068,7 +1075,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: på side 1, 3, 4, 5, 8, 10 og 11 er der steder med en regel uden eksempel ved siden af, så en spalte står tom. Nogle eksempler vises to gange (knapper, mønster, hjørner). Logoerne på side 1 har ikke samme størrelse på små skærme. Mørk visning er ikke gennemgået side for side: farven Blæk er svær at se.</p></aside>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: nogle regler har ikke et eksempel ved siden af (side 3, 5, 11 og 13). Kort og tabeller har endnu ikke en regel i bogen. Nogle eksempler vises to gange (beskeder og knapper). Mørk visning er gennemgået, men farven Blæk er svær at se på farvesiden.</p></aside>`,
   )
   return files
 }

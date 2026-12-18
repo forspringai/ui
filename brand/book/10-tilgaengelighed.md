@@ -19,7 +19,7 @@ hero: access
 
 ## Mål, fokus og bevægelse
 - Mål er mindst 24 px. Hovedkontroller er {{control:touch}} under 560 px.
-- Fokus er altid synligt og tegnes med `--ring`. Hver side har et spring-til-indhold.
+- Fokus er altid synligt og tegnes med `--ring`. Hver side har et link øverst, der går direkte til indholdet.
 - Bevægelse slås fra når brugeren har bedt om det.
 
 :::sample targets
