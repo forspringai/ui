@@ -105,6 +105,17 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<p class="book-say" data-example-wrong>color: #3a4fd1</p>`,
       'En hexkode virker kun i lys visning.',
     ),
+  poster: () =>
+    html`<div class="book-poster"><img src="../brand/forspring/mark.svg" alt="" width="56" height="56"><strong>Hele fladen i én farve</strong><small>Figuren står i papir.</small></div>`,
+  padding: () =>
+    html`<div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften inde i en boks er et trin fra skalaen.</small></div>`,
+  targets: () =>
+    tiles(
+      html`<div class="book-row">${button({ label: 'Gem' })}${button({ label: 'Annullér', variant: 'ghost' })}</div>`,
+      'Mål på mindst 24 px; hovedkontroller er højere.',
+      html`<div class="book-row"><span class="book-tiny">Gem</span><span class="book-tiny">Annullér</span></div>`,
+      'Små mål tæt sammen rammes ikke af en tommelfinger.',
+    ),
   sentence: () =>
     tiles(
       html`<p class="book-say">Vi svarer jeres kunder, når I ikke kan nå det.</p>`,
@@ -735,6 +746,13 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
+.book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; }
+.book-poster img { filter: brightness(0) invert(1); }
+.book-padbox { display: grid; gap: var(--space-3); }
+.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); }
+.book-padbox small { color: var(--muted-foreground); }
+.book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
 .book-slides { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
 .book-slide { position: relative; }
@@ -817,7 +835,7 @@ const BOOK_CSS = `
 .book-do { border-color: var(--success); }
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
-.book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-end: var(--space-6); }
 @media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }

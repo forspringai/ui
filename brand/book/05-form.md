@@ -3,7 +3,13 @@ title: Afstand og form
 lede: Alle afstande er delelige med fire. Hjørnerne er små og rolige.
 hero: shapes
 ---
+## Afstandstrin
+Alle trin er delelige med fire.
+
 {{table:space}}
+
+:::sample padding
+:::
 
 ## Faste regler
 - Indholdet er cirka 1200 px bredt og lang tekst højst {{measure}} bred i en konsol.

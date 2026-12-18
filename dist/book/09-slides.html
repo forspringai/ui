@@ -1,5 +1,12 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slides · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
+.book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; }
+.book-poster img { filter: brightness(0) invert(1); }
+.book-padbox { display: grid; gap: var(--space-3); }
+.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); }
+.book-padbox small { color: var(--muted-foreground); }
+.book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
 .book-slides { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
 .book-slide { position: relative; }
@@ -82,7 +89,7 @@
 .book-do { border-color: var(--success); }
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
-.book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-end: var(--space-6); }
 @media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }

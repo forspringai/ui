@@ -1,5 +1,12 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tilgængelighed · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
+.book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; }
+.book-poster img { filter: brightness(0) invert(1); }
+.book-padbox { display: grid; gap: var(--space-3); }
+.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); }
+.book-padbox small { color: var(--muted-foreground); }
+.book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
 .book-slides { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
 .book-slide { position: relative; }
@@ -82,7 +89,7 @@
 .book-do { border-color: var(--success); }
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
-.book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-end: var(--space-6); }
 @media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }
@@ -171,6 +178,7 @@
 <ul class="prose"><li>Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.</li><li>Links i løbende tekst er understreget.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="contrast"><div class="book-dd"><div class="book-do"><b>Sådan</b><p class="book-say">Fakturaen er sendt til Globex.</p><small>Mindst 4,5 i kontrast mellem tekst og flade.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><p class="book-say book-faint">Fakturaen er sendt til Globex.</p><small>Lys grå tekst på papir: under 3.</small></div></div></div></div></div>
 <div class="book-pair"><div class="book-pair-text"><h2 id="status">Status</h2>
 <ul class="prose"><li>Status er aldrig kun farve. Der er et ord eller et ikon med.</li><li>Intet en person har brug for står kun i en tooltip.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="status"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><span class="signal down"><span class="signal-mark down" aria-hidden="true"></span>Nede</span><span class="tag warning">Forfalden</span></div><small>Et ord og en farve sammen.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-dot" aria-hidden="true"></span></div><small>Kun farve: en der ikke ser rødt, ser ingenting.</small></div></div></div></div></div>
-<h2 id="mål-fokus-og-bevægelse">Mål, fokus og bevægelse</h2>
-<ul class="prose"><li>Mål er mindst 24 px. Hovedkontroller er 44 px under 560 px.</li><li>Fokus er altid synligt og tegnes med <code>--ring</code>. Hver side har et spring-til-indhold.</li><li>Bevægelse slås fra når brugeren har bedt om det.</li><li>Overskrifter står i rækkefølge. Én h1 pr. side.</li><li>Hvert diagram har en tekst eller en tabel ved siden af.</li></ul><nav class="book-pager" aria-label="Sider"><a href="09-slides.html">← Slides</a><a href="11-hjemmesider.html">Marketingsider →</a></nav><small class="book-build"><!--build--></small></main></div>
+<div class="book-pair"><div class="book-pair-text"><h2 id="mål-fokus-og-bevægelse">Mål, fokus og bevægelse</h2>
+<ul class="prose"><li>Mål er mindst 24 px. Hovedkontroller er 44 px under 560 px.</li><li>Fokus er altid synligt og tegnes med <code>--ring</code>. Hver side har et spring-til-indhold.</li><li>Bevægelse slås fra når brugeren har bedt om det.</li></ul>
+<ul class="prose"><li>Overskrifter står i rækkefølge. Én h1 pr. side.</li><li>Hvert diagram har en tekst eller en tabel ved siden af.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="targets"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><button type="submit">Gem</button><button class="ghost" type="submit">Annullér</button></div><small>Mål på mindst 24 px; hovedkontroller er højere.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-tiny">Gem</span><span class="book-tiny">Annullér</span></div><small>Små mål tæt sammen rammes ikke af en tommelfinger.</small></div></div></div></div></div><nav class="book-pager" aria-label="Sider"><a href="09-slides.html">← Slides</a><a href="11-hjemmesider.html">Marketingsider →</a></nav><small class="book-build"><!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>
