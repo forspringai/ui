@@ -108,7 +108,7 @@ export const SAMPLES: Record<string, () => Html> = {
       'En hexkode virker kun i lys visning.',
     ),
   poster: () =>
-    html`<div class="book-poster"><img src="../brand/forspring/mark.svg" alt="" width="56" height="56"><strong>Hele fladen i én farve</strong><small>Figuren står i papir.</small></div>`,
+    html`<div class="book-poster"><span class="book-poster-mark" aria-hidden="true"></span><strong>Hele fladen i én farve</strong><small>Figuren står i papir.</small></div>`,
   padding: () =>
     html`<div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften inde i en boks er et trin fra skalaen.</small></div>`,
   targets: () =>
@@ -725,7 +725,24 @@ function renderBody(c: Ctx): string {
   return pairUp(out).join('\n')
 }
 
-/** A section (h2 and what follows) that holds a sample or a logo puts the rule on the left and the example on the right (stacked below 1100 px). */
+/**
+ * The one text+example pair of the book (the component every page uses; no page has its own layout).
+ * Two modes, chosen by ONE rule from the content, never by page:
+ *   side  the text on the left, the examples stacked on the right (from 1100 px; stacked below).
+ *   stack the text on top across the width, the examples below in the same two columns as "side"
+ *         (so every example starts at the same x as on every other pair), equal row height.
+ * "stack" when there are 2+ examples and the text is short next to them (no empty block beside a short text);
+ * otherwise "side" (a long text or list stays beside its examples, nothing is left empty on the right).
+ * Text weight is estimated in lines: 60 characters per line, 1.5 lines of space per block, 1 per list item.
+ */
+function pairMode(text: string[], art: string[]): 'side' | 'stack' {
+  if (art.length < 2 || art.some((x) => x.startsWith('<figure'))) return 'side'
+  const plain = text.filter((x) => !x.startsWith('<h2')).map((x) => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+  const lines = plain.reduce((n, t) => n + Math.ceil(t.length / 60) + 1.5, 0) + text.join('').split('<li').length - 1
+  return lines < art.length * 9 * 0.5 ? 'stack' : 'side'
+}
+
+/** A section (h2 and what follows) that holds a sample or a logo becomes a pair (see pairMode). */
 function pairUp(out: string[]): string[] {
   const res: string[] = []
   let k = 0
@@ -747,7 +764,7 @@ function pairUp(out: string[]): string[] {
     if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
     else
       res.push(
-        `<div class="book-pair${art.length > 1 && !art.some((x) => x.startsWith('<figure')) ? ' book-pair-wide' : ''}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+        `<div class="book-pair" data-mode="${pairMode(sec.filter((x) => !isArt(x)), art)}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
       )
     k = e
   }
@@ -755,8 +772,6 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
-.book-pair.book-pair-wide { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1100px) { .book-pair-wide .book-pair-art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: stretch; } }
 .book-pair-art .book-stack { max-inline-size: none; }
 .book-pair-art .book-sample { max-inline-size: none; }
 @media (min-width: 1100px) { .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -772,7 +787,7 @@ const BOOK_CSS = `
 .book-sources small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; color: var(--primary-foreground); }
-.book-poster img { filter: brightness(0) invert(1); }
+.book-poster .book-poster-mark { inline-size: 56px; block-size: 56px; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/mark.svg) center / contain no-repeat; mask: url(../brand/forspring/mark.svg) center / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
 .book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); }
 .book-padbox small { color: var(--muted-foreground); }
@@ -858,9 +873,22 @@ const BOOK_CSS = `
 .book-do { border-color: var(--success); }
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
-.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block-end: var(--space-8); }
+/* the text+example pair: one grid (columns 1fr 1.2fr), two modes (data-mode), one gap token; the space between blocks is the h2's (below) */
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-block: 0; }
+.book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; }
 @media (min-width: 1100px) { main ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
-@media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
+@media (min-width: 1100px) {
+  .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: var(--space-8); align-items: start; }
+  .book-pair[data-mode="stack"] { align-items: stretch; }
+  .book-pair[data-mode="stack"] > .book-pair-text { grid-column: 1 / -1; }
+  .book-pair[data-mode="stack"] > .book-pair-art { display: contents; }
+  .book-pair[data-mode="stack"] > .book-pair-art > .book-sample { display: grid; align-content: center; }
+  .book-pair[data-mode="stack"] > .book-pair-art > .book-sample:has(.book-padbox) { align-content: stretch; }
+  .book-pair[data-mode="stack"] .book-padbox { block-size: 100%; grid-template-rows: 1fr auto; }
+  .book-pair[data-mode="stack"] > .book-pair-art > * { margin: 0; }
+}
+main h2 { margin-block-start: var(--space-8); }
+main .book-pairs, main .book-sample, main .book-table, main .book-figure { margin-block-end: 0; }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }
 .book-hero-access { padding: var(--space-2); }
@@ -903,7 +931,7 @@ const BOOK_CSS = `
 .book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
 .has-menu .wrap { max-width: 1600px; }
 .app > main { max-width: 100%; }
-.book-hero { display: grid; gap: var(--space-8); align-items: center; margin-block-end: var(--space-10); }
+.book-hero { display: grid; gap: var(--space-8); align-items: center; margin-block-end: var(--space-8); }
 .book-hero h1 { font-size: var(--text-marketing-h1-min); line-height: 1.05; margin: 0 0 var(--space-4); }
 .book-hero .lede { font-size: var(--text-marketing-lede); }
 .book-hero-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
