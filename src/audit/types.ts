@@ -104,6 +104,7 @@ type Rule =
   | 'row-align'
   | 'table-scroll-needless'
   | 'cell-baselines'
+  | 'table-last-control-visible'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

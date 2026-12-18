@@ -292,6 +292,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   mark and word on the baseline of the text and links beside it in a cell, and `cell-baselines` (error)
   names a cell whose items sit on two baselines. `table-scroll-needless` (error) names a table that
   scrolls in a frame of your own capped narrower than a window with 200 px or more to spare.
+  **The last column's control is never cut (D-257):** the scroll area ends with room (`scroll-padding-inline-end`, and the last cell has a little more inline-end padding), and a `<details><summary>` in a cell draws the kit's own chevron inside the summary, so a `display` of your own on the summary (a flex box for a touch target) no longer takes the marker away. `table-last-control-visible` (error) scrolls every `.table-wrap` and `[data-slot="table-container"]` to its far right end and names a control in the last column that the frame or a clipping ancestor (overflow other than visible on a cell or a box in it) cuts, with the px.
 - **`pagination()`** and **`pageOf()`**: `pageOf()` is the arithmetic both your query and your links
   use; `pagination()` draws "1–25 af 248" with Previous and Next, under a table or under a `list()`.
   No numbered page links: a person looking for one row searches.

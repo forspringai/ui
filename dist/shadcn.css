@@ -208,6 +208,42 @@
     border-collapse: collapse;
   }
 
+  /* The last column's control is never cut (D-257): room at the end of the scroll area, and a fold in a cell draws its own marker (as
+     components.css does for .table-wrap), so a product's display on the summary does not take the triangle away. */
+  div[data-slot="table-container"] {
+    scroll-padding-inline-end: var(--space-5);
+  }
+
+  [data-slot="table"] :where(tr > :is(th, td):last-child:not(:first-child)) {
+    padding-inline-end: calc(var(--space-4) + var(--space-1));
+  }
+
+  [data-slot="table"] :where(td, th) > details > summary {
+    list-style: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  [data-slot="table"] :where(td, th) > details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  [data-slot="table"] :where(td, th) > details > summary::before {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-end: var(--space-2);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  [data-slot="table"] :where(td, th) > details[open] > summary::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+
   /* The first column never scrolls away. It paints over what passes under it, in the surface of its own row. */
   [data-slot="table"] :is(th, td):first-child {
     position: sticky;

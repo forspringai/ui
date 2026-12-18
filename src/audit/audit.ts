@@ -96,6 +96,7 @@ import {
   statusNeedsWord,
   stretchedImage,
   suiteRowCheck,
+  tableLastControlVisible,
   tableScrollNeedless,
   measure as textMeasure,
   textRules,
@@ -2368,6 +2369,8 @@ async function auditPage(
       // table-scroll-needless, cell-baselines (D-250): always errors
       tableScrollNeedless,
       cellBaselines,
+      // table-last-control-visible (D-257): always an error
+      tableLastControlVisible,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

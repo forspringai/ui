@@ -156,3 +156,16 @@ Audited at the D-256 head on `lead-ui/text-rules` (main 7b65f21a, ui v0.123.0): 
 - **Waivers:** none added. **Escape hatches:** `data-example-wrong` only (a count line per page, review); `data-tjek` is an error. Fixture numbers: `test/fixtures/text-<rule>-red.html` / `-green.html`, one pair per rule, run at 1280 px light in test/audit.test.ts, "text rules (D-256)".
 
 **CI follow-up (PR 300, run 50101183017).** My calibration read the demo pages at rest; CI also runs the demo page test (D-14), the no-anchor-positioning test and the help panel's seven states under `--basics-error` with a rule of "no finding at all", review included. They found 32 (demo, twice) and 4 (help panel): all `heading-comma` or `many-commas`, review severity, none of the errors. The 4 are `h2#forspring-help-sent-title` "Tak, vi vender tilbage" at 1280 and 380, light and dark (the help panel's sent state); the 32 are the demo's own headings and long sentences already counted above. No exclamation mark, em dash, emoji, number-led heading or missing alt appeared in any state (menus open, help closed, form, invalid, sent, failed, limited, signin). Fix: the two comma rules are off unless `--comma-advice` is given; the demo and help copy are unchanged. With the flag the demo gives the same 120 and 36 as above.
+
+
+## table-last-control-visible (D-257): calibration over our own pages
+
+Audited at the D-257 head on `lead-ui/table-last-control` (main 43759318, ui v0.123.0): every `dist/demo/**/*.html` (47 files, 188 page runs: 1280 and 380 px, light and dark), `--settle 600 --product dataspring`, on worker-trial-3.
+
+| Run | table-last-control-visible |
+|---|---|
+| all 47 demo files, 188 page runs, rule as first written | 2 (blocks/typed-value.html, 380 px, light and dark: a link in the last column of the DataTable block, 19 px "cut" at the scroll area's start side, behind the sticky first column) |
+| tuning round 1: the scroll area is read at the end it is scrolled to only (the start side is one scroll back; a clipping ancestor such as a cell is still read on both sides) | 0 |
+
+One tuning round, zero false alarms after it; the rule ships as an error. The first hit was not the fault the rule names: that column is wider than the room left beside the sticky first column, so at the far right its first characters sit under it, and one scroll back shows them. Fixture numbers: `test/fixtures/table-last-control-red.html`: `"Output"` in the last column of `div#steps` is cut by `details#out`, 12 px horizontally; green: 0 at 390, 1440 and 1920, light and dark.
+
