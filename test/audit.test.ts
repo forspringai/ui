@@ -42,7 +42,11 @@ import {
   SETTLE_MAX,
   withoutAnchorPositioning,
 } from '../src/audit/audit.ts'
-import { type BasicsFinding, pageOverflowX } from '../src/audit/basics-measures.ts'
+import {
+  type BasicsFinding,
+  pageOverflowX,
+  tableScrollNeedless,
+} from '../src/audit/basics-measures.ts'
 import { collectLayout, type LayoutObservations } from '../src/audit/page.ts'
 import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from '../src/audit/slop.ts'
 import type { AuditOptions, AuditResult, Finding } from '../src/audit/types.ts'
@@ -6447,6 +6451,110 @@ describe('table-last-control-visible (D-257)', () => {
     } finally {
       await ctx.close()
     }
+  }, 60_000)
+})
+
+// table-scroll-needless on a phone (D-262): a table whose columns fit the frame at their full width does not scroll; the first column's
+// minimum is at most a third of the window, and a wide table still scrolls under a sticky first column.
+describe('table-scroll-needless on a phone (D-262)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'table-scroll-needless')
+
+  test('three short columns that scroll at 390 px because the first column keeps 12rem are an error with the numbers', async () => {
+    const r = await audit(
+      options([fx('table-phone-fit-red')], { widths: [390], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r)
+    expect(f.map((x) => x.selector.split(' > ').pop())).toEqual(['div#steps'])
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.value).toMatch(
+      /scrolls sideways \(content \d+ px in a frame of \d+ px\) though its columns at their full width, no cell wrapped, need \d+(\.\d)? px: a minimum width on a cell/,
+    )
+  }, 60_000)
+
+  test('the same table on the kit rules and a wide table that scrolls have no finding, light and dark, 360 to 1440', async () => {
+    const r = await audit(
+      options([fx('table-phone-fit-green')], {
+        widths: [360, 390, 1440],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('the probe puts the table back: its markup, scroll position and width are as they were', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(fx('table-phone-fit-red'))
+      const state = () =>
+        page.evaluate(() => {
+          const w = document.querySelector('#steps') as HTMLElement
+          return {
+            html: w.innerHTML,
+            left: w.scrollLeft,
+            width: w.scrollWidth,
+          }
+        })
+      await page.evaluate(() => {
+        ;(document.querySelector('#steps') as HTMLElement).scrollLeft = 10
+      })
+      const before = await state()
+      const found = await page.evaluate(tableScrollNeedless as () => BasicsFinding[])
+      expect(found.map((f) => f.rule)).toEqual(['table-scroll-needless'])
+      expect(before.left).toBeGreaterThan(0)
+      expect(await state()).toEqual(before)
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+
+  test('at 390 px the short table fits its frame, and the wide table scrolls with its first column sticky and a third of the window wide', async () => {
+    const measure = async (width: number) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
+      const page = await ctx.newPage()
+      try {
+        await page.goto(fx('table-phone-fit-green'))
+        return await page.evaluate(() => {
+          const frame = (id: string) => document.querySelector(id) as HTMLElement
+          const steps = frame('#steps')
+          const wide = frame('#wide')
+          const first = document.querySelector('#first') as HTMLElement
+          const startBefore = first.getBoundingClientRect().left - wide.getBoundingClientRect().left
+          wide.scrollLeft = 200
+          const startAfter = first.getBoundingClientRect().left - wide.getBoundingClientRect().left
+          const second = first.nextElementSibling as HTMLElement
+          return {
+            steps: { scroll: steps.scrollWidth, frame: steps.clientWidth },
+            stepsFirst: (steps.querySelector('tbody th') as HTMLElement).getBoundingClientRect()
+              .width,
+            wide: { scroll: wide.scrollWidth, frame: wide.clientWidth, left: wide.scrollLeft },
+            firstMin: getComputedStyle(first).minInlineSize,
+            firstWidth: first.getBoundingClientRect().width,
+            startBefore,
+            startAfter,
+            // the second cell has passed under the first: the first paints over it
+            under: second.getBoundingClientRect().left < first.getBoundingClientRect().right,
+          }
+        })
+      } finally {
+        await ctx.close()
+      }
+    }
+    const phone = await measure(390)
+    expect(phone.steps.scroll).toBeLessThanOrEqual(phone.steps.frame)
+    expect(phone.wide.scroll).toBeGreaterThan(phone.wide.frame + 100)
+    expect(phone.wide.left).toBe(200)
+    expect(parseFloat(phone.firstMin)).toBeCloseTo(390 * 0.33, 0)
+    expect(phone.firstWidth).toBeGreaterThanOrEqual(parseFloat(phone.firstMin) - 0.5)
+    expect(phone.startAfter).toBeCloseTo(phone.startBefore, 0)
+    expect(phone.under).toBe(true)
+    // a wide window keeps D-250's 12rem
+    const desk = await measure(1440)
+    expect(desk.firstMin).toBe('192px')
   }, 60_000)
 })
 

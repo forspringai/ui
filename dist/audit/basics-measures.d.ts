@@ -271,6 +271,9 @@ export declare function loneOffset(root?: ParentNode): BasicsFinding[];
  * more of the window free to its right. A phone (the container is as wide as the window's content box, under 200 px free) and a
  * window that really cannot hold the table are not read. Reported on the scroller with the numbers and the container. Runs in one
  * document, in the page and in each frame, like stacked-touch.
+ * Second case (D-262), at any width: the table scrolls although, with every column at its max-content width and no cell minimum, it
+ * fits the frame's content box (1 px tolerance): a cell minimum (a sticky first column's) forces the scroll. Measured by setting the
+ * table's width and the cells' minimums through the CSSOM for one read and putting them back.
  */
 export declare function tableScrollNeedless(root?: ParentNode): BasicsFinding[];
 /**

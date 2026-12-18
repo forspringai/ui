@@ -2121,12 +2121,15 @@
 
   /* The first column, the row's name, is never cut (D-250): it stays at the inline start while the rest scrolls,
      on the card ground (th keeps its own muted one), and wraps instead of running on. :where keeps the
-     specificity at zero, so a selected or targeted row's ground still wins. A selectable table's tick column is left alone. */
+     specificity at zero, so a selected or targeted row's ground still wins. A selectable table's tick column is left alone.
+     Its minimum is at most a third of the window (D-262): 12rem from a 582 px window up, less on a phone, so a table of a few short
+     columns fits a phone's frame instead of scrolling (a run page's steps at 390 px: 192 + 88 + 95 px in a 356 px frame), and a wide
+     table still scrolls under a first column that leaves two thirds of a phone to the rest. */
   .table-wrap table :where(tr > :is(th, td):first-child:not(.select)) {
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    min-inline-size: 12rem;
+    min-inline-size: min(12rem, 33vw);
     overflow-wrap: anywhere;
   }
 

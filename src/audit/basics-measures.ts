@@ -3363,6 +3363,9 @@ export function loneOffset(root: ParentNode = document): BasicsFinding[] {
  * more of the window free to its right. A phone (the container is as wide as the window's content box, under 200 px free) and a
  * window that really cannot hold the table are not read. Reported on the scroller with the numbers and the container. Runs in one
  * document, in the page and in each frame, like stacked-touch.
+ * Second case (D-262), at any width: the table scrolls although, with every column at its max-content width and no cell minimum, it
+ * fits the frame's content box (1 px tolerance): a cell minimum (a sticky first column's) forces the scroll. Measured by setting the
+ * table's width and the cells' minimums through the CSSOM for one read and putting them back.
  */
 export function tableScrollNeedless(root: ParentNode = document): BasicsFinding[] {
   const r1 = (n: number) => Math.round(n * 10) / 10
@@ -3386,12 +3389,75 @@ export function tableScrollNeedless(root: ParentNode = document): BasicsFinding[
   }
   const FREE = 200
   const docW = document.documentElement.clientWidth
+  /* The table's width with every column at its max-content width (no cell wraps) and no cell minimum. The table's own min width
+     stays, so a table an author made wide on purpose is still wide. Set through the CSSOM (a page's CSP allows it), read once, and
+     put back as it was, with the frame's scroll position. Undefined for a table of more cells than are quick to probe. */
+  const naturalWidth = (frame: Element, table: HTMLTableElement): number | undefined => {
+    const cells: HTMLElement[] = []
+    for (const row of table.rows) for (const cell of row.cells) cells.push(cell)
+    if (cells.length > 4000) return undefined
+    const scroll = frame.scrollLeft
+    const saved = [table, ...cells].map((n) => ({
+      n,
+      attr: n.getAttribute('style'),
+      props: ['width', 'min-width', 'min-inline-size'].map(
+        (p) => [p, n.style.getPropertyValue(p), n.style.getPropertyPriority(p)] as const,
+      ),
+    }))
+    try {
+      table.style.setProperty('width', 'max-content', 'important')
+      for (const c of cells) {
+        c.style.setProperty('min-width', '0', 'important')
+        c.style.setProperty('min-inline-size', '0', 'important')
+      }
+      return table.getBoundingClientRect().width
+    } finally {
+      for (const { n, attr, props } of saved) {
+        for (const [p, v, prio] of props) {
+          if (v) n.style.setProperty(p, v, prio)
+          else n.style.removeProperty(p)
+        }
+        if (attr === null) {
+          // Blink writes CSSOM changes back to the attribute lazily: read it first, or the write-back after the removal leaves style=""
+          n.getAttribute('style')
+          n.removeAttribute('style')
+        }
+      }
+      frame.scrollLeft = scroll
+    }
+  }
   const out: BasicsFinding[] = []
   for (const el of root.querySelectorAll('.table-wrap, :has(> table)')) {
     if (out.length >= 20) break
     if (!el.checkVisibility()) continue
     if (el.scrollWidth <= el.clientWidth + 1) continue
     if (!/^(auto|scroll)$/.test(getComputedStyle(el).overflowX)) continue
+    // the content fits the frame with every column at its full width, yet the table scrolls: a cell's minimum width forces it (D-262).
+    // Read at any window width, a phone's included.
+    const table = el.querySelector('table')
+    if (table) {
+      const cs = getComputedStyle(el)
+      const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      const natural = naturalWidth(el, table)
+      if (natural !== undefined && natural <= room + 1) {
+        out.push({
+          rule: 'table-scroll-needless',
+          selector: path(el),
+          message: `${path(el)} scrolls sideways (content ${el.scrollWidth} px in a frame of ${el.clientWidth} px) though its columns at their full width, no cell wrapped, need ${r1(natural)} px: a minimum width on a cell makes the table wider than its content`,
+          expected:
+            'a table whose content fits its frame does not scroll: a column minimum gives way before the table scrolls',
+          note: 'the kit caps its first column minimum at a third of the window (min(12rem, 33vw), D-262); a min-width or min-inline-size of your own on a cell (a sticky first column, a name column) needs the same cap',
+          rect: {
+            x: r1(el.getBoundingClientRect().left),
+            y: r1(el.getBoundingClientRect().top),
+            width: r1(el.clientWidth),
+            height: r1(el.getBoundingClientRect().height),
+          },
+          error: true,
+        })
+        continue
+      }
+    }
     let box: Element | null = null
     for (
       let n: Element | null = el.parentElement;

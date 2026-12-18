@@ -139,6 +139,17 @@ Audited at the D-250 head on `lead-ui/table-wide` (main e5bc7d00, ui v0.122.0): 
 No tuning round was needed, no exemption was added to reach zero, both rules ship as errors. (The run's other findings, palette, spacing and so on, are the `--product dataspring` and `--settle` run's known noise and are not these rules.) Fixture numbers: `test/fixtures/table-wide-red.html` at 1440 px: `div#flows` scrolls (content 900 px in a frame of 710 px) inside `main#box`, capped at 760px, with 260 px of the window free to its right (1280 px; at 1440 more); `td#last`: "Kørt" and "20. dec 2026" are 6 px apart on the baseline. The Flows fixture (Peter's page, 6 columns, 9 rows) before the fix: link 4 px above the signal's baseline; after: 0 px.
 
 
+## table-scroll-needless on a phone (D-262): calibration over our own pages
+
+Audited on `lead-ui/table-phone-fit` (main 2474284b, ui v0.124.0) on worker-trial-3: the demo pages that hold tables or table-like blocks, `dist/demo/index.html`, `buttons.html`, `theme-preview.html`, `pages/approval.da.html`, `pages/approval.en.html`, `pages/org-picker.da.html`, `pages/connect.da.html`, `pages/choose-org.da.html`, `pages/lead.en.html` and every `blocks/*.html` (21 files, 168 page runs: `--widths 1280,390,380,360`, light and dark), the rule's second case included.
+
+| Run | table-scroll-needless | table-last-control-visible | page-overflow-x |
+|---|---|---|---|
+| main's components.css (12rem first column), new rule | 0 | 0 | 0 |
+| this branch's components.css (`min(12rem, 33vw)`), new rule | 0 | 0 | 0 |
+
+No tuning round. The demo's tables were not short enough to meet the case: the ones that scrolled at 380 still needed more than the frame at their full width. The branch's CSS removed 4 `hit-area` findings (a switch in a table cell at a phone width) and moved no other rule's count; the remaining `clip` (2) and `control-gap` (4) findings are on the Tailwind blocks pages and are the same before and after. Fixture numbers: `test/fixtures/table-phone-fit-red.html` at 390: `div#steps` scrolls (content 375 px in a frame of 356 px) though its columns need 254 px.
+
 ## text rules (D-256): calibration over our own pages
 
 Audited at the D-256 head on `lead-ui/text-rules` (main 7b65f21a, ui v0.123.0): every `dist/demo/**/*.html` (47 files, 188 page runs: 1280 and 380 px, light and dark; `--product dataspring`, the budget off) and, read only, the 14 pages of the design book build in `ui-wt-bookbuild/dist/book` (D-255, PR 299, not merged: 56 page runs). Counts are findings summed over the four runs a page gets.
