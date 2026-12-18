@@ -135,13 +135,17 @@
     margin-top: 0;
   }
 
-  a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  /* A shadcn part inside an island (a block's Button, or a link drawn as one with asChild) is not ui's markup: its classes and
+     shadcn.css draw it. A Tailwind build keeps the layer order components.css declares, where forspring.base comes after the
+     utilities and forspring-shadcn, so the bare a and button rules here would win over its colours and type (D-264). The
+     :where(:not(...)) adds no specificity. */
+  a:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
   }
 
-  a:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  a:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_hover);
   }
 
@@ -164,8 +168,8 @@
      it when a font or a product's padding differs. Text sits at the same height in every one, so a
      row of them shares a baseline. Small controls and the bar's are --control-height-small, 32px. */
 
-  /* A bare button is the primary action, as in the account. */
-  button:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  /* A bare button is the primary action, as in the account. Not a shadcn part in an island (see a, above). */
+  button:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-control);
@@ -184,7 +188,7 @@
     border: 1px solid var(--primary);
   }
 
-  button:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--_hover);
     border-color: var(--_hover);
     color: var(--primary-foreground);
@@ -374,6 +378,18 @@
     max-width: 920px;
     margin: 0 auto;
     padding-inline: var(--space-5);
+  }
+
+  /* The page frame of the blocks' AppShell (<main class="wrap">) in a [data-kit] app (D-264). The guard keeps the base main rule
+     (its top gap and bottom space) and the flow step between main's blocks off a kit's elements, so there the page touched the
+     bar and the blocks touched each other. The same tokens as those rules: --page-top-gap under the bar, --rhythm-flow between
+     blocks; a phone's bottom space is below. Outside a kit the base rules already do this, with the same values. */
+  [data-kit] main.wrap {
+    padding-block: var(--page-top-gap) var(--space-16);
+  }
+
+  [data-kit] main.wrap > :where(:not([hidden], [type="hidden"], script, style, template)) ~ :where(:not(dialog, [popover])) {
+    margin-block-start: var(--rhythm-flow);
   }
 
   /* lead-brand's 72px top for a narrow card page, fixed at every window height (D-125: was max(space-11, 8vh), viewport-spacing). */
@@ -2131,8 +2147,10 @@
   /* A table of three columns or fewer can fit a phone, so its first column's minimum is at most a third of the window (D-262):
      a run page's steps at 390 px were 192 + 88 + 95 px in a 356 px frame and scrolled. A table of four columns or more scrolls on
      a phone anyway and keeps 12rem, so its names and addresses do not wrap in a squeezed first column. The condition sits in
-     :where, so the rule has the specificity of the one above and wins by order only. */
-  .table-wrap table:where(:not(:has(tr > :nth-child(4)))) :where(tr > :is(th, td):first-child:not(.select)) {
+     :where, so the rule has the specificity of the one above and wins by order only. A column the product hides on a phone with
+     .phone-hide does not count (D-264): the count is of the cells that are not .phone-hide (nth-child's "of S"; a browser without
+     it matches nothing here, and 12rem stays). From 561 px such a column shows, and 33vw is 185 px or more there. */
+  .table-wrap table:where(:not(:has(tr > :nth-child(4 of :not(.phone-hide))))) :where(tr > :is(th, td):first-child:not(.select)) {
     min-inline-size: min(12rem, 33vw);
   }
 
@@ -4716,6 +4734,10 @@
 
     main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       padding-block: var(--page-top-gap, var(--space-6)) var(--space-12);
+    }
+
+    [data-kit] main.wrap {
+      padding-block-end: var(--space-12);
     }
 
     .who {

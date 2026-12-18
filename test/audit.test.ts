@@ -22,6 +22,7 @@ import { extname, join, normalize } from 'node:path'
 import { promisify } from 'node:util'
 import { type Browser, chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { customerTheme } from '../dist/theme.js'
 import * as tokens from '../dist/tokens.js'
 import { parseArgs, parseSize, redactor } from '../src/audit/args.ts'
 import {
@@ -6490,6 +6491,8 @@ describe('table-scroll-needless on a phone (D-262)', () => {
     const page = await ctx.newPage()
     try {
       await page.goto(fx('table-phone-fit-red'))
+      // the web fonts first: a font that swaps in between the two reads moves the width by a few px (seen at 369 and 375)
+      await page.evaluate(() => document.fonts.ready)
       const state = () =>
         page.evaluate(() => {
           const w = document.querySelector('#steps') as HTMLElement
@@ -6512,7 +6515,7 @@ describe('table-scroll-needless on a phone (D-262)', () => {
     }
   }, 60_000)
 
-  test('at 390 px the three-column table fits with a first column of at most a third of the window; tables of five and six columns keep 12rem and scroll under a sticky first column', async () => {
+  test('at 390 px the three-column table, and a four-column one whose third is .phone-hide (D-264), fit with a first column of at most a third of the window; four columns shown, five and six keep 12rem and scroll under a sticky first column', async () => {
     const measure = async (width: number) => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } })
       const page = await ctx.newPage()
@@ -6535,9 +6538,26 @@ describe('table-scroll-needless on a phone (D-262)', () => {
             r.selectNodeContents(el)
             return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
           }
+          const tries = frame('#tries')
+          const triesLast = (
+            document.querySelector('#tries-last') as HTMLElement
+          ).getBoundingClientRect()
+          const triesBox = tries.getBoundingClientRect()
+          const contacts = frame('#contacts')
           return {
             steps: { scroll: steps.scrollWidth, frame: steps.clientWidth },
             stepsMin: getComputedStyle(stepsFirst).minInlineSize,
+            tries: { scroll: tries.scrollWidth, frame: tries.clientWidth },
+            triesMin: getComputedStyle(tries.querySelector('tbody th') as HTMLElement)
+              .minInlineSize,
+            triesShown: [...tries.querySelectorAll('thead th')].filter(
+              (c) => getComputedStyle(c).display !== 'none',
+            ).length,
+            triesLastWhole:
+              triesLast.left >= triesBox.left && triesLast.right <= triesBox.right + 0.5,
+            contacts: { scroll: contacts.scrollWidth, frame: contacts.clientWidth },
+            contactMin: getComputedStyle(document.querySelector('#contact') as HTMLElement)
+              .minInlineSize,
             people: { scroll: people.scrollWidth, frame: people.clientWidth },
             personMin: getComputedStyle(person).minInlineSize,
             personWidth: person.getBoundingClientRect().width,
@@ -6559,6 +6579,14 @@ describe('table-scroll-needless on a phone (D-262)', () => {
     // three columns: the minimum gives way and the table fits
     expect(phone.steps.scroll).toBeLessThanOrEqual(phone.steps.frame)
     expect(parseFloat(phone.stepsMin)).toBeCloseTo(390 * 0.33, 0)
+    // four columns with the third .phone-hide (D-264): three show, the minimum gives way, it fits and the last cell is whole
+    expect(phone.triesShown).toBe(3)
+    expect(parseFloat(phone.triesMin)).toBeCloseTo(390 * 0.33, 0)
+    expect(phone.tries.scroll).toBeLessThanOrEqual(phone.tries.frame)
+    expect(phone.triesLastWhole).toBe(true)
+    // four columns, none hidden: 12rem, and it scrolls
+    expect(phone.contactMin).toBe('192px')
+    expect(phone.contacts.scroll).toBeGreaterThan(phone.contacts.frame)
     // five columns: 12rem, one line for the name, and it scrolls
     expect(phone.personMin).toBe('192px')
     expect(phone.personWidth).toBeGreaterThanOrEqual(191.5)
@@ -6574,6 +6602,8 @@ describe('table-scroll-needless on a phone (D-262)', () => {
     // a wide window keeps D-250's 12rem for every table
     const desk = await measure(1440)
     expect([desk.stepsMin, desk.personMin, desk.firstMin]).toEqual(['192px', '192px', '192px'])
+    // the .phone-hide column shows at 1440 and the first column keeps 192 px
+    expect([desk.triesShown, desk.triesMin, desk.contactMin]).toEqual([4, '192px', '192px'])
   }, 60_000)
 })
 
@@ -8263,58 +8293,253 @@ describe('cell-two-facts (D-260)', () => {
   }, 60_000)
 })
 
-// D-263: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the recipe's
-// own files), audited as the recipe tells an app: the rich-app checks, basics as errors, light and dark. The same app built by
-// Vite and Tailwind 4.3.5 gave the same findings at 390 and 1440. Every finding below is the kit's, none is the recipe's: when the
-// kit fixes one, this test fails, and its lines go.
-const RECIPE_KIT_FAULTS = (width: number, theme: 'light' | 'dark') => [
-  // PageHeader's buttons sit in its data-forspring-ui island, where the kit's base `button` rule (layer forspring.base) applies;
-  // in the layer order the kit declares, forspring.base comes after shadcn.css's forspring-shadcn, so 14px wins over 15px.
-  `primitive error div.flex.flex-col > div.flex.shrink-0 > button.inline-flex.shrink-0[data-slot="button"] @${width} ${theme}: font-size 14px`,
-  // ui-audit takes no customer theme, so the theme's accent is not a token colour to it.
-  ...[
-    'div.flex.flex-col > div.flex.shrink-0 > button.inline-flex.shrink-0',
-    'form > div.flex.flex-wrap > button.inline-flex.shrink-0',
-  ].map(
-    (s) => `palette warning ${s} @${width} ${theme}: ${theme === 'light' ? '#0b6e8a' : '#7cc8e0'}`,
-  ),
-  // The blocks' own kit classes outside an island: kit-class (D-117) cannot tell them from a product's.
-  ...[
-    'main#main',
-    'div#root > div > a.skip',
-    'div.overflow-x-auto.rounded-card > table.w-full.min-w-max > caption.visually-hidden',
-    'div.relative > span.pointer-events-none.absolute > svg.icon',
-    'span.inline-grid.items-center > span.invisible.inline-flex > span.spinner',
-  ].map((s) => `kit-class review ${s} @${width} ${theme}`),
-]
-
+// D-263, D-264: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the
+// recipe's own files), audited as the recipe tells an app: the rich-app checks, basics as errors, the theme given with --theme, light
+// and dark. The page is served the way the host serves an app: the CSP `base-uri 'none'` (a <base> tag is void), every unknown path
+// answers the page (a single-page app's fallback), and the build's files from the root (/assets/ is the app's public/, /dist/ and
+// /fonts/ are the kit's files as the bundle carries them). Its layer order is a real Tailwind build's (Tailwind's four layers first).
+// D-264 fixed the kit faults D-263 recorded here; the page has no finding at all.
 describe('the app recipe (7jj)', () => {
-  test('the recipe page has no finding but the known kit faults at 1280 and 380 px, light and dark, --rich-app, basics as errors', async () => {
-    const r = await audit(
-      options([`${base}/test/fixtures/recipe-app.html`], {
+  const APP_DIR = join(root, 'test/fixtures/recipe-app')
+  const PAGE = readFileSync(join(root, 'test/fixtures/recipe-app.html'), 'utf8')
+  // The recipe as D-263 had it, the red case of the nested route: a <base href="/"> and a logo path relative to it.
+  const OLD_PAGE = PAGE.replace('<title>', '<base href="/">\n<title>').replace(
+    'src="/assets/acme-orders.svg"',
+    'src="assets/acme-orders.svg"',
+  )
+  const themeCss = customerTheme(
+    JSON.parse(readFileSync(join(APP_DIR, 'src/theme.json'), 'utf8')) as Record<string, unknown>,
+    { product: 'appspring' },
+  ).css
+  let appServer: Server
+  let app: string
+
+  beforeAll(async () => {
+    appServer = createServer((req, res) => {
+      const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+      const from = path.startsWith('/assets/')
+        ? join(APP_DIR, 'public')
+        : /^\/(dist|fonts)\//.test(path)
+          ? root
+          : null
+      if (from) {
+        const file = normalize(join(from, path))
+        if (!file.startsWith(from)) return void res.writeHead(403).end()
+        try {
+          if (!statSync(file).isFile()) throw new Error('not a file')
+        } catch {
+          return void res.writeHead(404).end()
+        }
+        res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+        return void createReadStream(file).pipe(res)
+      }
+      res.writeHead(200, {
+        'content-type': TYPES['.html']!,
+        'content-security-policy': "base-uri 'none'",
+      })
+      res.end(path.startsWith('/old/') ? OLD_PAGE : PAGE)
+    })
+    await new Promise<void>((ok) => appServer.listen(0, '127.0.0.1', ok))
+    app = `http://127.0.0.1:${(appServer.address() as AddressInfo).port}`
+  })
+  afterAll(async () => {
+    await new Promise((ok) => appServer?.close(ok))
+  })
+
+  const recipeRun = (o: Partial<AuditOptions> = {}) =>
+    audit(
+      options([`${app}/`], {
         product: 'appspring',
         richApp: true,
         basicsError: true,
         widths: [1280, 380],
         themes: ['light', 'dark'],
+        ...o,
       }),
       browser,
     )
+  const line = (f: ReturnType<typeof all>[number]) =>
+    `${f.rule} ${f.severity} ${f.selector.replace(/#_R_\w+_/, '')} @${f.width} ${f.theme}: ${f.value ?? ''}`
+
+  test('the recipe page has no finding at 1280 and 380 px, light and dark, --rich-app, basics as errors, --theme', async () => {
+    const r = await recipeRun({ themeCss })
     expect(r.pages.map((p) => `${p.width} ${p.theme}`)).toEqual([
       '1280 light',
       '1280 dark',
       '380 light',
       '380 dark',
     ])
-    const line = (f: ReturnType<typeof all>[number]) => {
-      // React's form id (_R_1u_) moves when the page changes; the kit-class value repeats the class the selector names.
-      const at = `${f.rule} ${f.severity} ${f.selector.replace(/#_R_\w+_/, '')} @${f.width} ${f.theme}`
-      return f.rule === 'kit-class' ? at : `${at}: ${f.value ?? ''}`
-    }
-    expect(all(r).map(line).sort()).toEqual(
-      [1280, 380]
-        .flatMap((w) => (['light', 'dark'] as const).flatMap((t) => RECIPE_KIT_FAULTS(w, t)))
+    expect(all(r).map(line)).toEqual([])
+    expect(r.ok).toBe(true)
+  }, 120_000)
+
+  test("without --theme the theme's accent is not a token colour: the two primary buttons are palette warnings in every run", async () => {
+    const r = await recipeRun({ widths: [1280] })
+    expect(
+      all(r)
+        .map((f) => `${f.rule} ${f.severity} ${f.theme}: ${f.value}`)
         .sort(),
+    ).toEqual(
+      [
+        'palette warning light: #0b6e8a',
+        'palette warning light: #0b6e8a',
+        'palette warning dark: #7cc8e0',
+        'palette warning dark: #7cc8e0',
+      ].sort(),
     )
   }, 120_000)
+
+  // D-264 item 1 and 2, measured in the real layer order: PageHeader's Button is shadcn's (15 px, the variant's colours), and
+  // AppShell's main starts --page-top-gap under the bar with --rhythm-flow between its blocks.
+  test("in a real build's layer order PageHeader's Button is 15 px and AppShell's main spaces the page on the kit's tokens, 1280 and 380", async () => {
+    for (const width of [1280, 380]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } })
+      const page = await ctx.newPage()
+      try {
+        await page.goto(`${app}/`)
+        const m = await page.evaluate(() => {
+          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+          const button = document.querySelector('[data-slot="page-header"] [data-slot="button"]')!
+          const main = document.querySelector('main#main')!
+          return {
+            font: getComputedStyle(button).fontSize,
+            weight: getComputedStyle(button).fontWeight,
+            top: getComputedStyle(main).paddingTop,
+            barToH1: box('h1').top - box('[data-forspring-ui] .bar').bottom,
+            headerToTable:
+              box('[data-slot="data-table"]').top - box('[data-slot="page-header"]').bottom,
+            tableToForm:
+              box('[data-slot="form-block"]').top - box('[data-slot="data-table"]').bottom,
+          }
+        })
+        expect(m.font, `${width}`).toBe('15px')
+        expect(m.weight, `${width}`).toBe('500')
+        expect(m.top, `${width}`).toBe('24px')
+        expect(m.barToH1, `${width}`).toBeGreaterThanOrEqual(24)
+        expect(m.headerToTable, `${width}`).toBeCloseTo(24, 0)
+        expect(m.tableToForm, `${width}`).toBeCloseTo(24, 0)
+      } finally {
+        await ctx.close()
+      }
+    }
+  }, 60_000)
+
+  // D-264 item 1, the class: in the layer order a Tailwind build keeps, the kit's base a and button rules come after the utilities
+  // and shadcn.css. A shadcn part inside a block's island must look the same there as on the blocks' demo pages, whose own order
+  // puts the utilities and shadcn.css last. Every blocks demo page, every [data-slot] button or link in an island.
+  test("on every blocks demo page, a shadcn button or link in an island looks the same in a real build's layer order", async () => {
+    const REAL = '<style>@layer theme, base, components, utilities;</style>'
+    const PROPS = [
+      'font-size',
+      'font-weight',
+      'line-height',
+      'color',
+      'background-color',
+      'border-top-color',
+      'border-top-width',
+      'border-radius',
+      'text-decoration-line',
+    ]
+    const pages = readdirSync(join(root, 'dist/demo/blocks')).filter((f) => f.endsWith('.html'))
+    const differ: string[] = []
+    let seen = 0
+    for (const f of pages) {
+      const url = `${base}/dist/demo/blocks/${f}`
+      const html = readFileSync(join(root, 'dist/demo/blocks', f), 'utf8')
+      const declared = /<style>@layer [^<]*;<\/style>/.exec(html)
+      expect(declared, f).not.toBeNull()
+      const looks: Record<string, string>[][] = []
+      for (const body of [html, html.replace(declared![0], REAL)]) {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+        const page = await ctx.newPage()
+        try {
+          await page.route(url, (r) =>
+            r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }),
+          )
+          await page.goto(url)
+          looks.push(
+            await page.evaluate(
+              (props) =>
+                [
+                  ...document.querySelectorAll(
+                    '[data-forspring-ui] :is(button, a)[data-slot="button"]',
+                  ),
+                ].map((el) => {
+                  const cs = getComputedStyle(el)
+                  return Object.fromEntries([
+                    ['id', `${el.getAttribute('data-variant')} "${el.textContent?.trim()}"`],
+                    ...props.map((p) => [p, cs.getPropertyValue(p)]),
+                  ])
+                }),
+              PROPS,
+            ),
+          )
+        } finally {
+          await ctx.close()
+        }
+      }
+      const [demo, real] = looks as [Record<string, string>[], Record<string, string>[]]
+      expect(real.length, f).toBe(demo.length)
+      seen += demo.length
+      demo.forEach((d, i) => {
+        for (const p of PROPS)
+          if (d[p] !== real[i]![p]) differ.push(`${f} ${d.id} ${p}: ${d[p]} -> ${real[i]![p]}`)
+      })
+    }
+    expect(differ).toEqual([])
+    expect(seen).toBeGreaterThan(5)
+  }, 180_000)
+
+  // D-264 item 6: the host serves an app with CSP base-uri 'none', so on a nested route only paths from the root load.
+  const nested = async (path: string) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const page = await ctx.newPage()
+    const answers: string[] = []
+    page.on('response', (r) =>
+      answers.push(
+        `${r.request().resourceType()} ${new URL(r.url()).pathname} ${r.status()} ${(r.headers()['content-type'] ?? '').split(';')[0]}`,
+      ),
+    )
+    try {
+      await page.goto(`${app}${path}`, { waitUntil: 'networkidle' })
+      await page.evaluate(() => document.fonts.ready)
+      const logo = await page.evaluate(() => {
+        const img = document.querySelector('img.app-logo') as HTMLImageElement
+        const r = img.getBoundingClientRect()
+        return {
+          src: img.getAttribute('src'),
+          ok: img.complete && img.naturalWidth > 0,
+          w: r.width,
+          h: r.height,
+        }
+      })
+      return { answers, logo }
+    } finally {
+      await ctx.close()
+    }
+  }
+
+  test('on the nested route /tickets/42 no file answers 404 or the page, and the logo shows', async () => {
+    const { answers, logo } = await nested('/tickets/42')
+    expect(answers.filter((a) => / (404|[45]\d\d) /.test(a))).toEqual([])
+    // a sub-resource that got the fallback page instead of its file is the broken path the 404 check cannot see
+    expect(answers.filter((a) => !a.startsWith('document ') && a.endsWith(' text/html'))).toEqual(
+      [],
+    )
+    expect(answers.some((a) => /^stylesheet \/dist\/components\.css 200 text\/css$/.test(a))).toBe(
+      true,
+    )
+    expect(answers.some((a) => /^font \/fonts\/.+\.woff2 200 font\/woff2$/.test(a))).toBe(true)
+    expect(answers).toContain('image /assets/acme-orders.svg 200 image/svg+xml')
+    expect(logo.src).toBe('/assets/acme-orders.svg')
+    expect(logo.ok).toBe(true)
+    expect(logo.w).toBeGreaterThan(0)
+    expect(logo.h).toBeGreaterThan(0)
+  }, 60_000)
+
+  test("the red case: the old recipe's <base href=\"/\"> is void under base-uri 'none', and its relative logo breaks on a nested route", async () => {
+    const { answers, logo } = await nested('/old/tickets/42')
+    expect(logo.ok).toBe(false)
+    expect(answers).toContain('image /old/tickets/assets/acme-orders.svg 200 text/html')
+  }, 60_000)
 })

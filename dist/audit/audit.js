@@ -2,6 +2,14 @@
 // and dark, measured in Chromium against the tokens. Rules and severities are D-8; the script budget
 // is D-9. Playwright is the consumer's (a peer dependency); axe-core is ours, injected from
 // node_modules, never a CDN.
+var __rewriteRelativeImportExtension = (this && this.__rewriteRelativeImportExtension) || function (path, preserveJsx) {
+    if (typeof path === "string" && /^\.\.?\//.test(path)) {
+        return path.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function (m, tsx, d, ext, cm) {
+            return tsx ? preserveJsx ? ".jsx" : ".js" : d && (!ext || !cm) ? m : (d + ext + "." + cm.toLowerCase() + "js");
+        });
+    }
+    return path;
+};
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -104,7 +112,7 @@ export function packageRoot() {
     }
 }
 export async function loadTokens(root = packageRoot()) {
-    return (await import(pathToFileURL(join(root, 'dist/tokens.js')).href));
+    return (await import(__rewriteRelativeImportExtension(pathToFileURL(join(root, 'dist/tokens.js')).href)));
 }
 /** shadcn's data-size values that are the family's small control. */
 export const SMALL_SIZES = ['sm', 'xs', 'icon-sm', 'icon-xs'];
@@ -212,7 +220,9 @@ function hexesByTheme(json, theme = null, out = { light: new Set(), dark: new Se
  * The colours a page may use, per theme (D-99): every token value of that theme (tokens/*.json, the product accent of the theme)
  * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
  */
-export async function palettes(browser, tokens, root, product) {
+export async function palettes(browser, tokens, root, product, 
+/** A customer theme's CSS (--theme, D-264): the roles are resolved under it as well, so its accent and shades count. */
+themeCss) {
     const hexes = { light: new Set(), dark: new Set() };
     for (const f of readdirSync(join(root, 'tokens'))) {
         if (!f.endsWith('.json') || f === 'accent.json')
@@ -239,27 +249,36 @@ export async function palettes(browser, tokens, root, product) {
     const context = await browser.newContext();
     try {
         const page = await context.newPage();
-        await page.setContent(`<!doctype html><style>${css}</style><body></body>`);
-        const computed = await page.evaluate(({ products, exprs }) => {
+        // The theme's CSS goes in its own <style>, after the kit's, as an app puts it; its selector is customerTheme's default.
+        await page.setContent(`<!doctype html><style>${css}</style>${themeCss ? `<style>${themeCss.replaceAll('</', '<\\/')}</style>` : ''}<body></body>`);
+        const computed = await page.evaluate(({ products, exprs, themed }) => {
             const out = { light: [], dark: [] };
             for (const p of products)
-                for (const t of ['light', 'dark']) {
-                    const box = document.createElement('div');
-                    box.dataset.product = p;
-                    box.dataset.theme = t;
-                    const span = document.createElement('span');
-                    box.append(span);
-                    document.body.append(box);
-                    for (const e of exprs) {
-                        span.style.color = '';
-                        span.style.color = e;
-                        if (span.style.color)
-                            out[t].push(getComputedStyle(span).color);
+                for (const t of ['light', 'dark'])
+                    for (const customer of themed ? [false, true] : [false]) {
+                        const box = document.createElement('div');
+                        box.dataset.product = p;
+                        box.dataset.theme = t;
+                        const span = document.createElement('span');
+                        if (customer) {
+                            const scope = document.createElement('div');
+                            scope.dataset.customerTheme = '';
+                            scope.append(span);
+                            box.append(scope);
+                        }
+                        else
+                            box.append(span);
+                        document.body.append(box);
+                        for (const e of exprs) {
+                            span.style.color = '';
+                            span.style.color = e;
+                            if (span.style.color)
+                                out[t].push(getComputedStyle(span).color);
+                        }
+                        box.remove();
                     }
-                    box.remove();
-                }
             return out;
-        }, { products, exprs });
+        }, { products, exprs, themed: Boolean(themeCss) });
         const result = {
             light: [...hexes.light].map(hexRgb),
             dark: [...hexes.dark].map(hexRgb),
@@ -312,8 +331,10 @@ export async function scale(browser, opts, root = packageRoot()) {
         marketing: opts.marketing,
         radii: [0, ...Object.values(tokens.radius)],
         ...(await (async () => {
-            const p = await palettes(browser, tokens, root, opts.product);
-            const suite = opts.product ? await palettes(browser, tokens, root) : p;
+            const p = await palettes(browser, tokens, root, opts.product, opts.themeCss);
+            const suite = opts.product
+                ? await palettes(browser, tokens, root, undefined, opts.themeCss)
+                : p;
             return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite };
         })()),
         ...(opts.paletteError ? { paletteError: true } : {}),

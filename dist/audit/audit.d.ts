@@ -99,7 +99,9 @@ type Rgb = [number, number, number];
  * The colours a page may use, per theme (D-99): every token value of that theme (tokens/*.json, the product accent of the theme)
  * and the shades components.css derives from the roles (links, hover, notice tints, shadows), resolved in that theme.
  */
-export declare function palettes(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Record<Theme, Rgb[]>>;
+export declare function palettes(browser: Browser, tokens: Tokens, root: string, product?: string, 
+/** A customer theme's CSS (--theme, D-264): the roles are resolved under it as well, so its accent and shades count. */
+themeCss?: string): Promise<Record<Theme, Rgb[]>>;
 /** The colours a page may use in either theme: both themes' palettes together (the audit uses each theme's own, see `palettes`). */
 export declare function palette(browser: Browser, tokens: Tokens, root: string, product?: string): Promise<Rgb[]>;
 /**

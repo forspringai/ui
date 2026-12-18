@@ -121,7 +121,6 @@
     "test:browser": "vitest run test/audit.test.ts test/visual.test.ts test/micro-browser.test.ts test/theme-preview-browser.test.ts test/buttons-browser.test.ts test/share-image-browser.test.ts test/brand-pdf-browser.test.ts test/control-radius-browser.test.ts test/switch-field-browser.test.ts test/notice-flow-browser.test.ts test/react-button-browser.test.ts test/react-dialog-browser.test.ts test/dialog-backdrop-browser.test.ts test/dialog-form-browser.test.ts test/react-menu-browser.test.ts test/before-done-browser.test.ts test/bar-one-row-phone-browser.test.ts test/dataspring-faults-browser.test.ts",
     "test:visual:update": "UPDATE_VISUAL=1 vitest run test/visual.test.ts",
     "ci:log": "doppler run --project forspring --config prd_deploy -- node scripts/ci-log.ts",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "publish:demo": "bash scripts/publish-demo.sh"
   },
   "devDependencies": {

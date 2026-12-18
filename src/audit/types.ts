@@ -195,6 +195,12 @@ export type AuditOptions = {
    * on a page audited in theme T passes only if it is a token colour of T.
    */
   paletteError?: boolean
+  /**
+   * A customer's theme (--theme FILE, D-264): the CSS customerTheme() writes for a theme file that validateTheme() passes. The
+   * palette rule also accepts every colour the roles take under it (the accent, its label, the ring, the tint, charts, states and
+   * the shades the kit derives from them), in each theme.
+   */
+  themeCss?: string
   /** Also report the comma advice of the text rules, heading-comma and many-commas (D-256). Off by default: our own pages have long Danish headings and sentences, and the advice is for a writer, not for CI. */
   commaAdvice?: boolean
   /** No effect since D-157: the UI basics findings are errors by default (kit-class stays review). Kept so a product's old --basics-error still runs. */
