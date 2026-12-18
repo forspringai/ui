@@ -705,8 +705,11 @@ const BOOK_CSS = `
 .book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
 .book-more[open] > summary { margin-block-end: var(--space-5); }
 .book-role code { overflow-wrap: anywhere; white-space: normal; }
-.book-typegroup { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); column-gap: var(--space-8); align-content: start; }
-.book-typegroup > h3 { grid-column: 1 / -1; }
+.book-typerow { grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); align-items: baseline; column-gap: var(--space-6); }
+.book-typerow > code { grid-column: 1; grid-row: 1; }
+.book-typerow > small { grid-column: 1; grid-row: 2; }
+.book-typerow > .book-typesample { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 700px) { .book-typerow { grid-template-columns: minmax(0, 1fr); } .book-typerow > .book-typesample { grid-column: 1; grid-row: auto; } }
 .book-hero-art { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); } }
 .book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
