@@ -21,7 +21,4 @@ hero: language
 - Et tal har kilde og årstal. Opfind aldrig tal, kunder eller citater.
 - Ingen hype. Ingen superlativer og ingen løfter vi ikke kan vise.
 
-:::sample sentence
-:::
-
 Den lange vejledning med eksempler og ordlisten er `brand/voice.md`.

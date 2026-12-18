@@ -80,6 +80,29 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<div class="book-box book-box-half">Kant på to sider</div>`,
       'En halv kant ligner en fejl.',
     ),
+  logorules: () =>
+    tiles(
+      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div>`,
+      'Filen som den er, med fri plads rundt.',
+      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div>`,
+      'Strakt og drejet. Figuren ser altid ens ud.',
+    ),
+  fields: () =>
+    tiles(
+      html`${field({ label: 'Telefon', name: 'tlf', value: '', hint: 'Vi ringer kun om din konto.', lang: 'da' })}`,
+      'Et felt har en etiket og en hjælpetekst under.',
+      html`<p class="book-say">Telefon?</p>`,
+      'Kun en pladsholder: etiketten forsvinder når man skriver.',
+    ),
+  pattern: () =>
+    html`<div class="book-pattern" aria-hidden="true">${Array.from({ length: 18 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="32" height="32">`)}</div>`,
+  agentsteps: () =>
+    tiles(
+      html`<p class="book-say">Link tokens og brug kun rollerne.</p>`,
+      'Rollens navn i koden.',
+      html`<p class="book-say" data-example-wrong>color: #3a4fd1</p>`,
+      'En hexkode virker kun i lys visning.',
+    ),
   sentence: () =>
     tiles(
       html`<p class="book-say">Vi svarer jeres kunder, når I ikke kan nå det.</p>`,
@@ -319,7 +342,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
-    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa</span><span style="font-family:var(--font-sans)">Aa</span><span style="font-family:var(--font-mono)">Aa</span></div>`,
+    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Archivo Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span style="font-family:var(--font-mono)">Aa<small>Space Mono</small></span></div>`,
 }
 
 /** The value one `{{spec}}` stands for. Throws a plain Error for an unknown or empty one. */
@@ -631,6 +654,14 @@ function renderBody(c: Ctx): string {
         if (r.length !== width)
           fail(p.file, start + k, `the row has ${r.length} cells, the header ${width}`)
       })
+      if (rows[0]!.join('|') === 'Ikke|Men') {
+        const t = rows.slice(2).map((r, k) => {
+          const wrong = r[0]!.replace(/^\{wrong\} /, '')
+          return `<div class="book-dd"><div class="book-do"><b>Sådan</b><p class="book-say">${inline(c, start + 2 + k, r[1]!)}</p></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><p class="book-say">${inline(c, start + 2 + k, wrong)}</p></div></div>`
+        })
+        out.push(`<div class="book-pairs">${t.join('')}</div>`)
+        continue
+      }
       out.push(
         `<div class="book-table">${String(
           table({
@@ -701,6 +732,16 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
+.book-progress h2 { margin-block-start: 0; }
+.book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
+.book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
+.book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+@media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
+.book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
+.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-content-small); }
+.book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
 .book-slides .book-slide:first-child { grid-column: span 2; }
@@ -927,7 +968,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: nogle afsnit har en regel uden eksempel ved siden af, typeskalaen på side 4 er stadig en lang liste, og mørk visning er ikke gennemgået side for side.</p></aside>`,
   )
   return files
 }

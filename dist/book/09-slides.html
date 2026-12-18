@@ -1,5 +1,15 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slides · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
+.book-progress h2 { margin-block-start: 0; }
+.book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
+.book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
+.book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+@media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
+.book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
+.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-content-small); }
+.book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
 .book-slides .book-slide:first-child { grid-column: span 2; }

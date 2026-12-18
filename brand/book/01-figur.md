@@ -37,5 +37,8 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 - Læg ikke noget til.
 - Del ikke navnet i to farver.
 
+:::sample logorules
+:::
+
 ## Filerne
 Logo, figur og favicon findes pr. produkt i `brand/<produkt>/`. Filerne skifter farve efter brugerens system og følger ikke `data-theme`. Sæt SVG-koden ind på siden hvis temaet kan skifte.

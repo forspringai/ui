@@ -13,10 +13,17 @@ Kun én farvet knap på hver side. Teksten siger hvad der sker.
 :::
 
 ## Felter
+Hvert felt har en etiket over sig og en hjælpetekst under, hvis den gør noget klogere. Fejl står ved feltet.
+
 :::sample field
 :::
 
+:::sample fields
+:::
+
 ## Beskeder
+En besked har en tone, et ikon og en tekst. Tonen er aldrig kun farve.
+
 :::sample notice
 :::
 
