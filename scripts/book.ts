@@ -8,6 +8,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { brandSvgs, readWordmarks } from '../src/brand.ts'
+import { chartSvg } from '../src/chart-svg.ts'
 import { contrast } from '../src/color.ts'
 import { type Model, model } from '../src/emit.ts'
 import {
@@ -27,7 +28,6 @@ import {
   table,
   tag,
 } from '../src/html.ts'
-import { chartSvg } from '../src/chart-svg.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
