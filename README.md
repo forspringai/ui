@@ -9,6 +9,7 @@ The brand guideline (mark, colour, type, voice and the rest) is [brand/README.md
 What Forspring and each product is, in words, lives in the hub's
 [docs/brand/vision.md](https://github.com/forspringai/forspring/blob/main/docs/brand/vision.md).
 When to use which helper, and how forms and errors behave, is [docs/usage.md](docs/usage.md).
+Building an app on the kit, on the app's own origin, is [docs/recipe-app.md](docs/recipe-app.md).
 
 ## Install
 

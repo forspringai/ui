@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/@forspring/ui/schema/customer-theme.schema.json",
+  "level": "brand",
+  "brand": {
+    "accent": { "light": "#0b6e8a", "dark": "#7cc8e0" },
+    "logo": { "light": "brand/acme-orders.svg", "alt": "Acme Orders" }
+  }
+}

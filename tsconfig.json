@@ -14,12 +14,16 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    // The recipe's page (test/fixtures/recipe-app/src/OrdersPage.tsx, D-263) is TSX; its test imports it, so tsc checks it.
+    "jsx": "react-jsx"
   },
   "include": ["src", "scripts", "test", "demo", "dist", "vitest.config.ts"],
   // Source-shaped fixtures for forspring-ui-check: read as text by the tests, never compiled.
   // src/scripts/ runs in the browser: tsconfig.scripts.json checks it against the DOM (pnpm typecheck runs both).
+  // test/fixtures/recipe-app is the app docs/recipe-app.md builds: its Vite files need packages this repo does not have.
   "exclude": [
+    "test/fixtures/recipe-app",
     "test/fixtures/org-lists",
     "test/fixtures/overrides",
     "test/fixtures/tokens",

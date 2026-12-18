@@ -79,7 +79,8 @@ test/              vitest: contrast, chart palette, DTCG validity, dist snapshot
                    shadcn-drift.html fails it), the brand templates (templates.test.ts),
                    visual regression over the demo (visual.test.ts, baselines in test/visual/, D-32),
                    customer themes (theme.test.ts: every refusal code, its fix, the schema, the CSS),
-                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-149)
+                   evals/ ai-slop's precision and recall on a labelled corpus, with floors (slop.eval.test.ts, D-149),
+                   fixtures/recipe-app/ the app docs/recipe-app.md builds, byte for byte (recipe-app.test.ts, D-263)
 ```
 
 ## Commands
@@ -236,7 +237,8 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   change them there first. The copy buttons stay progressive enhancement: the panel works with no script.
 - Copy and comments: plain words, no em dashes. Comments explain why.
 - **A release bumps `package.json`'s version and `VERSION` in src/html.ts (a test checks they agree;
-  the default favicon path carries it), and the tag is `v<that version>`.** Products serve
+  the default favicon path carries it), and the tag is `v<that version>`.** docs/recipe-app.md installs that tag
+  too (test/recipe-app.test.ts checks it, D-263). Products serve
   the files under the version (account D-20) and cache them for a year, so a new tag with the old
   version would leave browsers on the old CSS.
   After the tag, publish the demo from the tagged commit (`doppler run --project forspring --config
