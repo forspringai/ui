@@ -281,7 +281,7 @@ export function DataTable<Row>(props: DataTableProps<Row>): ReactElement {
         scope: 'col',
         'data-slot': 'table-head',
         'aria-sort': sorted ? (sorted.dir === 'asc' ? 'ascending' : 'descending') : undefined,
-        className: `whitespace-nowrap px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
+        className: `whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
       },
       end(c) && asks ? createElement('div', { className: 'flex justify-end' }, inner) : inner,
     )
@@ -395,7 +395,7 @@ export function DataTable<Row>(props: DataTableProps<Row>): ReactElement {
         ),
         createElement(
           'thead',
-          { 'data-slot': 'table-header', className: 'bg-muted' },
+          { 'data-slot': 'table-header' },
           createElement(
             'tr',
             { 'data-slot': 'table-row' },
@@ -407,7 +407,7 @@ export function DataTable<Row>(props: DataTableProps<Row>): ReactElement {
                     key: 'actions',
                     scope: 'col',
                     'data-slot': 'table-head',
-                    className: 'px-4 py-2',
+                    className: 'bg-muted px-4 py-2',
                   },
                   createElement('span', { className: 'visually-hidden' }, w.actions),
                 )

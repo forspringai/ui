@@ -79,6 +79,28 @@ const table = (extra: { caption?: string } = {}) =>
     }),
   )
 
+// D-261: DataSpring's shape. The product's Tailwind declares its four layers before the kit's files load, so the kit's layers rank
+// above the product's utilities; its vendored shadcn TableHead puts the same utility classes on every header cell: a soft surface of
+// its own and a header that sticks at the top.
+const PRODUCT_LAYERS = '<style>@layer theme, base, components, utilities;</style>'
+const PRODUCT_UTILITIES = `<style>@layer utilities {
+  .bg-soft { background-color: light-dark(rgb(241 241 236), rgb(22 23 30)); }
+  .sticky { position: sticky; }
+  .top-0 { top: 0; }
+  .z-10 { z-index: 10; }
+  .px-2 { padding-inline: 8px; }
+}</style>`
+const HEAD_CLASS = 'sticky top-0 z-10 bg-soft px-2'
+const productTable = () =>
+  `<div data-slot="table-container"><table data-slot="table"><thead data-slot="table-header"><tr data-slot="table-row">${columns
+    .map((c) => `<th data-slot="table-head" class="${HEAD_CLASS}">${c.header}</th>`)
+    .join('')}</tr></thead><tbody data-slot="table-body">${rows
+    .map(
+      (r) =>
+        `<tr data-slot="table-row">${columns.map((c) => `<td data-slot="table-cell">${r[c.key]}</td>`).join('')}</tr>`,
+    )
+    .join('')}</tbody></table></div>`
+
 // A token scope that is not the root: the kit's tokens with `:root` renamed to `.scope`, the way a product scopes the package's file.
 const scopedTokens = () =>
   readFileSync(join(root, 'dist/tokens.css'), 'utf8').replaceAll(':root', '.scope')
@@ -103,6 +125,11 @@ const PAGES: Record<string, string> = {
     '',
     `${RICH}<style>[data-slot="table-head"] { background-color: var(--muted); }</style>`,
     `<main style="padding:16px">${table()}</main>`,
+  ),
+  '/table-product-layer.html': doc(
+    '',
+    `${PRODUCT_LAYERS}${RICH}${PRODUCT_UTILITIES}`,
+    `<main style="padding:16px">${productTable()}</main>`,
   ),
   '/table-caption.html': doc(
     '',
@@ -307,6 +334,22 @@ test.each(['light', 'dark'] as const)(
   async (scheme) => {
     const p = await open('table-header-class.html', 1440, scheme)
     const m = await headerSurfaces(p)
+    expect(m.first).toBe(m.second)
+    await p.context().close()
+  },
+)
+
+// D-261: the product's header class sits in Tailwind's utilities layer, which ranks below the kit's. The first cell still takes it,
+// as its siblings do, and stays opaque.
+test.each([
+  ['light', 'rgb(241, 241, 236)'],
+  ['dark', 'rgb(22, 23, 30)'],
+] as const)(
+  "a product's header class in the utilities layer, under the kit's layers, gives one surface across the header row, system %s",
+  async (scheme, soft) => {
+    const p = await open('table-product-layer.html', 1440, scheme)
+    const m = await headerSurfaces(p)
+    expect(m.second).toBe(soft)
     expect(m.first).toBe(m.second)
     await p.context().close()
   },
