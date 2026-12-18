@@ -4,7 +4,7 @@ lede: Vi gentager figuren og holder resten enkelt. Så behøver vi ikke lagerfot
 hero: pattern
 ---
 ## Mønster til bagsider og emballage
-Figuren gentages i én farve på papir.
+Figuren gentages i én farve på en rolig flade.
 
 :::sample pattern
 :::
@@ -22,7 +22,7 @@ Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eks
 :::sample chart
 :::
 
-## App-ikoner og ikoner
+## Ikoner
 Vi bruger Lucide. Et ikon har altid en tekst ved siden af.
 
 :::sample icons

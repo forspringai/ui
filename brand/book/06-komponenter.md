@@ -13,7 +13,7 @@ Kun én farvet knap på hver side. Teksten siger hvad der sker.
 :::
 
 ## Felter
-Hvert felt har en etiket over sig og en hjælpetekst under, hvis den gør noget klogere. Fejl står ved feltet.
+Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under, hvis den hjælper. Fejl står ved feltet.
 
 :::sample field
 :::

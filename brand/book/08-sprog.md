@@ -12,7 +12,7 @@ hero: language
 | {wrong} Markedets bedste løsning. | Et tal med kilde og årstal. Ellers skriver vi det ikke. |
 
 ## Reglerne
-- Næsten ingen kommaer. Sæt punktum i stedet. (Dansk skrivevejledning. Ingen automatisk kontrol.)
+- Næsten ingen kommaer. Sæt punktum i stedet. Tjekket kan ikke se det.
 - Skriv I på hjemmesiden og du i apps.
 - Ingen udråbstegn og ingen numre foran overskrifter.
 - Ingen lange tankestreger. En kort tankestreg i et tal-interval er i orden.
