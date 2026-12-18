@@ -1,6 +1,7 @@
 ---
 title: Komponenter
 lede: Byggeklodserne til vores egne sider og apps.
+hero: components
 ---
 ## Knapper
 Kun én farvet knap på hver side. Teksten siger hvad der sker.

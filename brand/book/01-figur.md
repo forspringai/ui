@@ -1,6 +1,7 @@
 ---
 title: Én figur og ét navn
 lede: Figuren er en kugle med en fjeder i midten. Den ser altid ens ud. Kun farven skifter.
+hero: logo
 ---
 ## Produkternes logoer
 Figuren har produktets farve. Navnet har altid tekstens farve.

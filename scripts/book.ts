@@ -193,10 +193,20 @@ const TABLES: Record<string, (m: Model) => Html> = {
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
-  colors: () =>
-    html`<div class="book-hero-colors" aria-hidden="true"><span style="background:var(--background)"><b>Papir</b></span><span style="background:var(--foreground);color:var(--background)"><b>Blæk</b></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Blå</b></span></div>`,
+  colors: (m) =>
+    html`<div class="book-hero-colors" aria-hidden="true"><span style="${`background:${m.colors.background!.light};color:${m.colors.foreground!.light}`}"><b>Papir</b></span><span style="${`background:${m.colors.foreground!.light};color:${m.colors.background!.light}`}"><b>Blæk</b></span><span style="${`background:${m.colors.primary!.light};color:${m.colors['primary-foreground']!.light}`}"><b>Blå</b></span></div>`,
   shapes: (m) =>
-    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"></span>`)}</div>`,
+    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"><b>${n}</b><small>${px(m.radius[n]!)}</small></span>`)}</div>`,
+  logo: () =>
+    html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
+  products: (m) =>
+    html`<div class="book-hero-products">${m.products.map((p) => html`<span><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"></span>`)}</div>`,
+  components: () =>
+    html`<div class="book-hero-components">${SAMPLES.button!()}${SAMPLES.tag!()}</div>`,
+  language: () =>
+    html`<div class="book-hero-language"><span>Book et møde</span><span>Vi kunne ikke gemme. Prøv igen om lidt.</span></div>`,
+  slide: () =>
+    html`<div class="book-hero-slide"><div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong></div></div>`,
   pattern: () =>
     html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
   access: (m) =>
@@ -560,10 +570,50 @@ function renderBody(c: Ctx): string {
       out.push(`<p class="prose">${para.join(' ')}</p>`)
     }
   }
-  return out.join('\n')
+  return pairUp(out).join('\n')
+}
+
+/** A section (h2 and what follows) that holds a sample or a logo puts the rule on the left and the example on the right (stacked below 1100 px). */
+function pairUp(out: string[]): string[] {
+  const res: string[] = []
+  let k = 0
+  while (k < out.length) {
+    if (!out[k]!.startsWith('<h2')) {
+      res.push(out[k]!)
+      k++
+      continue
+    }
+    let e = k + 1
+    while (e < out.length && !out[e]!.startsWith('<h2')) e++
+    const sec = out.slice(k, e)
+    const isArt = (x: string) =>
+      x.startsWith('<div class="book-sample"') || x.startsWith('<figure class="book-logo"')
+    const art = sec.filter(isArt)
+    if (!art.length) res.push(...sec)
+    else
+      res.push(
+        `<div class="book-pair"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+      )
+    k = e
+  }
+  return res
 }
 
 const BOOK_CSS = `
+.book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
+@media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
+.book-pair-art > * { margin-block-start: 0; }
+.book-hero-access b { color: inherit; }
+.book-hero-access { padding: var(--space-2); }
+.book-hero-shapes span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
+.book-hero-shapes small { font-family: var(--font-mono); color: var(--muted-foreground); }
+.book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-logo img { max-inline-size: 100%; block-size: auto; display: block; }
+.book-hero-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); align-items: center; }
+.book-hero-products img { display: block; max-inline-size: 100%; }
+.book-hero-components { display: grid; gap: var(--space-4); }
+.book-hero-language { display: grid; gap: var(--space-3); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-slide { padding: 0; border: 0; background: none; }
 .book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-pattern img { opacity: .9; }
 .book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }

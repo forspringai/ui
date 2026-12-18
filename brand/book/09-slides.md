@@ -1,6 +1,7 @@
 ---
 title: Slides
 lede: Fem faste typer i 1920 x 1080 px. Én pointe på hver slide og højst 30 ord.
+hero: slide
 ---
 - Titel
 - Udsagn
