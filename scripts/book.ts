@@ -73,6 +73,13 @@ export const SAMPLES: Record<string, () => Html> = {
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
     html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Ét ord pr. handling, teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
+  box: () =>
+    tiles(
+      html`<div class="book-box book-box-full">Kant hele vejen rundt</div>`,
+      'En boks har kant hele vejen rundt eller slet ingen.',
+      html`<div class="book-box book-box-half">Kant på to sider</div>`,
+      'En halv kant ligner en fejl.',
+    ),
   sentence: () =>
     tiles(
       html`<p class="book-say">Vi svarer jeres kunder, når I ikke kan nå det.</p>`,
@@ -694,6 +701,25 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-cards li:last-child { grid-column: 1 / -1; }
+.book-cards li:last-child a { grid-template-columns: 4rem 1fr; align-items: baseline; }
+.book-product:first-child { grid-column: span 2; }
+.book-slides .book-slide:first-child { grid-column: span 2; }
+.book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
+.book-hero-flow i { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .book-hero-flow { flex-direction: column; align-items: stretch; }
+  .book-hero-flow i { transform: rotate(90deg); text-align: center; }
+  .book-product:first-child, .book-slides .book-slide:first-child { grid-column: auto; }
+  .book-table table, .book-table tbody, .book-table tr, .book-table td { display: block; inline-size: 100%; }
+  .book-table thead { display: none; }
+  .book-table tr { padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
+  .book-table td { border: 0; padding-block: var(--space-1); }
+  .book-table td:first-child { font-weight: 600; }
+}
+.book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
+.book-box-full { border: 1px solid var(--border); }
+.book-box-half { border: 1px solid var(--border); border-inline-end: 0; border-block-end: 0; }
 .book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
@@ -751,6 +777,7 @@ const BOOK_CSS = `
 .book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-pattern img { opacity: .9; }
 .book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }
+@media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
 .book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
 .book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
@@ -764,7 +791,7 @@ const BOOK_CSS = `
 .book-spaces { max-inline-size: 36rem; }
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-radius { display: grid; gap: var(--space-1); }
-.book-spacerow { display: grid; grid-template-columns: 4rem 1fr 5rem; align-items: center; gap: var(--space-3); }
+.book-spacerow { display: grid; grid-template-columns: 3rem 7rem 5rem; align-items: center; gap: var(--space-3); }
 .book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
@@ -785,7 +812,7 @@ const BOOK_CSS = `
 .book-hero-colors span { display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-type span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); font-size: var(--text-marketing-h1-min); background: var(--card); }
-@media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .book-hero h1 { font-size: var(--text-marketing-h1); } }
+@media (min-width: 1100px) { .book-hero h1 { font-size: var(--text-marketing-h1); } }
 .book-roles, .book-types { display: grid; gap: var(--space-8); max-inline-size: none; }
 .book-rolegroup h3, .book-typegroup h3 { margin: 0 0 var(--space-3); }
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
