@@ -10,7 +10,9 @@ sha="${WORKERS_CI_COMMIT_SHA:-$(git rev-parse HEAD)}"
 short="${sha:0:7}"
 
 pnpm install --frozen-lockfile
-pnpm run build
+# The builder has no browser (the PNG step of `pnpm run build` needs one): the book is built alone, from the committed dist/
+# (tokens, fonts, components, brand), which test/build.test.ts keeps equal to a full build.
+node scripts/book.ts
 # The committed dist/book is what people review: a book that differs from a fresh build is a commit that forgot `pnpm build`.
 if ! git diff --quiet -- dist/book; then
   echo "design-worker: dist/book differs from a fresh build; run pnpm build and commit it" >&2
