@@ -56,6 +56,7 @@ import {
   controlWrap,
   dialogFit,
   dollMinSize,
+  emptyWidth,
   faceByRole,
   focusRing,
   gradientText,
@@ -81,6 +82,7 @@ import {
   orphanGlyph,
   oversizedH1,
   pageHead,
+  pageOverflowX,
   productName,
   radiusConsistency,
   reducedMotion,
@@ -2444,6 +2446,9 @@ async function auditPage(
       basics.push(...(await page.evaluate(signInLinks, { href: opts.signinUrl })))
     // one-h1 (D-168): a page's rule, so the page only; a frame is a region of a page that has its own h1
     basics.push(...(await inPage(oneH1)))
+    // empty-width (D-259), at a window of 1920 px or wider, and page-overflow-x (D-259), at a phone width: page rules, the page only; always errors
+    basics.push(...(await inPage(emptyWidth)))
+    basics.push(...(await inPage(pageOverflowX)))
     // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
     basics.push(...(await inPage(dialogFit)))
     found.push(

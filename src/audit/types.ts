@@ -105,6 +105,8 @@ type Rule =
   | 'table-scroll-needless'
   | 'cell-baselines'
   | 'table-last-control-visible'
+  | 'empty-width'
+  | 'page-overflow-x'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

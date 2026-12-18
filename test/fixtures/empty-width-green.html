@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>empty-width, green: rows that use the window, reading text kept narrow, a column with something beside it, a short form</title>
+<style>
+  main { padding: 24px; }
+  .read { max-inline-size: 65ch; }
+  .two { display: grid; grid-template-columns: 40% 1fr; gap: 24px; }
+  .side { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; min-block-size: 120px; }
+  .short { max-inline-size: 30rem; }
+</style>
+</head>
+<body>
+<main id="column">
+  <h1>Routing rules</h1>
+  <p class="read">Rules run top to bottom. The first one that matches decides where a request goes. This paragraph keeps a reading measure of about 65 characters on purpose, in a window of any width.</p>
+  <ul class="read">
+    <li>Plain sentences in a list are reading text too.</li>
+    <li>They keep the same measure as the paragraph above.</li>
+    <li>A list of sentences is not a list of rows.</li>
+  </ul>
+  <div class="table-wrap" id="rules" role="region" aria-label="Rules" tabindex="0">
+    <table>
+      <thead><tr><th>Rule</th><th>Match</th><th>Target</th></tr></thead>
+      <tbody>
+        <tr><td>Acme invoices</td><td>subject contains invoice</td><td>Finance</td></tr>
+        <tr><td>Globex returns</td><td>sender ends with globex.example</td><td>Support</td></tr>
+        <tr><td>Newsletter</td><td>header list-id present</td><td>Archive</td></tr>
+        <tr><td>Everything else</td><td>any</td><td>Inbox</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <ul class="list" id="rows">
+      <li><span class="grow"><span class="name">Acme invoices</span></span><a class="button small" href="#">Edit</a></li>
+      <li><span class="grow"><span class="name">Globex returns</span></span><a class="button small" href="#">Edit</a></li>
+      <li><span class="grow"><span class="name">Newsletter</span></span><a class="button small" href="#">Edit</a></li>
+    </ul>
+    <div class="side" id="beside"><h2>How rules match</h2><p>A chart, a preview or a second column beside the rows uses the window.</p></div>
+  </div>
+  <form class="short" id="short" action="#" method="post">
+    <div class="field"><label for="a">Name</label><input id="a" name="a"></div>
+    <div class="field"><label for="b">Email</label><input id="b" name="b" type="email"></div>
+    <button class="button" type="submit">Save</button>
+  </form>
+</main>
+</body>
+</html>

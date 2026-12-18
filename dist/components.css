@@ -401,6 +401,7 @@
 
   .visually-hidden {
     position: absolute;
+    inset-inline-start: 0; /* its static position in a far cell of a wide table sat past the window and made the page scroll sideways (page-overflow-x, D-259) */
     width: 1px;
     height: 1px;
     overflow: hidden;

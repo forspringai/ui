@@ -42,6 +42,7 @@ import {
   SETTLE_MAX,
   withoutAnchorPositioning,
 } from '../src/audit/audit.ts'
+import { type BasicsFinding, pageOverflowX } from '../src/audit/basics-measures.ts'
 import { collectLayout, type LayoutObservations } from '../src/audit/page.ts'
 import { collectSlopBlocks, SLOP_BLOCK_CONFIG, SLOP_BLOCK_SELECTOR } from '../src/audit/slop.ts'
 import type { AuditOptions, AuditResult, Finding } from '../src/audit/types.ts'
@@ -6446,6 +6447,123 @@ describe('table-last-control-visible (D-257)', () => {
     } finally {
       await ctx.close()
     }
+  }, 60_000)
+})
+
+// empty-width and page-overflow-x (D-259): rows use the window at 1920 and above, and a page never scrolls sideways at a phone width. Always errors.
+describe('empty-width and page-overflow-x (D-259)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const wide = (r: AuditResult) => all(r).filter((f) => f.rule === 'empty-width')
+  const over = (r: AuditResult) => all(r).filter((f) => f.rule === 'page-overflow-x')
+
+  test('empty-width: a table and a list of rows in a column under 760 px are errors at 1920 and 2560, naming the block and its width', async () => {
+    const r = await audit(
+      options([fx('empty-width-red')], { widths: [1920, 2560], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = wide(r)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    // one finding per column and width: the table names the list as one more block in its column
+    expect(f.map((x) => x.width).sort()).toEqual([1920, 2560])
+    for (const x of f) {
+      expect(x.selector).toBe('div#rules')
+      expect(x.value).toMatch(
+        /^table div#rules is \d+(\.\d)? px wide in a (1920|2560) px window, \d+(\.\d)? percent/,
+      )
+      expect(x.value).toMatch(/1 more block in the same column/)
+    }
+  }, 60_000)
+
+  test('empty-width: the same rows at 1280 and 380 are not read (the rule needs a window of 1920 px or wider)', async () => {
+    const r = await audit(
+      options([fx('empty-width-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(wide(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('empty-width: full-width rows, reading text at its measure, a column with a box beside it and a short form are not findings, light and dark', async () => {
+    const r = await audit(
+      options([fx('empty-width-green')], { widths: [1920, 2560], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(wide(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('--widths takes a list of windows and refuses a bad one; the default stays 1280 and 380', () => {
+    const ok = parseArgs(['http://127.0.0.1:1/', '--widths', '1920,2560'], ['forspring'])
+    expect('opts' in ok && ok.opts.widths).toEqual([1920, 2560])
+    const none = parseArgs(['http://127.0.0.1:1/'], ['forspring'])
+    expect('opts' in none && none.opts.widths).toEqual([1280, 380])
+    for (const bad of ['1920,', '100', 'wide', '1920,1920', '1,2,3,4,5,6,7'])
+      expect(parseArgs(['http://127.0.0.1:1/', '--widths', bad], ['forspring'])).toMatchObject({
+        refusal: { reason: 'invalid_widths' },
+      })
+  })
+
+  test('page-overflow-x: a table with no frame and a long address in a heading make the page wider than 390 px; the widest element is named', async () => {
+    const r = await audit(
+      options([fx('page-overflow-x-red')], { widths: [390], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = over(r)
+    expect(f).toHaveLength(1)
+    expect(f[0]!.severity).toBe('error')
+    expect(f[0]!.selector.split(' > ').pop()).toMatch(/^(table#wide|h1#who)$/)
+    expect(f[0]!.value).toMatch(
+      /^the page is \d+(\.\d)? px wide in a 390 px window \(it scrolls sideways by \d+(\.\d)? px\); the widest element is /,
+    )
+  }, 60_000)
+
+  test('page-overflow-x: the table alone names the table, and the heading alone names the heading (a text line counts)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(fx('page-overflow-x-red'))
+      const run = async () =>
+        (await page.evaluate(pageOverflowX as () => BasicsFinding[])).map((f) => f.selector)
+      await page.evaluate(() => document.getElementById('who')!.remove())
+      expect(await run()).toEqual(['table#wide'])
+      await page.goto(fx('page-overflow-x-red'))
+      await page.evaluate(() => document.getElementById('wide')!.remove())
+      expect(await run()).toEqual(['h1#who'])
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+
+  test('page-overflow-x: a visually hidden label in a far cell of a table in a frame that is not positioned widens the page, and is named', async () => {
+    const r = await audit(
+      options([fx('page-overflow-x-label-red')], { widths: [390], themes: ['light' as const] }),
+      browser,
+    )
+    expect(over(r).map((f) => f.selector.split(' > ').pop())).toEqual(['span#label'])
+  }, 60_000)
+
+  test('empty-width: three columns side by side in a 900 px frame are read as one row of blocks, named once', async () => {
+    const r = await audit(
+      options([fx('empty-width-row-red')], { widths: [1920], themes: ['light' as const] }),
+      browser,
+    )
+    const f = wide(r)
+    expect(f).toHaveLength(1)
+    expect(f[0]!.selector).toBe('div#board')
+    expect(f[0]!.value).toMatch(/^list of rows div#board is \d+(\.\d)? px wide in a 1920 px window/)
+  }, 60_000)
+
+  test('page-overflow-x: wide content inside a box that scrolls or clips by itself, and a heading that wraps, are whole at 390 and 380, light and dark; and wide windows are not read', async () => {
+    const r = await audit(
+      options([fx('page-overflow-x-green')], { widths: [390, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(over(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+    const red = await audit(
+      options([fx('page-overflow-x-red')], { widths: [1280], themes: ['light' as const] }),
+      browser,
+    )
+    expect(over(red)).toEqual([])
   }, 60_000)
 })
 

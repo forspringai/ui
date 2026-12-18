@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>empty-width, red: three columns of rows side by side in a 900 px frame, read as one row of blocks</title>
+<style>
+  main { max-inline-size: 900px; margin-inline: auto; padding: 24px; }
+  #board { display: flex; gap: 16px; }
+  #board > section { flex: 1; min-inline-size: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Board</h1>
+  <div id="board">
+    <section><h2>Open</h2><ul class="list"><li><span class="grow"><span class="name">Acme invoices</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Globex returns</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Newsletter</span></span><a class="button small" href="#">Open</a></li></ul></section>
+    <section><h2>Doing</h2><ul class="list"><li><span class="grow"><span class="name">Holm orders</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Acme refunds</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Globex quotes</span></span><a class="button small" href="#">Open</a></li></ul></section>
+    <section><h2>Done</h2><ul class="list"><li><span class="grow"><span class="name">Holm invoices</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Acme quotes</span></span><a class="button small" href="#">Open</a></li><li><span class="grow"><span class="name">Globex orders</span></span><a class="button small" href="#">Open</a></li></ul></section>
+  </div>
+</main>
+</body>
+</html>

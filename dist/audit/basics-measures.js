@@ -3483,6 +3483,288 @@ export function tableLastControlVisible(root = document) {
     return out;
 }
 /**
+ * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
+ * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
+ * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
+ * `.table-wrap` or `[data-slot=table-container]` frame), a list of rows (a `ul` or `ol` with 3 or more items, most of them rows: a flex or
+ * grid item, or one holding a control, tag or signal), a card grid (3 or more `.card` or `[data-slot=card]` children of one box) and a
+ * form of rows (4 or more fields). Paragraphs, headings and a list of plain sentences are reading text: their measure is capped for reading
+ * (about 65ch) on purpose and is never read. A block narrower than 50 percent of the window is a finding, unless something other than its
+ * own ancestors fills the space to its right (a chart or a second column beside it, found by looking at points to its right). Blocks
+ * in one column are one finding, naming the first and counting the rest. Reported with the element and its measured width. Page only,
+ * like one-h1.
+ */
+export function emptyWidth(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const WIDE = 1920;
+    const SHARE = 0.5;
+    const out = [];
+    const win = typeof window === 'undefined' ? null : window;
+    if (!win || !(win.innerWidth >= WIDE))
+        return out;
+    const vw = win.innerWidth;
+    const mains = [...root.querySelectorAll('main, [role="main"]')].filter((m) => !m.parentElement?.closest('main, [role="main"]'));
+    if (!mains.length)
+        return out;
+    const seen = new Set();
+    const blocks = [];
+    const add = (el, kind) => {
+        if (seen.has(el))
+            return;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            return;
+        // a dialog, a popover, a fixed box or the kit's page chrome is not the page's column
+        if (el.closest('dialog, [role="dialog"], [popover], nav, aside, header, footer'))
+            return;
+        if (el.closest('[data-ui-audit-specimen]'))
+            return;
+        for (let n = el; n; n = n.parentElement)
+            if (getComputedStyle(n).position === 'fixed')
+                return;
+        seen.add(el);
+        blocks.push({ el, kind });
+    };
+    // a row of a list: a block, list item, flex or grid box that spans its list (an inline chip or a legend entry that flows is not a row), holding
+    // more than text
+    const isRow = (li, list) => {
+        const d = getComputedStyle(li).display;
+        if (/^inline/.test(d))
+            return false;
+        if (li.getBoundingClientRect().width < list.getBoundingClientRect().width * 0.8)
+            return false;
+        if (/flex|grid/.test(d))
+            return true;
+        return li.querySelector('button, input, select, textarea, form, .tag, .signal, .badge') !== null;
+    };
+    // a box the kit makes narrow on purpose: a card on a narrow page (sign-in, org picker, a refusal), a dialog, a menu, a combobox
+    const narrowByDesign = (el) => el.closest('.card.std-page, main.narrow, .narrow, .multi-combobox, [role="listbox"], [role="menu"]') !== null;
+    for (const main of mains) {
+        for (const t of main.querySelectorAll('table')) {
+            if (t.parentElement?.closest('table'))
+                continue;
+            const rows = t.querySelectorAll('tbody tr, :scope > tr');
+            if (rows.length < 3 || (rows[0]?.children.length ?? 0) < 2)
+                continue;
+            add(t.closest('.table-wrap, [data-slot="table-container"]') ?? t, 'table');
+        }
+        for (const l of main.querySelectorAll('ul, ol')) {
+            if (l.parentElement?.closest('ul, ol, table'))
+                continue;
+            const items = [...l.children].filter((c) => c.tagName === 'LI');
+            if (items.length < 3)
+                continue;
+            if (items.filter((i) => isRow(i, l)).length * 2 < items.length)
+                continue;
+            if (narrowByDesign(l))
+                continue;
+            add(l, 'list of rows');
+        }
+        const grids = new Map();
+        for (const c of main.querySelectorAll('.card, [data-slot="card"]'))
+            if (c.parentElement)
+                grids.set(c.parentElement, (grids.get(c.parentElement) ?? 0) + 1);
+        for (const [box, n] of grids)
+            if (n >= 3)
+                add(box, 'card grid');
+        for (const f of main.querySelectorAll('form')) {
+            if (f.matches('[role="search"], .table-search, .table-select'))
+                continue;
+            const fields = [...f.querySelectorAll('input, select, textarea')].filter((e) => !e.matches('[type="hidden"], [type="submit"], [type="button"], [type="reset"]') &&
+                e.checkVisibility());
+            // a form in a card or on a narrow page is a card's form, narrow on purpose; a form of rows is one whose fields span it
+            if (narrowByDesign(f) || f.closest('.card'))
+                continue;
+            const fw = f.getBoundingClientRect().width;
+            if (fields.length >= 4 &&
+                fields.filter((e) => e.getBoundingClientRect().width >= fw * 0.6).length >= 3)
+                add(f, 'form of rows');
+        }
+    }
+    // blocks that share a row with others (a board's columns, two panes) are read as the row they make: the box that holds them. The kit's
+    // own chrome beside a column (a menu, an aside) is not one of them
+    const FRAME_CHROME = 'nav, aside, header, footer, script, style, template, .menu-side';
+    const rowOf = (el) => {
+        for (let n = el; n.parentElement && !mains.includes(n); n = n.parentElement) {
+            const nr = n.getBoundingClientRect();
+            const beside = [...n.parentElement.children].some((c) => {
+                if (c === n || c.matches(FRAME_CHROME) || !c.checkVisibility())
+                    return false;
+                const pos = getComputedStyle(c).position;
+                if (pos === 'absolute' || pos === 'fixed')
+                    return false;
+                const cr = c.getBoundingClientRect();
+                const shared = Math.min(nr.bottom, cr.bottom) - Math.max(nr.top, cr.top);
+                return (cr.width > 0 &&
+                    shared > 0.5 * Math.min(nr.height, cr.height) &&
+                    (cr.right <= nr.left + 1 || cr.left >= nr.right - 1));
+            });
+            if (beside && n.parentElement !== document.body)
+                return n.parentElement;
+        }
+        return el;
+    };
+    const columns = new Map();
+    for (const { el: block, kind } of blocks) {
+        const el = rowOf(block);
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0)
+            continue;
+        if (r.width >= vw * SHARE)
+            continue;
+        // something else beside it, not one of its own ancestors: the space is used
+        let used = false;
+        const free = vw - r.right;
+        if (free > 16) {
+            for (const g of [0.1, 0.35, 0.6, 0.9])
+                for (const f of [0.25, 0.5, 0.75]) {
+                    const hit = document.elementFromPoint(r.right + free * g, r.top + r.height * f);
+                    if (hit && hit !== document.documentElement && hit !== document.body && !hit.contains(el))
+                        used = true;
+                }
+        }
+        if (used)
+            continue;
+        const key = `${Math.round(r.left)}:${Math.round(r.width)}`;
+        const prev = columns.get(key);
+        if (prev)
+            prev.more++;
+        else
+            columns.set(key, { el, kind, w: r.width, more: 0 });
+    }
+    for (const { el, kind, w, more } of columns.values()) {
+        if (out.length >= 20)
+            break;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'empty-width',
+            selector: path(el),
+            message: `${kind} ${path(el)} is ${r1(w)} px wide in a ${vw} px window, ${r1((w / vw) * 100)} percent: its column leaves ${r1(vw - r.right)} px blank to its right${more ? ` (${more} more block${more === 1 ? '' : 's'} in the same column)` : ''}`,
+            expected: `a table, list of rows, card grid or form of rows uses at least ${SHARE * 100} percent of a window of ${WIDE} px or more; only reading text keeps a measure of about 65ch`,
+            note: 'a page frame capped for reading (920 or 760 px) holds rows in a strip with the window blank beside it: lift the cap for a page with rows, as D-250 and D-254 do for a table, or lay the rows out in more columns (D-259)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
+ * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
+ * client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
+ * heading that overflows its box is found), the outermost of those that tie, with how far the page scrolls and where the element ends.
+ * An element inside a box that scrolls or clips by itself (overflow-x auto, scroll, hidden or clip on an ancestor below the body, such as a
+ * `.table-wrap`) is not read, and neither is anything in a fixed box. Page only, like one-h1: a frame has its own window.
+ */
+export function pageOverflowX(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const PHONE = 560;
+    const out = [];
+    const win = typeof window === 'undefined' ? null : window;
+    if (!win || win.innerWidth > PHONE)
+        return out;
+    const se = document.scrollingElement;
+    if (!se)
+        return out;
+    const vw = document.documentElement.clientWidth;
+    if (se.scrollWidth <= vw + 1)
+        return out;
+    const body = root instanceof Document ? root.body : document.body;
+    if (!body)
+        return out;
+    // right edge of an element's own boxes: its border box, and the lines of its own text
+    const rightOf = (el) => {
+        let right = el.getBoundingClientRect().right;
+        for (const n of el.childNodes) {
+            if (n.nodeType !== 3 || !(n.textContent ?? '').trim())
+                continue;
+            const rg = document.createRange();
+            rg.selectNodeContents(n);
+            for (const q of rg.getClientRects())
+                if (q.width > 0 && q.right > right)
+                    right = q.right;
+        }
+        return right;
+    };
+    let best = null;
+    let bestRight = vw;
+    // clipper: the nearest ancestor that scrolls or clips by itself. What is inside it is held, except an absolutely positioned box whose
+    // containing block lies outside it (a visually-hidden label in a far cell of a table in a scroll frame that is not positioned): that box
+    // is not clipped by the frame and widens the page.
+    const walk = (el, clipper) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.position === 'fixed')
+            return;
+        let held = clipper;
+        if (held && cs.position === 'absolute') {
+            const op = el.offsetParent;
+            if (!op || op === body || !held.contains(op))
+                held = null;
+        }
+        if (!held && el !== body && !el.matches('script, style, template')) {
+            const right = rightOf(el);
+            // the first (outermost) element to reach a new furthest edge: a table, not the last cell that ends where it does
+            if (right > vw + 1 && right > bestRight + 0.5) {
+                best = el;
+                bestRight = right;
+            }
+        }
+        const next = el !== body && /^(auto|scroll|hidden|clip)$/.test(cs.overflowX) ? (held ?? el) : held;
+        for (const c of el.children)
+            walk(c, next);
+    };
+    walk(body, null);
+    const el = best;
+    if (!el)
+        return out;
+    const r = el.getBoundingClientRect();
+    const right = rightOf(el);
+    out.push({
+        rule: 'page-overflow-x',
+        selector: path(el),
+        message: `the page is ${r1(se.scrollWidth)} px wide in a ${vw} px window (it scrolls sideways by ${r1(se.scrollWidth - vw)} px); the widest element is ${path(el)}, which ends at ${r1(right)} px`,
+        expected: `no sideways scroll of the page at ${vw} px: every box fits the window, and what is wider (a table, code, a long address) wraps or scrolls inside a box of its own`,
+        note: 'wrap a table in .table-wrap, let a long address or URL break (overflow-wrap: anywhere), or give the box min-width: 0 in a flex or grid row (D-259)',
+        rect: {
+            x: r1(r.left),
+            y: r1(r.top),
+            width: r1(Math.max(r.width, right - r.left)),
+            height: r1(r.height),
+        },
+        error: true,
+    });
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling

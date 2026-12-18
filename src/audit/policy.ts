@@ -79,6 +79,8 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'table-scroll-needless',
   'cell-baselines',
   'table-last-control-visible',
+  'empty-width',
+  'page-overflow-x',
   'em-dash',
   'exclamation-mark',
   'emoji',

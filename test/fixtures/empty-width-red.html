@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>empty-width, red: a table and a list of rule rows in a 760 px column of a 1920 px window</title>
+<style>
+  main { max-inline-size: 760px; margin-inline: auto; padding: 24px; }
+</style>
+</head>
+<body>
+<main id="column">
+  <h1>Routing rules</h1>
+  <p>Rules run top to bottom. The first one that matches decides where a request goes.</p>
+  <div class="table-wrap" id="rules" role="region" aria-label="Rules" tabindex="0">
+    <table>
+      <thead><tr><th>Rule</th><th>Match</th><th>Target</th></tr></thead>
+      <tbody>
+        <tr><td>Acme invoices</td><td>subject contains invoice</td><td>Finance</td></tr>
+        <tr><td>Globex returns</td><td>sender ends with globex.example</td><td>Support</td></tr>
+        <tr><td>Newsletter</td><td>header list-id present</td><td>Archive</td></tr>
+        <tr><td>Everything else</td><td>any</td><td>Inbox</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="list" id="rows">
+    <li><span class="grow"><span class="name">Acme invoices</span></span><a class="button small" href="#">Edit</a></li>
+    <li><span class="grow"><span class="name">Globex returns</span></span><a class="button small" href="#">Edit</a></li>
+    <li><span class="grow"><span class="name">Newsletter</span></span><a class="button small" href="#">Edit</a></li>
+  </ul>
+</main>
+</body>
+</html>
