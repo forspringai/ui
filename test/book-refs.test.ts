@@ -37,12 +37,14 @@ const decode = (s: string) =>
 const codes: { page: string; text: string }[] = []
 for (const f of readdirSync(bookOut).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(bookOut, f), 'utf8').replace(/<style[\s\S]*?<\/style>/g, '')
-  for (const m of html.matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)) codes.push({ page: f, text: decode(m[1]!) })
+  for (const m of html.matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g))
+    codes.push({ page: f, text: decode(m[1]!) })
 }
 
 // Names the reader is told about that are not the kit's: placeholders in angle brackets, other products and repos, the book's own syntax.
 const NOT_KIT_PATHS = new Set(['forspringai/ui'])
-const isPlaceholderText = (t: string) => /[<>{}]/.test(t) || t.startsWith('@') || t.startsWith(':::') || t.startsWith('#')
+const isPlaceholderText = (t: string) =>
+  /[<>{}]/.test(t) || t.startsWith('@') || t.startsWith(':::') || t.startsWith('#')
 
 describe('the book names only what the kit has', () => {
   test('the extraction finds code to check', () => {
@@ -56,7 +58,8 @@ describe('the book names only what the kit has', () => {
       for (const m of text.matchAll(/(?<![\w/-])\.([a-z][\w-]*)\b(?!\.\w)/g)) {
         // a file extension such as "components.css" or "SKILL.md" is not a class: only a leading dot counts
         if (!text.startsWith('.') && !/\s\./.test(text)) continue
-        if (!new RegExp(`\\.${m[1]!.replace(/-/g, '\\-')}(?![\\w-])`).test(kitCss)) missing.push(`${page}: .${m[1]}`)
+        if (!new RegExp(`\\.${m[1]!.replace(/-/g, '\\-')}(?![\\w-])`).test(kitCss))
+          missing.push(`${page}: .${m[1]}`)
       }
     }
     expect(missing).toEqual([])
@@ -69,9 +72,14 @@ describe('the book names only what the kit has', () => {
     for (const { page, text } of codes) {
       const t = text.replace(/^\$\s*/, '')
       const first = t.split(/\s+/)[0]!
-      if (/^(ui-audit|forspring-ui-[\w-]+)$/.test(first) && !bins.includes(first)) missing.push(`${page}: ${first} is not a bin in package.json`)
+      if (/^(ui-audit|forspring-ui-[\w-]+)$/.test(first) && !bins.includes(first))
+        missing.push(`${page}: ${first} is not a bin in package.json`)
       const run = t.match(/^pnpm\s+(?:run\s+)?([\w:-]+)/)
-      if (run && !['exec', 'dlx', 'add', 'install', 'i'].includes(run[1]!) && !scripts.includes(run[1]!))
+      if (
+        run &&
+        !['exec', 'dlx', 'add', 'install', 'i'].includes(run[1]!) &&
+        !scripts.includes(run[1]!)
+      )
         missing.push(`${page}: pnpm ${run[1]} is not a script in package.json`)
     }
     expect(missing).toEqual([])
@@ -81,7 +89,8 @@ describe('the book names only what the kit has', () => {
     const missing: string[] = []
     for (const { page, text } of codes) {
       for (const m of text.matchAll(/--([a-z][\w-]*)/g)) {
-        if (!new RegExp(`--${m[1]!.replace(/-/g, '\\-')}\\s*:`).test(tokensCss + kitCss)) missing.push(`${page}: --${m[1]}`)
+        if (!new RegExp(`--${m[1]!.replace(/-/g, '\\-')}\\s*:`).test(tokensCss + kitCss))
+          missing.push(`${page}: --${m[1]}`)
       }
     }
     expect(missing).toEqual([])
@@ -91,7 +100,10 @@ describe('the book names only what the kit has', () => {
     const missing: string[] = []
     for (const { page, text } of codes) {
       if (isPlaceholderText(text) || NOT_KIT_PATHS.has(text) || /\s/.test(text)) continue
-      const isPath = /^[a-z][\w.-]*(\/[\w.-]+)+\/?$/.test(text) || /^[\w-]+\.(md|css|json|svg|html)$/.test(text) || /^[a-z]+\/$/.test(text)
+      const isPath =
+        /^[a-z][\w.-]*(\/[\w.-]+)+\/?$/.test(text) ||
+        /^[\w-]+\.(md|css|json|svg|html)$/.test(text) ||
+        /^[a-z]+\/$/.test(text)
       if (!isPath) continue
       const candidates = [text, `dist/${text}`, `css/${text}`, `docs/${text}`]
       if (!candidates.some((c) => existsSync(join(root, c)))) missing.push(`${page}: ${text}`)
