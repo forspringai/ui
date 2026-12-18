@@ -1,7 +1,6 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tilgængelighed · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
 .book-cards li:last-child { grid-column: 1 / -1; }
-.book-cards li:last-child a { grid-template-columns: 4rem 1fr; align-items: baseline; }
 .book-product:first-child { grid-column: span 2; }
 .book-slides .book-slide:first-child { grid-column: span 2; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
@@ -81,7 +80,7 @@
 .book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
 .book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
 .book-hero-access small, .book-hero-speed small { font-family: var(--font-mono); }
-.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-panel); background: var(--foreground); color: var(--background); }
+.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); color: var(--foreground); }
 .book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
@@ -108,7 +107,7 @@
 .book-hero .lede { font-size: var(--text-marketing-lede); }
 .book-hero-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-colors b { color: inherit; }
-.book-hero-colors span { display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-colors span { border-color: color-mix(in srgb, var(--foreground) 35%, transparent) !important; display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-type span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); font-size: var(--text-marketing-h1-min); background: var(--card); }
 @media (min-width: 1100px) { .book-hero h1 { font-size: var(--text-marketing-h1); } }
