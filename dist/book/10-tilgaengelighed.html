@@ -1,5 +1,20 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tilgængelighed · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-pair-wide { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .book-pair-wide .book-pair-art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; } }
+.book-pair-art .book-stack { max-inline-size: none; }
+.book-pair-art .book-sample { max-inline-size: none; }
+@media (min-width: 1100px) { .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.book-chartgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .book-chartgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.book-chart-sm { display: none; }
+@media (max-width: 700px) { .book-chart-lg { display: none; } .book-chart-sm { display: block; } }
+.book-mini { inline-size: 100%; max-inline-size: none; }
+.book-hero-spaces { display: grid; gap: var(--space-2); align-content: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-spaces span { display: block; block-size: var(--space-4); max-inline-size: 100%; background: var(--primary); border-radius: var(--radius-control); }
+.book-sources { display: grid; gap: var(--space-3); }
+.book-sources div { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-sources small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; }
 .book-poster img { filter: brightness(0) invert(1); }
@@ -19,7 +34,6 @@
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
-.book-logo img { block-size: 40px; inline-size: auto; max-inline-size: 100%; }
 .book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
 .book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
@@ -166,7 +180,7 @@
 .book-slide p { margin: 0; color: var(--body-foreground); }
 .book-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .book-logo { margin: var(--space-4) 0; }
-.book-logo img { display: block; max-inline-size: 100%; block-size: auto; }
+.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
 .book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }

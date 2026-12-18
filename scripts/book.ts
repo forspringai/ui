@@ -65,10 +65,12 @@ export const SAMPLES: Record<string, () => Html> = {
       ],
       source: 'Eksempeltal, ingen kilde',
     }
-    const svg = (theme: 'light' | 'dark') =>
-      `<div class="book-chart book-chart-${theme}">${chartSvg(c, { theme, width: 520, height: 260, lang: 'da' })}</div>`
-    return html`<figure class="book-figure">${raw(svg('light') + svg('dark'))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption><table class="book-mini"><thead><tr><th>Måned</th><th>Henvendelser</th></tr></thead><tbody>${c.rows.map((r) => html`<tr><td>${r.m}</td><td>${r.n}</td></tr>`)}</tbody></table></figure>`
+    const set = (cls: string, w: number, h: number) =>
+      `<div class="${cls}">${(['light', 'dark'] as const).map((theme) => `<div class="book-chart book-chart-${theme}">${chartSvg(c, { theme, width: w, height: h, lang: 'da' })}</div>`).join('')}</div>`
+    return html`<figure class="book-figure">${raw(set('book-chart-lg', 520, 280) + set('book-chart-sm', 320, 240))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption></figure>`
   },
+  sources: () =>
+    html`<div class="book-sources"><div><small>Beslutning</small><code>docs/decisions.md</code></div><div><small>Værdier</small><code>tokens/</code></div><div><small>Bogen</small><code>brand/book/</code></div></div>`,
   icons: () =>
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
@@ -253,7 +255,6 @@ const TABLES: Record<string, (m: Model) => Html> = {
       'destructive',
       'success',
       'warning',
-      'danger',
       'info',
     ])
     const cell = (r: string) =>
@@ -301,7 +302,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       ]),
     }),
   chart: (m) =>
-    html`<div class="book-rolegrid">${m.roles
+    html`<div class="book-rolegrid book-chartgrid">${m.roles
       .filter((r) => /^chart-\d+$/.test(r))
       .map(
         (r) =>
@@ -335,12 +336,17 @@ const HEROES: Record<string, (m: Model) => Html> = {
     html`<div class="book-hero-colors" aria-hidden="true"><span style="${`background:${m.colors.background!.light};color:${m.colors.foreground!.light}`}"><b>Papir</b></span><span style="${`background:${m.colors.foreground!.light};color:${m.colors.background!.light}`}"><b>Blæk</b></span><span style="${`background:${m.colors.primary!.light};color:${m.colors['primary-foreground']!.light}`}"><b>Blå</b></span></div>`,
   shapes: (m) =>
     html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"><b>${n}</b><small>${px(m.radius[n]!)}</small></span>`)}</div>`,
+  spaces: (m) =>
+    html`<div class="book-hero-spaces" aria-hidden="true">${Object.values(m.space)
+      .filter((_, i) => i % 3 === 0)
+      .slice(0, 5)
+      .map((v) => html`<span style="${`inline-size:${v * 4}px`}"></span>`)}</div>`,
   logo: () =>
     html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
   products: (m) =>
     html`<div class="book-hero-fields" aria-hidden="true">${m.products.map((p) => html`<span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}"></span>`)}</div>`,
   components: () =>
-    html`<div class="book-hero-components">${SAMPLES.button!()}${SAMPLES.tag!()}</div>`,
+    html`<div class="book-hero-components">${SAMPLES.tag!()}${SAMPLES.signal!()}</div>`,
   language: () =>
     html`<div class="book-hero-language"><span>Book et møde</span><span>Vi kunne ikke gemme. Prøv igen om lidt.</span></div>`,
   slide: () =>
@@ -356,7 +362,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
-    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Archivo Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span style="font-family:var(--font-mono)">Aa<small>Space Mono</small></span></div>`,
+    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span style="font-family:var(--font-mono)">Aa<small>Mono</small></span></div>`,
 }
 
 /** The value one `{{spec}}` stands for. Throws a plain Error for an unknown or empty one. */
@@ -733,12 +739,15 @@ function pairUp(out: string[]): string[] {
     while (e < out.length && !out[e]!.startsWith('<h2')) e++
     const sec = out.slice(k, e)
     const isArt = (x: string) =>
-      x.startsWith('<div class="book-sample"') || x.startsWith('<figure class="book-logo"')
+      x.startsWith('<div class="book-sample"') ||
+      x.startsWith('<figure class="book-logo"') ||
+      x.startsWith('<div class="book-table"><div class="book-spaces"') ||
+      x.startsWith('<div class="book-table"><div class="book-radii"')
     const art = sec.filter(isArt)
     if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
     else
       res.push(
-        `<div class="book-pair"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+        `<div class="book-pair${art.length > 1 && !art.some((x) => x.startsWith('<figure')) ? ' book-pair-wide' : ''}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
       )
     k = e
   }
@@ -746,6 +755,21 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-pair-wide { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .book-pair-wide .book-pair-art { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; } }
+.book-pair-art .book-stack { max-inline-size: none; }
+.book-pair-art .book-sample { max-inline-size: none; }
+@media (min-width: 1100px) { .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.book-chartgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .book-chartgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.book-chart-sm { display: none; }
+@media (max-width: 700px) { .book-chart-lg { display: none; } .book-chart-sm { display: block; } }
+.book-mini { inline-size: 100%; max-inline-size: none; }
+.book-hero-spaces { display: grid; gap: var(--space-2); align-content: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-spaces span { display: block; block-size: var(--space-4); max-inline-size: 100%; background: var(--primary); border-radius: var(--radius-control); }
+.book-sources { display: grid; gap: var(--space-3); }
+.book-sources div { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-sources small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; }
 .book-poster img { filter: brightness(0) invert(1); }
@@ -765,7 +789,6 @@ const BOOK_CSS = `
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
-.book-logo img { block-size: 40px; inline-size: auto; max-inline-size: 100%; }
 .book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
 .book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
@@ -912,7 +935,7 @@ const BOOK_CSS = `
 .book-slide p { margin: 0; color: var(--body-foreground); }
 .book-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .book-logo { margin: var(--space-4) 0; }
-.book-logo img { display: block; max-inline-size: 100%; block-size: auto; }
+.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
 .book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
