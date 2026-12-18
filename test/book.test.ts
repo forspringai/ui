@@ -78,7 +78,7 @@ describe('placeholders (brand/book/README.md)', () => {
     const files = renderBook({
       root: fixture({
         '01-a.md': page(
-          ['roles', 'accents', 'chart', 'space', 'radius', 'type']
+          ['roles', 'accents', 'chart', 'space', 'radius', 'type', 'products']
             .map((t) => `{{table:${t}}}\n`)
             .join('\n'),
         ),

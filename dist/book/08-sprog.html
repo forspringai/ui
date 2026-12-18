@@ -1,5 +1,20 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sådan skriver vi · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+.book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
+.book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
+.book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-more { margin-block-start: var(--space-6); }
+.book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
+.book-more[open] > summary { margin-block-end: var(--space-5); }
+.book-role code { overflow-wrap: anywhere; white-space: normal; }
+.book-typegroup { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); column-gap: var(--space-8); align-content: start; }
+.book-typegroup > h3 { grid-column: 1 / -1; }
+.book-hero-art { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); } }
 .book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
 .book-faint { opacity: .35; }
 .book-dot { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: 50%; background: var(--danger); }

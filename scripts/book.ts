@@ -180,7 +180,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       ['Handling', ['primary', 'primary-foreground', 'ring', 'destructive']],
       ['Linjer', ['border', 'input']],
       [
-        'Status',
+        'Signaler',
         [
           'success',
           'warning',
@@ -198,14 +198,46 @@ const TABLES: Record<string, (m: Model) => Html> = {
     const known = new Set(GROUPS.flatMap(([, rs]) => rs))
     const rest = m.roles.filter((r) => !/^chart-/.test(r) && !known.has(r))
     const groups = rest.length ? [...GROUPS, ['Øvrige', rest] as [string, string[]]] : GROUPS
-    return html`<div class="book-roles">${groups.map(
+    const MAIN = new Set([
+      'background',
+      'card',
+      'muted',
+      'foreground',
+      'muted-foreground',
+      'primary',
+      'primary-foreground',
+      'border',
+      'destructive',
+      'success',
+      'warning',
+      'danger',
+      'info',
+    ])
+    const cell = (r: string) =>
+      html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`
+    const all = groups.flatMap(([, rs]) => rs).filter((r) => m.colors[r])
+    return html`<div class="book-roles"><div class="book-rolegrid">${all.filter((r) => MAIN.has(r)).map(cell)}</div><details class="book-more"><summary>Alle roller (${all.length - all.filter((r) => MAIN.has(r)).length} flere)</summary>${groups.map(
       ([name, rs]) =>
         html`<section class="book-rolegroup" aria-label="${name}"><h3>${name}</h3><div class="book-rolegrid">${rs
-          .filter((r) => m.colors[r])
+          .filter((r) => m.colors[r] && !MAIN.has(r))
           .map(
             (r) =>
               html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`,
           )}</div></section>`,
+    )}</details></div>`
+  },
+  products: (m) => {
+    const WHAT: Record<string, string> = {
+      spring: 'Svarer og løser opgaver',
+      sitespring: 'Hjemmesider',
+      dataspring: 'Data og rapporter',
+      appspring: 'Interne systemer',
+      flowspring: 'Arbejdsgange',
+      pulsespring: 'Overvågning',
+    }
+    return html`<div class="book-products">${m.products.map(
+      (p) =>
+        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light}`}" aria-hidden="true"></span><span style="${`background:${m.product[p]!.primary.dark}`}" aria-hidden="true"></span></span><small>papir på farven ${oneDecimal(paperOn(m, p, 'light'))}</small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -262,7 +294,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   logo: () =>
     html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
   products: (m) =>
-    html`<div class="book-hero-products">${m.products.map((p) => html`<span><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"></span>`)}</div>`,
+    html`<div class="book-hero-fields" aria-hidden="true">${m.products.map((p) => html`<span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}"></span>`)}</div>`,
   components: () =>
     html`<div class="book-hero-components">${SAMPLES.button!()}${SAMPLES.tag!()}</div>`,
   language: () =>
@@ -662,6 +694,21 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+.book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
+.book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
+.book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-more { margin-block-start: var(--space-6); }
+.book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
+.book-more[open] > summary { margin-block-end: var(--space-5); }
+.book-role code { overflow-wrap: anywhere; white-space: normal; }
+.book-typegroup { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); column-gap: var(--space-8); align-content: start; }
+.book-typegroup > h3 { grid-column: 1 / -1; }
+.book-hero-art { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); } }
 .book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
 .book-faint { opacity: .35; }
 .book-dot { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: 50%; background: var(--danger); }
