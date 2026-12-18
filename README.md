@@ -848,7 +848,7 @@ the person's approval. Values only, never geometry (D-34).
 - **accent**: buttons, links, the focus ring and the doll. **tint**: the soft surface (table heads,
   hover rows, quiet sections); the page is the same hue a step lighter in light and darker in dark,
   the family's own step from soft to page. **logo**: an `https:` URL, a `data:image/` URL or a
-  relative path in the bundle, and its `alt`. A colour is `#rrggbb` or a DTCG `srgb` colour value.
+  path in the bundle (relative, or from its root: `/assets/logo.svg`), and its `alt`. A colour is `#rrggbb` or a DTCG `srgb` colour value.
 - **charts** (D-45): `chart-1` onward, up to eight, each a colour or `{ light, dark }`; `chart-N-tint`
   is derived (the slot at 0.2 on the card, D-37). **states** (D-45): the app's own state keys (an enum
   or lifecycle value, `^[a-z][a-z0-9_]{0,39}$`, up to 24) to a colour, for chips, bars and calendar

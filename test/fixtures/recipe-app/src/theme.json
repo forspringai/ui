@@ -3,6 +3,6 @@
   "level": "brand",
   "brand": {
     "accent": { "light": "#0b6e8a", "dark": "#7cc8e0" },
-    "logo": { "light": "brand/acme-orders.svg", "alt": "Acme Orders" }
+    "logo": { "light": "/assets/acme-orders.svg", "alt": "Acme Orders" }
   }
 }

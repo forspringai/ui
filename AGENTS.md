@@ -87,6 +87,7 @@ test/              vitest: contrast, chart palette, DTCG validity, dist snapshot
 
 ```
 pnpm install --frozen-lockfile
+git config core.hooksPath .githooks   # once per fresh clone: the pre-push gate (D-264)
 pnpm build        # tokens/ -> dist/
 pnpm typecheck
 pnpm test         # fails if dist/ is stale: run pnpm build and commit dist/ with the sources
@@ -117,7 +118,8 @@ suite's model (hub `docs/suite-infrastructure.md`, "CI on Cloudflare"). Two halv
   feature for private repos), so look before merging: `gh pr checks <n>`, or
   `pnpm ci:log --watch` (under `forspring`/`prd_deploy`; exits 0 green, 1 red, 3 no build, 4 running;
   `--retrigger` starts a build if the push webhook was dropped).
-- **Before the push: `.githooks/pre-push`**, installed by `pnpm install`. It runs `pnpm typecheck`,
+- **Before the push: `.githooks/pre-push`**: a fresh clone runs `git config core.hooksPath .githooks` once (existing clones
+  keep it: the setting lives in the clone's git config; no install script sets it, D-264). It runs `pnpm typecheck`,
   and, when the pushed commits touch tokens, CSS, helpers, the demo, brand files or `dist/`,
   `pnpm test:browser` (the design audit over the demo for every product, the audit's browser
   tests, and the visual regression tests, D-32). The builder has no browser, so this is the only place they run before a merge (test/micro-browser.test.ts too).

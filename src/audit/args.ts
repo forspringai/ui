@@ -2,7 +2,9 @@
 // shape (a URL that is not http(s), a budget that is not a size, a product that does not exist)
 // exits 2 (suite-standards §6).
 
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { customerTheme, type Product, validateTheme } from '../theme.js'
 import { CRAWL_PARALLEL_MAX, DEFAULT_THEMES, DEFAULT_WIDTHS } from './audit.js'
 import { ALLOW_FILE, BASICS_RULES, readWaivers, SITE_PROFILE_RULES } from './policy.js'
 import type { AuditOptions, Refusal } from './types.js'
@@ -39,6 +41,9 @@ ${SITE_PROFILE_RULES.map((r) => `                            ${r.rule}: ${r.help
                           header and from the footer, always an error (D-202). Without the flag the rule is silent
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
+  --theme <file>          the app's customer theme JSON (@forspring/ui/theme, D-264): the palette rule also accepts
+                          the colours it gives the roles (its accent and label, light and dark, and their shades).
+                          The file must pass validateTheme (with --product's key when given); an error stops the run
   --widths <list>         the window widths to audit, in px, separated by commas (default 1280,380). empty-width (D-259)
                           reads only a window of 1920 px or wider, so it runs with --widths 1920,2560; page-overflow-x reads a
                           window of 560 px or narrower, so the default 380 runs it. Each width is a run per theme
@@ -177,6 +182,7 @@ export function parseArgs(
           'signin-url',
           'allow',
           'widths',
+          'theme',
         ].includes(name)
       )
         return usage(`unknown option --${name}`)
@@ -230,6 +236,30 @@ export function parseArgs(
   const product = flags.get('product')
   if (product !== undefined && !products.includes(product))
     return invalid('unknown_product', `--product is one of ${products.join(', ')}`)
+
+  // --theme (D-264): an app's customer theme. Read relative to where the run starts, held to validateTheme, and its CSS kept so
+  // the palette rule resolves the roles under it.
+  let themeCss: string | undefined
+  if (flags.has('theme')) {
+    const path = flags.get('theme')!
+    let file: unknown
+    try {
+      file = JSON.parse(readFileSync(resolve(cwd, path), 'utf8'))
+    } catch (e) {
+      return invalid(
+        'invalid_theme',
+        `--theme ${path} is not a readable JSON file: ${e instanceof Error ? e.message : String(e)}`,
+      )
+    }
+    const themeOptions = product !== undefined ? { product: product as Product } : {}
+    const v = validateTheme(file, themeOptions)
+    if (!v.ok)
+      return invalid(
+        'invalid_theme',
+        `--theme ${path} is refused by validateTheme: ${v.errors.map((e) => `${e.code} at ${e.path}: ${e.message}`).join(' | ')}`,
+      )
+    themeCss = customerTheme(file, themeOptions).css
+  }
 
   let allowSpacing: number[] = []
   if (flags.has('allow-spacing')) {
@@ -395,6 +425,7 @@ export function parseArgs(
       marketing,
       richApp,
       paletteError,
+      ...(themeCss !== undefined ? { themeCss } : {}),
       commaAdvice,
       basicsError,
       ...(profile === 'site' ? { profile: 'site' as const } : {}),

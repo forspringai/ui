@@ -31,6 +31,27 @@
       </tbody>
     </table>
   </div>
+  <h2>Trin med forsøg</h2>
+  <!-- four columns, the third hidden on a phone with .phone-hide (D-264): three show at 390 px, so it fits like the table above; from
+       561 px all four show and the first column keeps 12rem -->
+  <div class="table-wrap" id="tries" role="region" aria-label="Trin med forsøg" tabindex="0">
+    <table>
+      <thead><tr><th>Trin</th><th>Tilstand</th><th class="phone-hide">Forsøg og svar</th><th>Output</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">rapport</th><td><span class="signal ok"><span class="signal-mark ok"></span>Færdig</span></td><td class="phone-hide">2 forsøg, svar 200</td><td id="tries-last"><details><summary>Output</summary><pre>{"ok": true}</pre></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Kontakter</h2>
+  <!-- four columns and none hidden: it scrolls on a phone, so its first column keeps 12rem -->
+  <div class="table-wrap" id="contacts" role="region" aria-label="Kontakter" tabindex="0">
+    <table>
+      <thead><tr><th>Navn</th><th>E-mail</th><th>Telefon</th><th>Rolle</th></tr></thead>
+      <tbody>
+        <tr><td id="contact">Mette Holm</td><td>mette.holm@acme.example</td><td>+45 12 34 56 78</td><td>Ejer</td></tr>
+      </tbody>
+    </table>
+  </div>
   <h2>Brugere</h2>
   <!-- five columns: it scrolls on a phone anyway, so its first column keeps 12rem and a name stays on one line -->
   <div class="table-wrap" id="people" role="region" aria-label="Brugere" tabindex="0">

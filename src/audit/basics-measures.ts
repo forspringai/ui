@@ -626,13 +626,32 @@ export function kitLeak(root: ParentNode = document): BasicsFinding[] {
       })
     }
   }
+  // The parts of ui's own blocks (@forspring/ui/blocks) that wear ui's class outside an island on purpose (D-264): AppShell's skip
+  // link and main, the hidden words, the icons and the spinner, and RefusedState, which is the kit's notice. A kit cannot have
+  // drawn them; the class is ui's on ui's markup. A closed list: test/kit-class-blocks.test.ts holds it equal to what the blocks
+  // render outside an island. Selectors only, no quotes (the test reads them from this function's text).
+  const BLOCK_PARTS = [
+    'a.skip',
+    'main#main.wrap',
+    'caption.visually-hidden',
+    'span.visually-hidden',
+    'svg.icon',
+    'span.spinner',
+    '[data-slot=refused-state].notice.warning',
+    '[data-slot=refused-state] > span.icon',
+    '[data-slot=refused-state] > .notice-body',
+    '[data-slot=refused-state] > .notice-body > .notice-title',
+  ].join(', ')
   for (const [c, e] of classHits) {
     // the elements that wear the class: a hit itself, or the nearest ancestor of a hit that wears it (".notice > p" reaches the p; the .notice is the kit's), inside the kit
     const wearing = [
       ...new Set(
         [...e.els]
           .map((el) => el.closest('.' + CSS.escape(c)))
-          .filter((w): w is Element => w !== null && w.closest('[data-kit]') !== null),
+          .filter(
+            (w): w is Element =>
+              w !== null && w.closest('[data-kit]') !== null && !w.matches(BLOCK_PARTS),
+          ),
       ),
     ]
     if (wearing.length === 0) continue
