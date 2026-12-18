@@ -8097,3 +8097,41 @@ describe('text rules (D-256)', () => {
     ).toEqual(new Set(['heading-comma', 'many-commas']))
   }, 180_000)
 })
+
+// cell-two-facts (D-260): a cell or list row packs two facts into one text block. Always an error.
+describe('cell-two-facts (D-260)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const two = (r: AuditResult) => all(r).filter((f) => f.rule === 'cell-two-facts')
+
+  test('a name then an address, an address then a date, a link then a date or an amount, and a list row are errors, one per cell', async () => {
+    const r = await audit(
+      options([fx('cell-two-facts-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = two(r).filter((x) => x.width === 1280)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(
+      [
+        'td#link-amount',
+        'td#link-date',
+        'td#mail-date',
+        'td#name-mail',
+        'td#span-mail',
+        'li#row-mail',
+      ].sort(),
+    )
+    expect(f.find((x) => x.selector.endsWith('td#name-mail'))!.value).toMatch(
+      /^"Acme Ltd" and "anna@acme.example" are two facts in one text block/,
+    )
+    expect(two(r).filter((x) => x.width === 380)).toHaveLength(f.length)
+  }, 60_000)
+
+  test('a name over a muted address in two blocks, a single address, date, link or mailto link, a label, two addresses and a count have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('cell-two-facts-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(two(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
