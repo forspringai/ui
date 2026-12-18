@@ -354,3 +354,24 @@ test.each([
     await p.context().close()
   },
 )
+
+// D-261: the product's header cells are positioned with a z-index of their own (sticky top-0 z-10). Scrolled sideways, they pass
+// under the first header cell; nothing of them may show over it.
+test("scrolled sideways, the header's first cell stays over the product's sticky header cells that pass under it", async () => {
+  const p = await open('table-product-layer.html', 390)
+  const m = await p.evaluate(() => {
+    const c = document.querySelector<HTMLElement>('[data-slot="table-container"]')!
+    c.scrollLeft = 120
+    const first = c.querySelector('thead th')!
+    const r = first.getBoundingClientRect()
+    const over = new Set<string>()
+    for (let x = r.left + 2; x < r.right - 2; x += 4) {
+      const el = document.elementFromPoint(x, r.top + r.height / 2)
+      if (el && el !== first && !first.contains(el)) over.add(el.textContent ?? '')
+    }
+    return { scrolled: c.scrollLeft > 0, over: [...over] }
+  })
+  expect(m.scrolled).toBe(true)
+  expect(m.over).toEqual([])
+  await p.context().close()
+})

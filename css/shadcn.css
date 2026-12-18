@@ -254,11 +254,19 @@
     background-color: var(--muted);
   }
 
+  /* A product's header that sticks at the top puts its own z-index on every cell (sticky top-0 z-10), and the first cell took 1 from the
+     rule above: scrolled sideways, the other header cells passed over it (D-261). The stack in the header is the kit's: its cells over
+     the body's first column (1), its first cell (3) over the cells that scroll under it. A cell that is not positioned ignores both. */
+  [data-slot="table"] [data-slot="table-header"] :is(th, td) {
+    z-index: 2;
+  }
+
   /* The header's first cell has the surface of the cells beside it (D-258, D-261). This layer ranks above a product's utilities, so a
      colour set here beat the product's header class (bg-soft on every th) on the first cell only. The colour is left to the layers
      below: the product's class when it has one, on every cell alike, else the card in the base layer at the end of this file. */
   [data-slot="table"] [data-slot="table-header"] :is(th, td):first-child {
     background-color: revert-layer;
+    z-index: 3;
   }
 
   /* The label names the table for a screen reader and is not drawn; a caption given is drawn at the start, as .table-wrap caption is. */
