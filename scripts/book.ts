@@ -260,6 +260,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
   },
   products: (m) => {
     const WHAT: Record<string, string> = {
+      forspring: 'Forspring (kontoen) og firmaet',
       spring: 'Svarer og løser opgaver',
       sitespring: 'Hjemmesider',
       dataspring: 'Data og rapporter',
