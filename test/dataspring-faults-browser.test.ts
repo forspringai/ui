@@ -1,4 +1,4 @@
-// Three kit faults DataSpring found in production pictures (D-252, tick t5h, epic doz). Chromium (pnpm test:browser; ui-ci has no browser).
+// Kit faults DataSpring found in production pictures (D-252, tick t5h, epic doz; D-258, D-261, tick gwb). Chromium (pnpm test:browser; ui-ci has no browser).
 //  1. The bar follows the nearest data-theme: on a scope element, on html, from the system with no attribute, and through a token
 //     scope that is not the root (a product that scopes the kit's files under its own class, as DataSpring does, puts the token block's
 //     `color-scheme: light dark` on that class: it must not shadow the explicit theme the page already chose on html).
@@ -6,6 +6,8 @@
 //     is reachable by keyboard. It must do so with the kit's CSS alone: a product's Tailwind does not scan node_modules, so the
 //     utility classes on the markup may be absent.
 //  3. Its label is the table's name for a screen reader; a visible caption is left aligned, never centred on the border.
+//  4. The header's first cell has its row's surface, also when the product's header class sits in Tailwind's utilities layer below
+//     the kit's, and stays over the product's sticky header cells that scroll under it (D-258, D-261).
 // The DataTable markup is the block's own (react-dom/server), the CSS the built dist, no Tailwind on the page. Invented names.
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
