@@ -1,4 +1,4 @@
-// Three kit faults DataSpring found in production pictures (D-252, tick t5h, epic doz). Chromium (pnpm test:browser; ui-ci has no browser).
+// Kit faults DataSpring found in production pictures (D-252, tick t5h, epic doz; D-258, D-261, tick gwb). Chromium (pnpm test:browser; ui-ci has no browser).
 //  1. The bar follows the nearest data-theme: on a scope element, on html, from the system with no attribute, and through a token
 //     scope that is not the root (a product that scopes the kit's files under its own class, as DataSpring does, puts the token block's
 //     `color-scheme: light dark` on that class: it must not shadow the explicit theme the page already chose on html).
@@ -6,6 +6,8 @@
 //     is reachable by keyboard. It must do so with the kit's CSS alone: a product's Tailwind does not scan node_modules, so the
 //     utility classes on the markup may be absent.
 //  3. Its label is the table's name for a screen reader; a visible caption is left aligned, never centred on the border.
+//  4. The header's first cell has its row's surface, also when the product's header class sits in Tailwind's utilities layer below
+//     the kit's, and stays over the product's sticky header cells that scroll under it (D-258, D-261).
 // The DataTable markup is the block's own (react-dom/server), the CSS the built dist, no Tailwind on the page. Invented names.
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -79,6 +81,28 @@ const table = (extra: { caption?: string } = {}) =>
     }),
   )
 
+// D-261: DataSpring's shape. The product's Tailwind declares its four layers before the kit's files load, so the kit's layers rank
+// above the product's utilities; its vendored shadcn TableHead puts the same utility classes on every header cell: a soft surface of
+// its own and a header that sticks at the top.
+const PRODUCT_LAYERS = '<style>@layer theme, base, components, utilities;</style>'
+const PRODUCT_UTILITIES = `<style>@layer utilities {
+  .bg-soft { background-color: light-dark(rgb(241 241 236), rgb(22 23 30)); }
+  .sticky { position: sticky; }
+  .top-0 { top: 0; }
+  .z-10 { z-index: 10; }
+  .px-2 { padding-inline: 8px; }
+}</style>`
+const HEAD_CLASS = 'sticky top-0 z-10 bg-soft px-2'
+const productTable = () =>
+  `<div data-slot="table-container"><table data-slot="table"><thead data-slot="table-header"><tr data-slot="table-row">${columns
+    .map((c) => `<th data-slot="table-head" class="${HEAD_CLASS}">${c.header}</th>`)
+    .join('')}</tr></thead><tbody data-slot="table-body">${rows
+    .map(
+      (r) =>
+        `<tr data-slot="table-row">${columns.map((c) => `<td data-slot="table-cell">${r[c.key]}</td>`).join('')}</tr>`,
+    )
+    .join('')}</tbody></table></div>`
+
 // A token scope that is not the root: the kit's tokens with `:root` renamed to `.scope`, the way a product scopes the package's file.
 const scopedTokens = () =>
   readFileSync(join(root, 'dist/tokens.css'), 'utf8').replaceAll(':root', '.scope')
@@ -103,6 +127,11 @@ const PAGES: Record<string, string> = {
     '',
     `${RICH}<style>[data-slot="table-head"] { background-color: var(--muted); }</style>`,
     `<main style="padding:16px">${table()}</main>`,
+  ),
+  '/table-product-layer.html': doc(
+    '',
+    `${PRODUCT_LAYERS}${RICH}${PRODUCT_UTILITIES}`,
+    `<main style="padding:16px">${productTable()}</main>`,
   ),
   '/table-caption.html': doc(
     '',
@@ -311,3 +340,40 @@ test.each(['light', 'dark'] as const)(
     await p.context().close()
   },
 )
+
+// D-261: the product's header class sits in Tailwind's utilities layer, which ranks below the kit's. The first cell still takes it,
+// as its siblings do, and stays opaque.
+test.each([
+  ['light', 'rgb(241, 241, 236)'],
+  ['dark', 'rgb(22, 23, 30)'],
+] as const)(
+  "a product's header class in the utilities layer, under the kit's layers, gives one surface across the header row, system %s",
+  async (scheme, soft) => {
+    const p = await open('table-product-layer.html', 1440, scheme)
+    const m = await headerSurfaces(p)
+    expect(m.second).toBe(soft)
+    expect(m.first).toBe(m.second)
+    await p.context().close()
+  },
+)
+
+// D-261: the product's header cells are positioned with a z-index of their own (sticky top-0 z-10). Scrolled sideways, they pass
+// under the first header cell; nothing of them may show over it.
+test("scrolled sideways, the header's first cell stays over the product's sticky header cells that pass under it", async () => {
+  const p = await open('table-product-layer.html', 390)
+  const m = await p.evaluate(() => {
+    const c = document.querySelector<HTMLElement>('[data-slot="table-container"]')!
+    c.scrollLeft = 120
+    const first = c.querySelector('thead th')!
+    const r = first.getBoundingClientRect()
+    const over = new Set<string>()
+    for (let x = r.left + 2; x < r.right - 2; x += 4) {
+      const el = document.elementFromPoint(x, r.top + r.height / 2)
+      if (el && el !== first && !first.contains(el)) over.add(el.textContent ?? '')
+    }
+    return { scrolled: c.scrollLeft > 0, over: [...over] }
+  })
+  expect(m.scrolled).toBe(true)
+  expect(m.over).toEqual([])
+  await p.context().close()
+})

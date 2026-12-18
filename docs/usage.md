@@ -674,6 +674,11 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
   popovers) are the card surface on it, a visible step lighter in light and darker in dark. Soft
   (`--muted`) is an inset on a pane: a table head, a hover row, a disabled field. Put a block that
   reads as a unit in a `card()`, never a bare `section` with a background of its own.
+- **A shadcn table's header (D-258, D-261):** `shadcn.css` keeps a table's first column sticky and opaque. Colour a header on its
+  cells, the `th` (the class on `TableHead`: `bg-muted` or a surface of your own), not only on `thead` or its `tr`. A class on
+  every `th` reaches the sticky first cell too, from Tailwind's utilities layer, so the row is one surface; with no class the header
+  is the card. A colour on `thead` or `tr` shows behind the other cells only, and the first cell paints the card. A header that
+  sticks at the top (`sticky top-0 z-10`) takes the kit's stack in the table: its cells over the body (2), its first cell over them (3).
 - **Colours** are the tokens of the theme the page is in (D-99): `ui-audit`'s `palette` rule holds every background, border and text colour to that theme's token colours (a light-only colour on a dark page is a finding); `palettes()` in `@forspring/ui/audit` returns them per theme. Use the roles (`var(--primary)`, `light-dark()` of two tokens), never a hex.
 - **Menus and popovers** open next to their trigger, below it or above when there is no room, inside
   the window, with no script: use the bar's menus and `tooltip()`, never a panel positioned by hand. A
