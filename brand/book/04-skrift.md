@@ -1,6 +1,7 @@
 ---
 title: Smalle overskrifter og rolig tekst
 lede: Archivo Condensed til overskrifter. Archivo til resten. Space Mono til kode.
+hero: type
 ---
 ## Skalaen
 {{table:type}}

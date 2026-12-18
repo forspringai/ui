@@ -1,6 +1,7 @@
 ---
 title: Papir og blæk og én farve ad gangen
 lede: Forspring er papir og blæk. Blå viser hvor man skal trykke. Produktfarverne kommer frem når vi taler om et produkt.
+hero: colors
 ---
 | Navn | Bruges til | Lys |
 | --- | --- | --- |
