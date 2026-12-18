@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>page-overflow-x, red: a visually hidden label in the last cell of a table in a scroll frame that is not positioned escapes the frame</title>
+<style>
+  main { padding: 16px; }
+  #frame { overflow-x: auto; }
+  #wide { min-inline-size: 900px; }
+  .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rules</h1>
+  <div id="frame" role="region" aria-label="Rules" tabindex="0">
+    <table id="wide">
+      <thead><tr><th>Rule</th><th>Match</th><th>Target</th><th>Select</th></tr></thead>
+      <tbody>
+        <tr><td>Acme invoices</td><td>subject contains invoice</td><td>Finance</td><td><span class="sr" id="label">Select Acme invoices</span></td></tr>
+        <tr><td>Globex returns</td><td>sender ends with globex.example</td><td>Support</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

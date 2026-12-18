@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'empty-width' | 'page-overflow-x' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -292,6 +292,28 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
  */
 export declare function tableLastControlVisible(root?: ParentNode): BasicsFinding[];
+/**
+ * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
+ * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
+ * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
+ * `.table-wrap` or `[data-slot=table-container]` frame), a list of rows (a `ul` or `ol` with 3 or more items, most of them rows: a flex or
+ * grid item, or one holding a control, tag or signal), a card grid (3 or more `.card` or `[data-slot=card]` children of one box) and a
+ * form of rows (4 or more fields). Paragraphs, headings and a list of plain sentences are reading text: their measure is capped for reading
+ * (about 65ch) on purpose and is never read. A block narrower than 50 percent of the window is a finding, unless something other than its
+ * own ancestors fills the space to its right (a chart or a second column beside it, found by looking at points to its right). Blocks
+ * in one column are one finding, naming the first and counting the rest. Reported with the element and its measured width. Page only,
+ * like one-h1.
+ */
+export declare function emptyWidth(root?: ParentNode): BasicsFinding[];
+/**
+ * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
+ * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
+ * client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
+ * heading that overflows its box is found), the outermost of those that tie, with how far the page scrolls and where the element ends.
+ * An element inside a box that scrolls or clips by itself (overflow-x auto, scroll, hidden or clip on an ancestor below the body, such as a
+ * `.table-wrap`) is not read, and neither is anything in a fixed box. Page only, like one-h1: a frame has its own window.
+ */
+export declare function pageOverflowX(root?: ParentNode): BasicsFinding[];
 /**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a

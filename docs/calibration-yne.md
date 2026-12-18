@@ -169,3 +169,18 @@ Audited at the D-257 head on `lead-ui/table-last-control` (main 43759318, ui v0.
 
 One tuning round, zero false alarms after it; the rule ships as an error. The first hit was not the fault the rule names: that column is wider than the room left beside the sticky first column, so at the far right its first characters sit under it, and one scroll back shows them. Fixture numbers: `test/fixtures/table-last-control-red.html`: `"Output"` in the last column of `div#steps` is cut by `details#out`, 12 px horizontally; green: 0 at 390, 1440 and 1920, light and dark.
 
+
+
+## empty-width and page-overflow-x (D-259): calibration over our own pages
+
+Audited on `lead-ui/audit-rules-width` (main c531c3ad, ui v0.123.0): every `dist/demo/**/*.html` (47 files), `--settle 600 --product dataspring`, on worker-trial-3. `--widths 1920,2560,390` (282 page runs, light and dark) for the two rules, then the default widths (188 page runs: 1280 and 380).
+
+| Run | empty-width | page-overflow-x |
+|---|---|---|
+| first rule, 1920 and 2560 | 84 hits over 47 files (light, dark, two widths): chip lists, a chart legend, the org picker card, a 480 px form in a card, plus the 920 px frame pages | not run |
+| tuning round 1: an inline chip or a flowing legend entry is not a row; a card on a narrow page, a combobox and a form in a card are narrow on purpose; a form counts only when 3 fields span it; a block that shares a row is read as the row | 26 per width, light and dark together (all in the 920 px frame, below) | not run |
+| page-overflow-x first walk (a scroll frame's content skipped whole) | | 6 over 4 pages, naming a hidden label at 543 px of an 848 px page |
+| tuning round 2: an absolutely positioned box whose containing block is outside the frame is read | 26 per width | 4 pages: blocks/data-table.html, blocks/typed-value.html, buttons.html (a visually hidden label, kit CSS fault, fixed with one line), brand/one-page.html (an A4 sheet of 794 px, by design) |
+| after the `.visually-hidden` line, default widths 1280 and 380 over all 47 files | 0 (not read below 1920) | 1 page: brand/one-page.html at 380 and 390, light and dark (waiver proposal, none added) |
+
+The 26 `empty-width` hits per width are real: the frame of a page without a table keeps 920 px (`.wrap`, D-250 lifts it only for a table), so a card stack or a list of rows at 1920 is 47.9 percent and at 2560 35.9 percent of the window. They are the page frame's, the faults tick nal asks the next PR to decide, not false alarms; the default audit never reads them (it runs 1280 and 380), so the demo gate is unchanged. Fixture numbers: `test/fixtures/empty-width-red.html` (table `div#rules` 548 px in 1920 px, 28.5 percent, one more block in the column), `empty-width-row-red.html`, `empty-width-green.html` (0 at 1920 and 2560, light and dark); `page-overflow-x-red.html` (one finding at 390), `page-overflow-x-label-red.html` (`span#label`), `page-overflow-x-green.html` (0 at 390 and 380, light and dark).

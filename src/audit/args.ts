@@ -39,6 +39,9 @@ ${SITE_PROFILE_RULES.map((r) => `                            ${r.rule}: ${r.help
                           header and from the footer, always an error (D-202). Without the flag the rule is silent
   --palette-error        palette findings are errors, not warnings: a colour on a page is a token colour of
                           that page's theme (per product: turn it on when its pages are clean)
+  --widths <list>         the window widths to audit, in px, separated by commas (default 1280,380). empty-width (D-259)
+                          reads only a window of 1920 px or wider, so it runs with --widths 1920,2560; page-overflow-x reads a
+                          window of 560 px or narrower, so the default 380 runs it. Each width is a run per theme
   --comma-advice          also report heading-comma and many-commas (review: a comma in a heading, a sentence with
                           four commas or more; the design book's advice, off by default, D-256)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,
@@ -173,6 +176,7 @@ export function parseArgs(
           'profile',
           'signin-url',
           'allow',
+          'widths',
         ].includes(name)
       )
         return usage(`unknown option --${name}`)
@@ -239,6 +243,27 @@ export function parseArgs(
         'invalid_spacing',
         '--allow-spacing takes px values separated by commas, such as 2,6,10,14,18',
       )
+  }
+
+  // --widths (D-259): the windows to audit. A list of whole px values from 200 to 5000, at most 6; the default stays 1280 and 380
+  let widths = DEFAULT_WIDTHS
+  if (flags.has('widths')) {
+    const parts = flags
+      .get('widths')!
+      .split(',')
+      .map((s) => s.trim().replace(/px$/, ''))
+    const list = parts.map(Number)
+    if (
+      parts.some((p) => !/^\d+$/.test(p)) ||
+      list.some((n) => n < 200 || n > 5000) ||
+      list.length > 6 ||
+      new Set(list).size !== list.length
+    )
+      return invalid(
+        'invalid_widths',
+        '--widths takes up to six different window widths in px from 200 to 5000 separated by commas, such as 1920,2560',
+      )
+    widths = list
   }
 
   let allowStatus: number[] = []
@@ -383,7 +408,7 @@ export function parseArgs(
       settle,
       ...(crawlArg !== undefined ? { crawl: Number(crawlArg) } : {}),
       ...(parArg !== undefined ? { crawlParallel: Number(parArg) } : {}),
-      widths: DEFAULT_WIDTHS,
+      widths,
       themes: DEFAULT_THEMES,
       redlines,
       waivers,

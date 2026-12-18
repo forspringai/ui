@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>page-overflow-x, green: the same wide content inside boxes that scroll or clip by themselves, and a long address that wraps</title>
+<style>
+  main { padding: 16px; }
+  #who { overflow-wrap: anywhere; }
+  #wide { min-inline-size: 640px; }
+  #code { overflow-x: auto; }
+  #clip { overflow-x: hidden; }
+  #clip > div { inline-size: 800px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="who">operationsteamlead@globexindustriesexample.test</h1>
+  <div class="table-wrap" id="frame" role="region" aria-label="Rules" tabindex="0">
+    <table id="wide">
+      <thead><tr><th>Rule</th><th>Match</th><th>Target</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td>Acme invoices</td><td>subject contains invoice</td><td>Finance</td><td>Mette</td></tr>
+        <tr><td>Globex returns</td><td>sender ends with globex.example</td><td>Support</td><td>Jonas</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <pre id="code" tabindex="0">curl https://api.globex-example.test/v1/rules?owner=mette&amp;state=active&amp;limit=100&amp;cursor=abcdefghijklmnop</pre>
+  <div id="clip"><div>A box of 800 px inside a box that clips.</div></div>
+</main>
+</body>
+</html>
