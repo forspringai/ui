@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>table-scroll-needless on a phone, green: three short columns fit the frame, wide tables scroll with their first column in place</title>
+<style>
+  /* a product's own rule for the toggle in a cell, as on a run page: at a phone width the summary is a flex box and a touch target */
+  td > details > summary { white-space: nowrap; }
+  @media (pointer: coarse), (max-width: 560px) {
+    td > details > summary { display: inline-flex; align-items: center; min-height: var(--control-touch); min-width: var(--control-touch); }
+  }
+</style>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Hovedmenu"><ul><li><a href="#" aria-current="page">Kørsler</a></li><li><a href="#">Flows</a></li></ul></nav>
+<main id="box">
+  <h1>Kørsel</h1>
+  <h2>Trin</h2>
+  <!-- the same three short columns on the kit's own rules: they fit at 390 and 360 px -->
+  <div class="table-wrap" id="steps" role="region" aria-label="Trin" tabindex="0">
+    <table>
+      <thead><tr><th>Trin</th><th>Tilstand</th><th>Output</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">rapport</th><td><span class="signal ok"><span class="signal-mark ok"></span>Færdig</span></td><td><details><summary>Output</summary><pre>{"ok": true}</pre></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Brugere</h2>
+  <!-- five columns: it scrolls on a phone anyway, so its first column keeps 12rem and a name stays on one line -->
+  <div class="table-wrap" id="people" role="region" aria-label="Brugere" tabindex="0">
+    <table>
+      <thead><tr><th>Navn</th><th>E-mail</th><th>Rolle</th><th>Produkter</th><th>Sidst aktiv</th></tr></thead>
+      <tbody>
+        <tr><td id="person">Mette Holm</td><td>mette@acme.example</td><td>Ejer</td><td>3</td><td>I dag</td></tr>
+        <tr><td>Jonas Berg</td><td>jonas@globex.example</td><td>Medlem</td><td>1</td><td>I går</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Flows</h2>
+  <!-- a table no phone holds (six columns, long names): it scrolls, its first column keeps 12rem and stays at the start -->
+  <div class="table-wrap" id="wide" role="region" aria-label="Flows" tabindex="0">
+    <table>
+      <thead><tr><th>Flow</th><th>Udløsere</th><th>Tilstand</th><th>Seneste kørsel</th><th>Ejer</th><th>Næste</th></tr></thead>
+      <tbody>
+        <tr><td id="first"><a href="#">Ugentlig kundeopfølgning efter levering</a></td><td>Webhook</td><td><span class="tag success">Aktiv</span></td><td><span class="signal ok"><span class="signal-mark ok"></span>Kørt</span></td><td>Holm Snedkeri</td><td>I morgen 06:00</td></tr>
+        <tr><td><a href="#">Faktura rykker efter 14 dage</a></td><td>Tidsplan</td><td><span class="tag warning">Pause</span></td><td><span class="signal down"><span class="signal-mark down"></span>Fejlet</span></td><td>Acme Energi</td><td>Ikke planlagt</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</div>
+</div>
+</body>
+</html>

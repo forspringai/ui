@@ -155,8 +155,8 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     green: ['lone-offset-green.html', 'lone-offset-negatives.html'],
   },
   'table-scroll-needless': {
-    red: ['table-wide-red.html'],
-    green: ['table-wide-green.html', 'table-wide-negatives.html'],
+    red: ['table-wide-red.html', 'table-phone-fit-red.html'],
+    green: ['table-wide-green.html', 'table-wide-negatives.html', 'table-phone-fit-green.html'],
   },
   'cell-baselines': {
     red: ['table-wide-red.html'],
