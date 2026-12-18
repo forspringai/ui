@@ -1,6 +1,7 @@
 ---
 title: Sådan skriver vi
 lede: Vi skriver til en ejer som ikke arbejder med teknik. Pointen står først. Sætningerne er korte.
+hero: language
 ---
 | Ikke | Men |
 | --- | --- |

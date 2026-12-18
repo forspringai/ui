@@ -13,4 +13,7 @@ hero: shapes
 
 {{table:radius}}
 
+:::sample box
+:::
+
 Hver kontrol har ét hjørne. Et felt over en knap viser derfor ét hjørne.

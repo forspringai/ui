@@ -26,6 +26,8 @@ Grøn, gul, blå og rød med et ord eller et ikon. Aldrig kun farve.
 :::sample notice
 :::
 
+Advarsel er den ene tone med fyldt flade, ligesom strippen. De andre er lette toner.
+
 ## Diagramfarver
 Otte farver. Brug dem i rækkefølge fra venstre. En serie kendes også på lysstyrke og aldrig kun på farve.
 

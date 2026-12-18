@@ -8,6 +8,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { brandSvgs, readWordmarks } from '../src/brand.ts'
+import { chartSvg } from '../src/chart-svg.ts'
 import { contrast } from '../src/color.ts'
 import { type Model, model } from '../src/emit.ts'
 import {
@@ -17,6 +18,7 @@ import {
   field,
   type Html,
   html,
+  icon,
   notice,
   PRODUCT_NAMES,
   type Product,
@@ -37,15 +39,107 @@ const fail = (file: string, line: number, msg: string): never => {
 
 // --- The samples: each is built from the helpers the demo uses ----------------------------------------------
 
+const tiles = (doHtml: Html, doNote: string, dontHtml: Html, dontNote: string): Html =>
+  html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${doHtml}<small>${doNote}</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${dontHtml}<small>${dontNote}</small></div></div>`
+
 export const SAMPLES: Record<string, () => Html> = {
   slides: () =>
     html`<div class="book-slides">
-      <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong></div>
-      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong></div>
-      <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div></div>
-      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p></div>
-      <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong></div>
+      <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
     </div>`,
+  chart: () => {
+    const c = {
+      type: 'bar' as const,
+      title: 'Henvendelser pr. måned (eksempel)',
+      x: { key: 'm', label: 'Måned', type: 'text' as const },
+      y: [{ key: 'n', label: 'Henvendelser', type: 'number' as const }],
+      rows: [
+        { m: 'Jan', n: 31 },
+        { m: 'Feb', n: 38 },
+        { m: 'Mar', n: 35 },
+        { m: 'Apr', n: 41 },
+      ],
+      source: 'Eksempeltal, ingen kilde',
+    }
+    const svg = (theme: 'light' | 'dark') =>
+      `<div class="book-chart book-chart-${theme}">${chartSvg(c, { theme, width: 520, height: 260, lang: 'da' })}</div>`
+    return html`<figure class="book-figure">${raw(svg('light') + svg('dark'))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption><table class="book-mini"><thead><tr><th>Måned</th><th>Henvendelser</th></tr></thead><tbody>${c.rows.map((r) => html`<tr><td>${r.m}</td><td>${r.n}</td></tr>`)}</tbody></table></figure>`
+  },
+  icons: () =>
+    html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
+  rules: () =>
+    html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Ét ord pr. handling, teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
+  box: () =>
+    tiles(
+      html`<div class="book-box book-box-full">Kant hele vejen rundt</div>`,
+      'En boks har kant hele vejen rundt eller slet ingen.',
+      html`<div class="book-box book-box-half">Kant på to sider</div>`,
+      'En halv kant ligner en fejl.',
+    ),
+  logorules: () =>
+    tiles(
+      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div>`,
+      'Filen som den er, med fri plads rundt.',
+      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div>`,
+      'Strakt og drejet. Figuren ser altid ens ud.',
+    ),
+  clearspace: () =>
+    html`<div class="book-clear"><div class="book-clearbox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div><small>Fri plads: en kvart figurhøjde på alle sider.</small></div>`,
+  fields: () =>
+    tiles(
+      html`${field({ label: 'Telefon', name: 'tlf', value: '', hint: 'Vi ringer kun om din konto.', lang: 'da' })}`,
+      'Et felt har en etiket og en hjælpetekst under.',
+      html`<p class="book-say">Telefon?</p>`,
+      'Kun en pladsholder: etiketten forsvinder når man skriver.',
+    ),
+  pattern: () =>
+    html`<div class="book-pattern" aria-hidden="true">${Array.from({ length: 18 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="32" height="32">`)}</div>`,
+  agentsteps: () =>
+    tiles(
+      html`<p class="book-say">Link tokens og brug kun rollerne.</p>`,
+      'Rollens navn i koden.',
+      html`<p class="book-say" data-example-wrong>color: #3a4fd1</p>`,
+      'En hexkode virker kun i lys visning.',
+    ),
+  sentence: () =>
+    tiles(
+      html`<p class="book-say">Vi svarer jeres kunder, når I ikke kan nå det.</p>`,
+      'Pointen først, korte sætninger, noget man kan efterprøve.',
+      html`<p class="book-say">Markedets bedste løsning.</p>`,
+      'Hype og et løfte vi ikke kan vise.',
+    ),
+  status: () =>
+    tiles(
+      html`<div class="book-row">${signal('Nede', 'down')}${tag('Forfalden', 'warning')}</div>`,
+      'Et ord og en farve sammen.',
+      html`<div class="book-row"><span class="book-dot" aria-hidden="true"></span></div>`,
+      'Kun farve: en der ikke ser rødt, ser ingenting.',
+    ),
+  contrast: () =>
+    tiles(
+      html`<p class="book-say">Fakturaen er sendt til Globex.</p>`,
+      'Mindst 4,5 i kontrast mellem tekst og flade.',
+      html`<p class="book-say book-faint">Fakturaen er sendt til Globex.</p>`,
+      'Lys grå tekst på papir: under 3.',
+    ),
+  action: () =>
+    tiles(
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser', variant: 'ghost' })}</div>`,
+      'Én farvet handling pr. side.',
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Hent guiden' })}</div>`,
+      'To farvede knapper kæmper om samme blik.',
+    ),
+  audit: () =>
+    tiles(
+      html`<p class="book-say">Meld meldingen, og ret siden.</p>`,
+      'Er du uenig i en melding, så meld den.',
+      html`<p class="book-say">Slå reglen fra, så tjekket er grønt.</p>`,
+      'Et grønt tjek uden at siden er rettet.',
+    ),
   button: () =>
     html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
   field: () =>
@@ -118,7 +212,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       ['Handling', ['primary', 'primary-foreground', 'ring', 'destructive']],
       ['Linjer', ['border', 'input']],
       [
-        'Status',
+        'Signaler',
         [
           'success',
           'warning',
@@ -136,14 +230,47 @@ const TABLES: Record<string, (m: Model) => Html> = {
     const known = new Set(GROUPS.flatMap(([, rs]) => rs))
     const rest = m.roles.filter((r) => !/^chart-/.test(r) && !known.has(r))
     const groups = rest.length ? [...GROUPS, ['Øvrige', rest] as [string, string[]]] : GROUPS
-    return html`<div class="book-roles">${groups.map(
+    const MAIN = new Set([
+      'background',
+      'card',
+      'muted',
+      'foreground',
+      'muted-foreground',
+      'primary',
+      'primary-foreground',
+      'border',
+      'destructive',
+      'success',
+      'warning',
+      'danger',
+      'info',
+    ])
+    const cell = (r: string) =>
+      html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`
+    const all = groups.flatMap(([, rs]) => rs).filter((r) => m.colors[r])
+    return html`<div class="book-roles"><div class="book-rolegrid">${all.filter((r) => MAIN.has(r)).map(cell)}</div><details class="book-more"><summary>Alle roller (${all.length - all.filter((r) => MAIN.has(r)).length} flere)</summary>${groups.map(
       ([name, rs]) =>
         html`<section class="book-rolegroup" aria-label="${name}"><h3>${name}</h3><div class="book-rolegrid">${rs
-          .filter((r) => m.colors[r])
+          .filter((r) => m.colors[r] && !MAIN.has(r))
           .map(
             (r) =>
               html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`,
           )}</div></section>`,
+    )}</details></div>`
+  },
+  products: (m) => {
+    const WHAT: Record<string, string> = {
+      forspring: 'Forspring (kontoen) og firmaet',
+      spring: 'Svarer og løser opgaver',
+      sitespring: 'Hjemmesider',
+      dataspring: 'Data og rapporter',
+      appspring: 'Interne systemer',
+      flowspring: 'Arbejdsgange',
+      pulsespring: 'Overvågning',
+    }
+    return html`<div class="book-products">${m.products.map(
+      (p) =>
+        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light}`}" aria-hidden="true"></span><span style="${`background:${m.product[p]!.primary.dark}`}" aria-hidden="true"></span></span><small>papir på farven ${oneDecimal(paperOn(m, p, 'light'))}</small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -193,12 +320,32 @@ const TABLES: Record<string, (m: Model) => Html> = {
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
-  colors: () =>
-    html`<div class="book-hero-colors" aria-hidden="true"><span style="background:var(--background)"><b>Papir</b></span><span style="background:var(--foreground);color:var(--background)"><b>Blæk</b></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Blå</b></span></div>`,
+  colors: (m) =>
+    html`<div class="book-hero-colors" aria-hidden="true"><span style="${`background:${m.colors.background!.light};color:${m.colors.foreground!.light}`}"><b>Papir</b></span><span style="${`background:${m.colors.foreground!.light};color:${m.colors.background!.light}`}"><b>Blæk</b></span><span style="${`background:${m.colors.primary!.light};color:${m.colors['primary-foreground']!.light}`}"><b>Blå</b></span></div>`,
   shapes: (m) =>
-    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"></span>`)}</div>`,
+    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"><b>${n}</b><small>${px(m.radius[n]!)}</small></span>`)}</div>`,
+  logo: () =>
+    html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
+  products: (m) =>
+    html`<div class="book-hero-fields" aria-hidden="true">${m.products.map((p) => html`<span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}"></span>`)}</div>`,
+  components: () =>
+    html`<div class="book-hero-components">${SAMPLES.button!()}${SAMPLES.tag!()}</div>`,
+  language: () =>
+    html`<div class="book-hero-language"><span>Book et møde</span><span>Vi kunne ikke gemme. Prøv igen om lidt.</span></div>`,
+  slide: () =>
+    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><img src="../brand/forspring/logo.svg" alt="Forspring" height="40"><strong>Oplæg til jeres bestyrelse</strong><small>Titel · 1920 x 1080 px</small></div></div>`,
+  pattern: () =>
+    html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
+  access: (m) =>
+    html`<div class="book-hero-access" aria-hidden="true"><span><b>Aa</b><small>tekst ${oneDecimal(contrast(m.colors.foreground!.light, m.colors.background!.light))}</small></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Aa</b><small>handling</small></span><span style="outline:3px solid var(--ring);outline-offset:3px"><b>Tab</b><small>fokus</small></span></div>`,
+  speed: () =>
+    html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}</div>`,
+  audit: () =>
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ forspring-ui-audit</code><code>390 px lys · 390 px mørk · 1440 px lys · 1440 px mørk</code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+  flow: () =>
+    html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
-    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa</span><span style="font-family:var(--font-sans)">Aa</span><span style="font-family:var(--font-mono)">Aa</span></div>`,
+    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Archivo Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span style="font-family:var(--font-mono)">Aa<small>Space Mono</small></span></div>`,
 }
 
 /** The value one `{{spec}}` stands for. Throws a plain Error for an unknown or empty one. */
@@ -510,6 +657,14 @@ function renderBody(c: Ctx): string {
         if (r.length !== width)
           fail(p.file, start + k, `the row has ${r.length} cells, the header ${width}`)
       })
+      if (rows[0]!.join('|') === 'Ikke|Men') {
+        const t = rows.slice(2).map((r, k) => {
+          const wrong = r[0]!.replace(/^\{wrong\} /, '')
+          return `<div class="book-dd"><div class="book-do"><b>Sådan</b><p class="book-say">${inline(c, start + 2 + k, r[1]!)}</p></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><p class="book-say">${inline(c, start + 2 + k, wrong)}</p></div></div>`
+        })
+        out.push(`<div class="book-pairs">${t.join('')}</div>`)
+        continue
+      }
       out.push(
         `<div class="book-table">${String(
           table({
@@ -550,15 +705,150 @@ function renderBody(c: Ctx): string {
       out.push(`<p class="prose">${para.join(' ')}</p>`)
     }
   }
-  return out.join('\n')
+  return pairUp(out).join('\n')
+}
+
+/** A section (h2 and what follows) that holds a sample or a logo puts the rule on the left and the example on the right (stacked below 1100 px). */
+function pairUp(out: string[]): string[] {
+  const res: string[] = []
+  let k = 0
+  while (k < out.length) {
+    if (!out[k]!.startsWith('<h2')) {
+      res.push(out[k]!)
+      k++
+      continue
+    }
+    let e = k + 1
+    while (e < out.length && !out[e]!.startsWith('<h2')) e++
+    const sec = out.slice(k, e)
+    const isArt = (x: string) =>
+      x.startsWith('<div class="book-sample"') || x.startsWith('<figure class="book-logo"')
+    const art = sec.filter(isArt)
+    if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
+    else
+      res.push(
+        `<div class="book-pair"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+      )
+    k = e
+  }
+  return res
 }
 
 const BOOK_CSS = `
+.book-slides { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
+.book-slide { position: relative; }
+.book-slidemark { position: absolute; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); inline-size: var(--space-5); block-size: var(--space-5); }
+.book-slide-lead { align-content: space-between; justify-items: start; }
+.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-clear { display: grid; gap: var(--space-3); }
+.book-clearbox { display: inline-grid; justify-self: start; padding: 12px; border: 1px dashed var(--primary); }
+.book-clearbox img { display: block; }
+.book-clear small { color: var(--muted-foreground); }
+.book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.book-pair-art .book-logo { margin: 0; }
+.book-logo img { block-size: 40px; inline-size: auto; max-inline-size: 100%; }
+.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
+.book-progress h2 { margin-block-start: 0; }
+.book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
+.book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
+.book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+@media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
+.book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
+.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
+.book-hero-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.book-hero-type span { min-inline-size: 0; font-size: min(var(--text-marketing-h1-min), 12vw); }
+.book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
+.book-cards li:last-child { grid-column: 1 / -1; }
+.book-product:first-child { grid-column: span 2; }
+.book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
+.book-hero-flow i { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .book-hero-flow { flex-direction: column; align-items: stretch; }
+  .book-hero-flow i { transform: rotate(90deg); text-align: center; }
+  .book-product:first-child, .book-slides .book-slide:first-child { grid-column: auto; }
+  .book-table table, .book-table tbody, .book-table tr, .book-table td { display: block; inline-size: 100%; }
+  .book-table thead { display: none; }
+  .book-table tr { padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
+  .book-table td { border: 0; padding-block: var(--space-1); }
+  .book-table td:first-child { font-weight: 600; }
+}
+.book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
+.book-box-full { border: 1px solid var(--border); }
+.book-box-half { border: 1px solid var(--border); border-inline-end: 0; border-block-end: 0; }
+.book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+.book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
+.book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
+.book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-more { margin-block-start: var(--space-6); }
+.book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
+.book-more[open] > summary { margin-block-end: var(--space-5); }
+.book-role code { overflow-wrap: anywhere; white-space: normal; }
+.book-typerow { grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); align-items: baseline; column-gap: var(--space-6); }
+.book-typerow > code { grid-column: 1; grid-row: 1; }
+.book-typerow > small { grid-column: 1; grid-row: 2; }
+.book-typerow > .book-typesample { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 700px) { .book-typerow { grid-template-columns: minmax(0, 1fr); } .book-typerow > .book-typesample { grid-column: 1; grid-row: auto; } }
+.book-hero-art { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); } }
+.book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
+.book-faint { opacity: .35; }
+.book-dot { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: 50%; background: var(--danger); }
+.book-chart-dark { display: none; }
+@media (prefers-color-scheme: dark) { .book-chart-light { display: none; } .book-chart-dark { display: block; } }
+[data-theme="dark"] .book-chart-light { display: none; }
+[data-theme="dark"] .book-chart-dark { display: block; }
+[data-theme="light"] .book-chart-light { display: block; }
+[data-theme="light"] .book-chart-dark { display: none; }
+.book-figure { margin: 0; display: grid; gap: var(--space-3); }
+.book-figure svg { max-inline-size: 100%; block-size: auto; }
+.book-figure figcaption { color: var(--muted-foreground); }
+.book-mini { border-collapse: collapse; max-inline-size: 22rem; }
+.book-mini th, .book-mini td { text-align: start; padding: var(--space-1) var(--space-3); border-block-end: 1px solid var(--border); }
+.book-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
+.book-icon { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-icon svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.book-dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.book-do, .book-dont { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--border); }
+.book-do { border-color: var(--success); }
+.book-dont { border-color: var(--danger); }
+.book-dd small { color: var(--muted-foreground); }
+.book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
+@media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
+.book-pair-art > * { margin-block-start: 0; }
+.book-hero-access b { color: inherit; }
+.book-hero-access { padding: var(--space-2); }
+.book-hero-shapes span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
+.book-hero-shapes small { font-family: var(--font-mono); color: var(--muted-foreground); }
+.book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-logo img { max-inline-size: 100%; block-size: auto; display: block; }
+.book-hero-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); align-items: center; }
+.book-hero-products img { display: block; max-inline-size: 100%; }
+.book-hero-components { display: grid; gap: var(--space-4); }
+.book-hero-language { display: grid; gap: var(--space-3); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-slide { padding: 0; border: 0; background: none; }
+.book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-pattern img { opacity: .9; }
+.book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }
+@media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
+.book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
+.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
+.book-hero-access small, .book-hero-speed small { font-family: var(--font-mono); }
+.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); color: var(--foreground); }
+.book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
+.book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-flow i { font-style: normal; font-size: var(--text-content-h1); }
 .book-spaces, .book-radii { display: grid; gap: var(--space-2); }
 .book-spaces { max-inline-size: 36rem; }
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-radius { display: grid; gap: var(--space-1); }
-.book-spacerow { display: grid; grid-template-columns: 4rem 1fr 5rem; align-items: center; gap: var(--space-3); }
+.book-spacerow { display: grid; grid-template-columns: 3rem 7rem 5rem; align-items: center; gap: var(--space-3); }
 .book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
@@ -576,10 +866,10 @@ const BOOK_CSS = `
 .book-hero .lede { font-size: var(--text-marketing-lede); }
 .book-hero-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-colors b { color: inherit; }
-.book-hero-colors span { display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-colors span { border-color: color-mix(in srgb, var(--foreground) 35%, transparent) !important; display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-type span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); font-size: var(--text-marketing-h1-min); background: var(--card); }
-@media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .book-hero h1 { font-size: var(--text-marketing-h1); } }
+@media (min-width: 1100px) { .book-hero h1 { font-size: var(--text-marketing-h1); } }
 .book-roles, .book-types { display: grid; gap: var(--space-8); max-inline-size: none; }
 .book-rolegroup h3, .book-typegroup h3 { margin: 0 0 var(--space-3); }
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
@@ -597,7 +887,7 @@ const BOOK_CSS = `
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
 .book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
-.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4); }
+.book-slides { display: grid; gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
@@ -695,7 +985,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: på side 1, 3, 4, 5, 8, 10 og 11 er der steder med en regel uden eksempel ved siden af, så en spalte står tom. Nogle eksempler vises to gange (knapper, mønster, hjørner). Logoerne på side 1 har ikke samme størrelse på små skærme. Mørk visning er ikke gennemgået side for side: farven Blæk er svær at se.</p></aside>`,
   )
   return files
 }
