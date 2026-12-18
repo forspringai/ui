@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-product="appspring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Written by test/recipe-app.test.ts (UPDATE_RECIPE=1) from test/fixtures/recipe-app/: the page docs/recipe-app.md builds. -->
+<base href="/test/fixtures/recipe-app/public/">
+<title>Orders · Acme Orders</title>
+<style>@layer theme, base, components, utilities;</style>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn-theme.css">
+<style>@layer base{*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0 solid var(--border)}a{color:inherit;text-decoration:inherit}button{color:inherit;font:inherit;background:transparent;border:0 solid var(--border);padding:0;cursor:pointer}}@layer utilities{
+.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}
+.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.min-w-0{min-width:0}.w-fit{width:fit-content}
+.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}
+.gap-1{gap:var(--space-1)}.gap-2{gap:var(--space-2)}.gap-3{gap:var(--space-3)}.gap-4{gap:var(--space-4)}.mt-2{margin-top:var(--space-2)}
+.px-0{padding-inline:0}.px-2{padding-inline:var(--space-2)}.px-3{padding-inline:var(--space-3)}.px-4{padding-inline:var(--space-4)}.px-6{padding-inline:var(--space-6)}
+.whitespace-nowrap{white-space:nowrap}.font-medium{font-weight:500}.no-underline{text-decoration:none}.underline-offset-4{text-underline-offset:4px}
+.outline-none{outline:none}.transition-all{transition-property:all}
+.border{border:1px solid var(--border)}.border-transparent{border-color:transparent}.border-destructive{border-color:var(--destructive)}
+.border-success{border-color:var(--success)}.border-warning{border-color:var(--warning)}
+.bg-transparent{background:transparent}.bg-background{background:var(--background)}.bg-primary{background:var(--primary)}.bg-secondary{background:var(--secondary)}
+.text-primary{color:var(--primary)}.text-primary-foreground{color:var(--primary-foreground)}.text-secondary-foreground{color:var(--secondary-foreground)}
+.text-foreground{color:var(--foreground)}.text-destructive{color:var(--destructive)}.text-success{color:var(--success)}.text-warning{color:var(--warning)}
+.hover\:bg-primary\/90:hover{background:color-mix(in srgb,var(--primary) 90%,var(--background))}
+.hover\:bg-secondary\/80:hover{background:color-mix(in srgb,var(--secondary) 80%,var(--background))}
+.hover\:bg-destructive\/10:hover{background:color-mix(in srgb,var(--destructive) 10%,transparent)}
+.hover\:bg-accent:hover{background:var(--accent)}.hover\:text-accent-foreground:hover{color:var(--accent-foreground)}
+.hover\:underline:hover{text-decoration:underline}
+.disabled\:pointer-events-none:disabled{pointer-events:none}.disabled\:opacity-50:disabled{opacity:.5}
+@media (min-width:561px){.min-\[561px\]\:flex-row{flex-direction:row}.min-\[561px\]\:items-start{align-items:flex-start}.min-\[561px\]\:justify-between{justify-content:space-between}}
+@media (max-width:560px){.max-\[560px\]\:w-full{width:100%}.max-\[560px\]\:flex-col{flex-direction:column}.max-\[560px\]\:items-stretch{align-items:stretch}}
+
+.grid{display:grid}.contents{display:contents}.invisible{visibility:hidden}.relative{position:relative}.absolute{position:absolute}
+.inline-grid{display:inline-grid}.justify-items-center{justify-items:center}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}
+.items-start{align-items:flex-start}.text-center{text-align:center}.text-start{text-align:start}.text-end{text-align:end}
+.w-full{width:100%}.w-px{width:1px}.min-h-8{min-height:var(--space-8)}.min-h-11{min-height:var(--space-11)}.min-h-32{min-height:calc(var(--space-16) * 2)}
+.size-3{width:var(--space-3);height:var(--space-3)}.size-5{width:var(--space-5);height:var(--space-5)}
+.m-0{margin:0}.p-0{padding:0}.p-4{padding:var(--space-4)}.px-4{padding-inline:var(--space-4)}.py-2{padding-block:var(--space-2)}.py-3{padding-block:var(--space-3)}.py-6{padding-block:var(--space-6)}
+.pe-10{padding-inline-end:var(--space-10)}.ps-8{padding-inline-start:var(--space-8)}.pt-0\.5{padding-top:2px}
+.mb-2{margin-bottom:var(--space-2)}.mb-4{margin-bottom:var(--space-4)}.mt-1{margin-top:var(--space-1)}.ms-2{margin-inline-start:var(--space-2)}.me-2{margin-inline-end:var(--space-2)}
+.-ms-3{margin-inline-start:calc(var(--space-3) * -1)}.-me-3{margin-inline-end:calc(var(--space-3) * -1)}
+.gap-8{gap:var(--space-8)}.gap-x-2{column-gap:var(--space-2)}.border-0{border-width:0}.border-t{border-top:1px solid var(--border)}.border-input{border-color:var(--input)}
+.bg-card{background:var(--card)}.bg-muted{background:var(--muted)}.text-muted-foreground{color:var(--muted-foreground)}
+.text-content-small{font-size:var(--text-content-small);line-height:var(--leading-content-small)}
+.font-semibold{font-weight:600}.font-normal{font-weight:400}.tabular-nums{font-variant-numeric:tabular-nums}.underline{text-decoration:underline}
+.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.overflow-x-auto{overflow-x:auto}.border-collapse{border-collapse:collapse}.rounded-card{border-radius:var(--radius-card)}
+.appearance-none{appearance:none}.resize-y{resize:vertical}.pointer-events-none{pointer-events:none}.accent-primary{accent-color:var(--primary)}
+.min-w-0{min-width:0}.min-w-max{min-width:max-content}.end-3{inset-inline-end:var(--space-3)}.top-1\/2{top:50%}.-translate-y-1\/2{transform:translateY(-50%)}
+.text-end{text-align:end}.cursor-not-allowed{cursor:not-allowed}
+.\[grid-area\:1\/1\]{grid-area:1/1}
+.placeholder\:text-muted-foreground::placeholder{color:var(--muted-foreground)}
+.aria-invalid\:border-destructive[aria-invalid="true"]{border-color:var(--destructive)}
+.aria-disabled\:cursor-not-allowed[aria-disabled="true"]{cursor:not-allowed}.aria-disabled\:opacity-50[aria-disabled="true"]{opacity:.5}
+.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}
+.hover\:bg-muted:hover{background:var(--muted)}
+.focus-visible\:outline-2:focus-visible{outline-width:2px;outline-style:solid}.focus-visible\:outline-offset-2:focus-visible{outline-offset:2px}
+.focus-visible\:outline-ring:focus-visible{outline-color:var(--ring)}
+.align-middle{vertical-align:middle}.items-baseline{align-items:baseline}
+@media (min-width:561px){.min-\[561px\]\:w-auto{width:auto}}
+
+.justify-between{justify-content:space-between}.grid{display:grid}.hidden{display:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+.m-0{margin:0}.p-0{padding:0}.p-1{padding:var(--space-1)}.p-4{padding:var(--space-4)}.px-4{padding-inline:var(--space-4)}.px-6{padding-inline:var(--space-6)}
+.py-6{padding-block:var(--space-6)}.py-10{padding-block:var(--space-10,40px)}.pt-2{padding-top:var(--space-2)}.pb-2{padding-bottom:var(--space-2)}
+.ml-auto{margin-left:auto}.w-full{width:100%}.max-w-\[56ch\]{max-width:56ch}
+.flex-nowrap{flex-wrap:nowrap}.overflow-x-auto{overflow-x:auto}.list-none{list-style:none}.relative{position:relative}
+.min-h-8{min-height:var(--space-8)}.min-h-11{min-height:44px}
+.border-b{border-bottom:1px solid var(--border)}.border-b-2{border-bottom-width:2px;border-bottom-style:solid}.border-l-2{border-left-width:2px;border-left-style:solid}
+.border-primary{border-color:var(--primary)}
+.bg-card{background:var(--card)}.bg-muted{background:var(--muted)}
+.text-center{text-align:center}.text-muted-foreground{color:var(--muted-foreground)}.text-accent-foreground{color:var(--accent-foreground)}
+.font-semibold{font-weight:600}.tabular-nums{font-variant-numeric:tabular-nums}
+.cursor-pointer{cursor:pointer}.cursor-not-allowed{cursor:not-allowed}.opacity-50{opacity:.5}
+.hover\:text-foreground:hover{color:var(--foreground)}
+.aria-\[current\=page\]\:text-foreground[aria-current=page]{color:var(--foreground)}
+.aria-\[current\=page\]\:font-semibold[aria-current=page]{font-weight:600}
+.aria-\[current\=page\]\:border-primary[aria-current=page]{border-color:var(--primary)}
+.aria-\[current\=page\]\:bg-muted[aria-current=page]{background:var(--muted)}
+.rounded-\[var\(--radius-control\)\]{border-radius:var(--radius-control)}
+.rounded-\[var\(--radius-card\)\]{border-radius:var(--radius-card)}
+.text-\[length\:var\(--text-chrome-meta\)\]{font-size:var(--text-chrome-meta)}
+.text-\[length\:var\(--text-content-h2\)\]{font-size:var(--text-content-h2);line-height:1.2}
+.\[\&\:\:-webkit-details-marker\]\:hidden::-webkit-details-marker{display:none}
+@media (min-width:561px){
+.min-\[561px\]\:hidden{display:none}.min-\[561px\]\:pt-0{padding-top:0}.min-\[561px\]\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.min-\[561px\]\:\[\&\:\:details-content\]\:\[content-visibility\:visible\]::details-content{content-visibility:visible}
+}
+@media (min-width:961px){.min-\[961px\]\:grid-cols-\[repeat\(var\(--stat-columns\)\,minmax\(0\,1fr\)\)\]{grid-template-columns:repeat(var(--stat-columns),minmax(0,1fr))}}
+@media (max-width:560px){.max-\[560px\]\:min-h-11{min-height:44px}.max-\[560px\]\:px-4{padding-inline:var(--space-4)}}
+
+.justify-between{justify-content:space-between}.items-start{align-items:flex-start}.items-end{align-items:flex-end}
+.contents{display:contents}.flex-1{flex:1 1 0%}.basis-48{flex-basis:12rem}.ml-auto{margin-left:auto}.mt-4{margin-top:var(--space-4)}.m-0{margin:0}.p-0{padding:0}
+.gap-x-4{column-gap:var(--space-4)}.gap-y-2{row-gap:var(--space-2)}.grid{display:grid}.list-none{list-style:none}
+.p-6{padding:var(--space-6)}.py-1{padding-block:var(--space-1)}.py-2{padding-block:var(--space-2)}.pl-4{padding-left:var(--space-4)}.pr-2{padding-right:var(--space-2)}
+.h-8{height:var(--space-8)}.w-4{width:var(--space-4)}.w-\[26rem\]{width:26rem}.max-w-full{max-width:100%}.max-w-\[calc\(100\%-3rem\)\]{max-width:calc(100% - 3rem)}
+.min-h-6{min-height:var(--space-6)}.min-w-6{min-width:var(--space-6)}
+.font-bold{font-weight:700}.relative{position:relative}.absolute{position:absolute}.fixed{position:fixed}.overflow-hidden{overflow:hidden}
+.inset-y-0{inset-block:0}.left-0{left:0}.bottom-6{bottom:var(--space-6)}.right-6{right:var(--space-6)}.z-10{z-index:10}
+.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.select-none{user-select:none}.touch-manipulation{touch-action:manipulation}
+.bg-card{background:var(--card)}.text-card-foreground{color:var(--card-foreground)}.text-muted-foreground{color:var(--muted-foreground)}
+.bg-destructive\/20{background:color-mix(in srgb,var(--destructive) 20%,transparent)}
+.rounded-\[var\(--radius-card\)\]{border-radius:var(--radius-card)}.shadow-\[var\(--shadow-overlay\)\]{box-shadow:var(--shadow-overlay)}
+.\[\&\>\*\]\:m-0>*{margin:0}.empty\:-mt-4:empty{margin-top:calc(-1 * var(--space-4))}
+@media (min-width:561px){.min-\[561px\]\:flex-row{flex-direction:row}.min-\[561px\]\:gap-6{gap:var(--space-6)}.min-\[561px\]\:w-40{width:10rem}.min-\[561px\]\:shrink-0{flex-shrink:0}
+.min-\[561px\]\:min-w-60{min-width:15rem}.min-\[561px\]\:flex-1{flex:1 1 0%}.min-\[561px\]\:w-48{width:12rem}}
+@media (max-width:560px){.max-\[560px\]\:p-4{padding:var(--space-4)}.max-\[560px\]\:inset-x-4{inset-inline:var(--space-4)}.max-\[560px\]\:bottom-4{bottom:var(--space-4)}
+.max-\[560px\]\:w-auto{width:auto}.max-\[560px\]\:max-w-none{max-width:none}.max-\[560px\]\:min-h-11{min-height:44px}.max-\[560px\]\:min-w-11{min-width:44px}}
+
+.grid{display:grid}.hidden{display:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+.table-fixed{table-layout:fixed}.border-collapse{border-collapse:collapse}.align-top{vertical-align:top}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}
+.justify-between{justify-content:space-between}.justify-center{justify-content:center}.items-start{align-items:flex-start}.items-baseline{align-items:baseline}
+.m-0{margin:0}.p-0{padding:0}.p-1{padding:var(--space-1)}.p-4{padding:var(--space-4)}.px-1{padding-inline:var(--space-1)}.py-1{padding-block:var(--space-1)}
+.px-3{padding-inline:var(--space-3)}.border-0{border-width:0}
+.ml-auto{margin-left:auto}.w-full{width:100%}.min-w-6{min-width:var(--space-6)}.size-6{width:var(--space-6);height:var(--space-6)}
+.min-h-6{min-height:var(--space-6)}.min-h-28{min-height:calc(var(--space-8) * 3.5)}.min-h-40{min-height:calc(var(--space-10) * 4)}
+.gap-x-6{column-gap:var(--space-6)}.gap-y-4{row-gap:var(--space-4)}
+.flex-nowrap{flex-wrap:nowrap}.list-none{list-style:none}.relative{position:relative}
+.min-h-8{min-height:var(--space-8)}.min-h-11{min-height:44px}
+.border-b-2{border-bottom-width:2px;border-bottom-style:solid}.border-primary{border-color:var(--primary)}
+.bg-card{background:var(--card)}.bg-muted{background:var(--muted)}.bg-primary{background:var(--primary)}
+.text-center{text-align:center}.text-start{text-align:start}.text-muted-foreground{color:var(--muted-foreground)}.text-accent-foreground{color:var(--accent-foreground)}
+.text-foreground{color:var(--foreground)}.text-primary-foreground{color:var(--primary-foreground)}
+.font-semibold{font-weight:600}.font-medium{font-weight:500}.tabular-nums{font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.underline{text-decoration:underline}
+.rounded-full{border-radius:9999px}.cursor-pointer{cursor:pointer}
+.hover\:text-foreground:hover{color:var(--foreground)}
+.aria-selected\:bg-muted[aria-selected="true"]{background:var(--muted)}
+.aria-selected\:outline[aria-selected="true"]{outline-style:solid}.aria-selected\:outline-2[aria-selected="true"]{outline-width:2px}
+.aria-selected\:-outline-offset-2[aria-selected="true"]{outline-offset:-2px}.aria-selected\:outline-primary[aria-selected="true"]{outline-color:var(--primary)}
+.focus-visible\:outline:focus-visible{outline-style:solid}.focus-visible\:outline-2:focus-visible{outline-width:2px}
+.focus-visible\:-outline-offset-2:focus-visible{outline-offset:-2px}.focus-visible\:outline-ring:focus-visible{outline-color:var(--ring)}
+.aria-\[current\=true\]\:border-primary[aria-current=true]{border-color:var(--primary)}
+.aria-\[current\=true\]\:text-foreground[aria-current=true]{color:var(--foreground)}
+.aria-\[current\=true\]\:font-semibold[aria-current=true]{font-weight:600}
+.rounded-\[var\(--radius-control\)\]{border-radius:var(--radius-control)}
+.rounded-\[var\(--radius-card\)\]{border-radius:var(--radius-card)}
+.text-\[length\:var\(--text-chrome-meta\)\]{font-size:var(--text-chrome-meta)}
+.\[\&_\[data-slot\=typed-value\]\]\:text-start [data-slot=typed-value]{text-align:start}
+@media (min-width:561px){
+.min-\[561px\]\:hidden{display:none}.min-\[561px\]\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){.max-\[560px\]\:min-h-11{min-height:44px}.max-\[560px\]\:hidden{display:none}
+.max-\[560px\]\:flex-col{flex-direction:column}.max-\[560px\]\:items-stretch{align-items:stretch}.max-\[560px\]\:w-full{width:100%}}
+
+.grid{display:grid}.relative{position:relative}.absolute{position:absolute}.hidden{display:none}.list-none{list-style:none}
+.justify-between{justify-content:space-between}.justify-end{justify-content:flex-end}.items-baseline{align-items:baseline}
+.m-0{margin:0}.p-0{padding:0}.p-2{padding:var(--space-2)}.p-3{padding:var(--space-3)}.p-4{padding:var(--space-4)}.p-6{padding:var(--space-6)}
+.px-3{padding-inline:var(--space-3)}.px-4{padding-inline:var(--space-4)}.px-6{padding-inline:var(--space-6)}.py-3{padding-block:var(--space-3)}.py-6{padding-block:var(--space-6)}.py-10{padding-block:var(--space-10,40px)}
+.pe-10{padding-inline-end:var(--space-10)}.ms-4{margin-inline-start:var(--space-4)}.gap-x-2{column-gap:var(--space-2)}
+.w-full{width:100%}.min-h-6{min-height:var(--space-6)}.min-h-11{min-height:44px}.min-h-32{min-height:calc(var(--space-16) * 2)}.max-w-\[56ch\]{max-width:56ch}
+.max-h-\[28rem\]{max-height:28rem}.max-h-\[32rem\]{max-height:32rem}
+.overflow-y-auto{overflow-y:auto}.overflow-x-auto{overflow-x:auto}.break-words{overflow-wrap:break-word}
+.border-input{border-color:var(--input)}.resize-y{resize:vertical}.appearance-none{appearance:none}.pointer-events-none{pointer-events:none}
+.end-3{inset-inline-end:var(--space-3)}.top-1\/2{top:50%}.-translate-y-1\/2{transform:translateY(-50%)}
+.text-center{text-align:center}.text-foreground{color:var(--foreground)}.text-card-foreground{color:var(--card-foreground)}
+.font-semibold{font-weight:600}.font-medium{font-weight:500}
+.\[grid-area\:1\/1\]{grid-area:1/1}.invisible{visibility:hidden}.inline-grid{display:inline-grid}.justify-items-center{justify-items:center}
+.placeholder\:text-muted-foreground::placeholder{color:var(--muted-foreground)}
+.aria-invalid\:border-destructive[aria-invalid="true"]{border-color:var(--destructive)}
+.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}
+.focus-visible\:outline-2:focus-visible{outline-width:2px;outline-style:solid}.focus-visible\:outline-offset-2:focus-visible{outline-offset:2px}
+.focus-visible\:outline-ring:focus-visible{outline-color:var(--ring)}
+.rounded-\[var\(--radius-card\)\]{border-radius:var(--radius-card)}
+.\[\&\>\*\]\:m-0>*{margin:0}
+.empty\:-mt-4:empty{margin-top:calc(-1 * var(--space-4))}
+@media (min-width:561px){.min-\[561px\]\:flex-row{flex-direction:row}.min-\[561px\]\:gap-6{gap:var(--space-6)}.min-\[561px\]\:w-40{width:10rem}.min-\[561px\]\:shrink-0{flex-shrink:0}
+.min-\[561px\]\:overflow-x-auto{overflow-x:auto}.min-\[561px\]\:min-w-\[16rem\]{min-width:16rem}}
+@media (max-width:560px){.max-\[560px\]\:p-4{padding:var(--space-4)}}
+}</style>
+</head>
+<body>
+<div id="root"><div data-kit="" data-customer-theme=""><style>/* A customer's theme (@forspring/ui customerTheme, ui D-34): values on the roles, never geometry. */
+[data-customer-theme] {
+  --primary: light-dark(#0b6e8a, #7cc8e0);
+  --primary-foreground: light-dark(#ffffff, #1f1e1c);
+  --ring: light-dark(#0b6e8a, #7cc8e0);
+  --mark: light-dark(#0b6e8a, #7cc8e0);
+  --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
+  --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
+  --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
+}
+</style><a class="skip" href="#main">Skip to content</a><div data-forspring-ui=""><header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/o/org-0/" aria-label="Acme Orders"><img class="app-logo" src="brand/acme-orders.svg" alt="" referrerpolicy="no-referrer"><span class="word">Acme Orders</span></a><span class="spacer"></span><details class="switcher bar-menu user-menu"><summary><span class="avatar">PE</span><span class="visually-hidden">: Petra Example, your account</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">Petra Example</span><span class="user-email">petra@example.com</span><span class="user-role">admin in Acme Energi</span></p><ul><li><a href="/account">Your Forspring account</a></li></ul><form class="user-signout" method="post" action="/sign-out"><button class="ghost small wide" type="submit">Sign out of Forspring</button></form></div></details></div></header></div><main id="main" class="wrap"><header data-slot="page-header" data-forspring-ui=""><div class="flex flex-col gap-4 min-[561px]:flex-row min-[561px]:items-start min-[561px]:justify-between"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-3"><h1>Orders</h1></div><p class="lede mt-2">Open orders and the ones shipped this month.</p></div><div data-slot="page-header-actions" class="flex shrink-0 flex-wrap items-center gap-2 max-[560px]:flex-col max-[560px]:items-stretch"><button type="button" data-slot="button" data-variant="default" data-size="default" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium no-underline transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 px-4 max-[560px]:w-full">New order</button></div></div></header><div data-slot="data-table" class="flex flex-col gap-4"><div data-slot="data-table-filters"><a href="orders.csv" data-slot="button" data-variant="outline" data-size="default" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium no-underline transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border bg-background text-foreground hover:bg-accent hover:text-accent-foreground px-4">Download CSV</a></div><div role="region" aria-label="Orders" tabindex="0" data-slot="table-container" class="overflow-x-auto rounded-card border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><table data-slot="table" class="w-full min-w-max border-collapse"><caption data-slot="table-caption" class="visually-hidden">Orders</caption><thead data-slot="table-header"><tr data-slot="table-row"><th scope="col" data-slot="table-head" class="whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold text-start"><span class="inline-flex min-h-8 items-center gap-1">Order</span></th><th scope="col" data-slot="table-head" class="whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold text-start"><span class="inline-flex min-h-8 items-center gap-1">Customer</span></th><th scope="col" data-slot="table-head" class="whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold text-start"><span class="inline-flex min-h-8 items-center gap-1">Status</span></th><th scope="col" data-slot="table-head" class="whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold text-end"><span class="inline-flex min-h-8 items-center gap-1">Total (DKK)</span></th></tr></thead><tbody data-slot="table-body"><tr data-slot="table-row" class="border-t hover:bg-muted"><th scope="row" data-slot="table-cell" class="px-4 py-2 align-middle text-start font-medium">A-1041</th><td data-slot="table-cell" class="px-4 py-2 align-middle text-start">Globex Foods</td><td data-slot="table-cell" class="px-4 py-2 align-middle text-start">Open</td><td data-slot="table-cell" class="px-4 py-2 align-middle text-end tabular-nums">12,400.00</td></tr><tr data-slot="table-row" class="border-t hover:bg-muted"><th scope="row" data-slot="table-cell" class="px-4 py-2 align-middle text-start font-medium">A-1042</th><td data-slot="table-cell" class="px-4 py-2 align-middle text-start">Holm Snedkeri</td><td data-slot="table-cell" class="px-4 py-2 align-middle text-start">Shipped</td><td data-slot="table-cell" class="px-4 py-2 align-middle text-end tabular-nums">3,150.00</td></tr></tbody></table></div></div><form id="_R_1u_" noValidate="" data-slot="form-block" class="flex flex-col gap-4"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="mb-2 p-0 font-semibold text-foreground">New order</legend><div class="flex flex-col gap-4"><div data-slot="form-field" class="flex flex-col"><div class="mb-2"><label for="customer" data-slot="label" class="block font-medium text-foreground">Customer<span class="ms-2 font-normal text-muted-foreground">Required</span></label></div><div><input type="text" id="customer" aria-required="true" data-slot="input" class="w-full min-w-0 border border-input bg-card px-3 py-3 text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive" name="customer"/></div></div><div data-slot="form-field" class="flex flex-col"><div class="mb-2"><label for="status" data-slot="label" class="block font-medium text-foreground">Status</label></div><div><div class="relative" data-slot="select"><select id="status" name="status" aria-describedby="status-hint" data-slot="select-trigger" class="w-full min-w-0 border border-input bg-card px-3 py-3 text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive appearance-none pe-10"><option value="open" selected="">Open</option><option value="shipped">Shipped</option></select><span aria-hidden="true" class="pointer-events-none absolute end-3 top-1/2 inline-flex -translate-y-1/2 text-muted-foreground"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></div></div><p id="status-hint" class="mt-1 text-content-small text-muted-foreground">Open until the goods leave the warehouse.</p></div></div></fieldset><div data-slot="form-actions" class="flex flex-wrap items-center gap-2"><button type="submit" data-slot="button" data-variant="default" data-size="default" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium no-underline transition-all outline-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 px-4"><span class="inline-grid items-center justify-items-center"><span class="[grid-area:1/1]" aria-hidden="false">Save</span><span class="invisible inline-flex items-center gap-2 whitespace-nowrap [grid-area:1/1]" aria-hidden="true"><span class="spinner" aria-hidden="true"></span>Saving…</span></span></button></div></form></main></div></div>
+</body>
+</html>

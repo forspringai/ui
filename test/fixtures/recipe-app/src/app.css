@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@forspring/ui/theme.css";
+@import "@forspring/ui/fonts.css";
+@import "@forspring/ui/components.css";
+@import "@forspring/ui/shadcn-theme.css";
+@source "../node_modules/@forspring/ui/dist/blocks";

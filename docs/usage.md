@@ -14,6 +14,7 @@ helper here, and how a customer's theme changes the screen.
 A single-page app that draws its own components and cannot call the helpers uses the kit's CSS classes
 directly: [spa-classes.md](spa-classes.md) lists, per control, the markup, classes, states, sizes, tokens
 and audit rules.
+Building an app on the kit: [docs/recipe-app.md](recipe-app.md).
 Before you call a page done, run the audit as [section 9](#9-before-you-call-a-page-done) says.
 The voice is also in the published brand guide, [Voice and words](https://brand.forspring.ai/#bg-voice).
 

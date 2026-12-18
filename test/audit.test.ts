@@ -8262,3 +8262,59 @@ describe('cell-two-facts (D-260)', () => {
     expect(two(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 })
+
+// D-263: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the recipe's
+// own files), audited as the recipe tells an app: the rich-app checks, basics as errors, light and dark. The same app built by
+// Vite and Tailwind 4.3.5 gave the same findings at 390 and 1440. Every finding below is the kit's, none is the recipe's: when the
+// kit fixes one, this test fails, and its lines go.
+const RECIPE_KIT_FAULTS = (width: number, theme: 'light' | 'dark') => [
+  // PageHeader's buttons sit in its data-forspring-ui island, where the kit's base `button` rule (layer forspring.base) applies;
+  // in the layer order the kit declares, forspring.base comes after shadcn.css's forspring-shadcn, so 14px wins over 15px.
+  `primitive error div.flex.flex-col > div.flex.shrink-0 > button.inline-flex.shrink-0[data-slot="button"] @${width} ${theme}: font-size 14px`,
+  // ui-audit takes no customer theme, so the theme's accent is not a token colour to it.
+  ...[
+    'div.flex.flex-col > div.flex.shrink-0 > button.inline-flex.shrink-0',
+    'form > div.flex.flex-wrap > button.inline-flex.shrink-0',
+  ].map(
+    (s) => `palette warning ${s} @${width} ${theme}: ${theme === 'light' ? '#0b6e8a' : '#7cc8e0'}`,
+  ),
+  // The blocks' own kit classes outside an island: kit-class (D-117) cannot tell them from a product's.
+  ...[
+    'main#main',
+    'div#root > div > a.skip',
+    'div.overflow-x-auto.rounded-card > table.w-full.min-w-max > caption.visually-hidden',
+    'div.relative > span.pointer-events-none.absolute > svg.icon',
+    'span.inline-grid.items-center > span.invisible.inline-flex > span.spinner',
+  ].map((s) => `kit-class review ${s} @${width} ${theme}`),
+]
+
+describe('the app recipe (7jj)', () => {
+  test('the recipe page has no finding but the known kit faults at 1280 and 380 px, light and dark, --rich-app, basics as errors', async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/recipe-app.html`], {
+        product: 'appspring',
+        richApp: true,
+        basicsError: true,
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(r.pages.map((p) => `${p.width} ${p.theme}`)).toEqual([
+      '1280 light',
+      '1280 dark',
+      '380 light',
+      '380 dark',
+    ])
+    const line = (f: ReturnType<typeof all>[number]) => {
+      // React's form id (_R_1u_) moves when the page changes; the kit-class value repeats the class the selector names.
+      const at = `${f.rule} ${f.severity} ${f.selector.replace(/#_R_\w+_/, '')} @${f.width} ${f.theme}`
+      return f.rule === 'kit-class' ? at : `${at}: ${f.value ?? ''}`
+    }
+    expect(all(r).map(line).sort()).toEqual(
+      [1280, 380]
+        .flatMap((w) => (['light', 'dark'] as const).flatMap((t) => RECIPE_KIT_FAULTS(w, t)))
+        .sort(),
+    )
+  }, 120_000)
+})
