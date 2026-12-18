@@ -1,5 +1,18 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Én figur og ét navn · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-slides { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
+.book-slide { position: relative; }
+.book-slidemark { position: absolute; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); inline-size: var(--space-5); block-size: var(--space-5); }
+.book-slide-lead { align-content: space-between; justify-items: start; }
+.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-clear { display: grid; gap: var(--space-3); }
+.book-clearbox { display: inline-grid; justify-self: start; padding: 12px; border: 1px dashed var(--primary); }
+.book-clearbox img { display: block; }
+.book-clear small { color: var(--muted-foreground); }
+.book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.book-pair-art .book-logo { margin: 0; }
+.book-logo img { block-size: 40px; inline-size: auto; max-inline-size: 100%; }
 .book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
 .book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
@@ -14,7 +27,6 @@
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
-.book-slides .book-slide:first-child { grid-column: span 2; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
 .book-hero-flow i { flex: 0 0 auto; }
 @media (max-width: 700px) {
@@ -140,7 +152,7 @@
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
 .book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
-.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4); }
+.book-slides { display: grid; gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
@@ -162,8 +174,8 @@
 <figure class="book-logo"><img src="../brand/appspring/logo.svg" alt="AppSpring" height="64"></figure>
 <figure class="book-logo"><img src="../brand/flowspring/logo.svg" alt="FlowSpring" height="64"></figure>
 <figure class="book-logo"><img src="../brand/pulsespring/logo.svg" alt="PulseSpring" height="64"></figure></div></div>
-<h2 id="fri-plads-og-mindste-størrelse">Fri plads og mindste størrelse</h2>
-<ul class="prose"><li>Hold en kvart figurhøjde fri på alle sider.</li><li>Figuren er mindst 16 px høj.</li><li>Navnet står altid efter figuren.</li><li>Hent altid logoet fra filerne i <code>brand/&lt;produkt&gt;/</code>.</li></ul>
+<div class="book-pair"><div class="book-pair-text"><h2 id="fri-plads-og-mindste-størrelse">Fri plads og mindste størrelse</h2>
+<ul class="prose"><li>Hold en kvart figurhøjde fri på alle sider.</li><li>Figuren er mindst 16 px høj.</li><li>Navnet står altid efter figuren.</li><li>Hent altid logoet fra filerne i <code>brand/&lt;produkt&gt;/</code>.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="clearspace"><div class="book-clear"><div class="book-clearbox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div><small>Fri plads: en kvart figurhøjde på alle sider.</small></div></div></div></div>
 <div class="book-pair"><div class="book-pair-text"><h2 id="det-må-man-ikke">Det må man ikke</h2>
 <ul class="prose"><li>Stræk ikke figuren.</li><li>Drej ikke figuren.</li><li>Tegn den ikke som omrids.</li><li>Læg ikke noget til.</li><li>Del ikke navnet i to farver.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="logorules"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div><small>Filen som den er, med fri plads rundt.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div><small>Strakt og drejet. Figuren ser altid ens ud.</small></div></div></div></div></div>
 <h2 id="filerne">Filerne</h2>

@@ -45,11 +45,11 @@ const tiles = (doHtml: Html, doNote: string, dontHtml: Html, dontNote: string): 
 export const SAMPLES: Record<string, () => Html> = {
   slides: () =>
     html`<div class="book-slides">
-      <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong></div>
-      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong></div>
-      <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div></div>
-      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p></div>
-      <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong></div>
+      <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
     </div>`,
   chart: () => {
     const c = {
@@ -87,6 +87,8 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div>`,
       'Strakt og drejet. Figuren ser altid ens ud.',
     ),
+  clearspace: () =>
+    html`<div class="book-clear"><div class="book-clearbox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div><small>Fri plads: en kvart figurhøjde på alle sider.</small></div>`,
   fields: () =>
     tiles(
       html`${field({ label: 'Telefon', name: 'tlf', value: '', hint: 'Vi ringer kun om din konto.', lang: 'da' })}`,
@@ -330,7 +332,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   language: () =>
     html`<div class="book-hero-language"><span>Book et møde</span><span>Vi kunne ikke gemme. Prøv igen om lidt.</span></div>`,
   slide: () =>
-    html`<div class="book-hero-slide"><div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong></div></div>`,
+    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><img src="../brand/forspring/logo.svg" alt="Forspring" height="40"><strong>Oplæg til jeres bestyrelse</strong><small>Titel · 1920 x 1080 px</small></div></div>`,
   pattern: () =>
     html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
   access: (m) =>
@@ -721,7 +723,7 @@ function pairUp(out: string[]): string[] {
     const isArt = (x: string) =>
       x.startsWith('<div class="book-sample"') || x.startsWith('<figure class="book-logo"')
     const art = sec.filter(isArt)
-    if (!art.length) res.push(...sec)
+    if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
     else
       res.push(
         `<div class="book-pair"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
@@ -732,6 +734,19 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-slides { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
+.book-slide { position: relative; }
+.book-slidemark { position: absolute; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); inline-size: var(--space-5); block-size: var(--space-5); }
+.book-slide-lead { align-content: space-between; justify-items: start; }
+.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-clear { display: grid; gap: var(--space-3); }
+.book-clearbox { display: inline-grid; justify-self: start; padding: 12px; border: 1px dashed var(--primary); }
+.book-clearbox img { display: block; }
+.book-clear small { color: var(--muted-foreground); }
+.book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.book-pair-art .book-logo { margin: 0; }
+.book-logo img { block-size: 40px; inline-size: auto; max-inline-size: 100%; }
 .book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: 48rem; }
 .book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); max-inline-size: none; margin-block: var(--space-4); }
@@ -746,7 +761,6 @@ const BOOK_CSS = `
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
-.book-slides .book-slide:first-child { grid-column: span 2; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
 .book-hero-flow i { flex: 0 0 auto; }
 @media (max-width: 700px) {
@@ -872,7 +886,7 @@ const BOOK_CSS = `
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
 .book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
-.book-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-4); }
+.book-slides { display: grid; gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
@@ -970,7 +984,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: nogle afsnit har en regel uden eksempel ved siden af, typeskalaen på side 4 er stadig en lang liste, og mørk visning er ikke gennemgået side for side.</p></aside>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: på side 1, 3, 4, 5, 8, 10 og 11 er der steder med en regel uden eksempel ved siden af, så en spalte står tom. Nogle eksempler vises to gange (knapper, mønster, hjørner). Logoerne på side 1 har ikke samme størrelse på små skærme. Mørk visning er ikke gennemgået side for side: farven Blæk er svær at se.</p></aside>`,
   )
   return files
 }

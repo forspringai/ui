@@ -30,6 +30,9 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 - Navnet står altid efter figuren.
 - Hent altid logoet fra filerne i `brand/<produkt>/`.
 
+:::sample clearspace
+:::
+
 ## Det må man ikke
 - Stræk ikke figuren.
 - Drej ikke figuren.
