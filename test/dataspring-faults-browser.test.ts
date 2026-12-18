@@ -98,6 +98,12 @@ const PAGES: Record<string, string> = {
     `<div data-theme="light">${barHtml}</div>`,
   ),
   '/table.html': doc('', RICH, `<main style="padding:16px">${table()}</main>`),
+  // A product's own header class on every th, unlayered the way a product's CSS is (D-258).
+  '/table-header-class.html': doc(
+    '',
+    `${RICH}<style>[data-slot="table-head"] { background-color: var(--muted); }</style>`,
+    `<main style="padding:16px">${table()}</main>`,
+  ),
   '/table-caption.html': doc(
     '',
     RICH,
@@ -263,6 +269,45 @@ test.each([390, 1440])(
     expect(['left', 'start']).toContain(m.align)
     expect(m.left).toBeLessThanOrEqual(2)
     expect(m.h).toBeGreaterThan(16)
+    await p.context().close()
+  },
+)
+
+// D-258: the header's first cell has the surface of the cells beside it. It is sticky, so it stays opaque.
+const headerSurfaces = (p: Page) =>
+  p.evaluate(() => {
+    const surface = (el: Element) => {
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor
+        if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c
+      }
+      return 'none'
+    }
+    const [first, second] = document.querySelectorAll('[data-slot="table-header"] th')
+    return {
+      first: getComputedStyle(first!).backgroundColor,
+      firstSurface: surface(first!),
+      second: surface(second!),
+    }
+  })
+
+test.each(['light', 'dark'] as const)(
+  "the header's first cell has its siblings' surface, system %s",
+  async (scheme) => {
+    const p = await open('table.html', 1440, scheme)
+    const m = await headerSurfaces(p)
+    expect(m.first).not.toMatch(/rgba\(.*, 0\)|transparent/)
+    expect(m.firstSurface).toBe(m.second)
+    await p.context().close()
+  },
+)
+
+test.each(['light', 'dark'] as const)(
+  "a product's header class gives one surface across the header row, system %s",
+  async (scheme) => {
+    const p = await open('table-header-class.html', 1440, scheme)
+    const m = await headerSurfaces(p)
+    expect(m.first).toBe(m.second)
     await p.context().close()
   },
 )
