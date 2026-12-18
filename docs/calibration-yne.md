@@ -141,14 +141,15 @@ No tuning round was needed, no exemption was added to reach zero, both rules shi
 
 ## table-scroll-needless on a phone (D-262): calibration over our own pages
 
-Audited on `lead-ui/table-phone-fit` (main 2474284b, ui v0.124.0) on worker-trial-3: the demo pages that hold tables or table-like blocks, `dist/demo/index.html`, `buttons.html`, `theme-preview.html`, `pages/approval.da.html`, `pages/approval.en.html`, `pages/org-picker.da.html`, `pages/connect.da.html`, `pages/choose-org.da.html`, `pages/lead.en.html` and every `blocks/*.html` (21 files, 168 page runs: `--widths 1280,390,380,360`, light and dark), the rule's second case included.
+Audited on `lead-ui/table-phone-fit` (ui v0.124.0, main 34713b46 merged in) on worker-trial-3: the demo pages that hold tables or table-like blocks, `dist/demo/index.html`, `buttons.html`, `theme-preview.html`, `pages/approval.da.html`, `pages/approval.en.html`, `pages/org-picker.da.html`, `pages/connect.da.html`, `pages/choose-org.da.html`, `pages/lead.en.html` and every `blocks/*.html` (21 files, 168 page runs: `--widths 1280,390,380,360`, light and dark), the rule's second case included.
 
 | Run | table-scroll-needless | table-last-control-visible | page-overflow-x |
 |---|---|---|---|
 | main's components.css (12rem first column), new rule | 0 | 0 | 0 |
-| this branch's components.css (`min(12rem, 33vw)`), new rule | 0 | 0 | 0 |
+| first version, `min(12rem, 33vw)` on every table | 0 | 0 | 0 |
+| final, `min(12rem, 33vw)` only for three columns or fewer | 0 | 0 | 0 |
 
-No tuning round. The demo's tables were not short enough to meet the case: the ones that scrolled at 380 still needed more than the frame at their full width. The branch's CSS removed 4 `hit-area` findings (a switch in a table cell at a phone width) and moved no other rule's count; the remaining `clip` (2) and `control-gap` (4) findings are on the Tailwind blocks pages and are the same before and after. Fixture numbers: `test/fixtures/table-phone-fit-red.html` at 390: `div#steps` scrolls (content 375 px in a frame of 356 px) though its columns need 254 px.
+No tuning round. The demo's tables were not short enough to meet the case: the ones that scrolled at 380 still needed more than the frame at their full width. The final run's counts of every other rule equal main's (`hit-area` 4, `clip` 2, `control-gap` 4, palette 32, kit-class 128, js-budget 8); the first version had removed the 4 `hit-area` findings (a switch in a table cell at a phone width, in a table of four or more columns, since the final rule brings them back: the squeezed first column had moved it). Fixture numbers: `test/fixtures/table-phone-fit-red.html` at 390: `div#steps` scrolls (content 375 px in a frame of 356 px) though its columns need 254 px.
 
 ## text rules (D-256): calibration over our own pages
 
