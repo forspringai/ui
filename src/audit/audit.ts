@@ -47,6 +47,7 @@ import {
   canvasMotion,
   cardFlat,
   cellBaselines,
+  cellTwoFacts,
   checkShape,
   chromeTone,
   contentWidth,
@@ -2373,6 +2374,8 @@ async function auditPage(
       cellBaselines,
       // table-last-control-visible (D-257): always an error
       tableLastControlVisible,
+      // cell-two-facts (D-260): always an error
+      cellTwoFacts,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

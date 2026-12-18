@@ -77,6 +77,7 @@ export type BasicsRule =
   | 'table-last-control-visible'
   | 'empty-width'
   | 'page-overflow-x'
+  | 'cell-two-facts'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -98,7 +99,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -3879,6 +3880,156 @@ export function pageOverflowX(root: ParentNode = document): BasicsFinding[] {
     },
     error: true,
   })
+  return out
+}
+
+/**
+ * cell-two-facts (D-260, tick kpj): a table cell or a list row holds one fact per text block. Always an error. In each `td`, `th` and `li`,
+ * the text is read in runs: a run is the inline content of one block (text, and inline elements such as a, span, strong, small, code, whose
+ * computed display is inline); a block child, a `br`, an inline-block, a flex or grid item or a control ends the run and is read as a run of
+ * its own, so a name over a muted e-mail (two blocks) is two runs. A run is a finding when it packs (1) an e-mail address together with
+ * other words or numbers (a name before it, a date after it; punctuation and a label ending in a colon do not count), or (2) a link whose
+ * text names something, followed in the same run, outside the link, by a date or an amount. A single address, a single date (with its time or
+ * a time zone), two addresses in a row and a link on its own are one fact each and are not read. Reported on the cell or row, quoting the run.
+ * Runs in one document, in the page and in each frame, like stacked-touch.
+ */
+export function cellTwoFacts(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const MONTH =
+    '(?:jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch|ts)?|apr(?:il)?|ma[jy]|jun[ei]?|jul[iy]?|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+  const DATE = new RegExp(
+    `\\b\\d{1,2}\\.?\\s+${MONTH}\\b\\.?(?:\\s+\\d{4})?|\\b${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}\\b|\\b\\d{1,2}:\\d{2}\\b`,
+    'gi',
+  )
+  const AMOUNT =
+    /(?:[€$£]\s?\d)|(?:\d[\d.,]*\s?(?:DKK|EUR|USD|GBP|kr\.?|%|€|\$))|\b\d{1,3}(?:[.,]\d{3})+\b|\b\d+[.,]\d+\b|\b\d{3,}\b/i
+  const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
+  const shown = (s: string) => (s.length > 40 ? s.slice(0, 39) + '…' : s)
+  type Piece = { text: string; link: boolean }
+  const read = (pieces: Piece[]): { a: string; b: string } | null => {
+    const text = pieces
+      .map((p) => p.text)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (text === '') return null
+    const mails = text.match(EMAIL)
+    if (mails) {
+      const rest = text
+        .replace(EMAIL, ' ')
+        .replace(/[\s,;:|/()<>[\]·•–—-]+/g, ' ')
+        .trim()
+      // a label that ends in a colon ("E-mail:") belongs to the address
+      const body = text
+        .replace(EMAIL, ' ')
+        .replace(/^\s*[^\s:]{1,20}(?:\s[^\s:]{1,20})?:\s*/, ' ')
+        .replace(/[\s,;:|/()<>[\]·•–—-]+/g, ' ')
+        .trim()
+      // a sentence that gives an address as an example ("write a whole address, e.g. name@firma.dk") is prose, not two facts: five words or more, or an example marker before the address
+      const words = body
+        .replace(DATE, 'D')
+        .split(' ')
+        .filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+      const example =
+        /(?:\bfx|f\.eks\.?|e\.g\.?|for (?:example|instance)|such as|\bex\.?)[\s:,]*$/i.test(
+          text.slice(0, text.search(EMAIL)),
+        )
+      if (rest !== '' && /[\p{L}\p{N}]/u.test(body) && words < 5 && !example)
+        return { a: body, b: mails[0]! }
+      return null
+    }
+    // a link that names something, then a date or an amount in the text after it
+    const at = pieces.findIndex(
+      (p) =>
+        p.link &&
+        /\p{L}/u.test(p.text.replace(DATE, ' ')) &&
+        !/^\s*[\p{N}\s.,:/-]+\s*$/u.test(p.text),
+    )
+    if (at < 0) return null
+    const after = pieces
+      .slice(at + 1)
+      .filter((p) => !p.link)
+      .map((p) => p.text)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const second = after.match(DATE)?.[0] ?? after.match(AMOUNT)?.[0]
+    if (!second) return null
+    return { a: pieces[at]!.text.replace(/\s+/g, ' ').trim(), b: second.trim() }
+  }
+  const out: BasicsFinding[] = []
+  for (const cell of root.querySelectorAll('td, th, li')) {
+    if (out.length >= 20) break
+    if (!cell.checkVisibility({ visibilityProperty: true })) continue
+    let hit: { a: string; b: string } | null = null
+    const walk = (block: Element) => {
+      let run: Piece[] = []
+      const flush = () => {
+        if (!hit) hit = read(run)
+        run = []
+      }
+      const inline = (el: Element, inLink: boolean) => {
+        for (const n of el.childNodes) {
+          if (hit) return
+          if (n.nodeType === Node.TEXT_NODE) {
+            run.push({ text: n.textContent ?? '', link: inLink })
+            continue
+          }
+          if (n.nodeType !== Node.ELEMENT_NODE) continue
+          const e = n as Element
+          const cs = getComputedStyle(e)
+          if (cs.display === 'none' || cs.visibility === 'hidden') continue
+          if (e.tagName === 'BR') {
+            flush()
+            continue
+          }
+          if (/^(SCRIPT|STYLE|SVG|IMG|TEMPLATE)$/i.test(e.tagName)) continue
+          if (cs.display === 'inline' || cs.display === 'contents') {
+            inline(e, inLink || (e.tagName === 'A' && e.hasAttribute('href')))
+            continue
+          }
+          // a block, an inline-block, a flex or grid item or a control: a run of its own
+          flush()
+          // a nested cell or list row is read as a cell of its own
+          if (!/^(BUTTON|SELECT|TEXTAREA|INPUT|LI|TD|TH)$/.test(e.tagName)) walk(e)
+        }
+      }
+      inline(block, false)
+      flush()
+    }
+    walk(cell)
+    if (!hit) continue
+    const { a, b } = hit as { a: string; b: string }
+    const r = cell.getBoundingClientRect()
+    out.push({
+      rule: 'cell-two-facts',
+      selector: path(cell),
+      message: `"${shown(a)}" and "${shown(b)}" are two facts in one text block of ${path(cell)}`,
+      expected:
+        'one fact per text block: the name on one line and the address or date under it as a block of its own, or each in its own column',
+      note: 'a reader scans a cell for one thing; put the second fact in its own block (a div with the muted look under the name) or its own column, and let a long address wrap (overflow-wrap: anywhere) (D-260)',
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
   return out
 }
 

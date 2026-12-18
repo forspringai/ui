@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>cell-two-facts, red: two facts packed into one text block of a cell or a list row</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Contacts</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Contacts</h1>
+  <div class="table-wrap" id="contacts" role="region" aria-label="Contacts" tabindex="0">
+    <table>
+      <thead><tr><th>Customer</th><th>Last seen</th><th>Invoice</th></tr></thead>
+      <tbody>
+        <tr><td id="name-mail"><a href="#">Acme Ltd</a> anna@acme.example</td><td id="mail-date">anna@acme.example, 12 Dec 2026, Europe/Copenhagen</td><td id="link-date"><a href="#">Globex invoice</a> 12 Dec 2026</td></tr>
+        <tr><td id="span-mail">Globex A/S <span class="muted">bo@globex.example</span></td><td>12 Dec 2026</td><td id="link-amount"><a href="#">Acme Ltd</a> 1,200 DKK</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul id="people">
+    <li id="row-mail"><a href="#">Anna Acme</a> anna@acme.example</li>
+  </ul>
+</main>
+</div>
+</div>
+</body>
+</html>

@@ -184,3 +184,15 @@ Audited on `lead-ui/audit-rules-width` (main c531c3ad, ui v0.123.0): every `dist
 | after the `.visually-hidden` line, default widths 1280 and 380 over all 47 files | 0 (not read below 1920) | 1 page: brand/one-page.html at 380 and 390, light and dark (waiver proposal, none added) |
 
 The 26 `empty-width` hits per width are real: the frame of a page without a table keeps 920 px (`.wrap`, D-250 lifts it only for a table), so a card stack or a list of rows at 1920 is 47.9 percent and at 2560 35.9 percent of the window. They are the page frame's, the faults tick nal asks the next PR to decide, not false alarms; the default audit never reads them (it runs 1280 and 380), so the demo gate is unchanged. Fixture numbers: `test/fixtures/empty-width-red.html` (table `div#rules` 548 px in 1920 px, 28.5 percent, one more block in the column), `empty-width-row-red.html`, `empty-width-green.html` (0 at 1920 and 2560, light and dark); `page-overflow-x-red.html` (one finding at 390), `page-overflow-x-label-red.html` (`span#label`), `page-overflow-x-green.html` (0 at 390 and 380, light and dark).
+
+## cell-two-facts (D-260): calibration over our own pages
+
+Audited on `lead-ui/audit-cell-two-facts` (base `lead-ui/audit-rules-width`, ui v0.123.0): every `dist/demo/**/*.html` (47 files), default widths 1280 and 380, light and dark, on worker-trial-3.
+
+| Run | cell-two-facts |
+|---|---|
+| first rule | 20 distinct findings over 17 files: 18 in `ul.std-people` (a name span then a mailto link on one line, from `people()` in src/pages.ts: no-org, refused-not_a_member, refused-org_suspended, refused-product_off, refused-role_too_low, both languages) and 2 in an error summary ("skriv en hel mailadresse, fx navn@firma.dk", on index.html and in theme-preview.html's frame) |
+| tuning: a sentence that gives an address as an example (an example marker before it, or five words or more besides it, a date counting as one word) is prose, not two facts | 18 left: the `std-people` rows |
+| kit fault fixed (one line, `css/components.css`): `.std-people .name { display: block }`, the name is a block over the address | 0 |
+
+The `std-people` hits are real: the same line carried a name and an address, and the address wrapped under the name only by chance. The markup is unchanged, so `test/bar.test.ts` still reads the same string. Fixture numbers: `test/fixtures/cell-two-facts-red.html` (6 cells and list rows, one finding each, at 1280 and 380) and `cell-two-facts-green.html` (0, light and dark, 1280 and 380).

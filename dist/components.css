@@ -865,6 +865,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* The name is a block over the address (the two-line cell, D-260): one fact per text block, and a long address wraps under it. */
+  .std-people .name {
+    display: block;
+  }
+
   .std-page .meta {
     margin-bottom: var(--rhythm-stack);
   }
@@ -1469,6 +1474,11 @@
 
   .muted {
     color: var(--muted-foreground);
+  }
+
+  /* A muted second line in a cell or list row (a name over an address, D-260) wraps a long address instead of widening the row. */
+  :is(td, th, li) > .muted {
+    overflow-wrap: anywhere;
   }
 
   /* A block of running text (D-134): a rendered document, an explanation with a list or a quote. The block itself takes the
