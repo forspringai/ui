@@ -9,6 +9,9 @@ Kun én farvet knap på hver side. Teksten siger hvad der sker.
 :::sample button
 :::
 
+:::sample rules
+:::
+
 ## Felter
 :::sample field
 :::

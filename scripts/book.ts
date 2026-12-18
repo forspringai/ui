@@ -17,6 +17,7 @@ import {
   field,
   type Html,
   html,
+  icon,
   notice,
   PRODUCT_NAMES,
   type Product,
@@ -26,6 +27,7 @@ import {
   table,
   tag,
 } from '../src/html.ts'
+import { chartSvg } from '../src/chart-svg.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -46,6 +48,28 @@ export const SAMPLES: Record<string, () => Html> = {
       <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p></div>
       <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong></div>
     </div>`,
+  chart: () => {
+    const c = {
+      type: 'bar' as const,
+      title: 'Henvendelser pr. måned (eksempel)',
+      x: { key: 'm', label: 'Måned', type: 'text' as const },
+      y: [{ key: 'n', label: 'Henvendelser', type: 'number' as const }],
+      rows: [
+        { m: 'Jan', n: 31 },
+        { m: 'Feb', n: 38 },
+        { m: 'Mar', n: 35 },
+        { m: 'Apr', n: 41 },
+      ],
+      source: 'Eksempeltal, ingen kilde',
+    }
+    const svg = (theme: 'light' | 'dark') =>
+      `<div class="book-chart book-chart-${theme}">${chartSvg(c, { theme, width: 520, height: 260, lang: 'da' })}</div>`
+    return html`<figure class="book-figure">${raw(svg('light') + svg('dark'))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption><table class="book-mini"><thead><tr><th>Måned</th><th>Henvendelser</th></tr></thead><tbody>${c.rows.map((r) => html`<tr><td>${r.m}</td><td>${r.n}</td></tr>`)}</tbody></table></figure>`
+  },
+  icons: () =>
+    html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
+  rules: () =>
+    html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Ét ord pr. handling, teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
   button: () =>
     html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
   field: () =>
@@ -600,6 +624,25 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-chart-dark { display: none; }
+@media (prefers-color-scheme: dark) { .book-chart-light { display: none; } .book-chart-dark { display: block; } }
+[data-theme="dark"] .book-chart-light { display: none; }
+[data-theme="dark"] .book-chart-dark { display: block; }
+[data-theme="light"] .book-chart-light { display: block; }
+[data-theme="light"] .book-chart-dark { display: none; }
+.book-figure { margin: 0; display: grid; gap: var(--space-3); }
+.book-figure svg { max-inline-size: 100%; block-size: auto; }
+.book-figure figcaption { color: var(--muted-foreground); }
+.book-mini { border-collapse: collapse; max-inline-size: 22rem; }
+.book-mini th, .book-mini td { text-align: start; padding: var(--space-1) var(--space-3); border-block-end: 1px solid var(--border); }
+.book-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
+.book-icon { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-icon svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.book-dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.book-do, .book-dont { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--border); }
+.book-do { border-color: var(--success); }
+.book-dont { border-color: var(--danger); }
+.book-dd small { color: var(--muted-foreground); }
 .book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
 @media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
 .book-pair-art > * { margin-block-start: 0; }

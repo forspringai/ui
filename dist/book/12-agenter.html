@@ -1,5 +1,24 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Til AI-agenter · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-chart-dark { display: none; }
+@media (prefers-color-scheme: dark) { .book-chart-light { display: none; } .book-chart-dark { display: block; } }
+[data-theme="dark"] .book-chart-light { display: none; }
+[data-theme="dark"] .book-chart-dark { display: block; }
+[data-theme="light"] .book-chart-light { display: block; }
+[data-theme="light"] .book-chart-dark { display: none; }
+.book-figure { margin: 0; display: grid; gap: var(--space-3); }
+.book-figure svg { max-inline-size: 100%; block-size: auto; }
+.book-figure figcaption { color: var(--muted-foreground); }
+.book-mini { border-collapse: collapse; max-inline-size: 22rem; }
+.book-mini th, .book-mini td { text-align: start; padding: var(--space-1) var(--space-3); border-block-end: 1px solid var(--border); }
+.book-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
+.book-icon { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-icon svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.book-dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.book-do, .book-dont { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--border); }
+.book-do { border-color: var(--success); }
+.book-dont { border-color: var(--danger); }
+.book-dd small { color: var(--muted-foreground); }
 .book-pair { display: grid; gap: var(--space-5); margin-block-end: var(--space-6); }
 @media (min-width: 1100px) { .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: start; } }
 .book-pair-art > * { margin-block-start: 0; }
