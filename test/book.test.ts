@@ -85,7 +85,13 @@ describe('placeholders (brand/book/README.md)', () => {
       }),
     })
     const html = files['book/01-a.html']!
-    expect(html.match(/<table/g)?.length).toBe(6)
+    // only accents stays a table; roles, chart, type, space and radius are cards, swatches, specimens and bars
+    expect(html.match(/<table/g)?.length).toBe(1)
+    expect(html).toContain('class="book-spaces"')
+    expect(html).toContain('class="book-radii"')
+    expect(html).toContain('class="book-roles"')
+    expect(html).toContain('class="book-types"')
+    expect(html.match(/class="book-rolegrid"/g)?.length).toBeGreaterThanOrEqual(2)
     expect(html).toContain(m.colors.background!.light)
   })
 

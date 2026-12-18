@@ -1,6 +1,7 @@
 ---
 title: Afstand og form
 lede: Alle afstande er delelige med fire. Hjørnerne er små og rolige.
+hero: shapes
 ---
 {{table:space}}
 
