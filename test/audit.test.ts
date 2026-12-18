@@ -6512,7 +6512,7 @@ describe('table-scroll-needless on a phone (D-262)', () => {
     }
   }, 60_000)
 
-  test('at 390 px the short table fits its frame, and the wide table scrolls with its first column sticky and a third of the window wide', async () => {
+  test('at 390 px the three-column table fits with a first column of at most a third of the window; tables of five and six columns keep 12rem and scroll under a sticky first column', async () => {
     const measure = async (width: number) => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } })
       const page = await ctx.newPage()
@@ -6521,16 +6521,27 @@ describe('table-scroll-needless on a phone (D-262)', () => {
         return await page.evaluate(() => {
           const frame = (id: string) => document.querySelector(id) as HTMLElement
           const steps = frame('#steps')
+          const stepsFirst = steps.querySelector('tbody th') as HTMLElement
+          const people = frame('#people')
+          const person = document.querySelector('#person') as HTMLElement
           const wide = frame('#wide')
           const first = document.querySelector('#first') as HTMLElement
           const startBefore = first.getBoundingClientRect().left - wide.getBoundingClientRect().left
           wide.scrollLeft = 200
           const startAfter = first.getBoundingClientRect().left - wide.getBoundingClientRect().left
           const second = first.nextElementSibling as HTMLElement
+          const lines = (el: HTMLElement) => {
+            const r = document.createRange()
+            r.selectNodeContents(el)
+            return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
+          }
           return {
             steps: { scroll: steps.scrollWidth, frame: steps.clientWidth },
-            stepsFirst: (steps.querySelector('tbody th') as HTMLElement).getBoundingClientRect()
-              .width,
+            stepsMin: getComputedStyle(stepsFirst).minInlineSize,
+            people: { scroll: people.scrollWidth, frame: people.clientWidth },
+            personMin: getComputedStyle(person).minInlineSize,
+            personWidth: person.getBoundingClientRect().width,
+            personLines: lines(person),
             wide: { scroll: wide.scrollWidth, frame: wide.clientWidth, left: wide.scrollLeft },
             firstMin: getComputedStyle(first).minInlineSize,
             firstWidth: first.getBoundingClientRect().width,
@@ -6545,16 +6556,24 @@ describe('table-scroll-needless on a phone (D-262)', () => {
       }
     }
     const phone = await measure(390)
+    // three columns: the minimum gives way and the table fits
     expect(phone.steps.scroll).toBeLessThanOrEqual(phone.steps.frame)
+    expect(parseFloat(phone.stepsMin)).toBeCloseTo(390 * 0.33, 0)
+    // five columns: 12rem, one line for the name, and it scrolls
+    expect(phone.personMin).toBe('192px')
+    expect(phone.personWidth).toBeGreaterThanOrEqual(191.5)
+    expect(phone.personLines).toBe(1)
+    expect(phone.people.scroll).toBeGreaterThan(phone.people.frame)
+    // six columns: 12rem, scrolls, the first column stays at the start while the rest passes under it
+    expect(phone.firstMin).toBe('192px')
+    expect(phone.firstWidth).toBeGreaterThanOrEqual(191.5)
     expect(phone.wide.scroll).toBeGreaterThan(phone.wide.frame + 100)
     expect(phone.wide.left).toBe(200)
-    expect(parseFloat(phone.firstMin)).toBeCloseTo(390 * 0.33, 0)
-    expect(phone.firstWidth).toBeGreaterThanOrEqual(parseFloat(phone.firstMin) - 0.5)
     expect(phone.startAfter).toBeCloseTo(phone.startBefore, 0)
     expect(phone.under).toBe(true)
-    // a wide window keeps D-250's 12rem
+    // a wide window keeps D-250's 12rem for every table
     const desk = await measure(1440)
-    expect(desk.firstMin).toBe('192px')
+    expect([desk.stepsMin, desk.personMin, desk.firstMin]).toEqual(['192px', '192px', '192px'])
   }, 60_000)
 })
 

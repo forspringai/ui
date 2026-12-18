@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
-<title>table-scroll-needless on a phone, green: three short columns fit the frame, a wide table scrolls with its first column in place</title>
+<title>table-scroll-needless on a phone, green: three short columns fit the frame, wide tables scroll with their first column in place</title>
 <style>
   /* a product's own rule for the toggle in a cell, as on a run page: at a phone width the summary is a flex box and a touch target */
   td > details > summary { white-space: nowrap; }
@@ -31,8 +31,19 @@
       </tbody>
     </table>
   </div>
+  <h2>Brugere</h2>
+  <!-- five columns: it scrolls on a phone anyway, so its first column keeps 12rem and a name stays on one line -->
+  <div class="table-wrap" id="people" role="region" aria-label="Brugere" tabindex="0">
+    <table>
+      <thead><tr><th>Navn</th><th>E-mail</th><th>Rolle</th><th>Produkter</th><th>Sidst aktiv</th></tr></thead>
+      <tbody>
+        <tr><td id="person">Mette Holm</td><td>mette@acme.example</td><td>Ejer</td><td>3</td><td>I dag</td></tr>
+        <tr><td>Jonas Berg</td><td>jonas@globex.example</td><td>Medlem</td><td>1</td><td>I går</td></tr>
+      </tbody>
+    </table>
+  </div>
   <h2>Flows</h2>
-  <!-- a table no phone holds (six columns, long names): it scrolls, its first column stays at the start -->
+  <!-- a table no phone holds (six columns, long names): it scrolls, its first column keeps 12rem and stays at the start -->
   <div class="table-wrap" id="wide" role="region" aria-label="Flows" tabindex="0">
     <table>
       <thead><tr><th>Flow</th><th>Udløsere</th><th>Tilstand</th><th>Seneste kørsel</th><th>Ejer</th><th>Næste</th></tr></thead>

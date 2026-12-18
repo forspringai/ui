@@ -2121,16 +2121,21 @@
 
   /* The first column, the row's name, is never cut (D-250): it stays at the inline start while the rest scrolls,
      on the card ground (th keeps its own muted one), and wraps instead of running on. :where keeps the
-     specificity at zero, so a selected or targeted row's ground still wins. A selectable table's tick column is left alone.
-     Its minimum is at most a third of the window (D-262): 12rem from a 582 px window up, less on a phone, so a table of a few short
-     columns fits a phone's frame instead of scrolling (a run page's steps at 390 px: 192 + 88 + 95 px in a 356 px frame), and a wide
-     table still scrolls under a first column that leaves two thirds of a phone to the rest. */
+     specificity at zero, so a selected or targeted row's ground still wins. A selectable table's tick column is left alone. */
   .table-wrap table :where(tr > :is(th, td):first-child:not(.select)) {
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    min-inline-size: min(12rem, 33vw);
+    min-inline-size: 12rem;
     overflow-wrap: anywhere;
+  }
+
+  /* A table of three columns or fewer can fit a phone, so its first column's minimum is at most a third of the window (D-262):
+     a run page's steps at 390 px were 192 + 88 + 95 px in a 356 px frame and scrolled. A table of four columns or more scrolls on
+     a phone anyway and keeps 12rem, so its names and addresses do not wrap in a squeezed first column. The condition sits in
+     :where, so the rule has the specificity of the one above and wins by order only. */
+  .table-wrap table:where(:not(:has(tr > :nth-child(4)))) :where(tr > :is(th, td):first-child:not(.select)) {
+    min-inline-size: min(12rem, 33vw);
   }
 
   .table-wrap table :where(tr > td:first-child:not(.select)) {

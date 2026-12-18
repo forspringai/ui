@@ -3302,7 +3302,7 @@ export function tableScrollNeedless(root = document) {
                     selector: path(el),
                     message: `${path(el)} scrolls sideways (content ${el.scrollWidth} px in a frame of ${el.clientWidth} px) though its columns at their full width, no cell wrapped, need ${r1(natural)} px: a minimum width on a cell makes the table wider than its content`,
                     expected: 'a table whose content fits its frame does not scroll: a column minimum gives way before the table scrolls',
-                    note: 'the kit caps its first column minimum at a third of the window (min(12rem, 33vw), D-262); a min-width or min-inline-size of your own on a cell (a sticky first column, a name column) needs the same cap',
+                    note: 'in a table of three columns or fewer the kit caps its first column minimum at a third of the window (min(12rem, 33vw), D-262); a min-width or min-inline-size of your own on a cell (a sticky first column, a name column) needs the same cap',
                     rect: {
                         x: r1(el.getBoundingClientRect().left),
                         y: r1(el.getBoundingClientRect().top),
