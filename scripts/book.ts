@@ -170,25 +170,15 @@ const TABLES: Record<string, (m: Model) => Html> = {
           html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r.replace('chart-', '')}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`,
       )}</div>`,
   space: (m) =>
-    table({
-      label: 'Afstandstrin',
-      columns: [{ label: 'Trin' }, { label: 'Afstand', num: true }, { label: 'Billede' }],
-      rows: Object.entries(m.space).map(([k, v]) => [
-        k,
-        px(v),
-        html`<span class="book-space" style="${`inline-size:${v}px`}" aria-hidden="true"></span>`,
-      ]),
-    }),
+    html`<div class="book-spaces">${Object.entries(m.space).map(
+      ([k, v]) =>
+        html`<div class="book-spacerow"><code>${k}</code><span class="book-space" style="${`inline-size:${v}px`}" aria-hidden="true"></span><small>${px(v)}</small></div>`,
+    )}</div>`,
   radius: (m) =>
-    table({
-      label: 'Hjørner',
-      columns: [{ label: 'Navn' }, { label: 'Hjørne', num: true }, { label: 'Billede' }],
-      rows: ['control', 'tile', 'card', 'panel'].map((n) => [
-        html`<code>${n}</code>`,
-        px(m.radius[n]!),
-        html`<span class="book-corner" style="${`border-radius:${m.radius[n]}px`}" aria-hidden="true"></span>`,
-      ]),
-    }),
+    html`<div class="book-radii">${['control', 'tile', 'card', 'panel'].map(
+      (n) =>
+        html`<div class="book-radius"><span class="book-corner" style="${`border-radius:${m.radius[n]}px`}" aria-hidden="true"></span><code>${n}</code><small>${px(m.radius[n]!)}</small></div>`,
+    )}</div>`,
   type: (m) =>
     html`<div class="book-types">${Object.entries(m.text).map(
       ([ladder, steps]) =>
@@ -205,6 +195,8 @@ const TABLES: Record<string, (m: Model) => Html> = {
 const HEROES: Record<string, (m: Model) => Html> = {
   colors: () =>
     html`<div class="book-hero-colors" aria-hidden="true"><span style="background:var(--background)"><b>Papir</b></span><span style="background:var(--foreground);color:var(--background)"><b>Blæk</b></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Blå</b></span></div>`,
+  shapes: (m) =>
+    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"></span>`)}</div>`,
   type: () =>
     html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa</span><span style="font-family:var(--font-sans)">Aa</span><span style="font-family:var(--font-mono)">Aa</span></div>`,
 }
@@ -562,6 +554,21 @@ function renderBody(c: Ctx): string {
 }
 
 const BOOK_CSS = `
+.book-spaces, .book-radii { display: grid; gap: var(--space-2); }
+.book-spaces { max-inline-size: 36rem; }
+.book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-radius { display: grid; gap: var(--space-1); }
+.book-spacerow { display: grid; grid-template-columns: 4rem 1fr 5rem; align-items: center; gap: var(--space-3); }
+.book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
+.book-cards { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
+.book-cards a { display: grid; gap: var(--space-2); align-content: start; block-size: 100%; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: inherit; text-decoration: none; }
+.book-cards a:hover { border-color: var(--primary); }
+.book-cards small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-cards strong { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.1; }
+.book-cards span { color: var(--body-foreground); }
+.book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
 .has-menu .wrap { max-width: 1600px; }
 .app > main { max-width: 100%; }
 .book-hero { display: grid; gap: var(--space-8); align-items: center; margin-block-end: var(--space-10); }
@@ -670,7 +677,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
           ],
         },
         footer: [{ label: 'forspring.ai', href: 'https://forspring.ai' }],
-        body,
+        body: html`${body}${raw('<small class="book-build"><!--build--></small>')}`,
       }),
     ) + '\n'
 
@@ -688,7 +695,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p><ol class="book-contents">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.title}</strong></a><span>${p.lede}</span></li>`)}</ol><nav class="book-pager" aria-label="Sider"><span></span><a href="${pages[0]!.slug}.html">${pages[0]!.title} →</a></nav>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud, og sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol>`,
   )
   return files
 }

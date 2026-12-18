@@ -1,5 +1,20 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Til AI-agenter · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+.book-spaces, .book-radii { display: grid; gap: var(--space-2); }
+.book-spaces { max-inline-size: 36rem; }
+.book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-radius { display: grid; gap: var(--space-1); }
+.book-spacerow { display: grid; grid-template-columns: 4rem 1fr 5rem; align-items: center; gap: var(--space-3); }
+.book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
+.book-cards { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
+.book-cards a { display: grid; gap: var(--space-2); align-content: start; block-size: 100%; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: inherit; text-decoration: none; }
+.book-cards a:hover { border-color: var(--primary); }
+.book-cards small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-cards strong { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.1; }
+.book-cards span { color: var(--body-foreground); }
+.book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
 .has-menu .wrap { max-width: 1600px; }
 .app > main { max-width: 100%; }
 .book-hero { display: grid; gap: var(--space-8); align-items: center; margin-block-end: var(--space-10); }
@@ -47,5 +62,5 @@
 <ol class="prose"><li>Find opgaven og start fra den nærmeste side.</li><li>Link tokens og brug kun rollerne.</li><li>Tag logoet fra filerne. Tegn det aldrig.</li><li>Skriv teksten efter reglerne i denne bog.</li><li>Kør tjekket og ret alt. Tjekket er <code>forspring-ui-audit</code>. Er du uenig i en melding så meld den. Slå den ikke fra.</li><li>Se siden ved 390 og 1440 px i lys og mørk visning.</li><li>Gå de manuelle regler igennem.</li></ol>
 <p class="prose">Spørg et menneske om: ny farve, nyt logo, nyt produktnavn, priser og kundenavne.</p>
 <h2 id="regler-og-filer">Regler og filer</h2>
-<p class="prose">Hver regel får et navn og en status i en regelfil, når tjekket kommer. Så vises det for hver regel om audit kan finde den. Resten skal et menneske eller en agent se efter.</p><nav class="book-pager" aria-label="Sider"><a href="11-hjemmesider.html">← Marketingsider</a><a href="13-beslutninger.html">Hvor tingene bestemmes →</a></nav></main></div>
+<p class="prose">Hver regel får et navn og en status i en regelfil, når tjekket kommer. Så vises det for hver regel om audit kan finde den. Resten skal et menneske eller en agent se efter.</p><nav class="book-pager" aria-label="Sider"><a href="11-hjemmesider.html">← Marketingsider</a><a href="13-beslutninger.html">Hvor tingene bestemmes →</a></nav><small class="book-build"><!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>
