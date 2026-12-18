@@ -5034,3 +5034,12 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Calibration:** docs/calibration-yne.md, "table-last-control-visible (D-257)".
 - **Tests:** test/audit.test.ts `table-last-control-visible (D-257)` (red, green, computed marker and room); test/rule-coverage.test.ts lists the rule.
 - **Number:** D-257 is the next free after D-256 (main); no open PR held a higher D number.
+
+## D-258: the first header cell of a shadcn-style table has the surface of the cells beside it (no version bump)
+
+- **Fault (DataSpring, the Runs table):** in a table whose header is `[data-slot="table-header"]`, the first header cell was a different colour from the other header cells: dark #1e1f28 against #16171e, light #ebebe6 against #f1f1ec.
+- **Cause:** css/shadcn.css painted `[data-slot="table-header"] :is(th, td):first-child` with `var(--muted)`. The other header cells draw no background, so the card shows through them. The first cell is sticky (D-250) and must be opaque, but its colour was the wrong one.
+- **Fix (css/shadcn.css):** the first header cell gets `var(--card)`, the surface the other cells show. The rule is inside `:where()`, so its specificity is zero and a product's own header class on every cell (for example `bg-muted`) still wins, and then gives one surface across the row. The cell stays opaque and sticky.
+- **Test:** test/dataspring-faults-browser.test.ts, light and dark: the first header cell's colour is not transparent and equals the effective surface of the second cell; with a product class on every header cell the first and second cell have the same colour. The first test is red on the old CSS (light 233, 231, 224 against 255, 255, 255).
+- **Visual baselines:** tables with a shadcn-style header change in the first header cell only. Not regenerated in this change.
+- **Number:** D-258, next free after D-257.
