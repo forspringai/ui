@@ -107,6 +107,7 @@ type Rule =
   | 'table-last-control-visible'
   | 'empty-width'
   | 'page-overflow-x'
+  | 'cell-two-facts'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

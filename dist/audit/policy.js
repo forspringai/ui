@@ -77,6 +77,7 @@ export const BASICS_RULES = [
     'table-last-control-visible',
     'empty-width',
     'page-overflow-x',
+    'cell-two-facts',
     'em-dash',
     'exclamation-mark',
     'emoji',

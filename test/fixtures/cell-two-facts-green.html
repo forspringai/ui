@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>cell-two-facts, green: one fact per text block, or a second fact in a block of its own</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Contacts</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Contacts</h1>
+  <div class="table-wrap" id="contacts" role="region" aria-label="Contacts" tabindex="0">
+    <table>
+      <thead><tr><th>Customer</th><th>E-mail</th><th>Last seen</th><th>Invoice</th></tr></thead>
+      <tbody>
+        <tr>
+          <td id="two-line"><div><a href="#">Acme Ltd</a></div><div class="muted">anna@acme.example</div></td>
+          <td id="one-mail">anna@acme.example</td>
+          <td id="one-date">12 Dec 2026, 09:30 Europe/Copenhagen</td>
+          <td id="one-link"><a href="#">Globex invoice 1042</a></td>
+        </tr>
+        <tr>
+          <td id="br-line"><a href="#">Globex A/S</a><br><span class="muted">bo@globex.example</span></td>
+          <td id="mailto"><a href="mailto:bo@globex.example">bo@globex.example</a></td>
+          <td id="labelled">E-mail: bo@globex.example</td>
+          <td id="flex-items"><div style="display:flex;flex-direction:column"><a href="#">Acme Ltd</a><span class="muted">1,200 DKK</span></div></td>
+        </tr>
+        <tr>
+          <td id="two-mails">anna@acme.example, bo@globex.example</td>
+          <td id="name-only">Acme Ltd</td>
+          <td id="count">Acme Ltd (3)</td>
+          <td id="link-then-word"><a href="#">Acme Ltd</a> and Globex</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul id="people">
+    <li id="row-two-line"><div><a href="#">Anna Acme</a></div><div class="muted">anna@acme.example</div></li>
+    <li id="row-date">12 Dec 2026</li>
+  </ul>
+</main>
+</div>
+</div>
+</body>
+</html>
