@@ -1067,7 +1067,7 @@ function check(file: unknown, options: ValidateOptions): Sink & { resolved: Reso
         s.errors.push({
           path: `brand.logo.${k}`,
           code: 'theme.logo.unsafe_url',
-          message: `brand.logo.${k} is an https: URL, a data:image/ URL (png, jpeg, gif, webp, avif, svg+xml) or a relative path in the app's bundle, with no .. segment`,
+          message: `brand.logo.${k} is an https: URL, a data:image/ URL (png, jpeg, gif, webp, avif, svg+xml) or a path in the app's bundle (relative, or from its root with one leading slash: /assets/logo.svg), with no .. segment`,
         })
       }
     }

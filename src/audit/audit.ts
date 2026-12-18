@@ -409,6 +409,8 @@ export async function palettes(
   tokens: Tokens,
   root: string,
   product?: string,
+  /** A customer theme's CSS (--theme, D-264): the roles are resolved under it as well, so its accent and shades count. */
+  themeCss?: string,
 ): Promise<Record<Theme, Rgb[]>> {
   const hexes: Record<Theme, Set<string>> = { light: new Set(), dark: new Set() }
   for (const f of readdirSync(join(root, 'tokens'))) {
@@ -434,28 +436,37 @@ export async function palettes(
   const context = await browser.newContext()
   try {
     const page = await context.newPage()
-    await page.setContent(`<!doctype html><style>${css}</style><body></body>`)
+    // The theme's CSS goes in its own <style>, after the kit's, as an app puts it; its selector is customerTheme's default.
+    await page.setContent(
+      `<!doctype html><style>${css}</style>${themeCss ? `<style>${themeCss.replaceAll('</', '<\\/')}</style>` : ''}<body></body>`,
+    )
     const computed = await page.evaluate(
-      ({ products, exprs }) => {
+      ({ products, exprs, themed }) => {
         const out: Record<string, string[]> = { light: [], dark: [] }
         for (const p of products)
-          for (const t of ['light', 'dark']) {
-            const box = document.createElement('div')
-            box.dataset.product = p
-            box.dataset.theme = t
-            const span = document.createElement('span')
-            box.append(span)
-            document.body.append(box)
-            for (const e of exprs) {
-              span.style.color = ''
-              span.style.color = e
-              if (span.style.color) out[t]!.push(getComputedStyle(span).color)
+          for (const t of ['light', 'dark'])
+            for (const customer of themed ? [false, true] : [false]) {
+              const box = document.createElement('div')
+              box.dataset.product = p
+              box.dataset.theme = t
+              const span = document.createElement('span')
+              if (customer) {
+                const scope = document.createElement('div')
+                scope.dataset.customerTheme = ''
+                scope.append(span)
+                box.append(scope)
+              } else box.append(span)
+              document.body.append(box)
+              for (const e of exprs) {
+                span.style.color = ''
+                span.style.color = e
+                if (span.style.color) out[t]!.push(getComputedStyle(span).color)
+              }
+              box.remove()
             }
-            box.remove()
-          }
         return out
       },
-      { products, exprs },
+      { products, exprs, themed: Boolean(themeCss) },
     )
     const result = {
       light: [...hexes.light].map(hexRgb),
@@ -521,8 +532,10 @@ export async function scale(
     marketing: opts.marketing,
     radii: [0, ...Object.values(tokens.radius)],
     ...(await (async () => {
-      const p = await palettes(browser, tokens, root, opts.product)
-      const suite = opts.product ? await palettes(browser, tokens, root) : p
+      const p = await palettes(browser, tokens, root, opts.product, opts.themeCss)
+      const suite = opts.product
+        ? await palettes(browser, tokens, root, undefined, opts.themeCss)
+        : p
       return { palette: [...p.light, ...p.dark], palettes: p, suitePalettes: suite }
     })()),
     ...(opts.paletteError ? { paletteError: true } : {}),

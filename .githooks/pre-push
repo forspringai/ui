@@ -7,7 +7,8 @@
 # touch what they check: the tokens, the CSS, the fonts, the helpers, the demo, the brand files,
 # dist/, or the browser tests and their baselines themselves.
 #
-# Installed by `pnpm install` (the `prepare` script sets core.hooksPath).
+# Installed once per clone with `git config core.hooksPath .githooks` (D-264: the kit has no `prepare` script, so an app
+# installs it from git with no lifecycle script; a clone that has the setting keeps it, it lives in the clone's git config).
 # No override: a failing hook is fixed (install the missing dependency, or push from a worktree that has it).
 
 zero=0000000000000000000000000000000000000000

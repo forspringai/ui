@@ -71,7 +71,6 @@ function recipePage(): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Written by test/recipe-app.test.ts (UPDATE_RECIPE=1) from test/fixtures/recipe-app/: the page docs/recipe-app.md builds. -->
-<base href="/test/fixtures/recipe-app/public/">
 <title>Orders · Acme Orders</title>
 <style>@layer theme, base, components, utilities;</style>
 ${links}
@@ -87,7 +86,6 @@ ${links}
 describe('the app recipe (7jj)', () => {
   test('every file the recipe shows is that file of test/fixtures/recipe-app/, byte for byte', () => {
     expect(FILES.map((f) => f.path)).toEqual([
-      'pnpm-workspace.yaml',
       'vite.config.ts',
       'index.html',
       'src/app.css',
@@ -97,6 +95,14 @@ describe('the app recipe (7jj)', () => {
       'forspring-ui-lint.json',
     ])
     for (const f of FILES) expect(f.body, f.path).toBe(read(`${APP}/${f.path}`))
+  })
+
+  test('the kit has no install script, so an app installs it from git with no allowBuilds; the gate audits with the theme (D-264)', () => {
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
+    const lifecycle = ['preinstall', 'install', 'postinstall', 'prepare', 'prepack', 'postpack']
+    expect(Object.keys(scripts).filter((s) => lifecycle.includes(s))).toEqual([])
+    expect(RECIPE).not.toMatch(/allowBuilds|pnpm 1[12]/)
+    expect(RECIPE).toMatch(/ui-audit http:\/\/127\.0\.0\.1:4173\/ [^\n]*--theme src\/theme\.json /)
   })
 
   test('the page is at most 60 lines', () => {
@@ -133,8 +139,10 @@ describe('the app recipe (7jj)', () => {
       return validateTheme(f).errors.map((e) => e.code)
     }
     for (const logo of [
-      '/brand/acme-orders.svg',
-      '../brand/acme-orders.svg',
+      '//cdn.example/acme-orders.svg',
+      '../assets/acme-orders.svg',
+      '/assets/../acme-orders.svg',
+      '/assets\\acme-orders.svg',
       'http://x.example/l.svg',
     ])
       expect(
@@ -181,7 +189,9 @@ describe('the app recipe (7jj)', () => {
     expect(
       [...page.matchAll(/<link rel="stylesheet" href="\/dist\/([^"]+)">/g)].map((m) => m[1]),
     ).toEqual(['tokens.css', 'fonts.css', 'components.css', 'shadcn-theme.css'])
-    expect(page).toContain('<img class="app-logo" src="brand/acme-orders.svg"')
+    // a path from the root (D-264): no <base>, which a host's CSP base-uri 'none' would void
+    expect(page).toContain('<img class="app-logo" src="/assets/acme-orders.svg"')
+    expect(page).not.toMatch(/<base\b/)
   })
 
   test("every class the page writes is in the demo's stand-ins or is the kit's own", () => {

@@ -405,6 +405,9 @@ test("logo URLs: https, data:image and bundle paths only (AppSpring's safeLogoUr
     'logo.svg',
     './assets/logo.png',
     'assets/brand/logo-dark.webp',
+    // D-264: a path from the app's root, one leading slash, so a nested route (/tickets/42) with no <base> still reaches it
+    '/assets/logo.svg',
+    '/logo.png',
   ])
     expect(logo(ok).ok, ok).toBe(true)
   for (const bad of [
@@ -414,7 +417,18 @@ test("logo URLs: https, data:image and bundle paths only (AppSpring's safeLogoUr
     '//evil.example/x.svg',
     '../secrets.svg',
     'assets/../../x.svg',
-    '/abs/logo.svg',
+    // D-264: one leading slash is a root path; two is another host, and a .., a doubled slash or a backslash still refuses after it
+    '//evil.example/logo.svg',
+    '///evil.example/logo.svg',
+    '/../logo.svg',
+    '/assets/../../logo.svg',
+    '/assets//logo.svg',
+    '/assets\\logo.svg',
+    '/\\evil.example/logo.svg',
+    '/',
+    '/ logo.svg',
+    './/logo.svg',
+    '/javascript:alert(1)',
     'https://acme.example/a"onerror=x',
     ' logo.svg',
     'file:///etc/passwd',

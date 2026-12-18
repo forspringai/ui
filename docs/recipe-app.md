@@ -9,16 +9,6 @@ Each file below is the same file in `test/fixtures/recipe-app/` (`test/recipe-ap
 
 ## 1. Install
 
-Use pnpm 12. Put this file in the app's root first:
-
-```yaml pnpm-workspace.yaml
-allowBuilds:
-  "@forspring/ui": false
-```
-
-pnpm refuses a git dependency with a script that this file does not name. The kit's one script sets its own git hooks; an
-app does not need it.
-
 ```sh
 pnpm add github:forspringai/ui#v0.124.2 react react-dom
 pnpm add -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite typescript @types/react @types/react-dom playwright
@@ -36,6 +26,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Every built URL starts at the root (/assets/...), so a nested route such as /tickets/42 loads the same files.
+  base: '/',
   plugins: [react(), tailwindcss()],
   // The kit's colours are light-dark(): keep it. An older CSS target rewrites it, and dark mode breaks.
   build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },
@@ -48,7 +40,6 @@ export default defineConfig({
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <base href="/">
     <title>Orders · Acme Orders</title>
   </head>
   <body>
@@ -59,7 +50,8 @@ export default defineConfig({
 ```
 
 - Dark mode follows the system. To keep a person's choice, set `data-theme="dark"` or `"light"` on `<html>`.
-- `<base href="/">` makes the theme's relative logo path work on every route.
+- No `<base>` tag: the host serves apps with the CSP `base-uri 'none'`, and the browser ignores it. Every path starts at the
+  root instead (`base: '/'` above, the logo's `/assets/...`), so a nested route such as `/tickets/42` finds its files.
 
 ```css src/app.css
 @import "tailwindcss";
@@ -90,17 +82,18 @@ createRoot(document.getElementById('root')!).render(<OrdersPage />)
   "level": "brand",
   "brand": {
     "accent": { "light": "#0b6e8a", "dark": "#7cc8e0" },
-    "logo": { "light": "brand/acme-orders.svg", "alt": "Acme Orders" }
+    "logo": { "light": "/assets/acme-orders.svg", "alt": "Acme Orders" }
   }
 }
 ```
 
-- Put the logo in `public/brand/acme-orders.svg`. Its path is relative, with no leading slash.
+- Put the logo in `public/assets/acme-orders.svg`. Vite serves `public/` at the root, so its path is `/assets/acme-orders.svg`,
+  with one leading slash.
 - Give the accent as a pair. With light only, the kit makes the dark one and warns (`theme.accent.dark_derived`).
 - `customerTheme(file, { product: 'appspring' })` from `@forspring/ui/theme` returns `css` and `logo`. Put `css` in a
   `<style>` inside the element that has `data-customer-theme`, as the page below does. It changes colour roles only.
-- `customerTheme` throws `ThemeRefused`, and the build fails, for: a logo path with a leading slash, `..` or a scheme
-  other than https (`theme.logo.unsafe_url`); a logo with no alt (`theme.logo.alt_missing`); an accent under 4.5:1 on
+- `customerTheme` throws `ThemeRefused`, and the build fails, for: a logo path with two leading slashes, `..`, a backslash or
+  a scheme other than https (`theme.logo.unsafe_url`); a logo with no alt (`theme.logo.alt_missing`); an accent under 4.5:1 on
   the page, card or muted surface (`theme.accent.contrast`), or its label under 4.5:1 on it
   (`theme.accent.label_contrast`); level `guideline` (`theme.guideline.unavailable`); an unknown key (`theme.schema`).
   `validateTheme(file)` lists the errors and warnings and does not throw.
@@ -161,10 +154,10 @@ Serve the build in one shell and audit it in another:
 
 ```sh
 pnpm exec vite build && pnpm exec vite preview --port 4173
-pnpm exec ui-audit http://127.0.0.1:4173/ --product appspring --rich-app --widths 390,1440 --budget-js 120kb --wait-for 'main#main' --format text
+pnpm exec ui-audit http://127.0.0.1:4173/ --product appspring --theme src/theme.json --rich-app --widths 390,1440 --budget-js 120kb --wait-for 'main#main' --format text
 ```
 
-- The audit runs light and dark at each width. The page is done when the last line says `errors 0`. Fix each warning or
+- The audit runs light and dark at each width. `--theme` makes the theme's accent a colour the audit knows. The page is done when the last line says `errors 0`. Fix each warning or
   know why it is there. Never add a waiver to `.forspring-ui-allow.json` yourself: report the finding to a person.
 - The audit needs Chromium once per machine: `pnpm exec playwright install chromium`.
 - In CI, run `forspring-ui-lint` (a script `"lint:ui": "forspring-ui-lint"`) with this file. It fails on the app's own CSS

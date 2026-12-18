@@ -49,7 +49,7 @@ test('every control rule takes --radius-control (D-155)', () => {
     return m![1]
   }
   for (const s of [
-    /\n {2}button:where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\)/,
+    // D-264: the bare button rule skips a shadcn part in an island\n    /\n {2}button:where\(:not\(\[data-forspring-ui\] \[data-slot\]\)\):where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\)/,
     /textarea:where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\)/,
     /\n {2}\.button/,
     /::file-selector-button/,
@@ -166,7 +166,9 @@ test('inputs, selects and buttons take their height from the control tokens', ()
     /button:is\(:not\(\[class\]\), [^)]*\)(?::where\(:not\(\[data-kit\] \*\), \[data-forspring-ui\], \[data-forspring-ui\] \*\))? \{\s*min-height: var\(--control-height\);/,
   )
   expect(
-    rule('  button:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)'),
+    rule(
+      '  button:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)',
+    ),
   ).not.toContain('min-height')
   expect(rule('  .button')).toContain('min-height: var(--control-height);')
   // D-111: a field's box is for a class-less field and ui's .small, not for every input
