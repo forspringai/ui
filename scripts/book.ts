@@ -491,18 +491,16 @@ function renderBody(c: Ctx): string {
           table({
             label: rows[0]!.join(', '),
             columns: rows[0]!.map((label, k) => ({ label: raw(inline(c, start, label)) })),
-            rows: rows
-              .slice(2)
-              .map((r, k) =>
-                r.map((x) =>
-                  // A cell that starts with {wrong} is an example of what not to write: the one escape hatch of the text rules.
-                  x.startsWith('{wrong} ')
-                    ? (raw(
-                        `<span data-example-wrong>${inline(c, start + 2 + k, x.slice(8))}</span>`,
-                      ) as Content)
-                    : (raw(inline(c, start + 2 + k, x)) as Content),
-                ),
+            rows: rows.slice(2).map((r, k) =>
+              r.map((x) =>
+                // A cell that starts with {wrong} is an example of what not to write: the one escape hatch of the text rules.
+                x.startsWith('{wrong} ')
+                  ? (raw(
+                      `<span data-example-wrong>${inline(c, start + 2 + k, x.slice(8))}</span>`,
+                    ) as Content)
+                  : (raw(inline(c, start + 2 + k, x)) as Content),
               ),
+            ),
           }),
         )}</div>`,
       )
