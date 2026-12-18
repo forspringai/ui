@@ -740,7 +740,9 @@ const BOOK_CSS = `
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 @media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
 .book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
-.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-content-small); }
+.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
+.book-hero-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.book-hero-type span { min-inline-size: 0; font-size: min(var(--text-marketing-h1-min), 12vw); }
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
