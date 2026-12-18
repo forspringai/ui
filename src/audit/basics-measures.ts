@@ -3727,12 +3727,12 @@ export function emptyWidth(root: ParentNode = document): BasicsFinding[] {
   }
   // blocks that share a row with others (a board's columns, two panes) are read as the row they make: the box that holds them. The kit's
   // own chrome beside a column (a menu, an aside) is not one of them
-  const CHROME = 'nav, aside, header, footer, script, style, template, .menu-side'
+  const FRAME_CHROME = 'nav, aside, header, footer, script, style, template, .menu-side'
   const rowOf = (el: Element): Element => {
     for (let n: Element = el; n.parentElement && !mains.includes(n); n = n.parentElement) {
       const nr = n.getBoundingClientRect()
       const beside = [...n.parentElement.children].some((c) => {
-        if (c === n || c.matches(CHROME) || !c.checkVisibility()) return false
+        if (c === n || c.matches(FRAME_CHROME) || !c.checkVisibility()) return false
         const pos = getComputedStyle(c).position
         if (pos === 'absolute' || pos === 'fixed') return false
         const cr = c.getBoundingClientRect()
