@@ -1,6 +1,6 @@
 // The design book's Worker on design.forspring.ai: http -> https (301), and on its own host an https answer carries HSTS for a year,
 // without includeSubDomains (the other forspring.ai hosts are not ours to pin). Same as the brand guide's (D-123).
-export const HOST = 'design.forspring.ai'
+const HOST = 'design.forspring.ai'
 export const HSTS = 'max-age=31536000'
 
 type Env = { ASSETS: { fetch(request: Request): Promise<Response> } }
