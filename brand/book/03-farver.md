@@ -13,6 +13,9 @@ hero: colors
 ## Store farveflader
 Forsider og plakater og ting må have hele fladen i én farve. Figuren står i papir. Skærme i apps er stadig rolige. (Nyt forslag i denne udgave.)
 
+:::sample poster
+:::
+
 Kontrast for papir på produktets farve: Spring `{{contrast:spring}}`, SiteSpring `{{contrast:sitespring}}`, DataSpring `{{contrast:dataspring}}`, AppSpring `{{contrast:appspring}}`, FlowSpring `{{contrast:flowspring}}`, PulseSpring `{{contrast:pulsespring}}`. Almindelig tekst skal have mindst 4,5.
 
 ## Farvernes roller

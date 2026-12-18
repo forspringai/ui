@@ -21,5 +21,9 @@ hero: access
 - Mål er mindst 24 px. Hovedkontroller er {{control:touch}} under 560 px.
 - Fokus er altid synligt og tegnes med `--ring`. Hver side har et spring-til-indhold.
 - Bevægelse slås fra når brugeren har bedt om det.
+
+:::sample targets
+:::
+
 - Overskrifter står i rækkefølge. Én h1 pr. side.
 - Hvert diagram har en tekst eller en tabel ved siden af.

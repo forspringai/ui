@@ -12,6 +12,13 @@ Figuren gentages i én farve på papir.
 ## Diagram
 Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eksempler. Hvert diagram har en tekst eller en tabel ved siden af.
 
+| Måned | Henvendelser |
+| --- | --- |
+| Jan | 31 |
+| Feb | 38 |
+| Mar | 35 |
+| Apr | 41 |
+
 :::sample chart
 :::
 
