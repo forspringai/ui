@@ -130,7 +130,7 @@ export function DataTable(props) {
             scope: 'col',
             'data-slot': 'table-head',
             'aria-sort': sorted ? (sorted.dir === 'asc' ? 'ascending' : 'descending') : undefined,
-            className: `whitespace-nowrap px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
+            className: `whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
         }, end(c) && asks ? createElement('div', { className: 'flex justify-end' }, inner) : inner);
     };
     const body = loading
@@ -182,12 +182,12 @@ export function DataTable(props) {
         className: caption
             ? 'px-4 py-3 text-start font-semibold text-foreground'
             : 'visually-hidden',
-    }, caption ?? label), createElement('thead', { 'data-slot': 'table-header', className: 'bg-muted' }, createElement('tr', { 'data-slot': 'table-row' }, columns.map(head), rowActions
+    }, caption ?? label), createElement('thead', { 'data-slot': 'table-header' }, createElement('tr', { 'data-slot': 'table-row' }, columns.map(head), rowActions
         ? createElement('th', {
             key: 'actions',
             scope: 'col',
             'data-slot': 'table-head',
-            className: 'px-4 py-2',
+            className: 'bg-muted px-4 py-2',
         }, createElement('span', { className: 'visually-hidden' }, w.actions))
         : null)), createElement('tbody', { 'data-slot': 'table-body' }, body))), paging ? createElement(Paging, { paging, lang }) : null);
 }
