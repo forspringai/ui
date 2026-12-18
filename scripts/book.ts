@@ -39,6 +39,9 @@ const fail = (file: string, line: number, msg: string): never => {
 
 // --- The samples: each is built from the helpers the demo uses ----------------------------------------------
 
+const tiles = (doHtml: Html, doNote: string, dontHtml: Html, dontNote: string): Html =>
+  html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${doHtml}<small>${doNote}</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${dontHtml}<small>${dontNote}</small></div></div>`
+
 export const SAMPLES: Record<string, () => Html> = {
   slides: () =>
     html`<div class="book-slides">
@@ -70,6 +73,41 @@ export const SAMPLES: Record<string, () => Html> = {
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
     html`<div class="book-dd"><div class="book-do"><b>Sådan</b>${button({ label: 'Gem ændringer' })}<small>Ét ord pr. handling, teksten siger hvad der sker.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b>${button({ label: 'OK' })}<small>Et ord som ikke siger hvad der sker.</small></div></div>`,
+  sentence: () =>
+    tiles(
+      html`<p class="book-say">Vi svarer jeres kunder, når I ikke kan nå det.</p>`,
+      'Pointen først, korte sætninger, noget man kan efterprøve.',
+      html`<p class="book-say">Markedets bedste løsning.</p>`,
+      'Hype og et løfte vi ikke kan vise.',
+    ),
+  status: () =>
+    tiles(
+      html`<div class="book-row">${signal('Nede', 'down')}${tag('Forfalden', 'warning')}</div>`,
+      'Et ord og en farve sammen.',
+      html`<div class="book-row"><span class="book-dot" aria-hidden="true"></span></div>`,
+      'Kun farve: en der ikke ser rødt, ser ingenting.',
+    ),
+  contrast: () =>
+    tiles(
+      html`<p class="book-say">Fakturaen er sendt til Globex.</p>`,
+      'Mindst 4,5 i kontrast mellem tekst og flade.',
+      html`<p class="book-say book-faint">Fakturaen er sendt til Globex.</p>`,
+      'Lys grå tekst på papir: under 3.',
+    ),
+  action: () =>
+    tiles(
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser', variant: 'ghost' })}</div>`,
+      'Én farvet handling pr. side.',
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Hent guiden' })}</div>`,
+      'To farvede knapper kæmper om samme blik.',
+    ),
+  audit: () =>
+    tiles(
+      html`<p class="book-say">Meld meldingen, og ret siden.</p>`,
+      'Er du uenig i en melding, så meld den.',
+      html`<p class="book-say">Slå reglen fra, så tjekket er grønt.</p>`,
+      'Et grønt tjek uden at siden er rettet.',
+    ),
   button: () =>
     html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
   field: () =>
@@ -624,6 +662,9 @@ function pairUp(out: string[]): string[] {
 }
 
 const BOOK_CSS = `
+.book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
+.book-faint { opacity: .35; }
+.book-dot { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: 50%; background: var(--danger); }
 .book-chart-dark { display: none; }
 @media (prefers-color-scheme: dark) { .book-chart-light { display: none; } .book-chart-dark { display: block; } }
 [data-theme="dark"] .book-chart-light { display: none; }

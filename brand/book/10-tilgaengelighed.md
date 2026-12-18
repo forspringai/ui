@@ -3,12 +3,23 @@ title: Tilgængelighed
 lede: WCAG 2.2 AA på alle flader i både lys og mørk visning.
 hero: access
 ---
+## Kontrast
 - Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.
+- Links i løbende tekst er understreget.
+
+:::sample contrast
+:::
+
+## Status
+- Status er aldrig kun farve. Der er et ord eller et ikon med.
+- Intet en person har brug for står kun i en tooltip.
+
+:::sample status
+:::
+
+## Mål, fokus og bevægelse
 - Mål er mindst 24 px. Hovedkontroller er {{control:touch}} under 560 px.
 - Fokus er altid synligt og tegnes med `--ring`. Hver side har et spring-til-indhold.
 - Bevægelse slås fra når brugeren har bedt om det.
-- Status er aldrig kun farve. Der er et ord eller et ikon med.
-- Intet en person har brug for står kun i en tooltip.
-- Links i løbende tekst er understreget.
 - Overskrifter står i rækkefølge. Én h1 pr. side.
 - Hvert diagram har en tekst eller en tabel ved siden af.

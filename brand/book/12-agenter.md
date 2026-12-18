@@ -15,4 +15,9 @@ Arbejdsgangen i korte træk (en samlet SKILL.md kommer sammen med tjekket):
 Spørg et menneske om: ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 
 ## Regler og filer
+
+:::sample audit
+:::
+
+
 Hver regel får et navn og en status i en regelfil, når tjekket kommer. Så vises det for hver regel om audit kan finde den. Resten skal et menneske eller en agent se efter.
