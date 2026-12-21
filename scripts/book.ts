@@ -146,7 +146,8 @@ const tiles = (doHtml: Html, doNote: string, dontHtml: Html, dontNote: string): 
 
 export const SAMPLES: Record<string, () => Html> = {
   // The slide and hero samples hold an h1 of their own: a specimen on a book page that has its own h1 (one-h1 skips it).
-  slides: () => html`<div data-ui-audit-specimen>${raw(slidesMarkup('../brand/'))}</div>`,
+  slides: () =>
+    html`<div data-ui-audit-specimen data-lockup-sample>${raw(slidesMarkup('../brand/'))}</div>`,
   hero: () =>
     html`<div class="hero" data-ui-audit-specimen><h1>Hjemmesider der svarer jeres kunder</h1><p class="lede">I får en side der er hurtig og let at læse.</p><a class="button" href="/kontakt">Book et møde</a></div>`,
   steps: () =>
@@ -193,7 +194,7 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<img src="../brand/forspring/logo.svg" alt="Forspring" height="48"${raw(style ? ` style="${style}"` : '')}>`
     const dont = (art: Html, note: string) =>
       html`<div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-logobox">${art}</div><small>${note}</small></div>`
-    return html`<div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-logobox">${logo()}</div><small>Filen som den er. Med fri plads rundt.</small></div>${dont(
+    return html`<div class="book-dd" data-lockup-sample><div class="book-do"><b>Sådan</b><div class="book-logobox">${logo()}</div><small>Filen som den er. Med fri plads rundt.</small></div>${dont(
       logo('transform:scaleX(1.6) rotate(-6deg)'),
       'Strakt og drejet. Figuren ser altid ens ud.',
     )}${dont(
@@ -211,7 +212,7 @@ export const SAMPLES: Record<string, () => Html> = {
     // logo.svg carries its clear space as its margin (src/brand.ts lockup()): the file's edge is a quarter doll height out.
     const b = lockup(readWordmarks(ROOT), 'forspring').box
     const pct = (n: number, of: number) => `${Math.round((n / of) * 10000) / 100}%`
-    return html`<div class="book-clear"><div class="book-clearbox"><span class="book-clearinner" style="${`inset:${pct(CLEAR, b.height)} ${pct(CLEAR, b.width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" height="72"></div><small>Den stiplede ramme er filens kant. Den prikkede linje er logoets kant. Afstanden er en kvart figurhøjde. Filen har den fri plads med.</small></div>`
+    return html`<div class="book-clear" data-lockup-sample><div class="book-clearbox"><span class="book-clearinner" style="${`inset:${pct(CLEAR, b.height)} ${pct(CLEAR, b.width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" height="72"></div><small>Den stiplede ramme er filens kant. Den prikkede linje er logoets kant. Afstanden er en kvart figurhøjde. Filen har den fri plads med.</small></div>`
   },
   fields: () =>
     tiles(
@@ -232,7 +233,7 @@ export const SAMPLES: Record<string, () => Html> = {
   poster: () =>
     html`<div class="book-poster"><span class="book-poster-mark" aria-hidden="true"></span><strong>Hele fladen i én farve</strong><small>Figur og tekst i --primary-foreground.</small></div>`,
   padding: () =>
-    html`<div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften er space-5 (20 px), et trin fra skalaen.</small></div>`,
+    html`<div class="book-padbox"><div class="book-padinner"><span>Indhold</span></div><small>Luften er space-5 (20 px), et trin fra skalaen.</small></div>`,
   targets: () =>
     tiles(
       html`<div class="book-row">${button({ label: 'Gem' })}${button({ label: 'Annullér', variant: 'ghost' })}</div>`,
@@ -382,6 +383,10 @@ const productLabel = (p: string): string => {
 const swatch = (hex: string) =>
   html`<span class="book-swatch" style="${`background:${hex}`}" aria-hidden="true"></span><code>${hex}</code>`
 
+/** A colour's two values side by side, light then dark: a picture of both themes at once, so it is drawn and not styled. */
+const split = (c: { light: string; dark: string }) =>
+  html`<svg class="book-rolefield" viewBox="0 0 2 1" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="1" fill="${c.light}"/><rect x="1" width="1" height="1" fill="${c.dark}"/></svg>`
+
 /** A paper-on-accent contrast, floored to one decimal so a 4.98 is never shown as 5. */
 const paperOn = (m: Model, product: string, mode: 'light' | 'dark') =>
   contrast(m.colors['primary-foreground']![mode]!, m.product[product]!.primary[mode])
@@ -469,7 +474,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       'info',
     ])
     const cell = (r: string) =>
-      html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`
+      html`<div class="book-role">${split(m.colors[r]!)}<code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`
     const all = groups.flatMap(([, rs]) => rs).filter((r) => m.colors[r])
     return html`<div class="book-roles"><div class="book-rolegrid">${all.filter((r) => MAIN.has(r)).map(cell)}</div><details class="book-more"><summary>Alle roller (${all.length - all.filter((r) => MAIN.has(r)).length} flere)</summary>${groups.map(
       ([name, rs]) =>
@@ -477,7 +482,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
           .filter((r) => m.colors[r] && !MAIN.has(r))
           .map(
             (r) =>
-              html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
+              html`<div class="book-role">${split(m.colors[r]!)}<code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
           )}</div></section>`,
     )}</details></div>`
   },
@@ -493,7 +498,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
     }
     return html`<div class="book-products">${m.products.map(
       (p) =>
-        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}">lys</span><span style="${`background:${m.product[p]!.primary.dark};color:${m.colors['primary-foreground']!.dark}`}">mørk</span></span><small>Kontrast for figur og tekst på farven: <span class="book-nowrap">lys ${oneDecimal(paperOn(m, p, 'light'))} / mørk ${oneDecimal(paperOn(m, p, 'dark'))}</span></small></div>`,
+        html`<div class="book-product" data-lockup-sample><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><div class="book-productcol">${split(m.product[p]!.primary)}<small>lys</small><small>mørk</small></div><small>Kontrast for figur og tekst på farven: <span class="book-nowrap">lys ${oneDecimal(paperOn(m, p, 'light'))} / mørk ${oneDecimal(paperOn(m, p, 'dark'))}</span></small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -517,7 +522,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       .filter((r) => /^chart-\d+$/.test(r))
       .map(
         (r) =>
-          html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r.replace('chart-', '')}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
+          html`<div class="book-role">${split(m.colors[r]!)}<code>${r.replace('chart-', '')}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
       )}</div>`,
   space: (m) =>
     html`<div class="book-spaces">${Object.entries(m.space).map(
@@ -527,19 +532,27 @@ const TABLES: Record<string, (m: Model) => Html> = {
   radius: (m) =>
     html`<div class="book-radii">${RADII(m).map(
       (n) =>
-        html`<div class="book-radius"><span class="book-corner" style="${`border-radius:${m.radius[n]}px`}" aria-hidden="true"></span><code>${n}</code><small>${px(m.radius[n]!)}</small></div>`,
+        html`<div class="book-radius"><code>${n}</code><small>${px(m.radius[n]!)}</small><span class="book-corner" style="${`border-radius:var(--radius-${n})`}" aria-hidden="true"></span></div>`,
     )}</div>`,
   type: (m) =>
     html`<div class="book-types">${Object.entries(m.text).map(
       ([ladder, steps]) =>
-        html`<section class="book-typegroup" aria-label="${LADDER[ladder] ?? ladder}"><h3>${LADDER[ladder] ?? ladder}</h3>${Object.entries(
+        html`<section class="book-typegroup" aria-label="${LADDER[ladder] ?? ladder}"><h3>${LADDER[ladder] ?? ladder}</h3><ul class="book-typelist">${Object.entries(
           steps,
         ).map(([step, size]) => {
           const f = faceOf(ladder, step)
-          return html`<div class="book-typerow"><span class="book-typesample" style="${`font-size:min(${size}px,${Math.max(8, Math.round(size / 4))}vw);line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase' : ''}`}">Hvem svarer kunden?</span><code>${ladder}-${step}</code><small>${px(size)} · ${FONT_NAME[f.font]} ${f.weight}${f.upper ? ' · store bogstaver' : ''} · linjehøjde ${da(m.leading[ladder]![step]!)}</small></div>`
-        })}</section>`,
+          // A step with a smaller size for a phone is drawn as a page draws it: fluid between the two.
+          const min = m.text[ladder]![`${step}-min`]
+          const font = min ? `clamp(${min}px,7vw,${size}px)` : `${size}px`
+          return html`<li class="book-typerow"><code>${ladder}-${step}</code><small>${px(size)} · ${FONT_NAME[f.font]} ${f.weight}${f.upper ? ' · store bogstaver' : ''} · linjehøjde ${da(m.leading[ladder]![step]!)}</small><span class="book-typesample"${raw(f.upper ? ' data-eyebrow' : '')} style="${`font-size:${font};line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase;color:var(--muted-foreground)' : ''}`}">Hvem svarer?</span></li>`
+        })}</ul></section>`,
     )}</div>`,
 }
+
+/** An arrow of a diagram, 32 px: drawn, so it turns with the flow on a phone. */
+const ARROW = raw(
+  '<svg class="book-arrow" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+)
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
@@ -576,9 +589,9 @@ const HEROES: Record<string, (m: Model) => Html> = {
   audit: () =>
     html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code><span>390 px lys</span> · <span>390 px mørk</span></code><code><span>1440 px lys</span> · <span>1440 px mørk</span></code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
   flow: () =>
-    html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
+    html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span>${ARROW}<span>Tokens</span>${ARROW}<span>Bogen</span></div>`,
   type: () =>
-    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span style="font-family:var(--font-mono)">Aa<small>Mono</small></span></div>`,
+    html`<div class="book-hero-type" aria-hidden="true"><span style="font-family:var(--font-display)">Aa<small>Condensed</small></span><span style="font-family:var(--font-sans)">Aa<small>Archivo</small></span><span><code>Aa</code><small>Mono</small></span></div>`,
 }
 
 /** The value one `{{spec}}` stands for. Throws a plain Error for an unknown or empty one. */
@@ -719,6 +732,8 @@ export type Page = {
   title: string
   lede: string
   hero?: string
+  /** The page's name in the menu, when its title is too long for one line there. */
+  menu?: string
   src: string
   bodyFrom: number
 }
@@ -736,8 +751,8 @@ export function readPages(dir: string): Page[] {
     if (end < 0) return fail(rel, 1, 'the front matter is not closed with ---')
     const front: Record<string, string> = {}
     lines.slice(1, end).forEach((l, i) => {
-      const m = /^(title|lede|hero): (.+)$/.exec(l)
-      if (!m) return fail(rel, i + 2, 'front matter holds only title:, lede: and hero:')
+      const m = /^(title|lede|hero|menu): (.+)$/.exec(l)
+      if (!m) return fail(rel, i + 2, 'front matter holds only title:, lede:, hero: and menu:')
       front[m[1]!] = m[2]!
     })
     for (const k of ['title', 'lede']) if (!front[k]) fail(rel, 1, `front matter has no ${k}`)
@@ -748,6 +763,7 @@ export function readPages(dir: string): Page[] {
       title: front.title!,
       lede: front.lede!,
       hero: front.hero,
+      menu: front.menu,
       src,
       bodyFrom: end + 1,
     }
@@ -895,7 +911,7 @@ function renderBody(c: Ctx): string {
         const logo = c.logos[`brand/${m[2]}/logo.svg`]
         if (!logo) fail(p.file, ln, `no logo for "${m[2]}" in brand/`)
         out.push(
-          `<figure class="book-logo"><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="64"></figure>`,
+          `<figure class="book-logo" data-lockup-sample><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="64"></figure>`,
         )
       }
     } else if ((m = /^\{\{table:([a-z]+)\}\}$/.exec(l.trim()))) {
@@ -999,16 +1015,14 @@ function pairMode(text: string[], art: string[]): 'side' | 'stack' {
 
 const WIDE_SAMPLES = ['slides', 'steps', 'pricing']
 
-/** A section (h2 and what follows) that holds a sample or a logo becomes a pair (see pairMode). */
+/**
+ * The page's blocks in class-less <section>s, so the kit's own rhythm sets them the section step apart: one per h2 with what
+ * follows it, and one for what stands before the first h2. A section that holds a sample or a logo becomes a pair (see pairMode).
+ */
 function pairUp(out: string[]): string[] {
   const res: string[] = []
   let k = 0
   while (k < out.length) {
-    if (!out[k]!.startsWith('<h2')) {
-      res.push(out[k]!)
-      k++
-      continue
-    }
     let e = k + 1
     while (e < out.length && !out[e]!.startsWith('<h2')) e++
     const sec = out.slice(k, e)
@@ -1021,13 +1035,13 @@ function pairUp(out: string[]): string[] {
     const art = sec.filter(isArt)
     // A sample of a whole page width (slides, three cards in a row) takes the page's width: in a pair's column it would be a third.
     if (!art.length || art.some((x) => WIDE_SAMPLES.some((w) => x.includes(`data-sample="${w}"`))))
-      res.push(...sec)
+      res.push(`<section>${sec.join('\n')}</section>`)
     else
       res.push(
-        `<div class="book-pair" data-mode="${pairMode(
+        `<section><div class="book-pair" data-mode="${pairMode(
           sec.filter((x) => !isArt(x)),
           art,
-        )}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div>`,
+        )}"><div class="book-pair-text">${sec.filter((x) => !isArt(x)).join('\n')}</div><div class="book-pair-art">${art.join('\n')}</div></div></section>`,
       )
     k = e
   }
@@ -1043,18 +1057,19 @@ const BOOK_CSS = `
 .book-chart-sm { display: none; }
 @media (max-width: 700px) { .book-chart-lg { display: none; } .book-chart-sm { display: block; } }
 .book-mini { inline-size: 100%; max-inline-size: none; }
-.book-hero-spaces { display: grid; gap: var(--space-2); align-content: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-spaces { display: grid; gap: var(--space-2); align-content: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-hero-spaces span { display: block; block-size: var(--space-4); max-inline-size: 100%; background: var(--primary); border-radius: var(--radius-control); }
 .book-sources { display: grid; gap: var(--space-3); }
 .book-sources div { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-sources small { color: var(--muted-foreground); }
-.book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
-.book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; color: var(--primary-foreground); }
+.book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-card); }
+.book-poster strong { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); color: var(--primary-foreground); }
 .book-poster .book-poster-mark { inline-size: 56px; block-size: 56px; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/mark.svg) center / contain no-repeat; mask: url(../brand/forspring/mark.svg) center / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
-.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--space-5) color-mix(in srgb, var(--primary) 12%, transparent); }
+.book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
+.book-padinner span { display: block; background: var(--card); }
 .book-padbox small { color: var(--muted-foreground); }
-.book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
+.book-tiny { padding: 0 var(--space-1); font-size: 11px; border: 1px solid var(--border); }
 /* The hero art of page 09: one title slide drawn at 16:9 (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { align-content: space-between; justify-items: start; }
@@ -1073,7 +1088,7 @@ const BOOK_CSS = `
 /* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
    a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
    and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches. */
-.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); white-space: pre-wrap; overflow-wrap: anywhere;
+.book-pre { max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); white-space: pre-wrap; overflow-wrap: anywhere;
   background:
     linear-gradient(to right, var(--card) 30%, transparent) left / var(--space-10) 100% no-repeat local,
     linear-gradient(to left, var(--card) 30%, transparent) right / var(--space-10) 100% no-repeat local,
@@ -1081,40 +1096,37 @@ const BOOK_CSS = `
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--foreground) 22%, transparent), transparent) right / var(--space-3) 100% no-repeat scroll,
     var(--card); }
 .book-pre code { white-space: inherit; overflow-wrap: inherit; }
-main .book-pre { margin-block: var(--space-4) 0; }
-.book-pair-art > .book-pre { margin-block: 0; }
-.book-bar { margin-inline: calc(-1 * var(--space-5)); margin-block: calc(-1 * var(--space-5)); overflow: hidden; border-radius: var(--radius-panel); }
+.book-bar { margin-inline: calc(-1 * var(--space-5)); margin-block: calc(-1 * var(--space-5)); overflow: hidden; border-radius: var(--radius-card); }
 .book-bar .bar { border-bottom: 0; }
 .book-rhythm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: end; }
 .book-rhythm-step { display: grid; gap: var(--space-1); justify-items: start; }
-.book-rhythm-pair { display: grid; inline-size: 100%; }
-.book-rhythm-pair span { display: block; block-size: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--background); }
-.book-rhythm-pair i { display: block; background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.book-rhythm-pair { display: grid; inline-size: 100%; border-radius: var(--radius-card); background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.book-rhythm-pair span { display: block; block-size: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-rhythm small, .book-ctl small, .book-bps small { color: var(--muted-foreground); }
 .book-rhythm code { overflow-wrap: anywhere; }
-.book-ctl { display: grid; gap: var(--space-3); }
-.book-ctl small + .book-row { margin-block-start: var(--space-3); }
+.book-ctl { display: grid; gap: var(--rhythm-field); }
+.book-ctl small + .book-row { margin-block-start: var(--rhythm-stack); }
 .book-bps { display: grid; gap: var(--space-3); }
 .book-bp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .book-bp-bar { display: block; block-size: var(--space-3); border-radius: var(--radius-control); background: var(--primary); }
 .book-bp small { font-variant-numeric: tabular-nums; }
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.book-pair-art .book-logo { margin: 0; }
-.book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; margin-block: var(--space-4); }
+.book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; }
 .book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
-.book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 @media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
 .book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
 .book-hero-type small { font-family: var(--font-sans); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
+.book-hero-type code { font-size: inherit; }
 .book-hero-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.book-hero-type span { min-inline-size: 0; font-size: min(var(--text-marketing-h1-min), 12vw); }
+.book-hero-type span { min-inline-size: 0; font-size: var(--text-marketing-h1-min); }
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-cards li:last-child { grid-column: 1 / -1; }
 .book-product:first-child { grid-column: span 2; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
-.book-hero-flow i { flex: 0 0 auto; }
+.book-arrow { flex: 0 0 auto; }
 @media (max-width: 700px) {
   .book-product:first-child { grid-column: auto; }
 }
@@ -1122,14 +1134,13 @@ main .book-pre { margin-block: var(--space-4) 0; }
 .book-box-full { border: 1px solid var(--border); }
 .book-box-half { border: 1px solid var(--border); border-inline-end: 0; border-block-end: 0; }
 .book-hero-fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); }
-.book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
-.book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
-.book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
+.book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
+.book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
-.book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
-.book-productcol span { display: grid; place-items: center; font-size: var(--text-chrome-label); font-weight: 600; }
+.book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
+.book-productcol .book-rolefield { grid-column: 1 / -1; }
 .book-product small { color: var(--muted-foreground); }
-.book-more { margin-block: var(--space-4) var(--space-6); }
 .book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
 .book-more[open] > summary { margin-block-end: var(--space-5); }
 .book-role code { overflow-wrap: anywhere; white-space: normal; }
@@ -1137,10 +1148,10 @@ main .book-pre { margin-block: var(--space-4) 0; }
 .book-typerow > code { grid-column: 1; grid-row: 1; }
 .book-typerow > small { grid-column: 1; grid-row: 2; }
 .book-typerow > .book-typesample { grid-column: 2; grid-row: 1 / span 2; }
-@media (max-width: 700px) { .book-typerow { grid-template-columns: minmax(0, 1fr); } .book-typerow > .book-typesample { grid-column: 1; grid-row: auto; } }
+@media (max-width: 700px) { .book-typerow { grid-template-columns: minmax(0, 1fr); } .book-typerow > * { grid-column: 1; grid-row: auto; } .book-typerow > .book-typesample { grid-column: 1; grid-row: auto; } }
 .book-hero-art { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .book-hero-art { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); } }
-.book-say { margin: 0; font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.15; }
+.book-say { margin: 0; font-size: var(--text-content-lede); line-height: var(--leading-content-lede); color: var(--foreground); }
 .book-faint { opacity: .35; }
 .book-dot { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: 50%; background: var(--danger); }
 .book-chart-dark { display: none; }
@@ -1162,88 +1173,87 @@ main .book-pre { margin-block: var(--space-4) 0; }
 .book-do { border-color: var(--success); }
 .book-dont { border-color: var(--danger); }
 .book-dd small { color: var(--muted-foreground); }
-/* the text+example pair: one grid (columns 1fr 1.2fr), two modes (data-mode), one gap token; the space between blocks is the h2's (below) */
-.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-block: var(--space-8) 0; }
-.book-pair-text > h2:first-child { margin-block-start: 0; }
-.book-pair-art > .book-sample { margin-block: 0; }
-@media (max-width: 1099px) { .book-pair-text > :last-child { margin-block-end: 0; } }
-.book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
-@media (min-width: 1100px) { main ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
+/* the text+example pair: one grid (columns 1fr 1.3fr), two modes (data-mode), one gap token; the space between blocks is the rhythm's (below) */
+.book-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rhythm-stack); }
+/* The rhythm: sections stand the section step apart (the kit's), the blocks of a section the stack step, a heading binds to what follows it. */
+main > section > *, .book-pair-text > * { margin-block: 0; }
+main > section > * + *, .book-pair-text > * + * { margin-block-start: var(--rhythm-stack); }
+main > section > :is(h2, h3, h4) + *, .book-pair-text > :is(h2, h3, h4) + * { margin-block-start: var(--rhythm-field); }
+main small { font-size: var(--text-content-small); line-height: var(--leading-content-small); }
+.book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rhythm-stack); align-content: start; }
+@media (min-width: 1100px) { main > section > ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main > section > ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
 @media (min-width: 1100px) {
-  .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: var(--space-8); align-items: start; }
+  .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: var(--space-8); align-items: start; }
   .book-pair[data-mode="stack"] { align-items: stretch; }
   .book-pair[data-mode="stack"] > .book-pair-text { grid-column: 1 / -1; }
   .book-pair[data-mode="stack"] > .book-pair-art { display: contents; }
   .book-pair[data-mode="stack"] > .book-pair-art > .book-sample { display: grid; align-content: center; }
-  .book-pair[data-mode="stack"] > .book-pair-art > * { margin: 0; }
 }
-main h2 { margin-block-start: var(--space-8); }
-main .book-pairs, main .book-sample, main .book-table, main .book-figure { margin-block-end: 0; }
-.book-pair-art > * { margin-block-start: 0; }
+.book-pair-art > * { margin-block: 0; }
 .book-hero-access b { color: inherit; }
 .book-hero-shapes span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
 .book-hero-shapes small { color: var(--muted-foreground); }
-.book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-hero-logo img { max-inline-size: 100%; block-size: auto; display: block; }
 .book-hero-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); align-items: center; }
 .book-hero-products img { display: block; max-inline-size: 100%; }
 .book-hero-components { display: grid; gap: var(--space-4); }
-.book-hero-language { display: grid; gap: var(--space-3); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-language { display: grid; gap: var(--space-3); font-size: var(--text-content-h3); line-height: var(--leading-content-h3); color: var(--foreground); }
 .book-hero-slide { padding: 0; border: 0; background: none; }
-.book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-hero-pattern img { opacity: .9; }
 .book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }
 @media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
-.book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
-.book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
-.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
-.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); color: var(--foreground); }
+.book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-hero-access b { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); }
+.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); }
+.book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); }
 .book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
-.book-hero-flow i { font-style: normal; font-size: var(--text-content-h1); }
+.book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
 /* On a phone the flow runs down: after the rules above, so its boxes take the full width, all three alike, and stay low. */
 @media (max-width: 700px) {
   .book-hero-flow { flex-direction: column; align-items: stretch; gap: var(--space-1); }
   .book-hero-flow span { flex: none; padding: var(--space-3); }
-  .book-hero-flow i { transform: rotate(90deg); text-align: center; font-size: var(--text-content-h2); line-height: 1; }
+  .book-arrow { transform: rotate(90deg); align-self: center; }
 }
 .book-hero-audit code span { white-space: nowrap; }
 .book-spaces, .book-radii { display: grid; gap: var(--space-2); }
 .book-spaces { max-inline-size: 36rem; }
-.book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.book-radii { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
 .book-radius { display: grid; gap: var(--space-1); }
 .book-spacerow { display: grid; grid-template-columns: 3rem 7rem 5rem; align-items: center; gap: var(--space-3); }
 .book-spacerow small, .book-radius small { color: var(--muted-foreground); }
 .book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
-.book-cards { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
-.book-cards a { display: grid; gap: var(--space-2); align-content: start; block-size: 100%; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: inherit; text-decoration: none; }
-.book-cards a:hover { border-color: var(--primary); }
-.book-cards strong { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.1; }
-.book-cards span { color: var(--body-foreground); }
-.book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-cards { list-style: none; padding: 0; margin: var(--rhythm-section) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
+/* The whole card is the page's link: the link holds the heading and its ::after covers the card. */
+.book-cards li { position: relative; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.book-cards li:hover { border-color: var(--primary); }
+.book-cards a { color: inherit; text-decoration: none; }
+.book-cards a::after { content: ""; position: absolute; inset: 0; }
+.book-cards a { display: block; }
+.book-cards p { margin: 0; }
+.book-build { display: block; margin-block-start: var(--rhythm-section); color: var(--muted-foreground); font-family: var(--font-mono); }
 .has-menu .wrap { max-width: 1600px; }
 .app > main { max-width: 100%; }
-.book-hero { display: grid; gap: var(--space-8); align-items: center; margin-block-end: var(--space-8); }
-.book-hero h1 { font-size: var(--text-marketing-h1-min); line-height: 1.05; margin: 0 0 var(--space-4); }
-.book-hero .lede { font-size: var(--text-marketing-lede); }
+.book-hero { display: grid; gap: var(--space-8); align-items: center; }
 .book-hero-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .book-hero-colors b { color: inherit; }
-.book-hero-colors span { border-color: color-mix(in srgb, var(--foreground) 35%, transparent) !important; display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); font-family: var(--font-display); font-size: var(--text-content-h2); }
+.book-hero-colors span { border-color: color-mix(in srgb, var(--foreground) 35%, transparent) !important; display: flex; align-items: flex-end; aspect-ratio: 3 / 4; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-.book-hero-type span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); font-size: var(--text-marketing-h1-min); background: var(--card); }
-@media (min-width: 1100px) { .book-hero h1 { font-size: var(--text-marketing-h1); } }
+.book-hero-type span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--text-marketing-h1-min); background: var(--card); }
 .book-roles, .book-types { display: grid; gap: var(--space-8); max-inline-size: none; }
 .book-rolegroup h3, .book-typegroup h3 { margin: 0 0 var(--space-3); }
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
 .book-role { display: grid; gap: var(--space-1); }
-.book-rolefield { display: block; block-size: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.book-rolefield { display: block; inline-size: 100%; block-size: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .book-role small, .book-typerow small { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.book-typelist { list-style: none; margin: 0; padding: 0; }
 .book-typerow { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
-.book-sample { max-inline-size: 75rem; margin-block: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); display: grid; gap: var(--space-4); }
+.book-sample { max-inline-size: 75rem; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); display: grid; gap: var(--space-4); }
 /* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
 @media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
@@ -1251,15 +1261,16 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-stack { display: grid; gap: var(--space-3); max-inline-size: var(--layout-measure); }
 .book-swatch { display: inline-block; inline-size: var(--space-5); block-size: var(--space-5); border-radius: var(--radius-control); border: 1px solid var(--border); vertical-align: middle; margin-inline-end: var(--space-2); }
 .book-space { display: inline-block; block-size: var(--space-3); background: var(--primary); }
-.book-corner { display: inline-block; inline-size: var(--space-8); block-size: var(--space-8); border: 2px solid var(--primary); }
+.book-corner { display: inline-block; inline-size: var(--space-16); block-size: var(--space-16); border: 2px solid var(--primary); }
 .book-table code { white-space: nowrap; }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-slide small { color: var(--muted-foreground); }
-.book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
-.book-logo { margin: var(--space-4) 0; }
+.book-slide-lead strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
+@media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
+.book-logo { margin: 0; }
 .book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
-.book-table { margin-block: var(--space-4); overflow-x: auto; max-inline-size: 75rem; }
-.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-8); flex-wrap: wrap; }
+.book-table { overflow-x: auto; max-inline-size: 75rem; }
+.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
 .book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
@@ -1312,7 +1323,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
       {
         items: [
           { label: 'Indhold', href: 'index.html' },
-          ...pages.map((p) => ({ label: p.title, href: `${p.slug}.html` })),
+          ...pages.map((p) => ({ label: p.menu ?? p.title, href: `${p.slug}.html` })),
         ],
       },
     ],
@@ -1354,7 +1365,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><h2>${p.title}</h2></a><p>${p.lede}</p></li>`)}</ol>`,
   )
   return files
 }

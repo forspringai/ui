@@ -1,0 +1,147 @@
+{
+  "why": "The design audit's findings on the built book pages (dist/book/*.html) that stand, by page, rule, theme and width (D-270). This file is never raised: the book is where the kit's rules are taught, so a page that breaks one teaches the fault. A new or higher count is fixed in scripts/book.ts or the page, never written here, and the book's own chrome gets no waiver and no specimen mark (only slides and logos shown as pictures have one). A lower count fails too: shrink this file in the same change.",
+  "marketing": [
+    {
+      "page": "04-skrift",
+      "reason": "It shows a hero and the marketing type steps; the page itself says a page with a hero is checked with --marketing."
+    },
+    {
+      "page": "06-komponenter",
+      "reason": "It shows the three cards, the prices and the quote of a marketing page; page 12 says such a page is checked with --marketing."
+    },
+    {
+      "page": "09-slides",
+      "reason": "It shows the five slide types; the page itself says a page with slides is checked with --marketing."
+    }
+  ],
+  "entries": [
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "light",
+      "width": 390,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "light",
+      "width": 800,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "light",
+      "width": 1280,
+      "count": 2,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "light",
+      "width": 1440,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "dark",
+      "width": 390,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "dark",
+      "width": 800,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "dark",
+      "width": 1280,
+      "count": 2,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "07-grafik",
+      "rule": "alignment-shared-edge",
+      "theme": "dark",
+      "width": 1440,
+      "count": 1,
+      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "light",
+      "width": 390,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "light",
+      "width": 800,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "light",
+      "width": 1280,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "light",
+      "width": 1440,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "dark",
+      "width": 390,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "dark",
+      "width": 800,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "dark",
+      "width": 1280,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    },
+    {
+      "page": "10-tilgaengelighed",
+      "rule": "axe",
+      "theme": "dark",
+      "width": 1440,
+      "count": 1,
+      "reason": "The wrong example under Kontrast is grey text too faint to read, shown to be seen. It goes when the example does."
+    }
+  ]
+}

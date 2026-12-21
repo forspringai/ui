@@ -27,7 +27,7 @@ hero: language
 - Et citat står i en `figure class="quote"` med kilden under. Skriften står på [Skrift](04-skrift.md#citater). Et citat er ægte. Et eksempel på et citat siger at det er et eksempel.
 
 ## Engelske sider
-- En engelsk side følger de samme regler: pointen først, korte sætninger, næsten ingen kommaer, ingen hype, ingen udråbstegn, ingen lange tankestreger og ingen emojis.
+- En engelsk side følger de samme regler: pointen først, korte sætninger og næsten ingen kommaer. Undgå hype, udråbstegn, lange tankestreger og emojis.
 - En side har ét sprog. Sæt `lang="en"` på `html`.
 - Det der skifter er sproget. Hjemmesiden skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.
 - Knapper og kittets egne ord findes på begge sprog. Brug kittets engelske ord og skriv dem ikke om.
