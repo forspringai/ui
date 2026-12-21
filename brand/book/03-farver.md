@@ -23,6 +23,8 @@ Kontrast for figur og tekst på produktets farve (lys visning / mørk visning): 
 ## Farvernes roller
 Skriv rollens navn i koden og aldrig en hexkode. Så virker siden både lys og mørk. Uden `data-theme` følger siden brugerens system. `data-theme="dark"` på `html` låser den i mørk visning.
 
+Produktets farve kommer fra `data-product` på `html`, for eksempel `data-product="sitespring"`. Forspring blå er ingen `data-product`. Det gælder Forsprings egne sider og en side for noget der ikke er et af de seks produkter. Find aldrig selv på en værdi.
+
 {{table:roles}}
 
 ## Status

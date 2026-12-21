@@ -132,6 +132,61 @@ Kontakten er en knap med `role="switch"` i sin egen formular. Den gemmer med det
 </form>
 ```
 
+## Tre kort på en række
+Tre kort står på en række i klassen `three`. På en telefon står de under hinanden. Trin er en `ol` så rækkefølgen er med uden numre foran overskrifterne. Kortets titel er en h3 under afsnittets h2. Klasserne `three`, `price` og `quote` og deres CSS står i [Markedssiden](12-agenter.md#markedssiden). Kopiér CSS-blokken derfra.
+
+:::sample steps
+:::
+
+```html
+<ol class="three">
+  <li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li>
+  <li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li>
+  <li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li>
+</ol>
+```
+
+## Priskort
+Tre priskort er tre kort i `three`. Prisen har klassen `price`: Archivo 600 og aldrig Condensed. Under prisen står hvad den dækker. Et eksempel er mærket med eksempeltal. Priskortene har ingen knap. Sidens ene handling står i toppen.
+
+:::sample pricing
+:::
+
+```html
+<div class="three">
+  <div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div>
+  <div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div>
+  <div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div>
+</div>
+```
+
+## Citat
+Et citat er en `figure` med klassen `quote`. Citatet står i `blockquote` og kilden i `figcaption`. Teksten er Archivo med luftig linjehøjde (se [Citater](04-skrift.md#citater)). Ingen kant og ingen skygge. Et citat er ægte og har en kilde. Et eksempel siger at det er et eksempel.
+
+:::sample quote
+:::
+
+```html
+<figure class="quote">
+  <blockquote><p>„Nu svarer vi kunderne samme dag.“</p></blockquote>
+  <figcaption>Acme A/S. Et eksempel på et citat.</figcaption>
+</figure>
+```
+
+## Spørgsmål og svar
+Hvert spørgsmål er en fold: `details` med klassen `explain`. Spørgsmålet står i `summary` og svaret i et `p`. Foldene står i `div class="faq"` med `--rhythm-actions` imellem så to spørgsmål aldrig rører hinanden. Den virker uden script.
+
+:::sample faq
+:::
+
+```html
+<div class="faq">
+  <details class="explain"><summary>Hvad sker der på mødet?</summary><p>Vi spørger hvad der tager tid hos jer. Så siger vi hvad vi kan gøre.</p></details>
+  <details class="explain"><summary>Hvor lang tid tager det?</summary><p>Det afhænger af siden. Vi siger det før vi går i gang.</p></details>
+  <details class="explain"><summary>Kan vi selv rette teksten?</summary><p>Ja. I retter teksten selv når siden er i luften.</p></details>
+</div>
+```
+
 ## Mærker og signaler
 - Et mærke (`tag`) er status eller slags for én ting: Betalt, Forfalden eller Kunde.
 - Det farvede mærke (`tag primary`) betyder ny eller nuværende, for eksempel Ny eller Denne enhed. Det er aldrig en status.
