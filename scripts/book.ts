@@ -773,7 +773,8 @@ function pairUp(out: string[]): string[] {
     const isArt = (x: string) =>
       x.startsWith('<div class="book-sample"') ||
       x.startsWith('<figure class="book-logo"') ||
-      x.startsWith('<div class="book-table"><div class="book-radii"')
+      x.startsWith('<div class="book-table"><div class="book-radii"') ||
+      x.startsWith('<div class="book-table"><div class="book-spaces"')
     const art = sec.filter(isArt)
     if (!art.length || art.some((x) => x.includes('data-sample="slides"'))) res.push(...sec)
     else

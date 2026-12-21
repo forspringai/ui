@@ -8,14 +8,14 @@ Alle trin er delelige med fire. Luften inde i en boks er et trin fra skalaen.
 
 {{table:space}}
 
+:::sample padding
+:::
+
 ## Faste regler
 - Indholdet er cirka 1200 px bredt og lang tekst højst {{measure}} bred i en konsol.
 - En boks har kant hele vejen rundt eller slet ingen.
 - Kun menuer og dialoger har skygge. Kontakten (tænd/sluk) har en lille skygge på sit håndtag.
 - Knapper er {{control:height}} høje.
-
-:::sample padding
-:::
 
 :::sample box
 :::
