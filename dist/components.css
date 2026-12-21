@@ -355,8 +355,8 @@
   /* Spring's chat (D-267): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm, and so does
      the body of barecn's alert (a class-less section) in the chat's error. Here, in the
      base layer, because the rhythm rule above is here too and a page may order this layer after the components layer. */
-  .spring-chat-content > section,
-  .spring-chat-error > section {
+  .spring-chat-content > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  .spring-chat-error > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-top: 0;
   }
 
