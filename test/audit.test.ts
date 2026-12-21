@@ -8328,6 +8328,38 @@ describe('cell-two-facts (D-260)', () => {
   }, 60_000)
 })
 
+// stacked-touch under the bar (D-NEXT): the first box of main touches the bar above it. Always an error.
+describe('stacked-touch under the bar (D-NEXT)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const st = (r: AuditResult) => all(r).filter((f) => f.rule === 'stacked-touch')
+
+  test('a card at 0 px under the bar is an error, at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-bar-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    for (const w of [1280, 380]) {
+      const f = st(r).filter((x) => x.width === w)
+      expect(f).toHaveLength(1)
+      expect(f[0]!.severity).toBe('error')
+      expect(f[0]!.value).toMatch(/the first box of the page touches the bar/)
+    }
+  }, 60_000)
+
+  test('the kit standard page and a full-bleed band under the bar have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-bar-green'), fx('stacked-touch-bar-band')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(st(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+    // both rules pass on the same page: the card sits 24 px under the bar, the most bar-gap allows
+    expect(all(r).filter((f) => f.rule === 'bar-gap')).toEqual([])
+  }, 60_000)
+})
+
 // D-263, D-264: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the
 // recipe's own files), audited as the recipe tells an app: the rich-app checks, basics as errors, the theme given with --theme, light
 // and dark. The page is served the way the host serves an app: the CSP `base-uri 'none'` (a <base> tag is void), every unknown path

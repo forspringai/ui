@@ -888,6 +888,12 @@
     margin-bottom: var(--rhythm-stack);
   }
 
+  /* A standard page in an app's own kit frame (D-NEXT): there main has no top gap of its own (the guard keeps the base main rule off), so a
+     404 or refusal card touched the bar. The card takes the flow step; --rhythm-flow equals --page-top-gap, the most bar-gap allows. */
+  [data-kit] main > .card.std-page:first-child {
+    margin-top: var(--rhythm-flow);
+  }
+
   .std-page .name .tag {
     margin-inline-start: var(--space-2);
     vertical-align: middle;

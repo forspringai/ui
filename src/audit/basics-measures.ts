@@ -3036,7 +3036,9 @@ export function noticeTouch(root: ParentNode = document): BasicsFinding[] {
  * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
  * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
  * ([data-kit]), and a pair that overlaps. The measured gap is the drawn one, so a margin collapse is read as drawn. Reported on
- * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
+ * the lower block, naming both, the gap and the tokens. A third fault (D-NEXT): the first drawn box in main (a card, notice, table frame or
+ * control) 0 to 3 px under the app bar, which is no sibling of it; a full-bleed band without a border is allowed, a page whose body does
+ * not scroll (fit mode) is not read. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function stackedTouch(root: ParentNode = document): BasicsFinding[] {
   const r1 = (n: number) => Math.round(n * 10) / 10
@@ -3178,6 +3180,53 @@ export function stackedTouch(root: ParentNode = document): BasicsFinding[] {
       },
       error: true,
     })
+  }
+  // (3, D-NEXT) the first drawn box in main (a card, notice, table frame or control) touches the bar above it, 0 to 3 px: the bar and
+  // the box have different parents, so no pair above sees them. A full-bleed band (no border) under the bar is allowed (D-247); a page
+  // whose body does not scroll (fit mode) is not read.
+  const bar = root.querySelector('header.bar, .bar')
+  const main = root.querySelector('main, [role="main"]')
+  const noScroll = (el: Element) => getComputedStyle(el).overflowY === 'hidden'
+  if (
+    out.length < 20 &&
+    bar &&
+    main &&
+    !bar.contains(main) &&
+    bar.checkVisibility({ visibilityProperty: true }) &&
+    !noScroll(document.body) &&
+    !noScroll(document.documentElement)
+  ) {
+    const barBottom = bar.getBoundingClientRect().bottom
+    const first = [...main.querySelectorAll('*')].find(
+      (el) => inFlow(el) && (boxLike(el) || isControl(el)) && !el.closest('dialog, [popover]'),
+    )
+    if (first) {
+      const b = first.getBoundingClientRect()
+      const gap = Math.round((b.top - barBottom) * 100) / 100
+      const cs = getComputedStyle(first)
+      const bordered = ['top', 'right', 'bottom', 'left'].some(
+        (s) =>
+          parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
+          cs.getPropertyValue(`border-${s}-style`) !== 'none',
+      )
+      const band = fullBleed(first) && !bordered
+      if (gap >= -1 && gap <= 3 && !band) {
+        out.push({
+          rule: 'stacked-touch',
+          selector: path(first),
+          message: `${words(bar)} (${path(bar)}) and ${words(first)} (${path(first)}) are stacked with ${r1(gap)} px between them: the first box of the page touches the bar`,
+          expected: `a gap under the bar of --page-top-gap (24 px) or more: the first box of main sits a --rhythm-* step below the bar, --rhythm-flow 24 or --rhythm-section 48`,
+          note: "the kit's page frame gives main its top gap; a page whose main has no padding (a data-kit frame, a reset of main's padding) needs the step from a --rhythm token (D-NEXT)",
+          rect: {
+            x: r1(b.left),
+            y: r1(Math.min(barBottom, b.top)),
+            width: r1(b.width),
+            height: r1(Math.abs(gap)),
+          },
+          error: true,
+        })
+      }
+    }
   }
   return out
 }

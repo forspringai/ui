@@ -5142,3 +5142,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Baseline at the start (21 Dec 2026):** 1 entry, GHSA-p4f5-76q4-ffq7, vite 8.3.4 through vitest (dev only), critical.
 - **Tests:** test/dep-audit.test.ts: a made-up critical or high not in the baseline fails (red), the baselined set passes (green), five tool-error shapes and the script itself exit 2, and the SBOM names every package of the lock (checked against the lock's `snapshots:` keys).
 - **Number:** D-266, the next free after D-265 on origin/main.
+
+## D-NEXT: `stacked-touch` also reads the first box of main against the bar above it; a standard page in a kit frame takes the flow step under the bar (no version bump; tick uz1)
+
+- **Fault:** an app's 404 or refusal card touched the top bar (8 of 8 pictures, shell matrix of 17 Dec). The bar (in `header`) and the card (in `main`) have different parents, so D-240's pair of siblings never saw them; in an app's own kit frame (`[data-kit]`) the guard keeps the base `main` top gap off, so nothing spaced the card. Reproduced: bar, then `<main>` with a `.card.std-page`, in a `data-kit` page: 0 px at 390 and at 1440.
+- **Rule (third fault of `stackedTouch`, same name, always an error):** the first drawn box in `main` (a card, notice, table frame, drawn box or control) whose top is 0 to 3 px under the bottom of the bar is a finding. A full-bleed band with no border (D-247) is allowed; a page whose body or root does not scroll (`overflow-y: hidden`, fit mode) is not read.
+- **Kit CSS:** `[data-kit] main > .card.std-page:first-child` takes `margin-top: var(--rhythm-flow)` (24 px), which is `--page-top-gap`, the most `bar-gap` allows; both rules pass on the same page. The kit's own pages (`main.narrow`, 72 px) are unchanged.
+- **Tests:** test/audit.test.ts `stacked-touch under the bar (D-NEXT)`: `stacked-touch-bar-red.html` (a card at 0 px: one error at 1280 and at 380), `stacked-touch-bar-green.html` (the standard page in a kit frame: 24 px, no `stacked-touch` and no `bar-gap`) and `stacked-touch-bar-band.html` (a full-bleed band), light and dark. test/rule-coverage.test.ts lists them.
