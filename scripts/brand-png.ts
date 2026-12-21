@@ -1,6 +1,6 @@
 // Renders the brand PNGs (hub D-101) from the generated SVGs in Chromium, the light variant: the
 // favicons and the logo on a transparent ground, the apple-touch icon and icon-512 on paper. Called
-// by scripts/build.ts; needs Playwright's Chromium (pnpm exec playwright install chromium).
+// by scripts/build.ts only with BRAND_PNG=1 (D-269); needs Playwright's Chromium.
 
 import { PNGS } from '../src/brand.ts'
 import type { Model } from '../src/emit.ts'

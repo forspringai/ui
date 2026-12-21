@@ -5142,3 +5142,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Baseline at the start (21 Dec 2026):** 1 entry, GHSA-p4f5-76q4-ffq7, vite 8.3.4 through vitest (dev only), critical.
 - **Tests:** test/dep-audit.test.ts: a made-up critical or high not in the baseline fails (red), the baselined set passes (green), five tool-error shapes and the script itself exit 2, and the SBOM names every package of the lock (checked against the lock's `snapshots:` keys).
 - **Number:** D-266, the next free after D-265 on origin/main.
+
+## D-269: `pnpm build` starts no browser: the brand PNGs are read from dist/brand/ unless `BRAND_PNG=1` (no version bump; t49 order 21 Dec 2026, tick 65f)
+
+- **Rule:** `scripts/build.ts` rendered the brand PNGs (hub D-101) through `renderPngs()` in Chromium on every build, so a plain `pnpm build` on ralph or any agent box started a browser (guard BR1: no browser on ralph). Now the PNGs are rendered only with `BRAND_PNG=1`; otherwise the five per product are read from the committed `dist/brand/<product>/`, so `dist/` stays byte-identical and `test/build.test.ts` stays green. A missing committed PNG fails the build with `dist/<file> is missing ... Run BRAND_PNG=1 pnpm build on worker-trial-3`.
+- **CI:** `infra/ci-worker/build.sh` runs no build (it typechecks and tests; `test/build.test.ts` builds in memory without PNGs), so it needs no variable and is unchanged. A changed logo, wordmark or token colour needs `BRAND_PNG=1 pnpm build` on a box that may run a browser (worker-trial-3), and the new PNGs committed.
+- **Tests:** test/build-no-browser.test.ts (browser-free, in test:ci): the build runs in a copy of the repo under a loader hook that replaces `playwright` with a spy; a plain build records zero launches and leaves `icon-512.png` byte-identical; with one PNG deleted it fails naming `BRAND_PNG=1`. Red on the old build.ts (the spy records the launch). The `BRAND_PNG=1` path is proved on worker-trial-3 by a build whose `git diff --stat` is empty.
+- **Docs:** AGENTS.md (the Node line), the header of build.ts and of brand-png.ts.
+- **Number:** D-269, the next free after D-268 (open PR 338; PRs 335 and 337 both name D-267).
