@@ -258,6 +258,38 @@ describe('PageHeader', () => {
     expect(b.querySelector('h1')?.textContent).toBe(evil)
   })
 
+  test('compact (D-268): one wrapping row of back link, title and actions; still one h1; the actions never stack or go full width', () => {
+    const b = dom(
+      render(
+        h(PageHeader, {
+          title: 'Review',
+          back: { label: 'Sites', href: '/s' },
+          primary: { label: 'Invite' },
+          secondary: [{ label: 'Export', href: '/x' }],
+          compact: true,
+        }),
+      ),
+    )
+    const header = b.querySelector('header[data-slot="page-header"]')!
+    expect(header.hasAttribute('data-compact')).toBe(true)
+    expect(header.className).toBe('flex flex-wrap items-baseline gap-x-4 gap-y-2')
+    expect(b.querySelectorAll('h1')).toHaveLength(1)
+    expect(header.firstElementChild!.className).toBe('back block w-fit shrink-0')
+    const actions = b.querySelector('[data-slot="page-header-actions"]')!
+    expect(actions.className).not.toMatch(/max-\[560px\]/)
+    for (const a of actions.children) {
+      expect(a.className).not.toContain('w-full')
+      expect(a.getAttribute('data-size')).toBe('default')
+    }
+    expect(b.querySelector('[data-slot="page-header"] > div')!.className).toBe('contents')
+  })
+
+  test('without compact the header has no data-compact and no class of its own (the markup before D-268)', () => {
+    const header = full().querySelector('header[data-slot="page-header"]')!
+    expect(header.hasAttribute('data-compact')).toBe(false)
+    expect(header.hasAttribute('class')).toBe(false)
+  })
+
   test('the header is a data-forspring-ui island, so a [data-kit] app keeps the kit on its h1', () => {
     expect(
       full().querySelector('header[data-slot="page-header"]')?.hasAttribute('data-forspring-ui'),
@@ -303,6 +335,17 @@ test('every utility class the blocks write is in the demo stand-in', () => {
         status: { label: 's' },
         primary: { label: 'p' },
         secondary: [{ label: 'x', href: '/' }],
+      }),
+    ),
+    render(
+      h(PageHeader, {
+        title: 't',
+        lede: 'l',
+        back: { label: 'b', href: '/' },
+        status: { label: 's' },
+        primary: { label: 'p' },
+        secondary: [{ label: 'x', href: '/' }],
+        compact: true,
       }),
     ),
     ...(['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'] as const).flatMap((v) =>

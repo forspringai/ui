@@ -66,6 +66,17 @@ describe('pageHeader()', () => {
     setUi('barecn')
     expect(String(pageHeader(full))).toBe(out)
   })
+  test('compact (D-268): data-compact on the header, the same parts, one h1, in kit and barecn; unset is the markup before', () => {
+    for (const ui of ['kit', 'barecn'] as const) {
+      const plain = String(pageHeader({ ...full, ui }))
+      const out = String(pageHeader({ ...full, ui, compact: true }))
+      expect(out).toBe(
+        plain.replace('<header class="page-header">', '<header class="page-header" data-compact>'),
+      )
+      expect(out.match(/<h1/g)?.length).toBe(1)
+      expect(String(pageHeader({ ...full, ui, compact: false }))).toBe(plain)
+    }
+  })
   test('only a title: no back, no row of actions, one h1', () => {
     const out = String(pageHeader({ title: 'Flows' }))
     expect(out).toBe(

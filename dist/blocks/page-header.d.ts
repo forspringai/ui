@@ -24,5 +24,8 @@ export type PageHeaderProps = {
     primary?: PageHeaderAction;
     secondary?: PageHeaderAction[];
     status?: PageHeaderStatus;
+    /** One line (D-268): the back link, the title and the actions side by side, the h1 at its small step, the actions a row on a
+     *  phone too (each keeps its 44 px). For a page that needs its height, such as a fit page (`data-fit`). */
+    compact?: boolean;
 };
 export declare function PageHeader(props: PageHeaderProps): ReactElement;

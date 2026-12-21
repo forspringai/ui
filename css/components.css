@@ -5885,4 +5885,126 @@
     color: inherit;
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
+
+  /* --- pageHeader({ compact }) and PageHeader compact: the header on one line (D-268) ---------- */
+
+  /* For a page that needs its height (a fit page, below): the back link, the title with its status and the actions share one
+     line on one baseline, the back link first and the actions at the end. The row box steps aside (display: contents), so the
+     three wrap as one line: on a phone the back link and the title keep the line and the actions, a row, go under them, never
+     stacked full width. Still one h1, at the h1's small step (as a card's and a dialog page's); the actions keep their size
+     (44 px, and the hit area on a phone). The stack step to what follows. The PageHeader block draws the same with its
+     utilities; its back link's margin and its h1 (in an island, so the kit's base h1 reaches it) are set here. */
+  .page-header[data-compact] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--rhythm-stack);
+  }
+
+  .page-header[data-compact] > .back,
+  [data-slot="page-header"][data-compact] > .back {
+    flex: none;
+    margin: 0;
+  }
+
+  .page-header[data-compact] > .page-header-row {
+    display: contents;
+  }
+
+  .page-header[data-compact] .page-header-title {
+    flex: 1 1 12rem;
+  }
+
+  .page-header[data-compact] .page-header-heading > h1,
+  [data-slot="page-header"][data-compact] h1:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin: 0;
+    font-size: var(--text-content-h1-min);
+  }
+
+  @media (max-width: 560px) {
+    .page-header[data-compact] .page-header-actions {
+      flex-direction: row;
+      align-items: center;
+      inline-size: auto;
+    }
+  }
+
+  /* --- Fit mode: a page that fills the window and does not scroll (D-268) ---------------------- */
+
+  /* data-fit on the page frame (<main class="wrap">) for a workspace page (a preview beside its comments, a board, a calendar, a
+     chat): the page is the window's height (100dvh) and does not scroll, as wide as the window. ONE region in it scrolls
+     (.fit-scroll), and each box between the frame and that region is a .fit-fill: it takes what is left of its column. html, body,
+     every box between body and the frame (a React app's root), the frame and each .fit-fill are `contain: paint`, NOT
+     `overflow: hidden`: they clip to their box but are no scroll container, so nothing can scroll them, not even a script in a
+     framed page that calls scrollIntoView() or focus() (it can scroll an overflow: hidden box). The line-clip audit reads only
+     boxes that clip by overflow or a line clamp, so it reads none of this chain. In the frame and in a .fit-fill the blocks stand
+     the stack step apart by a gap (in a column their margins would not collapse). Without data-fit the same markup is an
+     ordinary page that scrolls: a page that needs a least size drops the attribute under it (matchMedia). */
+  :root:has(main.wrap[data-fit]),
+  body:has(main.wrap[data-fit]) {
+    block-size: 100dvh;
+    min-block-size: 0;
+    max-block-size: 100dvh;
+    contain: paint;
+  }
+
+  body:has(main.wrap[data-fit]),
+  body :has(main.wrap[data-fit]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body :has(main.wrap[data-fit]),
+  main.wrap[data-fit],
+  main.wrap[data-fit] .fit-fill {
+    flex: 1 1 0;
+    min-block-size: 0;
+    min-inline-size: 0;
+    contain: paint;
+  }
+
+  main.wrap[data-fit],
+  main.wrap[data-fit] .fit-fill {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rhythm-stack);
+  }
+
+  main.wrap[data-fit] {
+    padding-block: var(--page-top-gap) var(--space-4);
+  }
+
+  /* The page is as wide as the window, and the bar's and the footer's frames with it, so the brand stays over the page's edge
+     (as a table page's frame, D-250). */
+  body:has(main.wrap[data-fit]) .wrap {
+    max-width: none;
+  }
+
+  main.wrap[data-fit] > *,
+  main.wrap[data-fit] .fit-fill > * {
+    margin-block: 0;
+  }
+
+  /* The region is drawn on the card (it sits in a card or a side panel): more below shows as a shadow at its foot that goes when it
+     is scrolled to the end, as .sheet-body's; its children are solid, so the contrast check reads their text on the card. */
+  main.wrap[data-fit] .fit-scroll {
+    flex: 1 1 0;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(to top, var(--card) 30%, transparent) bottom / 100% var(--space-10) no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, var(--_shadow), transparent) bottom / 100% var(--space-3) no-repeat scroll,
+      var(--card);
+  }
+
+  main.wrap[data-fit] .fit-scroll > * {
+    background: var(--card);
+  }
+
+  /* The region's focus ring is drawn inside it: its column clips at its edge. */
+  main.wrap[data-fit] .fit-scroll:focus-visible {
+    outline-offset: -2px;
+  }
 }
