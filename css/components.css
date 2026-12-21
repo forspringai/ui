@@ -1994,6 +1994,13 @@
     margin: 0;
   }
 
+  .actions > :is(button, .button):first-child {
+    align-self: flex-start;
+    min-height: 0;
+    height: 30px;
+    transform: translateY(14px);
+  }
+
   .actions > form {
     display: flex;
   }
