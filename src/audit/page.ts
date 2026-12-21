@@ -93,6 +93,18 @@ export type FieldObservation = {
   padX: number
 }
 
+/**
+ * A field's edge as drawn (field-border, D-265): its border colour, or its own fill when it has no border, composited on what
+ * the field sits on. Both are null when a background image lies under the field (the audit cannot measure it).
+ */
+export type FieldEdgeObservation = {
+  selector: string
+  edge: [number, number, number] | null
+  ground: [number, number, number] | null
+  /** What the edge is: the border, or the fill of a field with no border. */
+  from: 'border' | 'fill'
+}
+
 /** A list of organisations the page draws outside @forspring/ui's orgList() (D-59): its box and how many orgs it offers. */
 export type OrgListObservation = {
   selector: string
@@ -151,6 +163,8 @@ export type Observations = {
   buttonTokens?: ButtonTokens
   /** Every text field that draws a box, for field-shape. */
   fields?: FieldObservation[]
+  /** Every field's edge against what it sits on, for field-border (D-265). */
+  fieldEdges?: FieldEdgeObservation[]
 }
 
 export function collect(slopBlocks: SlopBlock[] = []): Observations {
@@ -885,6 +899,36 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     })
   }
 
+  // field-border (D-265): the edge of every field, a field-like trigger and a slot's field included, against its ground.
+  const fieldEdges: FieldEdgeObservation[] = []
+  for (const el of document.querySelectorAll(
+    'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea, button.select-trigger, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]',
+  )) {
+    if (el.matches('[role="switch"], .switch, :disabled') || el.closest('.gsi') || !rendered(el))
+      continue
+    const r = el.getBoundingClientRect()
+    if (!onScreen(r)) continue
+    const cs = getComputedStyle(el)
+    const ground = background(el.parentElement ?? el).bg
+    const border = parseFloat(cs.borderTopWidth)
+    const over = (c: Rgba): [number, number, number] | null =>
+      ground && [
+        c[0] * c[3] + ground[0] * (1 - c[3]),
+        c[1] * c[3] + ground[1] * (1 - c[3]),
+        c[2] * c[3] + ground[2] * (1 - c[3]),
+      ]
+    const line = parse(cs.borderTopColor)
+    const fill = parse(cs.backgroundColor)
+    const hasBorder = border > 0 && cs.borderTopStyle !== 'none' && line[3] > 0
+    if (!hasBorder && fill[3] === 0) continue
+    fieldEdges.push({
+      selector: selector(el),
+      edge: over(hasBorder ? line : fill),
+      ground,
+      from: hasBorder ? 'border' : 'fill',
+    })
+  }
+
   return {
     texts,
     boxes,
@@ -901,6 +945,7 @@ export function collect(slopBlocks: SlopBlock[] = []): Observations {
     buttons,
     buttonTokens,
     fields,
+    fieldEdges,
   }
 }
 

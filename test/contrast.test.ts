@@ -124,6 +124,15 @@ describe.each(MODES)('%s theme', (mode) => {
         expect(contrast(m.product[p]!.mark[mode], c(s)), p).toBeGreaterThanOrEqual(3)
   })
 
+  // A field's border is the only thing that says "type here" (WCAG 1.4.11, 3:1 against what it sits
+  // on). Until D-265 the input role was line-strong: 1.9:1 on the card and 1.7:1 on the light page.
+  describe('the field border (role input)', () => {
+    for (const s of ['card', 'background'] as const) {
+      const r = contrast(c('input'), c(s))
+      test(`on ${s}: ${r.toFixed(2)}:1 (non-text, 3:1)`, () => expect(r).toBeGreaterThanOrEqual(3))
+    }
+  })
+
   test('the focus ring is visible on the page (non-text, 3:1)', () => {
     for (const p of m.products)
       expect(contrast(m.product[p]!.ring[mode], c('background'))).toBeGreaterThanOrEqual(3)

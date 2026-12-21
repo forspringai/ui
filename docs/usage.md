@@ -702,6 +702,8 @@ A form is server-rendered, posts, and the server decides. The browser's checks a
 
 `ui-audit`'s `field-shape` (warning, D-94) holds every input, select and textarea to ui's field sizes (height, corner, border, type, inline padding): draw one with `field()` or `.field`, not by hand.
 
+`ui-audit`'s `field-border` (error, D-265, WCAG 1.4.11) holds the edge of every input, select, textarea and select trigger (its border, or its fill when it has no border) to 3:1 against what it sits on. The kit's field is that (`--input`, the palette step `line-input`); a field you restyle with a paler border is a finding.
+
 `ui-audit`'s `customer-words` (warning, D-95) reports Executor, connector and Danish forbindelse in what a customer reads: say Integration (brand/voice.md section 6; the guide's [Voice and words](https://brand.forspring.ai/#bg-voice)). Mark another product's own label (claude.ai's "Add custom connector") `data-third-party-words`.
 
 `ui-audit`'s `grid-orphan` (review, D-97) points at a grid of three or more columns whose last row holds one item: fill the row, change the column count at that width, or let the last item span the row.

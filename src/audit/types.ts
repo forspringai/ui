@@ -32,6 +32,7 @@ type Rule =
   | 'consent-headers'
   | 'button-shape'
   | 'field-shape'
+  | 'field-border'
   | 'customer-words'
   | 'label-in-name'
   | 'grid-orphan'

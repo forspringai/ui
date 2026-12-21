@@ -91,7 +91,7 @@ every value in this section's tables to the tokens.
 | muted | `muted-foreground` | `#4F5359` | `#BFBDBB` | Secondary text |
 | faint | (no role yet) | `#6D6C69` | `#A3A19F` | Tertiary text, still 4.5:1 on paper |
 | line | `border` | `#DAD6CD` | `#535250` | Hairlines between things, and the edge of a pane |
-| line-strong | `input` | `#C1BDB5` | `#6D6C69` | Field borders, ghost buttons, tags |
+| line-input | `input` | `#8A8780` | `#85837F` | Field borders, ghost buttons, tags: 3:1 on the card and the page (D-265) |
 
 ### Product accents
 

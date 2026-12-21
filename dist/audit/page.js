@@ -720,6 +720,34 @@ export function collect(slopBlocks = []) {
             padX: r1(parseFloat(cs.paddingInlineStart)),
         });
     }
+    // field-border (D-265): the edge of every field, a field-like trigger and a slot's field included, against its ground.
+    const fieldEdges = [];
+    for (const el of document.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea, button.select-trigger, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]')) {
+        if (el.matches('[role="switch"], .switch, :disabled') || el.closest('.gsi') || !rendered(el))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (!onScreen(r))
+            continue;
+        const cs = getComputedStyle(el);
+        const ground = background(el.parentElement ?? el).bg;
+        const border = parseFloat(cs.borderTopWidth);
+        const over = (c) => ground && [
+            c[0] * c[3] + ground[0] * (1 - c[3]),
+            c[1] * c[3] + ground[1] * (1 - c[3]),
+            c[2] * c[3] + ground[2] * (1 - c[3]),
+        ];
+        const line = parse(cs.borderTopColor);
+        const fill = parse(cs.backgroundColor);
+        const hasBorder = border > 0 && cs.borderTopStyle !== 'none' && line[3] > 0;
+        if (!hasBorder && fill[3] === 0)
+            continue;
+        fieldEdges.push({
+            selector: selector(el),
+            edge: over(hasBorder ? line : fill),
+            ground,
+            from: hasBorder ? 'border' : 'fill',
+        });
+    }
     return {
         texts,
         boxes,
@@ -736,6 +764,7 @@ export function collect(slopBlocks = []) {
         buttons,
         buttonTokens,
         fields,
+        fieldEdges,
     };
 }
 /**

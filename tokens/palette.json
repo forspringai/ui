@@ -117,7 +117,20 @@
           ],
           "hex": "#c1bdb5"
         },
-        "$description": "Field borders, ghost buttons, tags."
+        "$description": "Ghost buttons, tags (a field border is line-input, D-265)."
+      },
+      "line-input": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5412,
+            0.5294,
+            0.502
+          ],
+          "hex": "#8a8780"
+        },
+        "$description": "A field border: 3.6:1 on the card, 3.2:1 on the page (WCAG 1.4.11 non-text contrast, D-265). line-strong stays for ghost buttons and tags."
       },
       "white": {
         "$type": "color",
@@ -244,12 +257,23 @@
           ],
           "hex": "#6d6c69"
         }
+      },
+      "line-input": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5216,
+            0.5137,
+            0.498
+          ],
+          "hex": "#85837f"
+        }
       }
     },
     "ramp": {
       "$description": "Palette v2 (D-118, Peter 3 Dec 2026): ten ramps, 50-900, read off the source palette (coordinator palette concept). Raw values: the light and dark sets below are drawn from them, plus three derived steps where a rule needs a value between two steps (each says so).",
       "paper": {
-        "$description": "Its role in the source: canvas.",
         "50": {
           "$type": "color",
           "$value": {
@@ -369,10 +393,10 @@
             ],
             "hex": "#252420"
           }
-        }
+        },
+        "$description": "Its role in the source: canvas."
       },
       "stone": {
-        "$description": "Its role in the source: surface.",
         "50": {
           "$type": "color",
           "$value": {
@@ -492,10 +516,10 @@
             ],
             "hex": "#27241d"
           }
-        }
+        },
+        "$description": "Its role in the source: surface."
       },
       "slate": {
-        "$description": "Its role in the source: muted.",
         "50": {
           "$type": "color",
           "$value": {
@@ -615,10 +639,10 @@
             ],
             "hex": "#21242a"
           }
-        }
+        },
+        "$description": "Its role in the source: muted."
       },
       "graphite": {
-        "$description": "Its role in the source: ink.",
         "50": {
           "$type": "color",
           "$value": {
@@ -738,10 +762,10 @@
             ],
             "hex": "#1f1e1c"
           }
-        }
+        },
+        "$description": "Its role in the source: ink."
       },
       "indigo": {
-        "$description": "Its role in the source: primary.",
         "50": {
           "$type": "color",
           "$value": {
@@ -861,10 +885,10 @@
             ],
             "hex": "#10175f"
           }
-        }
+        },
+        "$description": "Its role in the source: primary."
       },
       "sky": {
-        "$description": "Its role in the source: info.",
         "50": {
           "$type": "color",
           "$value": {
@@ -984,10 +1008,10 @@
             ],
             "hex": "#01263f"
           }
-        }
+        },
+        "$description": "Its role in the source: info."
       },
       "coral": {
-        "$description": "Its role in the source: accent.",
         "50": {
           "$type": "color",
           "$value": {
@@ -1107,10 +1131,10 @@
             ],
             "hex": "#470a01"
           }
-        }
+        },
+        "$description": "Its role in the source: accent."
       },
       "amber": {
-        "$description": "Its role in the source: warning.",
         "50": {
           "$type": "color",
           "$value": {
@@ -1214,7 +1238,7 @@
             "components": [
               0.3137,
               0.2039,
-              0.0
+              0
             ],
             "hex": "#503400"
           }
@@ -1230,10 +1254,10 @@
             ],
             "hex": "#332001"
           }
-        }
+        },
+        "$description": "Its role in the source: warning."
       },
       "sage": {
-        "$description": "Its role in the source: success.",
         "50": {
           "$type": "color",
           "$value": {
@@ -1353,10 +1377,10 @@
             ],
             "hex": "#1a2818"
           }
-        }
+        },
+        "$description": "Its role in the source: success."
       },
       "crimson": {
-        "$description": "Its role in the source: danger.",
         "50": {
           "$type": "color",
           "$value": {
@@ -1476,7 +1500,8 @@
             ],
             "hex": "#4a0107"
           }
-        }
+        },
+        "$description": "Its role in the source: danger."
       }
     }
   }
