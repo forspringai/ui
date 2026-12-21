@@ -82,6 +82,7 @@ steps and flow with few words) and `product-<key>` (a slide about one product: i
   A `.soon` step says `på vej` (`coming`) the same way.
 - **A figure has its source in a `.note`:** `Kilde: udgiver, årstal`. An invented one says so:
   `Kilde: Acme A/S, 2026 (eksempeltal)`, in English `Source: Acme A/S, 2026 (example figures)`.
+- **A unit in a `.num` column** stands in the head (`Andel i %`) or on every row, never on some: then the digits line up.
 - **The next step is the last slide,** a `deck-section`: the question as `h1`, who does what and when as `.lede`. A slide
   has no button.
 
