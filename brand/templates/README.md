@@ -12,7 +12,8 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 | File | For | Size |
 |---|---|---|
 | [email.html](email.html) | Announcements and transactional mail from a product or Forspring | 600 px wide |
-| [deck.html](deck.html) | Talks and sales decks: title, statement, two columns, numbers, closing | 1920 × 1080 slides |
+| [slides/](slides/) | Every new deck: eight named layouts, footer, notes, a render check | 1920 × 1080 slides |
+| [deck.html](deck.html) | The earlier one-file print sheet: title, statement, two columns, numbers, closing. A new deck starts from slides/ | 1920 × 1080 slides |
 | [social-1200x630.svg](social-1200x630.svg) | A page's share image (`og:image`), a link post | 1200 × 630 |
 | [social-1080x1080.svg](social-1080x1080.svg) | A square social post | 1080 × 1080 |
 
@@ -31,6 +32,51 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 - **Keep it light.** The logo PNG has an ink wordmark on a transparent ground, so the template asks clients
   not to recolour it. Test in the clients the product's customers use before a send.
 - **A receipt** has no unsubscribe line; everything else keeps it.
+
+## slides/
+
+Every deck an agent or a person makes for Forspring starts here (ui D-271). From a checkout of this repo, after
+`pnpm install`:
+
+```sh
+pnpm slides new <folder> --title "Tilbud samme dag"    # writes <folder>/project/, one slide per layout
+pnpm slides check <folder>                             # a PNG per slide and report.json in <folder>/check
+```
+
+- **`new` makes a deck that needs nothing else:** `deck.json` (the order and the fonts), `deck.css` with the token values
+  above its rules, `slides/<id>.html`, and the fonts and lockups under `ds/forspring/`. Don't copy the files in slides/ by
+  hand: they hold no token values, fonts or logos.
+- **Write the deck:** keep the slides you need, copy one for a second slide of its kind, delete the rest, and set `order`,
+  `cover` and `sections` in `deck.json` to match. A slide is one `<section>` whose `id` is its file name.
+- **The layouts** (one class on the `<section>`):
+
+  | Class | For |
+  |---|---|
+  | `deck-cover` | The dark cover, with `dark` |
+  | `deck-section` | The start of a part |
+  | `deck-steps` | Two columns: steps on the left, cards on the right |
+  | `deck-flow` | A row of steps with arrows; `key` is the one that matters, `soon` is not built yet |
+  | `deck-diagram` | Boxes, zones and lines, pinned in a `.diagram`; `ext` is somebody else's system |
+  | `deck-table` | A table; `num` on a number column's head and cells, `tight` for seven to ten rows |
+  | `deck-roadmap` | Periods in order, each with its state as a word |
+  | `deck-quote` | A quote and who said it |
+
+  Beside it: `alt` (the soft ground, never two in a row), `big` (larger text on a slide with few words) and
+  `product-<key>` (a slide about one product: its accent on `key` boxes).
+- **The footer is on every slide:** `.foot` with the lockup, the deck's name and `.pn`, the page number. The lockup is
+  `<product>.svg` on a `product-<key>` slide and `forspring.svg` on every other; on a `dark` slide the same name with
+  `-dark`. The doll carries the colour, the wordmark stays ink or paper.
+- **Speaker notes** are plain text in one `<aside>`, last in the section, one line per thing, each starting with what it is:
+  `Sig:` what to say, `Spørgsmål:` … `Svar:` a likely question and the honest answer, `Kilde:` where a figure comes from,
+  `Tid:` how long. In an English deck: `Say:`, `Question:` … `Answer:`, `Source:`, `Time:`. Anyone who can open the deck can
+  read them, and an export can carry them: nothing there that the audience must not see.
+- **The check exits 1** when text leaves its box, the margin or the slide, or lies on other text; when a file is missing or
+  anything outside the deck is asked for; when a font is not loaded; when a table head is not aligned with its column; or
+  when the footer is missing or has the wrong lockup. It needs Chromium. Open every picture too: it can't see a poor slide.
+- **In the Slides artifact:** the folder is that format; publish the files under `project/` at the same paths. The check
+  draws straight `x-connector` lines and the `x-shape` arrows, and names what it can't draw.
+- **A slide's type steps** are the `--deck-*` sizes at the top of `slides/deck.css`, 24 to 128 px for a 1920 px canvas. Use
+  those, no other size.
 
 ## deck.html
 
@@ -64,4 +110,5 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 `test/templates.test.ts` checks every template on each run: every hex colour is a token value, nothing loads
 from another origin, no em dashes (here and in marketing.md), the email is at most 600 px wide, every type
 size is on a ladder, and the lockups are the generated paths from `brand/<product>/logo.svg`. If the tokens or
-the wordmarks change, the test says which template to update.
+the wordmarks change, the test says which template to update. slides/ has its own: `test/slides.test.ts` and, in
+Chromium, `test/slides-browser.test.ts`.

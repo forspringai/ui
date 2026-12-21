@@ -65,5 +65,37 @@ body > footer { margin-block-start: var(--rhythm-section); }
 </html>
 ```
 
-## Oplæg til skærm og print
-Et oplæg der vises på en skærm eller bliver til PDF starter fra skabelonen `brand/templates/deck.html`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates) og følger ikke med når kittet installeres. Skabelonen har de samme fem typer.
+## Oplæg til skærm
+Et oplæg starter altid fra skabelonen `brand/templates/slides/`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates/slides) og følger ikke med når kittet installeres. Et nyt oplæg er to kommandoer i repoet.
+
+```sh
+pnpm slides new ~/oplaeg/acme --title "Tilbud samme dag"
+pnpm slides check ~/oplaeg/acme
+```
+
+- `pnpm slides new` laver et oplæg med én slide af hver slags. Skrifter og logoer og farver ligger i mappen. Behold de slides du skal bruge og skriv dem om.
+- `pnpm slides check` tegner hver slide i 1920 × 1080 px og gemmer et billede af den. Den fejler når tekst løber ud eller en fil mangler eller en skrift ikke er indlæst.
+- Åbn hvert billede før du viser oplægget til nogen.
+- Mappen har det format Slides i Claude bruger. En PDF laves derfra.
+
+## Slides i et oplæg
+Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/slides/deck.css`.
+
+| Klasse | Brug den til |
+| --- | --- |
+| `deck-cover` | Forsiden. Den er mørk. |
+| `deck-section` | Starten på en ny del |
+| `deck-steps` | Trin til venstre og kort til højre |
+| `deck-flow` | En række trin med pile |
+| `deck-diagram` | Kasser og linjer der viser hvordan noget hænger sammen |
+| `deck-table` | En tabel. Overskriften står over sin kolonne. |
+| `deck-roadmap` | Perioder i rækkefølge |
+| `deck-quote` | Et citat og hvem der har sagt det |
+
+- Bunden er den samme på hver slide: figur og navn og oplæggets titel og sidetal. En slide om ét produkt har produktets logo og klassen `product-appspring` eller en af de andre. Alle andre slides har Forsprings. På en mørk slide er logoet den fil der har ordet dark i navnet.
+- Noter til den der taler står i `aside` sidst i sliden. Hver linje starter med `Sig:` eller `Spørgsmål:` eller `Kilde:` eller `Tid:`. Alle der kan åbne oplægget kan læse dem.
+
+## Side eller oplæg
+- Skal det læses på en hjemmeside? Brug CSS'en i [Slides på en side](#slides-på-en-side). En slide følger skærmens bredde og bliver højere når teksten fylder mere.
+- Skal det vises på en skærm mens nogen taler? Brug skabelonen. En slide har en fast størrelse og teksten skal passe.
+- Bland dem ikke. `slide` og `slide-cols` hører til siden. Klasserne der starter med `deck-` hører til oplægget.
