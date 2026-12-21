@@ -18,7 +18,7 @@ hero: audit
 Spørg et menneske om ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 
 ## Hent kittet
-- Installér kittet fra et tag: `pnpm add github:forspringai/ui#v{{version}}`. Brug det nyeste tag.
+- Installér kittet fra et tag: `pnpm add github:forspringai/ui#v{{version}}`. Det er det tag bogen er bygget med. Nyere tags står på [kittets side med tags](https://github.com/forspringai/ui/tags).
 - Kittet ligger nu i `node_modules/@forspring/ui/`. De tre CSS-filer er i `dist/` og skrifterne i `fonts/`.
 - Kopiér `dist/` og `fonts/` til samme mappe på siden, for eksempel `/kit/`. Så finder `fonts.css` skrifterne.
 - Link filerne i denne rækkefølge: `tokens.css`, `fonts.css`, `components.css`.
@@ -30,7 +30,7 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 
 ```html
 <!doctype html>
-<html lang="da" data-product="appspring" data-theme="light">
+<html lang="da" data-product="appspring">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,6 +42,12 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>
+<header class="bar bar-one-row">
+<div class="wrap bar-inner">
+<a class="brand" href="/" aria-label="AppSpring"><img class="mark" src="/kit/dist/brand/appspring/mark.svg" alt="" width="28" height="28"><span class="word">AppSpring</span></a>
+<span class="spacer"></span>
+</div>
+</header>
 <main id="main" class="wrap">
 <h1>Kunder</h1>
 <div class="card">
@@ -55,14 +61,17 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 </html>
 ```
 
-- `data-product` vælger produktets farve. `data-theme` er `light` eller `dark`. Uden den følger siden brugerens system.
-- Det første link går til `main`. Siden har én h1.
-- Kortets knap er sidens ene farvede knap. Andre knapper på siden er `ghost`.
-- Footeren står {{rhythm:section}} under `main`. Ellers rører de hinanden.
+- `data-product` vælger produktets farve. Uden `data-theme` følger siden brugerens system i lys og mørk. Det er det rigtige for de fleste sider. Sæt kun `data-theme="light"` eller `data-theme="dark"` på `html` når personen selv har valgt. Så skal figuren i baren være SVG-kode (se [Filerne](01-figur.md#filerne)).
+- Baren er kittets bar (se [Baren](06-komponenter.md#baren)). Det første link springer den over og går til `main`.
+- Siden har én h1. Kortets titel er en h2.
+- Kortets knap er sidens ene farvede knap fordi siden ikke har andet. Får siden en formular er formularens knap den farvede og kortets knap bliver `ghost`.
+- Footeren står {{rhythm:section}} under `main`. Tjekket `stacked-touch` måler fra kanten af `main` og uden linjen rører de hinanden. Det er sidens eneste egne CSS.
+- Skriv ingen farvekoder, ingen tal med px og ingen egne tokens på siden. Brug kittets roller som `var(--primary)`, afstande som `var(--space-4)` og rytmetrin som `var(--rhythm-flow)`.
+- Eksempeldata følger [reglerne for eksempler](08-sprog.md#reglerne): Acme og Globex og tal mærket som eksempel.
 
 ## Når du er uenig i en melding
 - Ret siden først. De fleste meldinger er rigtige.
-- Mener du at reglen tager fejl, så skriv det i din rapport til den person der bestilte siden. Skriv reglens navn og adressen og hvad du mener reglen læser forkert.
+- Tager reglen fejl? Så skriv det i din rapport til den person der bestilte siden. Skriv reglens navn og adressen og hvad du mener reglen læser forkert.
 - Personen melder en fejl i tjekket til kittets ejer som en sag i `forspringai/ui`.
 - Slå aldrig en regel fra og skriv aldrig selv en undtagelse. Et menneske afgør det.
 

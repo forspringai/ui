@@ -181,7 +181,8 @@ describe('the book as written', () => {
     const ids = (html: string) => new Set([...html.matchAll(/ id="([^"]+)"/g)].map((x) => x[1]!))
     for (const [name, text] of Object.entries(files))
       for (const [, href] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-        if (/^(https?:|mailto:)/.test(href!)) continue
+        // an absolute path is an example app's own address in a sample (the bar's "/", a form's "/kunder"), not a page of the book
+        if (/^(https?:|mailto:|\/)/.test(href!)) continue
         const [file, hash = ''] = href!.split('#')
         const target = file ? files[`book/${file}`] : text
         expect(target, `${name}: ${href}`).toBeDefined()
@@ -205,6 +206,35 @@ describe('the book as written', () => {
         expect(m.products, `${name}: row label ${cell}`).not.toContain(cell)
     expect(files['book/02-produkter.html']).toContain('Forspring (kontoen)')
     expect(files['book/02-produkter.html']).toContain('PulseSpring')
+  })
+
+  // Proof 7 (N2): the 03 roles table had five columns and at 390 px its values were off-screen and its words cut. Three columns fit
+  // a phone's frame with no scroll (the kit's first column takes min(12rem, 33vw) then, D-262), so a table the book writes in its
+  // pages has three columns or fewer; the samples (06's table) show the kit's own modes for wider ones.
+  test("every table a page writes has three columns or fewer, so it fits a phone's frame", () => {
+    for (const p of pages)
+      readFileSync(join(bookDir, p), 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (!/^\|/.test(line) || /^\|\s*Ikke\s*\|\s*Men\s*\|/.test(line)) return
+          const n = line.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).length
+          expect(n, `${p}:${i + 1} has ${n} columns`).toBeLessThanOrEqual(3)
+        })
+  })
+
+  // Proof 7 (N1): code was cut at its frame's edge with no sign it scrolled. Every code frame is a region a keyboard reaches, with a
+  // name of its own on its page, and the book's CSS wraps its lines (so no line is cut in a picture either).
+  test('every code frame is a named region a keyboard reaches, and its lines wrap', () => {
+    for (const [name, text] of Object.entries(files)) {
+      const frames = [...text.matchAll(/<pre class="book-pre"([^>]*)>/g)].map((x) => x[1]!)
+      for (const a of frames)
+        expect(a, name).toMatch(/ role="region" tabindex="0" aria-label="Kode[^"]*"/)
+      const labels = frames.map((a) => /aria-label="([^"]+)"/.exec(a)![1])
+      expect(new Set(labels).size, `${name}: two code frames share a name`).toBe(labels.length)
+    }
+    expect(files['book/12-agenter.html']).toMatch(
+      /\.book-pre \{[^}]*white-space: pre-wrap; overflow-wrap: anywhere;/,
+    )
   })
 
   test('every sample is drawn, every page has its stylesheets', () => {

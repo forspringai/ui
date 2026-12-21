@@ -8582,8 +8582,9 @@ describe('the app recipe (7jj)', () => {
 // The design book's smallest page (brand/book/12-agenter.md, test/fixtures/book-skeleton.html; test/book-skeleton.test.ts holds them
 // equal), served as the book tells a reader to: the kit's dist/ and fonts/ copied side by side under /kit/. A fresh agent that had
 // only the book wrote a page whose footer touched main (stacked-touch, 4 errors); the skeleton is the page a reader starts from,
-// so it has no error and no warning at a phone, a tablet, a laptop and a wide window. The page names its theme on <html>, so each
-// theme is audited on the page with that data-theme, as a person's choice would set it. The red case is the fresh agent's shape: main
+// so it has no error and no warning at a phone, a tablet, a laptop and a wide window. The page sets no data-theme (book fix 2: it
+// follows the reader's system), so each theme is the browser's colour scheme, and the bar's mark.svg follows the same scheme; a page
+// that did set one gets it replaced by the theme under audit. The red case is the fresh agent's shape: main
 // ends in a row of actions and nothing spaces the footer; the skeleton's footer rule is what makes the same page green.
 describe('the book skeleton (t5r)', () => {
   const PAGE = readFileSync(join(root, 'test/fixtures/book-skeleton.html'), 'utf8')

@@ -45,8 +45,8 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 
 ## Filerne
 Hvert produkt har sin mappe i kittet. Brug filen som den er.
-- `brand/<produkt>/logo.svg` er figur og navn. Brug den i baren og på sider.
-- `brand/<produkt>/mark.svg` er figuren alene. Brug den når navnet allerede står ved siden af.
+- `brand/<produkt>/logo.svg` er figur og navn. Brug den på sider og i dokumenter.
+- `brand/<produkt>/mark.svg` er figuren alene. Brug den når navnet allerede står ved siden af. Baren gør det: figuren og så navnet som tekst (se [Baren](06-komponenter.md#baren)).
 - `brand/<produkt>/favicon.svg` er ikonet i browserens fane.
 - `logo-1200x300.png` er logoet til e-mail og delingsbilleder hvor SVG ikke virker.
 - `favicon-32.png` og `apple-touch-icon-180.png` og `icon-512.png` er ikoner til ældre browsere og telefonens hjemmeskærm. `site.webmanifest` peger på dem.
