@@ -3995,6 +3995,118 @@ export function cellTwoFacts(root = document) {
     return out;
 }
 /**
+ * table-header-cells (D-NEXT, tick yyk): every column of a table has a heading. Always an error. The header row is the rows of the
+ * `thead`, or else the first row made only of `th`. The header's columns (the sum of colspan, rowspan carried down) must equal the
+ * columns of every other row, and no header cell may be empty: text, visually hidden text, an aria-label, an aria-labelledby, a title or
+ * an image's alt names it. A `role=presentation` or `role=none` table, a table with no `th` and a table with no header row are not read.
+ * One finding per table. Runs in one document, in the page and in each frame.
+ */
+export function tableHeaderCells(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // The width of a run of rows in grid columns: a rowspan above holds its columns in the rows below it.
+    const widths = (rows) => {
+        const held = [];
+        return rows.map((tr) => {
+            let col = 0;
+            for (const c of tr.cells) {
+                while ((held[col] ?? 0) > 0)
+                    col++;
+                const span = Math.max(1, Number.parseInt(c.getAttribute('colspan') ?? '1', 10) || 1);
+                const down = Math.max(1, Number.parseInt(c.getAttribute('rowspan') ?? '1', 10) || 1);
+                for (let i = 0; i < span; i++)
+                    held[col + i] = down;
+                col += span;
+            }
+            const width = Math.max(col, held.length);
+            for (let i = 0; i < held.length; i++)
+                held[i] = Math.max(0, (held[i] ?? 0) - 1);
+            return width;
+        });
+    };
+    const named = (c) => {
+        if ((c.textContent ?? '').trim() !== '')
+            return true;
+        if ((c.getAttribute('aria-label') ?? '').trim() !== '')
+            return true;
+        if (c.hasAttribute('aria-labelledby'))
+            return true;
+        if ((c.getAttribute('title') ?? '').trim() !== '')
+            return true;
+        return [...c.querySelectorAll('[aria-label], img[alt]')].some((e) => (e.getAttribute('aria-label') ?? e.getAttribute('alt') ?? '').trim() !== '');
+    };
+    const out = [];
+    for (const table of root.querySelectorAll('table')) {
+        if (out.length >= 20)
+            break;
+        const role = table.getAttribute('role');
+        if (role === 'presentation' || role === 'none')
+            continue;
+        if (!table.querySelector('th'))
+            continue;
+        if (!table.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const own = [...table.rows];
+        let header = own.filter((tr) => tr.parentElement === table.tHead);
+        if (header.length === 0) {
+            const first = own[0];
+            if (first && first.cells.length > 0 && [...first.cells].every((c) => c.tagName === 'TH'))
+                header = [first];
+        }
+        if (header.length === 0)
+            continue;
+        const body = own.filter((tr) => !header.includes(tr));
+        const headWidth = Math.max(...widths(header));
+        const bad = [];
+        // widths() is run per section so a rowspan never reaches across a tbody
+        const sections = new Map();
+        for (const tr of body) {
+            const key = tr.parentElement ?? table;
+            sections.set(key, [...(sections.get(key) ?? []), tr]);
+        }
+        let wrong = 0;
+        let seen = 0;
+        for (const rows of sections.values()) {
+            for (const w of widths(rows)) {
+                if (w !== headWidth && wrong++ === 0)
+                    seen = w;
+            }
+        }
+        if (wrong > 0)
+            bad.push(`${headWidth} headings over ${seen} cells in ${wrong} rows`);
+        const empty = header.flatMap((tr) => [...tr.cells]).filter((c) => !named(c)).length;
+        if (empty > 0)
+            bad.push(`${empty} header cell${empty === 1 ? '' : 's'} with no text`);
+        if (bad.length === 0)
+            continue;
+        const r = table.getBoundingClientRect();
+        out.push({
+            rule: 'table-header-cells',
+            selector: path(table),
+            message: `${path(table)}: ${bad.join('; ')}`,
+            expected: 'a heading over every column: the header row has as many columns as each body row, and each header cell has text (visually hidden text or an aria-label if the look has none)',
+            note: 'a column with no name has nothing for a screen reader to announce and nothing for a person to scan by (D-NEXT)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling

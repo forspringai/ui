@@ -78,6 +78,7 @@ export type BasicsRule =
   | 'empty-width'
   | 'page-overflow-x'
   | 'cell-two-facts'
+  | 'table-header-cells'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -99,7 +100,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-NEXT). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -4111,6 +4112,109 @@ export function cellTwoFacts(root: ParentNode = document): BasicsFinding[] {
       expected:
         'one fact per text block: the name on one line and the address or date under it as a block of its own, or each in its own column',
       note: 'a reader scans a cell for one thing; put the second fact in its own block (a div with the muted look under the name) or its own column, and let a long address wrap (overflow-wrap: anywhere) (D-260)',
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * table-header-cells (D-NEXT, tick yyk): every column of a table has a heading. Always an error. The header row is the rows of the
+ * `thead`, or else the first row made only of `th`. The header's columns (the sum of colspan, rowspan carried down) must equal the
+ * columns of every other row, and no header cell may be empty: text, visually hidden text, an aria-label, an aria-labelledby, a title or
+ * an image's alt names it. A `role=presentation` or `role=none` table, a table with no `th` and a table with no header row are not read.
+ * One finding per table. Runs in one document, in the page and in each frame.
+ */
+export function tableHeaderCells(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  // The width of a run of rows in grid columns: a rowspan above holds its columns in the rows below it.
+  const widths = (rows: HTMLTableRowElement[]): number[] => {
+    const held: number[] = []
+    return rows.map((tr) => {
+      let col = 0
+      for (const c of tr.cells) {
+        while ((held[col] ?? 0) > 0) col++
+        const span = Math.max(1, Number.parseInt(c.getAttribute('colspan') ?? '1', 10) || 1)
+        const down = Math.max(1, Number.parseInt(c.getAttribute('rowspan') ?? '1', 10) || 1)
+        for (let i = 0; i < span; i++) held[col + i] = down
+        col += span
+      }
+      const width = Math.max(col, held.length)
+      for (let i = 0; i < held.length; i++) held[i] = Math.max(0, (held[i] ?? 0) - 1)
+      return width
+    })
+  }
+  const named = (c: HTMLTableCellElement): boolean => {
+    if ((c.textContent ?? '').trim() !== '') return true
+    if ((c.getAttribute('aria-label') ?? '').trim() !== '') return true
+    if (c.hasAttribute('aria-labelledby')) return true
+    if ((c.getAttribute('title') ?? '').trim() !== '') return true
+    return [...c.querySelectorAll('[aria-label], img[alt]')].some(
+      (e) => (e.getAttribute('aria-label') ?? e.getAttribute('alt') ?? '').trim() !== '',
+    )
+  }
+  const out: BasicsFinding[] = []
+  for (const table of root.querySelectorAll('table')) {
+    if (out.length >= 20) break
+    const role = table.getAttribute('role')
+    if (role === 'presentation' || role === 'none') continue
+    if (!table.querySelector('th')) continue
+    if (!table.checkVisibility({ visibilityProperty: true })) continue
+    const own = [...table.rows]
+    let header = own.filter((tr) => tr.parentElement === table.tHead)
+    if (header.length === 0) {
+      const first = own[0]
+      if (first && first.cells.length > 0 && [...first.cells].every((c) => c.tagName === 'TH'))
+        header = [first]
+    }
+    if (header.length === 0) continue
+    const body = own.filter((tr) => !header.includes(tr))
+    const headWidth = Math.max(...widths(header))
+    const bad: string[] = []
+    // widths() is run per section so a rowspan never reaches across a tbody
+    const sections = new Map<Element, HTMLTableRowElement[]>()
+    for (const tr of body) {
+      const key = tr.parentElement ?? table
+      sections.set(key, [...(sections.get(key) ?? []), tr])
+    }
+    let wrong = 0
+    let seen = 0
+    for (const rows of sections.values()) {
+      for (const w of widths(rows)) {
+        if (w !== headWidth && wrong++ === 0) seen = w
+      }
+    }
+    if (wrong > 0) bad.push(`${headWidth} headings over ${seen} cells in ${wrong} rows`)
+    const empty = header.flatMap((tr) => [...tr.cells]).filter((c) => !named(c)).length
+    if (empty > 0) bad.push(`${empty} header cell${empty === 1 ? '' : 's'} with no text`)
+    if (bad.length === 0) continue
+    const r = table.getBoundingClientRect()
+    out.push({
+      rule: 'table-header-cells',
+      selector: path(table),
+      message: `${path(table)}: ${bad.join('; ')}`,
+      expected:
+        'a heading over every column: the header row has as many columns as each body row, and each header cell has text (visually hidden text or an aria-label if the look has none)',
+      note: 'a column with no name has nothing for a screen reader to announce and nothing for a person to scan by (D-NEXT)',
       rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
       error: true,
     })

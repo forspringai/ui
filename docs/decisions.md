@@ -5142,3 +5142,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Baseline at the start (21 Dec 2026):** 1 entry, GHSA-p4f5-76q4-ffq7, vite 8.3.4 through vitest (dev only), critical.
 - **Tests:** test/dep-audit.test.ts: a made-up critical or high not in the baseline fails (red), the baselined set passes (green), five tool-error shapes and the script itself exit 2, and the SBOM names every package of the lock (checked against the lock's `snapshots:` keys).
 - **Number:** D-266, the next free after D-265 on origin/main.
+
+## D-NEXT: `table-header-cells` is an audit error: every column of a table has a heading; `table()` and `DataTable` refuse a gap (no version bump; tick yyk)
+
+- **Fault (FlowSpring run page walk, 17 Dec):** a steps table had 3 header cells over 4 cells per row, so one column had no name for a person or a screen reader. No rule read the header row.
+- **Rule, always an error, basics rule in `basics-measures.ts` (`tableHeaderCells`):** the header row is the `thead` rows, or else the first row made only of `th`. Its width (sum of colspan, rowspan carried down) must equal the width of every other row, and each header cell needs a name: text, visually hidden text, an `aria-label`, an `aria-labelledby`, a `title` or an image alt. One finding per table, quoting the two widths and the count of unnamed cells. A `role="presentation"` or `role="none"` table, a table with no `th` and a table with no header row are not read.
+- **Kit side:** `table()` (src/html.ts) throws when a row has a different number of cells than there are columns, or a column label is the empty string; `DataTable` (src/blocks/data-table.ts) draws every cell from a column, so only an empty `header` can leave a column unnamed, and it throws on that. No kit demo page is flagged by the rule, so no component was changed.
+- **Tests:** test/audit.test.ts `table-header-cells (D-NEXT)`: `table-header-cells-red.html` (3 headings over 4 cells, an empty header cell: one finding per table at 1280 and 380), `table-header-cells-green.html` (colspan and rowspan headers, visually hidden header text, an aria-label, a presentation table, a table with no `th`: none, light and dark); test/table.test.ts and test/blocks-2.test.ts for the throws. test/rule-coverage.test.ts lists the rule.
+- **Number:** headed D-NEXT; the lead gives the number when it lands.

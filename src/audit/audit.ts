@@ -99,6 +99,7 @@ import {
   statusNeedsWord,
   stretchedImage,
   suiteRowCheck,
+  tableHeaderCells,
   tableLastControlVisible,
   tableScrollNeedless,
   measure as textMeasure,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // table-header-cells (D-NEXT): always an error
+      tableHeaderCells,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
