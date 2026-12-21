@@ -188,6 +188,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   Media queries are px literals (a custom property cannot be read there) at a `breakpoint` value;
   test/components.test.ts checks all four.
 - **The source lint** (D-146, `pnpm lint:source`, `scripts/lint-source.ts`): a colour literal, a px width/height/min-height under 44 on a control, or a one-sided border on a card, callout or quote in `css/*.css` or a CSS/HTML string in `src/*.ts` fails ui-ci. A legitimate hit goes in `lint-allow.json` with a one-line reason; fix the source first, never widen the allow list to pass.
+- **The dependency gate and the SBOM** (D-266, `pnpm dep-audit`, `pnpm sbom`; ui-ci runs both after name-guard): a NEW critical or high advisory not in `security/audit-baseline.json` fails the build, lower and baselined ones only print, and a failed check (no registry, rate limit) fails closed. The SBOM is `dist/sbom.cdx.json` (not committed). Fix an advisory by upgrading, then delete its baseline entry; never add one without a reason.
 - **No dead code** (`pnpm knip`, `knip.jsonc`; ui-ci runs it after typecheck). The entry points are the files the
   package.json `exports` map and `bin` compile from, the scripts, the demo and the tests; any other unused export, file or
   dependency fails. A new public entry is added to both the exports map and knip's `entry`. Remove the dead export; never

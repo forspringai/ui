@@ -4,3 +4,4 @@ node_modules/
 test/visual/__diff__/
 .forspring-ui-check.pending
 infra/design-worker/site/
+dist/sbom.cdx.json

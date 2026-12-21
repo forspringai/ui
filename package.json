@@ -110,6 +110,8 @@
     "book": "node scripts/book.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "name-guard": "node scripts/name-guard.ts",
+    "dep-audit": "node scripts/dep-audit.ts",
+    "sbom": "node scripts/sbom.ts",
     "test": "vitest run",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
