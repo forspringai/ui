@@ -122,7 +122,8 @@ footer and speaker notes on every slide, and a render check. [deck.html](templat
 with five kinds of slide that prints to PDF.
 
 - **The template's type steps only** (`--deck-*`; the marketing ladder in deck.html), roles only: no hex in a slide.
-- **One idea per slide,** a heading that says it, and at most about 30 words of body.
+- **One idea per slide,** a heading that says it, and at most about 30 words of body (50 on the template's table and
+  roadmap slides).
 - **Numbers carry their source** on the slide (publisher, year), as everything else we publish does.
 - **Light theme** for print; a deck shown on a screen may use the dark theme for one statement slide.
 

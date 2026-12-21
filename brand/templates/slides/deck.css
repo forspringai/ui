@@ -152,12 +152,14 @@ table.facts.tight { line-height: 1.2; }
 table.facts.tight th, table.facts.tight td { padding: 7px 24px; }
 table.facts th.num, table.facts td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Roadmap: one .phase per period, in order. The period's state is a word in .when, never the colour alone. */
-.track { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; }
+/* Roadmap: one .phase per period, in order; the columns share the width, two to four of them. The period's state is a word in .when, never the colour alone. */
+.track { display: flex; gap: 24px; }
 .phase {
   box-sizing: border-box;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   gap: 14px;
   padding: 28px;
   border: 2px solid var(--input);

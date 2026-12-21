@@ -44,6 +44,20 @@ describe('the layouts', () => {
     expect(named).toEqual(LAYOUTS)
   })
 
+  test('every part the guide names is in deck.css', () => {
+    const guide = read('brand', 'templates', 'README.md')
+    const slidesPart = guide.slice(guide.indexOf('## slides/'), guide.indexOf('## deck.html'))
+    const parts = [...slidesPart.matchAll(/`(?:table|ul)?\.([a-z][a-z0-9-]*)`/g)].map((x) => x[1]!)
+    expect(new Set(parts).size).toBeGreaterThan(20)
+    for (const c of parts) expect(rules, `.${c}`).toMatch(new RegExp(`\\.${c}(?![\\w-])`))
+  })
+
+  test('the roadmap has as many columns as periods, all the same width', () => {
+    const rule = (sel: string) => new RegExp(`\\n${sel} \\{([^}]*)\\}`).exec(rules)![1]
+    expect(rule('\\.track')).toContain('display: flex;')
+    expect(rule('\\.phase')).toMatch(/flex: 1;[\s\S]*min-width: 0;/)
+  })
+
   test('every class an example uses is in deck.css', () => {
     // "pn" and "foot-mark" are in the CSS too; product-<key> comes with the token values.
     const known = `${rules}\n${tokenCss(m)}`
@@ -86,6 +100,26 @@ describe('the brand rules', () => {
       const t = sel!.trim()
       if (/\bt[hd]\b/.test(t))
         expect([/\bth\b/.test(t), /\btd\b/.test(t)], `${t} {${body}}`).toEqual([true, true])
+    }
+  })
+
+  test('the examples keep the word limit the guide states: 30 of body, 50 on the table and the roadmap', () => {
+    expect(read('brand', 'templates', 'README.md')).toContain(
+      '**At most 30 words of body on a slide, 50 on `deck-table` and `deck-roadmap`.**',
+    )
+    for (const { id, html } of slides) {
+      const body = html
+        .replace(/<div class="foot">[\s\S]*$/, '')
+        .replace(
+          /<(p|h[12])( class="(?:eyebrow|n|tag|when)")?>[^\n]*?<\/\1>/g,
+          (all, tag, label) => (label || tag !== 'p' ? ' ' : all),
+        )
+        .replace(/<[^>]+>/g, ' ')
+      const words = body.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w))
+      expect(words.length, `${id}: ${words.join(' ')}`).toBeLessThanOrEqual(
+        ['table', 'roadmap'].includes(id) ? 50 : 30,
+      )
+      expect(words.length, id).toBeGreaterThan(5)
     }
   })
 

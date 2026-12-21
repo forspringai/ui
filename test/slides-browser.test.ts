@@ -38,7 +38,7 @@ const RED: [string, string, string, string, string, RegExp][] = [
     'too much text in the cards',
     'steps',
     'slides/steps.html',
-    'At skrive de samme linjer af i tre systemer.',
+    'De samme linjer i tre systemer.',
     long.repeat(20),
     /overflow: .*past the margin: \d+ px bottom/,
   ],

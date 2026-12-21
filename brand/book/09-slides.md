@@ -66,7 +66,7 @@ body > footer { margin-block-start: var(--rhythm-section); }
 ```
 
 ## Oplæg til skærm
-Et oplæg starter altid fra skabelonen `brand/templates/slides/`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates/slides) og følger ikke med når kittet installeres. Et nyt oplæg er to kommandoer i repoet.
+Et oplæg fra Forspring starter altid fra skabelonen `brand/templates/slides/`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates/slides) og følger ikke med når kittet installeres. Et nyt oplæg er to kommandoer i repoet.
 
 ```sh
 pnpm slides new ~/oplaeg/acme --title "Tilbud samme dag"
@@ -92,6 +92,7 @@ Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/
 | `deck-roadmap` | Perioder i rækkefølge |
 | `deck-quote` | Et citat og hvem der har sagt det |
 
+- Højst 30 ord på en slide. En tabel eller en plan må have 50. Overskriften og bunden og de små etiketter tæller ikke med.
 - Bunden er den samme på hver slide: figur og navn og oplæggets titel og sidetal. En slide om ét produkt har produktets logo og klassen `product-appspring` eller en af de andre. Alle andre slides har Forsprings. På en mørk slide er logoet den fil der har ordet dark i navnet.
 - Noter til den der taler står i `aside` sidst i sliden. Hver linje starter med `Sig:` eller `Spørgsmål:` eller `Kilde:` eller `Tid:`. Alle der kan åbne oplægget kan læse dem.
 
