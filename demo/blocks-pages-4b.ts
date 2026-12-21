@@ -57,7 +57,7 @@ ${renderToStaticMarkup(h(AppShell, SHELL, h(PageHeader, { title }))).replace('</
 </html>
 `
 
-// The React panel first, then springChat() in barecn's markup for a server-drawn page (D-267).
+// The React panel first, then springChat() in barecn's markup for a server-drawn page (D-272).
 export const blocksSpringChatPage = () =>
   page('Spring chat panel', sections_chat() + sections_chat_barecn(), true)
 

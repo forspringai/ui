@@ -1,4 +1,4 @@
-// Spring's chat words (D-267), one table for both chats: SpringChatPanel (React, @forspring/ui/blocks; da and en) and springChat()
+// Spring's chat words (D-272), one table for both chats: SpringChatPanel (React, @forspring/ui/blocks; da and en) and springChat()
 // (server markup, @forspring/ui/html; da, en and es). This file imports nothing, so either side can load it alone.
 
 /** The agent's name, the same in every language (a name, so it is not in the words' table). */

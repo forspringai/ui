@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Spring's chat on shadcn's chat parts (D-267): SpringChatPanel's rows are Message, Bubble and Marker with MessageScroller's
+// Spring's chat on shadcn's chat parts (D-272): SpringChatPanel's rows are Message, Bubble and Marker with MessageScroller's
 // slot names on the kit's log; springChat() draws the same chat as server markup (kit or barecn) and SPRING_CHAT_SCRIPT makes
 // Enter send. The older SpringChatPanel cases in test/blocks-4b.test.ts stay as they were.
 

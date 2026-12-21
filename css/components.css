@@ -350,7 +350,7 @@
     padding-block: var(--page-top-gap, var(--space-6)) var(--space-16);
   }
 
-  /* Spring's chat (D-267): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm, and so does
+  /* Spring's chat (D-272): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm, and so does
      the body of barecn's alert (a class-less section) in the chat's error. Here, in the
      base layer, because the rhythm rule above is here too and a page may order this layer after the components layer. */
   .spring-chat-content > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
@@ -5894,7 +5894,7 @@
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
 
-  /* --- Spring's chat (D-267) --------------------------------------------------------------------------------------------
+  /* --- Spring's chat (D-272) --------------------------------------------------------------------------------------------
      springChat() in @forspring/ui/html draws a server page's chat with these classes; the React SpringChatPanel draws the same
      look with shadcn's chat parts (Message, Bubble, Marker) and uses .spring-chat-shimmer from here. Both carry shadcn's
      data-slot names. A card: the title, the log (scrolls inside itself, a cue at a side with more), the composer, the error. */

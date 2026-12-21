@@ -1,4 +1,4 @@
-// SPRING_CHAT_SCRIPT's source (D-267, springChat()). This file runs in the browser: it is typechecked against the DOM by
+// SPRING_CHAT_SCRIPT's source (D-272, springChat()). This file runs in the browser: it is typechecked against the DOM by
 // tsconfig.scripts.json (pnpm typecheck), and pnpm build compiles it to the text src/page-scripts.ts exports.
 //
 // The chat works with no script: the composer is a POST form and Send submits it. The script adds what a person expects of a

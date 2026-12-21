@@ -2374,7 +2374,7 @@ function springChatItem(o, m) {
     return html `<li class="spring-chat-item" data-slot="message-scroller-item" data-from="${m.from}" data-align="${align}" id="${`${o.id}-m-${m.id}`}"><p class="spring-chat-header" data-slot="message-header"><span class="spring-chat-sender">${you ? w.you : SPRING_NAME}</span>${m.at ? html `<span>${when(m.at, o.lang)}</span>` : ''}</p><div class="spring-chat-message" data-slot="message" data-align="${align}"><div class="spring-chat-content" data-slot="message-content"><div class="spring-chat-bubble" data-slot="bubble" data-variant="${variant}" data-align="${align}"><div class="spring-chat-bubble-content" data-slot="bubble-content">${m.text}</div></div>${m.note ? html `<p class="spring-chat-footer" data-slot="message-footer">${m.note}</p>` : ''}${m.extra ?? ''}${m.approval ? approval(m.approval) : ''}</div></div></li>`;
 }
 /**
- * Spring's chat for a server-drawn page (D-267): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
+ * Spring's chat for a server-drawn page (D-272): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
  * aria-live polite, a named scroll region reached by keyboard, an ol of messages), yours in a muted bubble at the end and
  * Spring's across the row, a working line (a spinner and the words in a shimmer that stands still under reduced motion), an
  * approval() inline under the message that asks, the composer (a POST form: a labelled textarea, its hint and Send) and the
@@ -2415,7 +2415,7 @@ export function springChat(o) {
             : html `<div class="notice error spring-chat-error" role="alert">${icon('alert-octagon')}<div class="notice-body"><strong class="notice-title">${w.errorTitle}</strong><p>${o.error}</p></div>${retry}</div>`;
     return html `<section class="spring-chat" id="${o.id}" aria-labelledby="${`${o.id}-title`}">${raw(`<h${h} class="spring-chat-title" id="${esc(`${o.id}-title`)}">`)}${o.title ?? w.title}${raw(`</h${h}>`)}${log}${composer}${error}</section>`;
 }
-// springChat()'s script (D-267): written in src/scripts/spring-chat.ts, compiled by pnpm build like BUTTON_SCRIPT.
+// springChat()'s script (D-272): written in src/scripts/spring-chat.ts, compiled by pnpm build like BUTTON_SCRIPT.
 export { SPRING_CHAT_SCRIPT };
 /** SPRING_CHAT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a springChat(). */
 export const springChatScript = (nonce) => scriptTag(SPRING_CHAT_SCRIPT, nonce);

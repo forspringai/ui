@@ -1,0 +1,10 @@
+{
+  "advisories": [
+    {
+      "id": "GHSA-p4f5-76q4-ffq7",
+      "package": "vite",
+      "severity": "critical",
+      "reason": "vite 8.3.4 arrives only through vitest (a dev dependency, tests); the flaw needs a dev server exposed with --host, which this repo never starts. Baselined 21 Dec 2026 (tick dtn); fix = a vitest/vite bump that resolves vite >= 8.3.7, then delete this entry."
+    }
+  ]
+}

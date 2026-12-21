@@ -1,4 +1,4 @@
-// SpringChatPanel (epic doz, batch 4; on shadcn's chat parts, D-267): the chat side panel for Spring inside an app. A message list
+// SpringChatPanel (epic doz, batch 4; on shadcn's chat parts, D-272): the chat side panel for Spring inside an app. A message list
 // that is a live log (role="log", aria-live polite, a scroll region you can reach by keyboard), your messages and Spring's, a pending
 // line while Spring works, an error with Try again, a composer (a textarea and Send: Enter sends, Shift+Enter makes a new line) and,
 // on a message that asks for a yes or no, an ApprovalCard inline. Controlled: the app owns `messages`, `pending` and `error`; the
@@ -7,7 +7,7 @@
 // The rows are shadcn's Message, MessageHeader, MessageContent, MessageFooter, Bubble and BubbleContent, and the pending line is its
 // Marker with the kit's shimmer (src/blocks/ui/, vendored). The scroll log is the kit's own, named with MessageScroller's slots
 // (message-scroller, -viewport, -content, -item): shadcn's MessageScroller needs the @shadcn/react primitive (react 19 or later) and
-// draws divs, while this log is an ol of li with role="log" on the one focusable, named scroll element (D-267).
+// draws divs, while this log is an ol of li with role="log" on the one focusable, named scroll element (D-272).
 import { createElement, useEffect, useId, useRef, useState, } from 'react';
 import { Icon } from '../react.js';
 import { SPRING_CHAT, SPRING_NAME } from '../spring-chat-words.js';

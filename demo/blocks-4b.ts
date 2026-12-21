@@ -38,7 +38,7 @@ ${[
   .map(([c, rule]) => `.${e(c!)}${rule}`)
   .join('\n')}
 ${
-  // shadcn's chat parts (D-267): Tailwind's group, data and child variants, written out as Tailwind v4 reads them. A group class
+  // shadcn's chat parts (D-272): Tailwind's group, data and child variants, written out as Tailwind v4 reads them. A group class
   // only names an ancestor; `@` stands for the class's own selector.
   [
     ['group/message', '{}'],
@@ -241,7 +241,7 @@ export function sections_chat(): string {
   ].join('\n')
 }
 
-// --- springChat(): the same chat for a server-drawn page, in barecn's markup (D-267) ------------------------------------------
+// --- springChat(): the same chat for a server-drawn page, in barecn's markup (D-272) ------------------------------------------
 
 /** A stand-in for the barecn console's alert, textarea and button edge (SiteSpring's barecn-console CSS, which the kit does not ship), in a layer
  *  before the kit's, as a console orders them; shadcn-theme.css gives `.alert`, `.btn` and `.textarea` the kit's geometry. */

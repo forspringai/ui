@@ -1641,7 +1641,7 @@ export type SpringChatOptions = {
     ui?: UiMode;
 };
 /**
- * Spring's chat for a server-drawn page (D-267): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
+ * Spring's chat for a server-drawn page (D-272): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
  * aria-live polite, a named scroll region reached by keyboard, an ol of messages), yours in a muted bubble at the end and
  * Spring's across the row, a working line (a spinner and the words in a shimmer that stands still under reduced motion), an
  * approval() inline under the message that asks, the composer (a POST form: a labelled textarea, its hint and Send) and the

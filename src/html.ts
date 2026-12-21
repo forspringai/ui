@@ -3798,7 +3798,7 @@ export { MULTI_COMBOBOX_SCRIPT }
 /** MULTI_COMBOBOX_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a multiCombobox(). */
 export const multiComboboxScript = (nonce?: string): Html => scriptTag(MULTI_COMBOBOX_SCRIPT, nonce)
 
-// --- Spring's chat for a server-drawn page (D-267) --------------------------------------------------
+// --- Spring's chat for a server-drawn page (D-272) --------------------------------------------------
 
 /** One message in springChat(): the same shape as the React SpringChatPanel's ChatMessage, with Content for nodes. */
 export type SpringChatMessage = {
@@ -3850,7 +3850,7 @@ function springChatItem(o: SpringChatOptions, m: SpringChatMessage): Html {
 }
 
 /**
- * Spring's chat for a server-drawn page (D-267): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
+ * Spring's chat for a server-drawn page (D-272): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
  * aria-live polite, a named scroll region reached by keyboard, an ol of messages), yours in a muted bubble at the end and
  * Spring's across the row, a working line (a spinner and the words in a shimmer that stands still under reduced motion), an
  * approval() inline under the message that asks, the composer (a POST form: a labelled textarea, its hint and Send) and the
@@ -3893,7 +3893,7 @@ export function springChat(o: SpringChatOptions): Html {
   return html`<section class="spring-chat" id="${o.id}" aria-labelledby="${`${o.id}-title`}">${raw(`<h${h} class="spring-chat-title" id="${esc(`${o.id}-title`)}">`)}${o.title ?? w.title}${raw(`</h${h}>`)}${log}${composer}${error}</section>`
 }
 
-// springChat()'s script (D-267): written in src/scripts/spring-chat.ts, compiled by pnpm build like BUTTON_SCRIPT.
+// springChat()'s script (D-272): written in src/scripts/spring-chat.ts, compiled by pnpm build like BUTTON_SCRIPT.
 export { SPRING_CHAT_SCRIPT }
 
 /** SPRING_CHAT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a springChat(). */
