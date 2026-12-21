@@ -5,7 +5,7 @@ hero: access
 ---
 ## Kontrast
 - Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.
-- Feltkanten (`--input`) er i dag svagere end 3. Et felt kendes derfor på sin etiket, indtil kanten er rettet.
+- Feltkanten har mindst 3 i kontrast mod sin flade, i både lys og mørk visning. Et felt kendes stadig på sin etiket, ikke kun på kanten.
 - Links i løbende tekst er understreget.
 
 :::sample contrast
