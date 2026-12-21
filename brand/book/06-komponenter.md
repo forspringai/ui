@@ -106,7 +106,7 @@ Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele 
 <div class="table-wrap" role="region" aria-label="Fakturaer" tabindex="0">
   <table>
     <thead>
-      <tr><th scope="col">Kunde</th><th scope="col" class="phone-hide">Status</th><th scope="col" class="num">Beløb (kr.)</th><th scope="col"><span class="visually-hidden">Handling</span></th></tr>
+      <tr><th scope="col">Kunde</th><th scope="col" class="phone-hide">Status</th><th scope="col" class="num">Beløb</th><th scope="col"><span class="visually-hidden">Handling</span></th></tr>
     </thead>
     <tbody>
       <tr><td>Acme A/S</td><td class="phone-hide"><span class="tag success">Betalt</span></td><td class="num">12.400,00</td><td><button class="ghost small" type="button">Se faktura<span class="visually-hidden"> til Acme A/S</span></button></td></tr>

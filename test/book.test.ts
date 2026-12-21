@@ -48,15 +48,15 @@ describe('placeholders (brand/book/README.md)', () => {
     ['color:background:dark', /^#[0-9a-f]{6}$/],
     ['accent:dataspring:dark', /^#[0-9a-f]{6}$/],
     ['contrast:appspring', /^\d,\d$/],
-    ['space:4', /^16 px$/],
-    ['radius:card', /^\d+ px$/],
-    ['type:marketing-h1', /^\d+ px$/],
-    ['type:content-h2', /^\d+ px$/],
-    ['control:height', /^\d+ px$/],
-    ['control:touch', /^\d+ px$/],
-    ['motion:fast', /^0,15 sekunder$/],
-    ['motion:slow', /^0,6 sekunder$/],
-    ['measure', /^\d+ px$/],
+    ['space:4', /^16\u00a0px$/],
+    ['radius:card', /^\d+\u00a0px$/],
+    ['type:marketing-h1', /^\d+\u00a0px$/],
+    ['type:content-h2', /^\d+\u00a0px$/],
+    ['control:height', /^\d+\u00a0px$/],
+    ['control:touch', /^\d+\u00a0px$/],
+    ['motion:fast', /^0,15\u00a0sekunder$/],
+    ['motion:slow', /^0,6\u00a0sekunder$/],
+    ['measure', /^\d+\u00a0px$/],
   ])('{{%s}} resolves', (spec, shape) => {
     expect(resolvePlaceholder(spec, m)).toMatch(shape)
   })
@@ -100,7 +100,7 @@ describe('placeholders (brand/book/README.md)', () => {
       root: fixture({ '01-a.md': page('{{color:primary:light}} {{space:3}}') }),
     })
     expect(files['book/01-a.html']).toContain(m.colors.primary!.light)
-    expect(files['book/01-a.html']).toContain(`${m.space['3']} px`)
+    expect(files['book/01-a.html']).toContain(`${m.space['3']}\u00a0px`)
   })
 })
 

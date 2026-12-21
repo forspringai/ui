@@ -269,7 +269,7 @@ export const SAMPLES: Record<string, () => Html> = {
       columns: [
         { label: 'Kunde' },
         { label: 'Status', phoneHide: true },
-        { label: 'Beløb (kr.)', num: true },
+        { label: 'Beløb', num: true },
         { label: html`<span class="visually-hidden">Handling</span>` },
       ],
       rows: [
@@ -287,7 +287,7 @@ export const SAMPLES: Record<string, () => Html> = {
 // --- Placeholders ---------------------------------------------------------------------------------------------
 
 const da = (n: number, digits = 2) => String(Number(n.toFixed(digits))).replace('.', ',')
-const px = (n: number) => `${n} px`
+const px = (n: number) => `${n}\u00a0px`
 // The number of ladder steps in the type table keep their Danish names; the ladder names are the tokens'.
 const LADDER = {
   chrome: 'App, tæt',
@@ -574,7 +574,7 @@ export function resolvePlaceholder(spec: string, m: Model): string {
     case 'motion': {
       const s = a ? m.motion.duration[a] : undefined
       need(a === 'fast' || a === 'base' || a === 'slow', `no duration "${a ?? ''}"`)
-      out = `${da(s!)} sekunder`
+      out = `${da(s!)}\u00a0sekunder`
       break
     }
     case 'measure':
