@@ -190,12 +190,13 @@ export const SAMPLES: Record<string, () => Html> = {
       'En halv kant ligner en fejl.',
     ),
   logorules: () => {
-    const logo = (style?: string) =>
-      html`<img src="../brand/forspring/logo.svg" alt="Forspring" height="48"${raw(style ? ` style="${style}"` : '')}>`
+    const logo = (style?: string, height = 48) =>
+      html`<img src="../brand/forspring/logo.svg" alt="Forspring" height="${height}"${raw(style ? ` style="${style}"` : '')}>`
     const dont = (art: Html, note: string) =>
       html`<div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-logobox">${art}</div><small>${note}</small></div>`
     return html`<div class="book-dd" data-lockup-sample><div class="book-do"><b>Sådan</b><div class="book-logobox">${logo()}</div><small>Filen som den er. Med fri plads rundt.</small></div>${dont(
-      logo('transform:scaleX(1.6) rotate(-6deg)'),
+      // Low enough that the stretched logo, 167 px wide, is whole in the narrowest card (.book-dd: 14rem).
+      logo('transform:scaleX(1.6) rotate(-6deg)', 30),
       'Strakt og drejet. Figuren ser altid ens ud.',
     )}${dont(
       html`<svg class="book-outline" viewBox="${MARK_VIEWBOX}" width="48" height="48" aria-hidden="true">${raw(MARK_PATHS)}</svg>`,
@@ -1051,7 +1052,8 @@ function pairUp(out: string[]): string[] {
 const BOOK_CSS = `
 .book-pair-art .book-stack { max-inline-size: none; }
 .book-pair-art .book-sample { max-inline-size: none; }
-@media (min-width: 1100px) { .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Two notices side by side, one when two do not fit: under 17rem a notice's words wrap below its icon. */
+.book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - var(--space-3)) / 2)), 1fr)); }
 .book-rolegrid.book-chartgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 700px) { .book-rolegrid.book-chartgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .book-chart-sm { display: none; }
@@ -1113,7 +1115,7 @@ const BOOK_CSS = `
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; }
-.book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
+.book-logobox { display: grid; place-items: center; padding: var(--space-5) var(--space-2); }
 .book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 @media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
@@ -1246,7 +1248,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-roles, .book-types { display: grid; gap: var(--space-8); max-inline-size: none; }
 .book-rolegroup h3, .book-typegroup h3 { margin: 0 0 var(--space-3); }
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
-.book-role { display: grid; gap: var(--space-1); }
+.book-role { display: grid; gap: var(--space-1); align-content: start; }
 .book-rolefield { display: block; inline-size: 100%; block-size: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .book-role small, .book-typerow small { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .book-typelist { list-style: none; margin: 0; padding: 0; }
