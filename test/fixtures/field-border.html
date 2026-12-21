@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>field-border</title>
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<!-- Fields (invented: Acme) with a pale border, the way the kit drew them before D-265 (red: #c1bdb5 on the white card is
+     1.9:1, in both themes the same grey), beside ui's own fields (green). A disabled pale field is not read. -->
+<style>
+  .pale { border-color: #c1bdb5; background: #ffffff; color-scheme: light; }
+  .pale-card { background: #ffffff; color-scheme: light; padding: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme contact</h1>
+  <form class="form pale-card" action="#" id="red">
+    <div class="field"><label for="pale-name">Name</label><input id="pale-name" class="pale" type="text" style="border: 1px solid #c1bdb5; border-radius: 3px; height: 44px; font-size: 15px; padding-inline: 12px"></div>
+    <div class="field"><label for="pale-note">Note</label><textarea id="pale-note" style="border: 1px solid #c1bdb5; min-height: 128px; font-size: 15px"></textarea></div>
+    <div class="field"><label for="pale-off">Locked</label><input id="pale-off" type="text" disabled style="border: 1px solid #c1bdb5"></div>
+  </form>
+
+  <form class="form" action="#" id="green">
+    <div class="field"><label for="ui-name">Name</label><input id="ui-name" type="text"></div>
+    <div class="field"><label for="ui-topic">Topic</label><select id="ui-topic"><option>Billing</option><option>Support</option></select></div>
+    <div class="field"><label for="ui-note">Note</label><textarea id="ui-note"></textarea></div>
+    <button class="select-trigger" type="button" role="combobox" aria-expanded="false" aria-label="Role">Editor</button>
+  </form>
+</main>
+</body>
+</html>

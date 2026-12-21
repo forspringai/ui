@@ -115,6 +115,7 @@ import {
   collect,
   collectLayout,
   collectPopovers,
+  type FieldEdgeObservation,
   type FieldObservation,
   type FormItem,
   type FormObservation,
@@ -777,6 +778,7 @@ export function findings(obs: Observations, sc: Scale, width: number, theme?: Th
     out.push(...buttonShapes(obs.buttons, obs.buttonTokens, width < PHONE_WIDTH))
   if (!sc.rich && sc.field && obs.fields)
     out.push(...fieldShapes(obs.fields, sc.field, width < PHONE_WIDTH))
+  if (obs.fieldEdges) out.push(...fieldBorders(obs.fieldEdges))
   for (const g of obs.orgLists ?? [])
     out.push({
       rule: 'own-org-list',
@@ -1531,6 +1533,30 @@ export function fieldScale(t: Pick<Tokens, 'radius' | 'control' | 'space' | 'tex
     // components.css: textarea min-height is twice --space-16.
     textarea: need(t.space['16'], 'space.16') * 2,
   }
+}
+
+/**
+ * field-border (D-265, WCAG 1.4.11): a field's edge, its border or, with no border, its fill, is at least 3:1 against what
+ * it sits on. The edge is the only thing that says "type here"; the kit's own field is 3.6:1 on the card and 3.2:1 on the
+ * page in light (role input, line-input). A disabled field is exempt, as disabled text is.
+ */
+export const FIELD_EDGE_MIN = 3
+export function fieldBorders(list: readonly FieldEdgeObservation[]): Finding[] {
+  const out: Finding[] = []
+  for (const f of list) {
+    if (!f.edge || !f.ground) continue
+    const r = ratio(f.edge, f.ground)
+    if (r < FIELD_EDGE_MIN)
+      out.push({
+        rule: 'field-border',
+        severity: 'error',
+        selector: f.selector,
+        value: `${r.toFixed(2)}:1 (${f.from === 'border' ? 'border' : 'fill'} ${toHex(f.edge)} on ${toHex(f.ground)})`,
+        expected: `at least ${FIELD_EDGE_MIN}:1`,
+        note: "a field's edge is a UI component boundary, WCAG 2.2 1.4.11; use ui's field (border var(--input))",
+      })
+  }
+  return out
 }
 
 export function fieldShapes(

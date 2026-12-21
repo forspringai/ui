@@ -71,7 +71,7 @@
     },
     "input": {
       "$type": "color",
-      "$value": "{palette.light.line-strong}"
+      "$value": "{palette.light.line-input}"
     },
     "primary": {
       "$type": "color",

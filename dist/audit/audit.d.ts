@@ -1,6 +1,6 @@
 import type { Browser, Page } from 'playwright';
 import { type BasicsFinding, contentWidth, marketingMotion } from './basics-measures.js';
-import { type ButtonObservation, type ButtonTokens, type FieldObservation, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from './page.js';
+import { type ButtonObservation, type ButtonTokens, type FieldEdgeObservation, type FieldObservation, type FormObservation, type LayoutObservations, type Observations, type PopoverObservation, type SlotObservation } from './page.js';
 import type { AuditOptions, AuditResult, Finding, Theme } from './types.js';
 export type { AuditOptions, AuditResult, Finding, PageResult, Tally, Waiver } from './types.js';
 export declare const DEFAULT_WIDTHS: number[];
@@ -214,6 +214,13 @@ export type FieldScale = {
 };
 /** The field sizes from the tokens; a token that is missing throws, naming it, so a token change cannot test old numbers. */
 export declare function fieldScale(t: Pick<Tokens, 'radius' | 'control' | 'space' | 'text'>): FieldScale;
+/**
+ * field-border (D-265, WCAG 1.4.11): a field's edge, its border or, with no border, its fill, is at least 3:1 against what
+ * it sits on. The edge is the only thing that says "type here"; the kit's own field is 3.6:1 on the card and 3.2:1 on the
+ * page in light (role input, line-input). A disabled field is exempt, as disabled text is.
+ */
+export declare const FIELD_EDGE_MIN = 3;
+export declare function fieldBorders(list: readonly FieldEdgeObservation[]): Finding[];
 export declare function fieldShapes(list: readonly FieldObservation[], t: FieldScale, phone: boolean): Finding[];
 export declare function buttonShapes(list: readonly ButtonObservation[], t: ButtonTokens, phone: boolean): Finding[];
 /**

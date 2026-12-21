@@ -90,6 +90,17 @@ export type FieldObservation = {
     font: number;
     padX: number;
 };
+/**
+ * A field's edge as drawn (field-border, D-265): its border colour, or its own fill when it has no border, composited on what
+ * the field sits on. Both are null when a background image lies under the field (the audit cannot measure it).
+ */
+export type FieldEdgeObservation = {
+    selector: string;
+    edge: [number, number, number] | null;
+    ground: [number, number, number] | null;
+    /** What the edge is: the border, or the fill of a field with no border. */
+    from: 'border' | 'fill';
+};
 /** A list of organisations the page draws outside @forspring/ui's orgList() (D-59): its box and how many orgs it offers. */
 export type OrgListObservation = {
     selector: string;
@@ -158,6 +169,8 @@ export type Observations = {
     buttonTokens?: ButtonTokens;
     /** Every text field that draws a box, for field-shape. */
     fields?: FieldObservation[];
+    /** Every field's edge against what it sits on, for field-border (D-265). */
+    fieldEdges?: FieldEdgeObservation[];
 };
 export declare function collect(slopBlocks?: SlopBlock[]): Observations;
 /** A border box in page coordinates (viewport ones for popovers), px. */

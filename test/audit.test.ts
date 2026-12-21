@@ -1362,6 +1362,41 @@ describe('field-shape', () => {
   }, 240_000)
 })
 
+describe('field-border (D-265)', () => {
+  const edges = (r: AuditResult) => all(r).filter((f) => f.rule === 'field-border')
+
+  test("a pale hand-built input and textarea are errors naming the ratio; ui's own fields (select trigger included) and a disabled pale field are not", async () => {
+    const r = await audit(
+      options([`${base}/test/fixtures/field-border.html`], {
+        widths: [1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    const f = edges(r).filter((x) => x.theme === 'light')
+    expect(f.every((x) => x.severity === 'error')).toBe(true)
+    expect(f.map((x) => `${x.selector.split(' > ').pop()} ${x.value}`).sort()).toEqual([
+      'input#pale-name 1.87:1 (border #c1bdb5 on #ffffff)',
+      'textarea#pale-note 1.87:1 (border #c1bdb5 on #ffffff)',
+    ])
+    expect(edges(r).some((x) => /#ui-|select-trigger|#green/.test(x.selector))).toBe(false)
+  }, 60_000)
+
+  test("ui's own demo pages and the theme preview have no field-border finding, at 380 and 1280, light and dark", async () => {
+    const pages = ['connect.en', 'org-picker.en', 'delete-site.en', 'no-org.en', 'lead.en'].map(
+      (p) => `${base}/dist/demo/pages/${p}.html`,
+    )
+    const r = await audit(
+      options([`${base}/dist/demo/index.html`, `${base}/dist/demo/theme-preview.html`, ...pages], {
+        widths: [380, 1280],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(edges(r).map((f) => `${f.selector} @${f.width} ${f.theme}: ${f.value}`)).toEqual([])
+  }, 240_000)
+})
+
 describe('form-rhythm', () => {
   const rhythm = (r: AuditResult) => all(r).filter((f) => f.rule === 'form-rhythm')
 
