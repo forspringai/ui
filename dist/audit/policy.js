@@ -78,6 +78,7 @@ export const BASICS_RULES = [
     'empty-width',
     'page-overflow-x',
     'cell-two-facts',
+    'short-value-wraps',
     'em-dash',
     'exclamation-mark',
     'emoji',

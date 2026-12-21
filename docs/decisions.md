@@ -5142,3 +5142,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Baseline at the start (21 Dec 2026):** 1 entry, GHSA-p4f5-76q4-ffq7, vite 8.3.4 through vitest (dev only), critical.
 - **Tests:** test/dep-audit.test.ts: a made-up critical or high not in the baseline fails (red), the baselined set passes (green), five tool-error shapes and the script itself exit 2, and the SBOM names every package of the lock (checked against the lock's `snapshots:` keys).
 - **Number:** D-266, the next free after D-265 on origin/main.
+
+## D-NEXT: a date or a time in a cell or list row never breaks: `<time>` is nowrap; `short-value-wraps` is an audit error (no version bump; tick u2j)
+
+- **Fault (the account console walk, 17 Dec):** on the activity page a date broke over four lines at 390 px, and at 1440 px and wider a narrow date column made tall rows. Reproduced on origin/main before any change: `<time>12 December 2026, 09:30</time>` in a table cell was drawn on 4 lines at 1280 and at 380 px.
+- **Kit side:** one rule, `:is(td, th, li) time { white-space: nowrap; font-variant-numeric: tabular-nums }`. A table whose columns then do not fit a phone scrolls inside its frame (D-250, D-262 stay as they were).
+- **Rule, always an error, basics rule in `basics-measures.ts` (`shortValueWraps`):** a `<time>` element, or a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time or a number with a unit (`12 Dec 2026`, `09:30`, `2026-12-12`, `1,200 DKK`, `45 %`), drawn on two lines or more (its client rects sit at two tops or more). Prose, names, e-mail addresses and codes are not read: a long address may wrap (D-260). Reported on the element, with the number of lines.
+- **Tests:** test/audit.test.ts `short-value-wraps (D-NEXT)`: `short-value-wraps-red.html` (a `<time>` in a 5rem box, a date in a 5rem block in a cell, a list row of 6rem: three findings at 380), `short-value-wraps-green.html` (a nowrap `<time>`, long prose, a long address, a code, a short date in `<time>`: none, 1280 and 380, light and dark). test/rule-coverage.test.ts lists the rule.
+- **Number:** the lead gives the number when this lands.

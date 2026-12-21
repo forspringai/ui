@@ -92,6 +92,7 @@ import {
   rowControlBaseline,
   sectionGrounds,
   sectionRhythm,
+  shortValueWraps,
   signInLinks,
   skipLink,
   skippedHeading,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // short-value-wraps (D-NEXT): always an error
+      shortValueWraps,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
