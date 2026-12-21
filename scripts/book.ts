@@ -259,7 +259,7 @@ export const SAMPLES: Record<string, () => Html> = {
   table: () => {
     const open = (who: string) =>
       button({
-        label: html`Se faktura<span class="visually-hidden"> til ${who}</span>`,
+        label: html`Åbn<span class="visually-hidden"> fakturaen til ${who}</span>`,
         variant: 'ghost',
         small: true,
         type: 'button',
@@ -1170,6 +1170,8 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
 .book-sample { max-inline-size: 75rem; margin-block: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); display: grid; gap: var(--space-4); }
+/* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
+@media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .book-stack > * { margin-block: 0; }
 .book-stack { display: grid; gap: var(--space-3); max-inline-size: var(--layout-measure); }
