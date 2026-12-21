@@ -7,4 +7,4 @@ hero: products
 
 Forspring er kontoen og firmaet. Produktnavne er ét ord med stort S i midten.
 
-Sæt produktets farve med `data-product="<produkt>"` på siden. Så skifter `--primary` og figurens farve sammen.
+Sæt produktets farve med `data-product="<produkt>"` på `html`. Så skifter `--primary` og figurens farve sammen. Nøglerne er `spring`, `sitespring`, `dataspring`, `appspring`, `flowspring` og `pulsespring`. Uden `data-product` har siden Forsprings blå.

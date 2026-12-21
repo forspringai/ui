@@ -10,10 +10,10 @@ Figuren gentages i én farve på en rolig flade.
 :::
 
 ## Diagram
-Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eksempler. Hvert diagram har en tekst eller en tabel ved siden af.
+Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eksempler. Hvert diagram har en tekst eller en tabel ved siden af. Tal i en tabel står til højre.
 
 | Måned | Henvendelser |
-| --- | --- |
+| --- | ---: |
 | Jan | 31 |
 | Feb | 38 |
 | Mar | 35 |
@@ -23,10 +23,12 @@ Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eks
 :::
 
 ## Ikoner
-Vi bruger Lucide. Et ikon har altid en tekst ved siden af.
+- Vi bruger Lucide. Kittets `icon()` tegner dem fra kittets eget udvalg.
+- Et ikon er lige så højt som teksten ved siden af. Stregen er tekstens farve.
+- Et ikon har altid en tekst ved siden af. Står det alene har knappen et navn.
 
 :::sample icons
 :::
 
 ## Billeder
-Vi viser ingen genererede billeder som bevis for et sted eller en kunde. Ingen robotter, printplader eller glimt.
+Vi viser ingen genererede billeder af steder eller ting. Ingen robotter, printplader eller glimt.

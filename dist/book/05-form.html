@@ -12,7 +12,7 @@
 .book-hero-spaces span { display: block; block-size: var(--space-4); max-inline-size: 100%; background: var(--primary); border-radius: var(--radius-control); }
 .book-sources { display: grid; gap: var(--space-3); }
 .book-sources div { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-sources small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-sources small { color: var(--muted-foreground); }
 .book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; color: var(--primary-foreground); }
 .book-poster .book-poster-mark { inline-size: 56px; block-size: 56px; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/mark.svg) center / contain no-repeat; mask: url(../brand/forspring/mark.svg) center / contain no-repeat; }
@@ -20,27 +20,42 @@
 .book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--space-5) color-mix(in srgb, var(--primary) 12%, transparent); }
 .book-padbox small { color: var(--muted-foreground); }
 .book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
-.book-slides { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
-.book-slide { position: relative; }
+.book-slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+/* A slide is drawn at 16:9 at every width: its words scale with the slide (container units), never under 11 px. */
+.book-slide { position: relative; container-type: inline-size; overflow: hidden; }
+.book-slides .book-slide { gap: var(--space-2); padding: 5% 6%; }
+.book-slides .book-slide strong { font-size: max(var(--text-content-h3), 7.5cqi); }
+.book-slides .book-slide small, .book-slides .book-slide p, .book-slides .book-cols { font-size: max(11px, 4cqi); line-height: 1.3; }
+.book-slides .book-cols b { font-size: max(11px, 4.5cqi); }
+.book-slide .book-source { color: var(--muted-foreground); }
 .book-slidemark { position: absolute; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); inline-size: var(--space-5); block-size: var(--space-5); }
 .book-slide-lead { align-content: space-between; justify-items: start; }
 .book-slide-lead img { block-size: 40px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
-.book-clearbox { display: inline-grid; justify-self: start; padding: 12px; border: 1px dashed var(--primary); }
-.book-clearbox img { display: block; }
+.book-clearbox { position: relative; display: inline-grid; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.book-clearbox img { position: relative; display: block; max-inline-size: 100%; block-size: auto; }
+.book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
+.book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
+.book-outline .coil { fill: none; stroke: var(--foreground); }
+.book-addon { position: relative; display: inline-block; }
+.book-addon-mark { position: absolute; inset-block-start: calc(-1 * var(--space-1)); inset-inline-end: calc(-1 * var(--space-3)); color: var(--primary); font-size: var(--text-content-h2); line-height: 1; }
+.book-twotone { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 900; font-size: var(--text-content-h1-min); line-height: 1; }
+.book-twotone span span:last-child { color: var(--primary); }
+.book-nowrap { white-space: nowrap; }
+.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); }
+main .book-pre { margin-block: var(--space-4) 0; }
+.book-pair-art > .book-pre { margin-block: 0; }
+.book-sample[data-sample="switch"] form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
-.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: calc(var(--layout-measure) + 2 * var(--space-5)); }
-.book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; margin-block: var(--space-4); }
 .book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
 .book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 @media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
 .book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
-.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
+.book-hero-type small { font-family: var(--font-sans); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
 .book-hero-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .book-hero-type span { min-inline-size: 0; font-size: min(var(--text-marketing-h1-min), 12vw); }
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
@@ -51,23 +66,19 @@
 @media (max-width: 700px) {
   .book-hero-flow { flex-direction: column; align-items: stretch; }
   .book-hero-flow i { transform: rotate(90deg); text-align: center; }
-  .book-product:first-child, .book-slides .book-slide:first-child { grid-column: auto; }
-  .book-table table, .book-table tbody, .book-table tr, .book-table td { display: block; inline-size: 100%; }
-  .book-table thead { display: none; }
-  .book-table tr { padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
-  .book-table td { border: 0; padding-block: var(--space-1); }
-  .book-table td:first-child { font-weight: 600; }
+  .book-product:first-child { grid-column: auto; }
 }
 .book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
 .book-box-full { border: 1px solid var(--border); }
 .book-box-half { border: 1px solid var(--border); border-inline-end: 0; border-block-end: 0; }
-.book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+.book-hero-fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); }
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
-.book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-productcol span { display: grid; place-items: center; font-size: var(--text-chrome-label); font-weight: 600; }
+.book-product small { color: var(--muted-foreground); }
 .book-more { margin-block: var(--space-4) var(--space-6); }
 .book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
 .book-more[open] > summary { margin-block-end: var(--space-5); }
@@ -93,9 +104,9 @@
 .book-figure figcaption { color: var(--muted-foreground); }
 .book-mini { border-collapse: collapse; max-inline-size: 22rem; }
 .book-mini th, .book-mini td { text-align: start; padding: var(--space-1) var(--space-3); border-block-end: 1px solid var(--border); }
-.book-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
-.book-icon { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-icon svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.book-icons { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+.book-icon { display: inline-flex; align-items: center; gap: var(--space-2); }
+.book-icon b { font-weight: 400; }
 .book-dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
 .book-do, .book-dont { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--border); }
 .book-do { border-color: var(--success); }
@@ -120,9 +131,8 @@ main h2 { margin-block-start: var(--space-8); }
 main .book-pairs, main .book-sample, main .book-table, main .book-figure { margin-block-end: 0; }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }
-.book-hero-access { padding: var(--space-2); }
 .book-hero-shapes span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
-.book-hero-shapes small { font-family: var(--font-mono); color: var(--muted-foreground); }
+.book-hero-shapes small { color: var(--muted-foreground); }
 .book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-logo img { max-inline-size: 100%; block-size: auto; display: block; }
 .book-hero-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); align-items: center; }
@@ -136,8 +146,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 @media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
 .book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
-.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
-.book-hero-access small, .book-hero-speed small { font-family: var(--font-mono); }
+.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
 .book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); color: var(--foreground); }
 .book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
@@ -148,13 +157,12 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-radius { display: grid; gap: var(--space-1); }
 .book-spacerow { display: grid; grid-template-columns: 3rem 7rem 5rem; align-items: center; gap: var(--space-3); }
-.book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-spacerow small, .book-radius small { color: var(--muted-foreground); }
 .book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
 .book-cards { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
 .book-cards a { display: grid; gap: var(--space-2); align-content: start; block-size: 100%; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: inherit; text-decoration: none; }
 .book-cards a:hover { border-color: var(--primary); }
-.book-cards small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-cards strong { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.1; }
 .book-cards span { color: var(--body-foreground); }
 .book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
@@ -174,7 +182,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
 .book-role { display: grid; gap: var(--space-1); }
 .book-rolefield { display: block; block-size: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-card); }
-.book-role small, .book-typerow small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-role small, .book-typerow small { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .book-typerow { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
@@ -188,7 +196,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-table code { white-space: nowrap; }
 .book-slides { display: grid; gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
-.book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-slide small { color: var(--muted-foreground); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 .book-slide p { margin: 0; color: var(--body-foreground); }
 .book-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -206,8 +214,15 @@ main .prose code { white-space: nowrap; }
 <div class="wrap app"><nav class="menu-fold-nav" aria-label="Designbogen"><details class="menu-fold"><summary><span>Menu</span><span class="menu-fold-current">Afstand og form</span></summary><div class="menu"><div class="menu-group"><ul><li><a href="index.html"><span class="menu-text">Indhold</span></a></li><li><a href="01-figur.html"><span class="menu-text">Én figur og ét navn</span></a></li><li><a href="02-produkter.html"><span class="menu-text">Seks produkter med samme ansigt</span></a></li><li><a href="03-farver.html"><span class="menu-text">Papir og blæk og én farve ad gangen</span></a></li><li><a href="04-skrift.html"><span class="menu-text">Smalle overskrifter og rolig tekst</span></a></li><li><a href="05-form.html" aria-current="page"><span class="menu-text">Afstand og form</span></a></li><li><a href="06-komponenter.html"><span class="menu-text">Komponenter</span></a></li><li><a href="07-grafik.html"><span class="menu-text">Figuren er vores grafik</span></a></li><li><a href="08-sprog.html"><span class="menu-text">Sådan skriver vi</span></a></li><li><a href="09-slides.html"><span class="menu-text">Slides</span></a></li><li><a href="10-tilgaengelighed.html"><span class="menu-text">Tilgængelighed</span></a></li><li><a href="11-hjemmesider.html"><span class="menu-text">Marketingsider</span></a></li><li><a href="12-agenter.html"><span class="menu-text">Til AI-agenter</span></a></li><li><a href="13-beslutninger.html"><span class="menu-text">Hvor tingene bestemmes</span></a></li></ul></div></div></details></nav><nav class="menu menu-side" aria-label="Designbogen"><div class="menu-group"><ul><li><a href="index.html"><span class="menu-text">Indhold</span></a></li><li><a href="01-figur.html"><span class="menu-text">Én figur og ét navn</span></a></li><li><a href="02-produkter.html"><span class="menu-text">Seks produkter med samme ansigt</span></a></li><li><a href="03-farver.html"><span class="menu-text">Papir og blæk og én farve ad gangen</span></a></li><li><a href="04-skrift.html"><span class="menu-text">Smalle overskrifter og rolig tekst</span></a></li><li><a href="05-form.html" aria-current="page"><span class="menu-text">Afstand og form</span></a></li><li><a href="06-komponenter.html"><span class="menu-text">Komponenter</span></a></li><li><a href="07-grafik.html"><span class="menu-text">Figuren er vores grafik</span></a></li><li><a href="08-sprog.html"><span class="menu-text">Sådan skriver vi</span></a></li><li><a href="09-slides.html"><span class="menu-text">Slides</span></a></li><li><a href="10-tilgaengelighed.html"><span class="menu-text">Tilgængelighed</span></a></li><li><a href="11-hjemmesider.html"><span class="menu-text">Marketingsider</span></a></li><li><a href="12-agenter.html"><span class="menu-text">Til AI-agenter</span></a></li><li><a href="13-beslutninger.html"><span class="menu-text">Hvor tingene bestemmes</span></a></li></ul></div></nav><main id="main"><header class="book-hero book-hero-art"><div><h1>Afstand og form</h1><p class="lede prose">Alle afstande er delelige med fire. Hjørnerne er små og rolige.</p></div><div class="book-hero-spaces" aria-hidden="true"><span style="inline-size:16px"></span><span style="inline-size:64px"></span><span style="inline-size:112px"></span><span style="inline-size:176px"></span></div></header><div class="book-pair" data-mode="stack"><div class="book-pair-text"><h2 id="afstandstrin">Afstandstrin</h2>
 <p class="prose">Alle trin er delelige med fire. Luften inde i en boks er et trin fra skalaen.</p></div><div class="book-pair-art"><div class="book-table"><div class="book-spaces"><div class="book-spacerow"><code>1</code><span class="book-space" style="inline-size:4px" aria-hidden="true"></span><small>4 px</small></div><div class="book-spacerow"><code>2</code><span class="book-space" style="inline-size:8px" aria-hidden="true"></span><small>8 px</small></div><div class="book-spacerow"><code>3</code><span class="book-space" style="inline-size:12px" aria-hidden="true"></span><small>12 px</small></div><div class="book-spacerow"><code>4</code><span class="book-space" style="inline-size:16px" aria-hidden="true"></span><small>16 px</small></div><div class="book-spacerow"><code>5</code><span class="book-space" style="inline-size:20px" aria-hidden="true"></span><small>20 px</small></div><div class="book-spacerow"><code>6</code><span class="book-space" style="inline-size:24px" aria-hidden="true"></span><small>24 px</small></div><div class="book-spacerow"><code>7</code><span class="book-space" style="inline-size:28px" aria-hidden="true"></span><small>28 px</small></div><div class="book-spacerow"><code>8</code><span class="book-space" style="inline-size:32px" aria-hidden="true"></span><small>32 px</small></div><div class="book-spacerow"><code>10</code><span class="book-space" style="inline-size:40px" aria-hidden="true"></span><small>40 px</small></div><div class="book-spacerow"><code>11</code><span class="book-space" style="inline-size:44px" aria-hidden="true"></span><small>44 px</small></div><div class="book-spacerow"><code>12</code><span class="book-space" style="inline-size:48px" aria-hidden="true"></span><small>48 px</small></div><div class="book-spacerow"><code>16</code><span class="book-space" style="inline-size:64px" aria-hidden="true"></span><small>64 px</small></div></div></div>
 <div class="book-sample" data-sample="padding"><div class="book-padbox"><div class="book-padinner">Indhold</div><small>Luften er space-5 (20 px), et trin fra skalaen.</small></div></div></div></div>
+<h2 id="rytme-mellem-blokke">Rytme mellem blokke</h2>
+<p class="prose">Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.</p>
+<ul class="prose"><li><code>--rhythm-stack</code> er 16 px: mellem delene i et kort eller en formular.</li><li><code>--rhythm-flow</code> er 24 px: mellem blokkene i <code>main</code>.</li><li><code>--rhythm-section</code> er 48 px: mellem sidens afsnit og mellem <code>main</code> og footeren.</li><li>Inde i et felt: <code>--rhythm-field</code> er 8 px under etiketten og <code>--rhythm-help</code> er 4 px over hjælpeteksten.</li><li>Tjekket <code>block-gap</code> melder en stak med to forskellige afstande. Tjekket <code>stacked-touch</code> melder to blokke der rører hinanden.</li></ul>
+<h2 id="kontrolhøjde">Kontrolhøjde</h2>
+<ul class="prose"><li>Knapper, felter og vælgere er 44 px høje.</li><li>Den lille størrelse er 32 px. Den bruges i baren og i tætte rækker som en tabels rækker. Aldrig til sidens hovedhandling.</li><li>På skærme smallere end 560 px er hovedkontroller mindst 44 px høje.</li><li>Kontroller på én række har samme højde og samme grundlinje. Tjekket <code>row-control-baseline</code> måler det.</li></ul>
+<h2 id="brudpunkter">Brudpunkter</h2>
+<ul class="prose"><li>Telefon til og med 560 px: én kolonne. I CSS skrives det <code>@media (max-width: 560px)</code>.</li><li>Tablet til og med 800 px: sidemenuen foldes sammen.</li><li>Bred fra 1280 px: siden bruger hele bredden.</li></ul>
 <div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="faste-regler">Faste regler</h2>
-<ul class="prose"><li>Indholdet er cirka 1200 px bredt og lang tekst højst 448 px bred i en konsol.</li><li>En boks har kant hele vejen rundt eller slet ingen.</li><li>Kun menuer og dialoger har skygge. Kontakten (tænd/sluk) har en lille skygge på sit håndtag.</li><li>Knapper er 44 px høje.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="box"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-box book-box-full">Kant hele vejen rundt</div><small>En boks har kant hele vejen rundt eller slet ingen.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-box book-box-half">Kant på to sider</div><small>En halv kant ligner en fejl.</small></div></div></div></div></div>
+<ul class="prose"><li>Indholdet er cirka 1200 px bredt og lang tekst højst 448 px bred i en konsol.</li><li>En boks har kant hele vejen rundt eller slet ingen.</li><li>Kun det der svæver har skygge: menuer, dialoger, popovers, toasts og tooltips. Kontakten (tænd/sluk) har en lille skygge på sit håndtag. Kort har aldrig skygge.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="box"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-box book-box-full">Kant hele vejen rundt</div><small>En boks har kant hele vejen rundt eller slet ingen.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-box book-box-half">Kant på to sider</div><small>En halv kant ligner en fejl.</small></div></div></div></div></div>
 <div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="hjørner">Hjørner</h2>
-<p class="prose">Knapper og felter har control. Kort har card. Paneler og dialoger har panel. Produktfigurens flise har tile.</p></div><div class="book-pair-art"><div class="book-table"><div class="book-radii"><div class="book-radius"><span class="book-corner" style="border-radius:3px" aria-hidden="true"></span><code>control</code><small>3 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:8px" aria-hidden="true"></span><code>tile</code><small>8 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:6px" aria-hidden="true"></span><code>card</code><small>6 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:10px" aria-hidden="true"></span><code>panel</code><small>10 px</small></div></div></div></div></div><nav class="book-pager" aria-label="Sider"><a href="04-skrift.html">← Smalle overskrifter og rolig tekst</a><a href="06-komponenter.html">Komponenter →</a></nav><small class="book-build"><!--build--></small></main></div>
+<p class="prose">Knapper og felter har control. Kort har card. Produktfigurens flise har tile. Paneler og dialoger har panel.</p></div><div class="book-pair-art"><div class="book-table"><div class="book-radii"><div class="book-radius"><span class="book-corner" style="border-radius:3px" aria-hidden="true"></span><code>control</code><small>3 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:6px" aria-hidden="true"></span><code>card</code><small>6 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:8px" aria-hidden="true"></span><code>tile</code><small>8 px</small></div><div class="book-radius"><span class="book-corner" style="border-radius:10px" aria-hidden="true"></span><code>panel</code><small>10 px</small></div></div></div></div></div><nav class="book-pager" aria-label="Sider"><a href="04-skrift.html">← Smalle overskrifter og rolig tekst</a><a href="06-komponenter.html">Komponenter →</a></nav><small class="book-build"><!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>

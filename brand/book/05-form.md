@@ -11,16 +11,34 @@ Alle trin er delelige med fire. Luften inde i en boks er et trin fra skalaen.
 :::sample padding
 :::
 
+## Rytme mellem blokke
+Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
+- `--rhythm-stack` er {{rhythm:stack}}: mellem delene i et kort eller en formular.
+- `--rhythm-flow` er {{rhythm:flow}}: mellem blokkene i `main`.
+- `--rhythm-section` er {{rhythm:section}}: mellem sidens afsnit og mellem `main` og footeren.
+- Inde i et felt: `--rhythm-field` er {{rhythm:field}} under etiketten og `--rhythm-help` er {{rhythm:help}} over hjælpeteksten.
+- Tjekket `block-gap` melder en stak med to forskellige afstande. Tjekket `stacked-touch` melder to blokke der rører hinanden.
+
+## Kontrolhøjde
+- Knapper, felter og vælgere er {{control:height}} høje.
+- Den lille størrelse er {{control:height-small}}. Den bruges i baren og i tætte rækker som en tabels rækker. Aldrig til sidens hovedhandling.
+- På skærme smallere end {{breakpoint:phone}} er hovedkontroller mindst {{control:touch}} høje.
+- Kontroller på én række har samme højde og samme grundlinje. Tjekket `row-control-baseline` måler det.
+
+## Brudpunkter
+- Telefon til og med {{breakpoint:phone}}: én kolonne. I CSS skrives det `@media (max-width: 560px)`.
+- Tablet til og med {{breakpoint:tablet}}: sidemenuen foldes sammen.
+- Bred fra {{breakpoint:wide}}: siden bruger hele bredden.
+
 ## Faste regler
 - Indholdet er cirka 1200 px bredt og lang tekst højst {{measure}} bred i en konsol.
 - En boks har kant hele vejen rundt eller slet ingen.
-- Kun menuer og dialoger har skygge. Kontakten (tænd/sluk) har en lille skygge på sit håndtag.
-- Knapper er {{control:height}} høje.
+- Kun det der svæver har skygge: menuer, dialoger, popovers, toasts og tooltips. Kontakten (tænd/sluk) har en lille skygge på sit håndtag. Kort har aldrig skygge.
 
 :::sample box
 :::
 
 ## Hjørner
-Knapper og felter har control. Kort har card. Paneler og dialoger har panel. Produktfigurens flise har tile.
+Knapper og felter har control. Kort har card. Produktfigurens flise har tile. Paneler og dialoger har panel.
 
 {{table:radius}}

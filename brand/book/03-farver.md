@@ -6,12 +6,12 @@ hero: colors
 | Navn | Rolle | Bruges til | Lys | Mørk |
 | --- | --- | --- | --- | --- |
 | Papir | `background` | Sidens grund | `{{color:background:light}}` | `{{color:background:dark}}` |
-| Hvid | `card` | Kort og felter | `{{color:card:light}}` | `{{color:card:dark}}` |
+| Kortflade | `card` | Kort og felter | `{{color:card:light}}` | `{{color:card:dark}}` |
 | Blæk | `foreground` | Tekst og logo | `{{color:foreground:light}}` | `{{color:foreground:dark}}` |
 | Blå | `primary` | Handling | `{{color:primary:light}}` | `{{color:primary:dark}}` |
 
 ## Store farveflader
-Forsider og plakater og ting må have hele fladen i én farve. Figuren og teksten står i `--primary-foreground`: hvid i lys visning og blæk i mørk. Skærme i apps er stadig rolige.
+Forsider og plakater må have hele fladen i én farve. Figuren og teksten står i `--primary-foreground`: hvid i lys visning og blæk i mørk. Skærme i apps er stadig rolige.
 
 :::sample poster
 :::
@@ -24,7 +24,7 @@ Skriv rollens navn i koden og aldrig en hexkode. Så virker siden både lys og m
 {{table:roles}}
 
 ## Status
-Grå (bemærk), grøn (udført), gul (advarsel) og rød (fejl), hver med et ord og et ikon. Aldrig kun farve.
+Fire toner. En neutral besked er grå med ordet Bemærk. Den er tonen `info` i kittets `notice()` og bruger ikke den blå rolle `info`. Udført er grøn. Advarsel er gul. Fejl er rød. Status har altid et ord. Et ikon kan komme med. Aldrig kun farve.
 
 :::sample notice
 :::
