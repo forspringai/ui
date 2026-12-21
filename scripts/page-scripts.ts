@@ -15,6 +15,7 @@ import { join } from 'node:path'
 export const PAGE_SCRIPTS: readonly { file: string; name: string; module?: true }[] = [
   { file: 'button', name: 'BUTTON_SCRIPT' },
   { file: 'multi-combobox', name: 'MULTI_COMBOBOX_SCRIPT', module: true },
+  { file: 'spring-chat', name: 'SPRING_CHAT_SCRIPT' },
 ]
 
 // Only top-level declarations are exported in a module script; nothing else starts a line with it.

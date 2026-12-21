@@ -1,47 +1,26 @@
-// SpringChatPanel (epic doz, batch 4): the chat side panel for Spring inside an app. A message list that is a live log (role="log",
-// aria-live polite, a scroll region you can reach by keyboard), your messages and Spring's, a pending line while Spring works, an
-// error with Try again, a composer (a textarea and Send: Enter sends, Shift+Enter makes a new line) and, on a message that asks for
-// a yes or no, an ApprovalCard inline. Controlled: the app owns `messages`, `pending` and `error`; the block calls `onSend`. The
-// sender's name is "Spring". Only the text in the composer is the block's own state. No JSX, as react.ts.
+// SpringChatPanel (epic doz, batch 4; on shadcn's chat parts, D-267): the chat side panel for Spring inside an app. A message list
+// that is a live log (role="log", aria-live polite, a scroll region you can reach by keyboard), your messages and Spring's, a pending
+// line while Spring works, an error with Try again, a composer (a textarea and Send: Enter sends, Shift+Enter makes a new line) and,
+// on a message that asks for a yes or no, an ApprovalCard inline. Controlled: the app owns `messages`, `pending` and `error`; the
+// block calls `onSend`. The sender's name is "Spring". Only the text in the composer is the block's own state. No JSX, as react.ts.
+//
+// The rows are shadcn's Message, MessageHeader, MessageContent, MessageFooter, Bubble and BubbleContent, and the pending line is its
+// Marker with the kit's shimmer (src/blocks/ui/, vendored). The scroll log is the kit's own, named with MessageScroller's slots
+// (message-scroller, -viewport, -content, -item): shadcn's MessageScroller needs the @shadcn/react primitive (react 19 or later) and
+// draws divs, while this log is an ol of li with role="log" on the one focusable, named scroll element (D-267).
 import { createElement, useEffect, useId, useRef, useState, } from 'react';
 import { Icon } from '../react.js';
+import { SPRING_CHAT, SPRING_NAME } from '../spring-chat-words.js';
 import { ApprovalCard } from './approval-card.js';
 import { EmptyState } from './empty-state.js';
+import { Bubble, BubbleContent } from './ui/bubble.js';
 import { Button } from './ui/button.js';
 import { Label, Textarea } from './ui/field.js';
+import { Marker, MarkerContent, MarkerIcon } from './ui/marker.js';
+import { Message, MessageContent, MessageFooter, MessageHeader } from './ui/message.js';
 import { pendingLabel } from './ui/spinner.js';
-const WORDS = {
-    da: {
-        title: 'Skriv med Spring',
-        you: 'Dig',
-        spring: 'Spring',
-        log: 'Samtale med Spring',
-        label: 'Din besked til Spring',
-        hint: 'Enter sender. Shift+Enter giver ny linje.',
-        send: 'Send',
-        sending: 'Sender',
-        working: 'Spring arbejder',
-        errorTitle: 'Beskeden gik ikke igennem',
-        retry: 'Prøv igen',
-        emptyTitle: 'Ingen beskeder endnu',
-        emptyText: 'Skriv til Spring herunder.',
-    },
-    en: {
-        title: 'Write with Spring',
-        you: 'You',
-        spring: 'Spring',
-        log: 'Conversation with Spring',
-        label: 'Your message to Spring',
-        hint: 'Enter sends. Shift+Enter makes a new line.',
-        send: 'Send',
-        sending: 'Sending',
-        working: 'Spring is working',
-        errorTitle: 'The message did not go through',
-        retry: 'Try again',
-        emptyTitle: 'No messages yet',
-        emptyText: 'Write to Spring below.',
-    },
-};
+// The words are the one table springChat() draws too (src/spring-chat-words.ts).
+const WORDS = SPRING_CHAT;
 // More above or below shows (as .table-wrap does at its sides): a soft shadow at the head and the foot that goes when the log is scrolled to that end.
 const SCROLL_CUE = {
     background: [
@@ -79,14 +58,24 @@ export function SpringChatPanel(props) {
             submit();
         }
     };
-    const turn = (m) => createElement('li', { key: m.id, 'data-from': m.from, className: 'm-0 flex min-w-0 flex-col gap-2' }, createElement('p', { className: 'm-0 flex flex-wrap items-baseline gap-x-2 text-muted-foreground' }, createElement('span', { className: 'font-semibold text-foreground' }, m.from === 'you' ? w.you : w.spring), m.at ? createElement('span', null, m.at) : null), createElement('div', {
-        'data-slot': 'chat-message',
-        className: m.from === 'you'
-            ? 'flex min-w-0 flex-col gap-2 break-words rounded-[var(--radius-card)] bg-muted px-4 py-3'
-            : 'flex min-w-0 flex-col gap-2 break-words ms-4',
-    }, createElement('div', { className: 'min-w-0' }, m.text), m.note ? createElement('p', { className: 'm-0 text-muted-foreground' }, m.note) : null, m.extra ?? null, m.approval ? createElement(ApprovalCard, { lang, ...m.approval }) : null));
+    // One row: the header (who, when) as a <p> straight in the item, then shadcn's Message. The item is a `group/message` too, so
+    // the header reads shadcn's own rule: inset as the bubble's text, none beside a ghost bubble. Yours is a muted bubble at the end;
+    // Spring's is a ghost bubble across the row, so a card under it (changed files, an approval) has the row's width.
+    const turn = (m) => {
+        const you = m.from === 'you';
+        const align = you ? 'end' : 'start';
+        return createElement('li', {
+            key: m.id,
+            'data-slot': 'message-scroller-item',
+            'data-from': m.from,
+            'data-align': align,
+            className: 'group/message m-0 flex min-w-0 flex-col gap-2',
+        }, createElement(MessageHeader, { asChild: true, className: you ? 'justify-end' : undefined }, createElement('p', { className: 'm-0 flex-wrap gap-x-2' }, createElement('span', { className: 'font-semibold text-foreground' }, you ? w.you : SPRING_NAME), m.at ? createElement('span', null, m.at) : null)), createElement(Message, { align }, createElement(MessageContent, null, createElement(Bubble, { variant: you ? 'muted' : 'ghost', align }, createElement(BubbleContent, null, m.text)), m.note ? createElement(MessageFooter, null, m.note) : null, m.extra ?? null, m.approval ? createElement(ApprovalCard, { lang, ...m.approval }) : null)));
+    };
+    // Spring is working: shadcn's Marker, the kit's spinner as its icon and the words in the kit's shimmer (it stands still under
+    // reduced motion).
     const working = pending
-        ? createElement('li', { key: 'working', 'data-slot': 'chat-pending', className: 'm-0 ms-4' }, createElement('p', { className: 'm-0 inline-flex items-center gap-2 text-muted-foreground' }, createElement('span', { className: 'spinner', 'aria-hidden': 'true' }), w.working))
+        ? createElement('li', { key: 'working', 'data-slot': 'chat-pending', className: 'm-0' }, createElement(Marker, null, createElement(MarkerIcon, null, createElement('span', { className: 'spinner' })), createElement(MarkerContent, { className: 'spring-chat-shimmer' }, w.working)))
         : null;
     return createElement('section', {
         'data-slot': 'card',
@@ -94,14 +83,14 @@ export function SpringChatPanel(props) {
         'data-forspring-ui': '',
         'aria-labelledby': `${id}-title`,
         className: 'flex min-w-0 flex-col gap-4 border bg-card p-4 text-foreground',
-    }, createElement(`h${level}`, { id: `${id}-title`, className: 'm-0' }, title), createElement('div', {
+    }, createElement(`h${level}`, { id: `${id}-title`, className: 'm-0' }, title), createElement('div', { 'data-slot': 'message-scroller', className: 'relative min-w-0' }, createElement('div', {
         ref: log,
         role: 'log',
         'aria-live': 'polite',
         'aria-relevant': 'additions text',
         'aria-label': w.log,
         tabIndex: 0,
-        'data-slot': 'chat-log',
+        'data-slot': 'message-scroller-viewport',
         style: SCROLL_CUE,
         className: 'max-h-[28rem] min-w-0 overflow-y-auto p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     }, 
@@ -113,7 +102,10 @@ export function SpringChatPanel(props) {
             compact: true,
             level: 3,
         })
-        : createElement('ol', { className: 'm-0 flex list-none flex-col gap-4 p-0' }, messages.map(turn), working))), createElement('form', {
+        : createElement('ol', {
+            'data-slot': 'message-scroller-content',
+            className: 'm-0 flex list-none flex-col gap-4 p-0',
+        }, messages.map(turn), working)))), createElement('form', {
         className: 'flex flex-col gap-4',
         onSubmit: (e) => {
             e.preventDefault();

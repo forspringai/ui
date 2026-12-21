@@ -11,7 +11,8 @@ import { BODY_CLASS } from './body-classes.ts'
 import { ICON_NAMES, ICON_PATHS, type IconName } from './icons/lucide.ts'
 import { iconSvg } from './icons.ts'
 import { safeLogo } from './logo.ts'
-import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.ts'
+import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT, SPRING_CHAT_SCRIPT } from './page-scripts.ts'
+import { SPRING_CHAT, SPRING_NAME } from './spring-chat-words.ts'
 import { type BtnSpec, barecnButton, getUi, setUi, type UiMode } from './ui-mode.ts'
 
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.ts'
@@ -3797,6 +3798,107 @@ export { MULTI_COMBOBOX_SCRIPT }
 /** MULTI_COMBOBOX_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a multiCombobox(). */
 export const multiComboboxScript = (nonce?: string): Html => scriptTag(MULTI_COMBOBOX_SCRIPT, nonce)
 
+// --- Spring's chat for a server-drawn page (D-267) --------------------------------------------------
+
+/** One message in springChat(): the same shape as the React SpringChatPanel's ChatMessage, with Content for nodes. */
+export type SpringChatMessage = {
+  /** Unique in the chat; the item's id is `<chat id>-m-<id>`. */
+  id: string
+  from: 'you' | 'spring'
+  /** What was said; text is escaped as everywhere. */
+  text: Content
+  /** When, in the page's words ("3 h ago"), or a When. */
+  at?: When
+  /** One quiet line under the text ("Version 14 to 15"). */
+  note?: Content
+  /** Under the text: a card of changed files, a link. */
+  extra?: Content
+  /** The message asks for a yes or no: approval() drawn under it, in the log. */
+  approval?: ApprovalOptions
+}
+
+export type SpringChatOptions = {
+  lang: Lang
+  /** The section's id, unique on the page; the title's, the log's and the composer's ids derive from it. */
+  id: string
+  /** The heading; the kit's words ("Write with Spring") when left out. */
+  title?: Content
+  /** The heading level of the title; 2 by default. */
+  level?: 2 | 3 | 4
+  messages: SpringChatMessage[]
+  /** The composer is a POST form to here, the text in the field `message`, with your hidden fields (the CSRF token). */
+  send: { action: string; fields?: Record<string, string> }
+  /** Spring is working on the last message: a line in the log, Send is busy, Enter does not send. */
+  pending?: boolean
+  /** Something went wrong: the words, an alert under the composer. */
+  error?: Content
+  /** The error's Try again, a POST form with your hidden fields. Leave it out when trying again is not safe. */
+  retry?: { action: string; fields?: Record<string, string> }
+  maxLength?: number
+  /** The markup system for this call: 'barecn' draws the field, Send and the alert with barecn's classes (`.textarea`, `.btn`,
+   *  `.alert`); the chat's own parts are the `.spring-chat-*` classes in both. Unset, setUi()'s default. */
+  ui?: UiMode
+}
+
+// The parts carry shadcn's data-slot names (message-scroller-*, message, bubble, marker), so a page reads as SpringChatPanel does.
+function springChatItem(o: SpringChatOptions, m: SpringChatMessage): Html {
+  const w = SPRING_CHAT[o.lang]
+  const you = m.from === 'you'
+  const align = you ? 'end' : 'start'
+  const variant = you ? 'muted' : 'ghost'
+  return html`<li class="spring-chat-item" data-slot="message-scroller-item" data-from="${m.from}" data-align="${align}" id="${`${o.id}-m-${m.id}`}"><p class="spring-chat-header" data-slot="message-header"><span class="spring-chat-sender">${you ? w.you : SPRING_NAME}</span>${m.at ? html`<span>${when(m.at, o.lang)}</span>` : ''}</p><div class="spring-chat-message" data-slot="message" data-align="${align}"><div class="spring-chat-content" data-slot="message-content"><div class="spring-chat-bubble" data-slot="bubble" data-variant="${variant}" data-align="${align}"><div class="spring-chat-bubble-content" data-slot="bubble-content">${m.text}</div></div>${m.note ? html`<p class="spring-chat-footer" data-slot="message-footer">${m.note}</p>` : ''}${m.extra ?? ''}${m.approval ? approval(m.approval) : ''}</div></div></li>`
+}
+
+/**
+ * Spring's chat for a server-drawn page (D-267): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
+ * aria-live polite, a named scroll region reached by keyboard, an ol of messages), yours in a muted bubble at the end and
+ * Spring's across the row, a working line (a spinner and the words in a shimmer that stands still under reduced motion), an
+ * approval() inline under the message that asks, the composer (a POST form: a labelled textarea, its hint and Send) and the
+ * error with Try again. springChatScript() makes Enter send and Shift+Enter a new line and shows the newest message; without
+ * it the form still sends with the button. The look is the kit's `.spring-chat-*` classes (components.css); `ui: 'barecn'`
+ * draws the field, the buttons and the alert in barecn's markup, for a console on barecn.
+ */
+export function springChat(o: SpringChatOptions): Html {
+  const w = SPRING_CHAT[o.lang]
+  const bc = (o.ui ?? getUi()) === 'barecn'
+  const h = o.level ?? 2
+  const empty = o.messages.length === 0 && !o.pending
+  const working = o.pending
+    ? html`<li class="spring-chat-item" data-slot="chat-pending"><div class="spring-chat-marker" data-slot="marker" data-variant="default"><span class="spring-chat-marker-icon" data-slot="marker-icon" aria-hidden="true"><span class="spinner"></span></span><span class="spring-chat-shimmer" data-slot="marker-content">${w.working}</span></div></li>`
+    : ''
+  const body = empty
+    ? html`<div class="spring-chat-empty">${raw(`<h${h + 1} class="spring-chat-empty-title">`)}${w.emptyTitle}${raw(`</h${h + 1}>`)}<p>${w.emptyText}</p></div>`
+    : html`<ol class="spring-chat-list" data-slot="message-scroller-content">${o.messages.map((m) => springChatItem(o, m))}${working}</ol>`
+  const log = html`<div class="spring-chat-scroller" data-slot="message-scroller"><div class="spring-chat-log" data-slot="message-scroller-viewport" id="${`${o.id}-log`}" role="log" aria-live="polite" aria-relevant="additions text" aria-label="${w.log}" tabindex="0">${body}</div></div>`
+  const textId = `${o.id}-text`
+  const hintId = `${o.id}-hint`
+  const send = o.pending
+    ? button({
+        label: w.send,
+        type: 'submit',
+        ui: o.ui,
+        progress: { lang: o.lang, state: 'working', working: w.sending },
+      })
+    : button({ label: w.send, type: 'submit', ui: o.ui })
+  const composer = html`<form${raw(attrs({ class: 'spring-chat-composer', method: 'post', action: safeHref(o.send.action), 'aria-busy': o.pending ? 'true' : undefined }))}>${hidden(o.send.fields)}<div class="spring-chat-field"><label class="visually-hidden" for="${textId}">${w.label}</label><textarea${raw(attrs({ class: bc ? 'textarea' : undefined, id: textId, name: 'message', rows: 3, maxlength: o.maxLength ?? 4000, 'aria-describedby': hintId }))}></textarea><p class="spring-chat-hint" id="${hintId}">${w.hint}</p></div><div class="spring-chat-actions">${send}</div></form>`
+  const retry = o.retry
+    ? html`<form method="post" action="${safeHref(o.retry.action)}">${hidden(o.retry.fields)}${button({ label: w.retry, variant: 'critical', small: true, ui: o.ui })}</form>`
+    : ''
+  const error =
+    o.error === undefined || o.error === null || o.error === ''
+      ? ''
+      : bc
+        ? html`<div class="alert spring-chat-error" data-variant="destructive" role="alert">${icon('alert-octagon')}<strong>${w.errorTitle}</strong><section><p>${o.error}</p></section>${retry ? html`<footer>${retry}</footer>` : ''}</div>`
+        : html`<div class="notice error spring-chat-error" role="alert">${icon('alert-octagon')}<div class="notice-body"><strong class="notice-title">${w.errorTitle}</strong><p>${o.error}</p></div>${retry}</div>`
+  return html`<section class="spring-chat" id="${o.id}" aria-labelledby="${`${o.id}-title`}">${raw(`<h${h} class="spring-chat-title" id="${esc(`${o.id}-title`)}">`)}${o.title ?? w.title}${raw(`</h${h}>`)}${log}${composer}${error}</section>`
+}
+
+// springChat()'s script (D-267): written in src/scripts/spring-chat.ts, compiled by pnpm build like BUTTON_SCRIPT.
+export { SPRING_CHAT_SCRIPT }
+
+/** SPRING_CHAT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a springChat(). */
+export const springChatScript = (nonce?: string): Html => scriptTag(SPRING_CHAT_SCRIPT, nonce)
+
 /**
  * 2. A value that just changed (changedValue()). A table cell or a stat gets a tint that fades out
  * over the pulse duration; under reduced motion the tint is static and clears after the same time
@@ -4279,4 +4381,5 @@ export const LANG_TABLES_FOR_TEST = {
   LOCALE,
   HOLD,
   CUTOFF,
+  SPRING_CHAT,
 } as const

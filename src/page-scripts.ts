@@ -546,3 +546,31 @@ function wire() {
 if (typeof document !== 'undefined')
     wire();
 })();`;
+
+/** src/scripts/spring-chat.ts, compiled. */
+export const SPRING_CHAT_SCRIPT = `"use strict";
+;
+(() => {
+    const LOG = '.spring-chat-log';
+    const end = (log) => {
+        log.scrollTop = log.scrollHeight;
+    };
+    const toEnd = () => {
+        document.querySelectorAll(LOG).forEach(end);
+    };
+    document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        if (!(t instanceof HTMLTextAreaElement) || !t.closest('.spring-chat-composer'))
+            return;
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing)
+            return;
+        e.preventDefault();
+        if (t.value.trim() === '' || !t.form || t.form.getAttribute('aria-busy') === 'true')
+            return;
+        t.form.requestSubmit();
+    });
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', toEnd);
+    else
+        toEnd();
+})();`;
