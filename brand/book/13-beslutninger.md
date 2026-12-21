@@ -4,7 +4,9 @@ lede: Bogen følger beslutningerne. Hvor bogen og en beslutning er uenige gælde
 hero: flow
 ---
 ## Kilderne
-Beslutningerne står i kittets `docs/decisions.md` og i hovedrepoets beslutningslog. Tokens står i `tokens/`. Det er den eneste kilde til værdier.
+- Kittets beslutninger står i `docs/decisions.md` i `forspringai/ui`.
+- Beslutninger for alle produkter står i `docs/decisions.md` i hovedrepoet `forspringai/forspring`.
+- Tokens står i `tokens/`. Det er den eneste kilde til værdier.
 
 :::sample sources
 :::

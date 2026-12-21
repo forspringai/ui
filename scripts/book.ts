@@ -7,7 +7,7 @@
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { brandSvgs, readWordmarks } from '../src/brand.ts'
+import { brandSvgs, CLEAR, lockup, readWordmarks } from '../src/brand.ts'
 import { chartSvg } from '../src/chart-svg.ts'
 import { contrast } from '../src/color.ts'
 import { type Model, model } from '../src/emit.ts'
@@ -19,14 +19,18 @@ import {
   type Html,
   html,
   icon,
+  MARK_PATHS,
+  MARK_VIEWBOX,
   notice,
   PRODUCT_NAMES,
   type Product,
   raw,
   shell,
   signal,
+  switchButton,
   table,
   tag,
+  VERSION,
 } from '../src/html.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -46,9 +50,9 @@ export const SAMPLES: Record<string, () => Html> = {
   slides: () =>
     html`<div class="book-slides">
       <div class="book-slide"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
-      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden, når I har travlt?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Udsagn</small><strong>Hvem svarer kunden når I har travlt?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
       <div class="book-slide"><small>To kolonner</small><div class="book-cols"><div><b>Start småt</b><p>Én opgave i én afdeling</p></div><div><b>Start bredt</b><p>Tre opgaver på én gang</p></div></div><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
-      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april. Eksempeltal: her står kilde og årstal.</p><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
+      <div class="book-slide"><small>Tal</small><strong>41</strong><p>henvendelser i april</p><small class="book-source">Kilde: Acme A/S, 2026 (eksempeltal)</small><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
       <div class="book-slide"><small>Afslutning</small><strong>Skal vi begynde i januar?</strong><img class="book-slidemark" src="../brand/forspring/mark.svg" alt="" width="20" height="20"></div>
     </div>`,
   chart: () => {
@@ -70,7 +74,7 @@ export const SAMPLES: Record<string, () => Html> = {
     return html`<figure class="book-figure">${raw(set('book-chart-lg', 520, 280) + set('book-chart-sm', 320, 240))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption></figure>`
   },
   sources: () =>
-    html`<div class="book-sources"><div><small>Beslutning</small><code>docs/decisions.md</code></div><div><small>Værdier</small><code>tokens/</code></div><div><small>Bogen</small><code>brand/book/</code></div></div>`,
+    html`<div class="book-sources"><div><small>Kittets beslutninger</small><code>docs/decisions.md</code></div><div><small>Fælles for alle produkter</small><code>forspringai/forspring</code><code>docs/decisions.md</code></div><div><small>Værdier</small><code>tokens/</code></div><div><small>Bogen</small><code>brand/book/</code></div></div>`,
   icons: () =>
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
@@ -82,15 +86,31 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<div class="book-box book-box-half">Kant på to sider</div>`,
       'En halv kant ligner en fejl.',
     ),
-  logorules: () =>
-    tiles(
-      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div>`,
-      'Filen som den er. Med fri plads rundt.',
-      html`<div class="book-logobox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48" style="transform:scaleX(1.6) rotate(-6deg)"></div>`,
+  logorules: () => {
+    const logo = (style?: string) =>
+      html`<img src="../brand/forspring/logo.svg" alt="Forspring" height="48"${raw(style ? ` style="${style}"` : '')}>`
+    const dont = (art: Html, note: string) =>
+      html`<div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-logobox">${art}</div><small>${note}</small></div>`
+    return html`<div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-logobox">${logo()}</div><small>Filen som den er. Med fri plads rundt.</small></div>${dont(
+      logo('transform:scaleX(1.6) rotate(-6deg)'),
       'Strakt og drejet. Figuren ser altid ens ud.',
-    ),
-  clearspace: () =>
-    html`<div class="book-clear"><div class="book-clearbox"><img src="../brand/forspring/logo.svg" alt="Forspring" height="48"></div><small>Fri plads: en kvart figurhøjde på alle sider.</small></div>`,
+    )}${dont(
+      html`<svg class="book-outline" viewBox="${MARK_VIEWBOX}" width="48" height="48" aria-hidden="true">${raw(MARK_PATHS)}</svg>`,
+      'Tegnet som omrids. Figuren er altid fyldt.',
+    )}${dont(
+      html`<span class="book-addon">${logo()}<span class="book-addon-mark" aria-hidden="true">✦</span></span>`,
+      'Noget lagt til. Logoet står alene.',
+    )}${dont(
+      html`<span class="book-twotone"><img src="../brand/forspring/mark.svg" alt="" width="40" height="40"><span><span>For</span><span>spring</span></span></span>`,
+      'Navnet i to farver. Navnet har én farve.',
+    )}</div>`
+  },
+  clearspace: () => {
+    // logo.svg carries its clear space as its margin (src/brand.ts lockup()): the file's edge is a quarter doll height out.
+    const b = lockup(readWordmarks(ROOT), 'forspring').box
+    const pct = (n: number, of: number) => `${Math.round((n / of) * 10000) / 100}%`
+    return html`<div class="book-clear"><div class="book-clearbox"><span class="book-clearinner" style="${`inset:${pct(CLEAR, b.height)} ${pct(CLEAR, b.width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" height="72"></div><small>Den stiplede ramme er filens kant. Den prikkede linje er logoets kant. Afstanden er en kvart figurhøjde. Filen har den fri plads med.</small></div>`
+  },
   fields: () =>
     tiles(
       html`${field({ label: 'Telefon', name: 'tlf', value: '', hint: 'Vi ringer kun om din konto.', lang: 'da' })}`,
@@ -127,7 +147,7 @@ export const SAMPLES: Record<string, () => Html> = {
     ),
   status: () =>
     tiles(
-      html`<div class="book-row">${signal('Nede', 'down')}${tag('Forfalden', 'warning')}</div>`,
+      html`<div class="book-row">${tag('Forfalden', 'warning')}</div>`,
       'Et ord og en farve sammen.',
       html`<div class="book-row"><span class="book-dot" aria-hidden="true"></span></div>`,
       'Kun farve: en der ikke ser rødt, ser ingenting.',
@@ -163,18 +183,20 @@ export const SAMPLES: Record<string, () => Html> = {
     html`<div class="book-row">${tag('Ny')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Aktiv', 'primary')}</div>`,
   card: () =>
     card(
-      html`<strong>Acme A/S</strong><p>Kunde siden 2021. Tre aktive abonnementer.</p>${button({ label: 'Åbn kunden', variant: 'ghost', small: true })}`,
+      html`<h3>Acme A/S</h3><p>Kunde siden 2021. Tre aktive abonnementer.</p><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
     ),
   table: () =>
     table({
       label: 'Kunder',
-      columns: [{ label: 'Navn' }, { label: 'Status' }, { label: 'Beløb', num: true }],
+      columns: [{ label: 'Kunde' }, { label: 'Status' }, { label: 'Beløb (kr.)', num: true }],
       rows: [
-        ['Acme A/S', tag('Betalt', 'success'), '12.400'],
-        ['Globex ApS', tag('Forfalden', 'warning'), '8.950'],
-        ['Initech', tag('Ny'), '1.200'],
+        ['Acme A/S', tag('Betalt', 'success'), '12.400,00'],
+        ['Globex ApS', tag('Forfalden', 'warning'), '8.950,00'],
+        ['Holm Snedkeri', tag('Ny'), '1.200,00'],
       ],
     }),
+  switch: () =>
+    html`<form method="post" action="/indstillinger"><span>Send faktura på mail</span>${switchButton({ checked: true, label: 'Send faktura på mail', name: 'faktura-mail', value: 'fra' })}</form>`,
   signal: () =>
     html`<div class="book-row">${signal('I orden', 'ok')}${signal('Vær opmærksom', 'warn')}${signal('Nede', 'down')}${signal('Slukket', 'off')}</div>`,
 }
@@ -206,6 +228,33 @@ const paperOn = (m: Model, product: string, mode: 'light' | 'dark') =>
 const paperBoth = (m: Model, product: string) =>
   `${oneDecimal(paperOn(m, product, 'light'))} / ${oneDecimal(paperOn(m, product, 'dark'))}`
 const oneDecimal = (n: number) => da(Math.floor(n * 10) / 10, 1)
+
+/** The corners from the smallest up. */
+const RADII = (m: Model) =>
+  ['control', 'tile', 'card', 'panel'].sort((a, b) => m.radius[a]! - m.radius[b]!)
+
+/** Face and weight per type step, as css/components.css and brand/marketing.md set them (the tokens hold the size only). */
+type Face = { font: 'display' | 'sans' | 'mono'; weight: number; upper?: boolean }
+const FONT_NAME: Record<Face['font'], string> = {
+  display: 'Archivo Condensed',
+  sans: 'Archivo',
+  mono: 'Space Mono',
+}
+function faceOf(ladder: string, step: string): Face {
+  if (ladder === 'marketing') {
+    if (step === 'eyebrow') return { font: 'mono', weight: 400, upper: true }
+    if (step === 'lede') return { font: 'sans', weight: 400 }
+    if (step === 'h3') return { font: 'display', weight: 700 }
+    return { font: 'display', weight: /^h1/.test(step) ? 900 : 800 }
+  }
+  if (ladder === 'content') {
+    if (/^h[12]/.test(step)) return { font: 'display', weight: 800 }
+    if (step === 'h3') return { font: 'sans', weight: 600 }
+    return { font: 'sans', weight: 400 }
+  }
+  if (step === 'figure') return { font: 'display', weight: 800 }
+  return { font: 'sans', weight: step === 'label' || step === 'title' ? 600 : 400 }
+}
 
 const TABLES: Record<string, (m: Model) => Html> = {
   roles: (m) => {
@@ -260,7 +309,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       'info',
     ])
     const cell = (r: string) =>
-      html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`
+      html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`
     const all = groups.flatMap(([, rs]) => rs).filter((r) => m.colors[r])
     return html`<div class="book-roles"><div class="book-rolegrid">${all.filter((r) => MAIN.has(r)).map(cell)}</div><details class="book-more"><summary>Alle roller (${all.length - all.filter((r) => MAIN.has(r)).length} flere)</summary>${groups.map(
       ([name, rs]) =>
@@ -268,7 +317,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
           .filter((r) => m.colors[r] && !MAIN.has(r))
           .map(
             (r) =>
-              html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`,
+              html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
           )}</div></section>`,
     )}</details></div>`
   },
@@ -284,7 +333,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
     }
     return html`<div class="book-products">${m.products.map(
       (p) =>
-        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light}`}" aria-hidden="true"></span><span style="${`background:${m.product[p]!.primary.dark}`}" aria-hidden="true"></span></span><small>figur og tekst på farven ${paperBoth(m, p)}</small></div>`,
+        html`<div class="book-product"><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><span class="book-productcol"><span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}">lys</span><span style="${`background:${m.product[p]!.primary.dark};color:${m.colors['primary-foreground']!.dark}`}">mørk</span></span><small>Kontrast for figur og tekst på farven: <span class="book-nowrap">lys ${oneDecimal(paperOn(m, p, 'light'))} / mørk ${oneDecimal(paperOn(m, p, 'dark'))}</span></small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -308,7 +357,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
       .filter((r) => /^chart-\d+$/.test(r))
       .map(
         (r) =>
-          html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r.replace('chart-', '')}</code><small>${m.colors[r]!.light} · ${m.colors[r]!.dark}</small></div>`,
+          html`<div class="book-role"><span class="book-rolefield" style="${`background:linear-gradient(90deg,${m.colors[r]!.light} 50%,${m.colors[r]!.dark} 50%)`}" aria-hidden="true"></span><code>${r.replace('chart-', '')}</code><small>lys ${m.colors[r]!.light} · mørk ${m.colors[r]!.dark}</small></div>`,
       )}</div>`,
   space: (m) =>
     html`<div class="book-spaces">${Object.entries(m.space).map(
@@ -316,7 +365,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
         html`<div class="book-spacerow"><code>${k}</code><span class="book-space" style="${`inline-size:${v}px`}" aria-hidden="true"></span><small>${px(v)}</small></div>`,
     )}</div>`,
   radius: (m) =>
-    html`<div class="book-radii">${['control', 'tile', 'card', 'panel'].map(
+    html`<div class="book-radii">${RADII(m).map(
       (n) =>
         html`<div class="book-radius"><span class="book-corner" style="${`border-radius:${m.radius[n]}px`}" aria-hidden="true"></span><code>${n}</code><small>${px(m.radius[n]!)}</small></div>`,
     )}</div>`,
@@ -326,18 +375,18 @@ const TABLES: Record<string, (m: Model) => Html> = {
         html`<section class="book-typegroup" aria-label="${LADDER[ladder] ?? ladder}"><h3>${LADDER[ladder] ?? ladder}</h3>${Object.entries(
           steps,
         ).map(([step, size]) => {
-          const display = /^(h\d|figure|title)/.test(step)
-          return html`<div class="book-typerow"><span class="book-typesample" style="${`font-size:min(${size}px,${Math.max(8, Math.round(size / 4))}vw);line-height:${m.leading[ladder]![step]};font-family:var(--font-${display ? 'display' : 'sans'})`}">Hvem svarer kunden?</span><code>${ladder}-${step}</code><small>${px(size)} · linjehøjde ${da(m.leading[ladder]![step]!)}</small></div>`
+          const f = faceOf(ladder, step)
+          return html`<div class="book-typerow"><span class="book-typesample" style="${`font-size:min(${size}px,${Math.max(8, Math.round(size / 4))}vw);line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase' : ''}`}">Hvem svarer kunden?</span><code>${ladder}-${step}</code><small>${px(size)} · ${FONT_NAME[f.font]} ${f.weight}${f.upper ? ' · store bogstaver' : ''} · linjehøjde ${da(m.leading[ladder]![step]!)}</small></div>`
         })}</section>`,
     )}</div>`,
 }
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
-  colors: (m) =>
-    html`<div class="book-hero-colors" aria-hidden="true"><span style="${`background:${m.colors.background!.light};color:${m.colors.foreground!.light}`}"><b>Papir</b></span><span style="${`background:${m.colors.foreground!.light};color:${m.colors.background!.light}`}"><b>Blæk</b></span><span style="${`background:${m.colors.primary!.light};color:${m.colors['primary-foreground']!.light}`}"><b>Blå</b></span></div>`,
+  colors: () =>
+    html`<div class="book-hero-colors" aria-hidden="true"><span style="background:var(--background);color:var(--foreground)"><b>Papir</b></span><span style="background:var(--foreground);color:var(--background)"><b>Blæk</b></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Blå</b></span></div>`,
   shapes: (m) =>
-    html`<div class="book-hero-shapes" aria-hidden="true">${['control', 'tile', 'card', 'panel'].map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"><b>${n}</b><small>${px(m.radius[n]!)}</small></span>`)}</div>`,
+    html`<div class="book-hero-shapes" aria-hidden="true">${RADII(m).map((n) => html`<span style="${`border-radius:${m.radius[n]}px`}"><b>${n}</b><small>${px(m.radius[n]!)}</small></span>`)}</div>`,
   spaces: (m) =>
     html`<div class="book-hero-spaces" aria-hidden="true">${Object.values(m.space)
       .filter((_, i) => i % 3 === 0)
@@ -346,13 +395,18 @@ const HEROES: Record<string, (m: Model) => Html> = {
   logo: () =>
     html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
   products: (m) =>
-    html`<div class="book-hero-fields" aria-hidden="true">${m.products.map((p) => html`<span style="${`background:${m.product[p]!.primary.light};color:${m.colors['primary-foreground']!.light}`}"></span>`)}</div>`,
+    html`<div class="book-hero-fields" aria-hidden="true">${m.products
+      .filter((p) => p !== 'forspring')
+      .map(
+        (p) =>
+          html`<span style="${`background:light-dark(${m.product[p]!.primary.light},${m.product[p]!.primary.dark})`}"></span>`,
+      )}</div>`,
   components: () =>
     html`<div class="book-hero-components">${SAMPLES.tag!()}${SAMPLES.signal!()}</div>`,
   language: () =>
     html`<div class="book-hero-language"><span>Book et møde</span><span>Vi kunne ikke gemme. Prøv igen om lidt.</span></div>`,
   slide: () =>
-    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><img src="../brand/forspring/logo.svg" alt="Forspring" height="40"><strong>Oplæg til jeres bestyrelse</strong><small>Titel · 1920 x 1080 px</small></div></div>`,
+    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><img src="../brand/forspring/logo.svg" alt="Forspring" height="40"><strong>Oplæg til jeres bestyrelse</strong><small>Titel · 1920 × 1080 px</small></div></div>`,
   pattern: () =>
     html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
   access: (m) =>
@@ -416,10 +470,24 @@ export function resolvePlaceholder(spec: string, m: Model): string {
       break
     }
     case 'control': {
-      need(a === 'height' || a === 'touch', `no control size "${a ?? ''}"`)
+      need(a === 'height' || a === 'height-small' || a === 'touch', `no control size "${a ?? ''}"`)
       out = px(m.control[a!]!)
       break
     }
+    case 'rhythm': {
+      need(!!a && m.rhythm[a] !== undefined, `no rhythm step "${a ?? ''}"`)
+      out = px(m.rhythm[a!]!)
+      break
+    }
+    case 'breakpoint': {
+      need(!!a && m.breakpoint[a] !== undefined, `no breakpoint "${a ?? ''}"`)
+      out = px(m.breakpoint[a!]!)
+      break
+    }
+    case 'version':
+      need(a === undefined, 'version takes no argument')
+      out = VERSION
+      break
     case 'motion': {
       const s = a ? m.motion.duration[a] : undefined
       need(a === 'fast' || a === 'base' || a === 'slow', `no duration "${a ?? ''}"`)
@@ -640,7 +708,9 @@ function renderBody(c: Ctx): string {
       for (i++; i < lines.length && !/^```/.test(at(i)); i++) body.push(at(i))
       if (i >= lines.length) fail(p.file, ln, 'a ``` block is never closed')
       i++
-      out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`)
+      out.push(
+        `<pre class="book-pre" tabindex="0" aria-label="Kode"><code>${esc(body.join('\n'))}</code></pre>`,
+      )
     } else if ((m = /^:::(sample|logo) (\S+)$/.exec(l))) {
       if (at(i + 1) !== ':::')
         fail(p.file, ln, `:::${m[1]} ${m[2]} is closed with ::: on the next line`)
@@ -691,7 +761,10 @@ function renderBody(c: Ctx): string {
         `<div class="book-table">${String(
           table({
             label: rows[0]!.join(', '),
-            columns: rows[0]!.map((label, k) => ({ label: raw(inline(c, start, label)) })),
+            columns: rows[0]!.map((label, k) => ({
+              label: raw(inline(c, start, label)),
+              num: /-:$/.test(sep![k]!),
+            })),
             rows: rows.slice(2).map((r, k) =>
               r.map((x) =>
                 // A cell that starts with {wrong} is an example of what not to write: the one escape hatch of the text rules.
@@ -772,6 +845,7 @@ function pairUp(out: string[]): string[] {
     const sec = out.slice(k, e)
     const isArt = (x: string) =>
       x.startsWith('<div class="book-sample"') ||
+      x.startsWith('<pre class="book-pre"') ||
       x.startsWith('<figure class="book-logo"') ||
       x.startsWith('<div class="book-table"><div class="book-radii"') ||
       x.startsWith('<div class="book-table"><div class="book-spaces"')
@@ -802,7 +876,7 @@ const BOOK_CSS = `
 .book-hero-spaces span { display: block; block-size: var(--space-4); max-inline-size: 100%; background: var(--primary); border-radius: var(--radius-control); }
 .book-sources { display: grid; gap: var(--space-3); }
 .book-sources div { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-sources small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-sources small { color: var(--muted-foreground); }
 .book-poster { background: var(--primary); color: var(--primary-foreground); display: grid; align-content: space-between; gap: var(--space-6); aspect-ratio: 4 / 3; padding: var(--space-6); border-radius: var(--radius-panel); }
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-marketing-h2); line-height: 1.05; color: var(--primary-foreground); }
 .book-poster .book-poster-mark { inline-size: 56px; block-size: 56px; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/mark.svg) center / contain no-repeat; mask: url(../brand/forspring/mark.svg) center / contain no-repeat; }
@@ -810,27 +884,42 @@ const BOOK_CSS = `
 .book-padinner { padding: var(--space-5); border: 1px dashed var(--primary); background: var(--card); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--space-5) color-mix(in srgb, var(--primary) 12%, transparent); }
 .book-padbox small { color: var(--muted-foreground); }
 .book-tiny { padding: 1px 4px; font-size: 11px; border: 1px solid var(--border); }
-.book-slides { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 760px) { .book-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .book-slides .book-slide:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-block-size: 12rem; } }
-.book-slide { position: relative; }
+.book-slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+/* A slide is drawn at 16:9 at every width: its words scale with the slide (container units), never under 11 px. */
+.book-slide { position: relative; container-type: inline-size; overflow: hidden; }
+.book-slides .book-slide { gap: var(--space-2); padding: 5% 6%; }
+.book-slides .book-slide strong { font-size: max(var(--text-content-h3), 7.5cqi); }
+.book-slides .book-slide small, .book-slides .book-slide p, .book-slides .book-cols { font-size: max(11px, 4cqi); line-height: 1.3; }
+.book-slides .book-cols b { font-size: max(11px, 4.5cqi); }
+.book-slide .book-source { color: var(--muted-foreground); }
 .book-slidemark { position: absolute; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); inline-size: var(--space-5); block-size: var(--space-5); }
 .book-slide-lead { align-content: space-between; justify-items: start; }
 .book-slide-lead img { block-size: 40px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
-.book-clearbox { display: inline-grid; justify-self: start; padding: 12px; border: 1px dashed var(--primary); }
-.book-clearbox img { display: block; }
+.book-clearbox { position: relative; display: inline-grid; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.book-clearbox img { position: relative; display: block; max-inline-size: 100%; block-size: auto; }
+.book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
+.book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
+.book-outline .coil { fill: none; stroke: var(--foreground); }
+.book-addon { position: relative; display: inline-block; }
+.book-addon-mark { position: absolute; inset-block-start: calc(-1 * var(--space-1)); inset-inline-end: calc(-1 * var(--space-3)); color: var(--primary); font-size: var(--text-content-h2); line-height: 1; }
+.book-twotone { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 900; font-size: var(--text-content-h1-min); line-height: 1; }
+.book-twotone span span:last-child { color: var(--primary); }
+.book-nowrap { white-space: nowrap; }
+.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); }
+main .book-pre { margin-block: var(--space-4) 0; }
+.book-pair-art > .book-pre { margin-block: 0; }
+.book-sample[data-sample="switch"] form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
-.book-progress { margin-block: var(--space-8); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); max-inline-size: calc(var(--layout-measure) + 2 * var(--space-5)); }
-.book-progress h2 { margin-block-start: 0; }
 .book-pairs { display: grid; gap: var(--space-4); row-gap: var(--space-8); max-inline-size: none; margin-block: var(--space-4); }
 .book-logobox { display: grid; place-items: center; padding: var(--space-5); overflow: hidden; }
 .book-pattern { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); justify-items: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-rolegrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 @media (min-width: 1100px) { .book-roles > .book-rolegrid, .book-radii { grid-template-columns: repeat(4, 1fr); } }
 .book-hero-shapes span { max-inline-size: 8rem; justify-self: center; inline-size: 100%; }
-.book-hero-type small { font-family: var(--font-mono); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
+.book-hero-type small { font-family: var(--font-sans); font-size: var(--text-chrome-label); overflow-wrap: anywhere; text-align: center; max-inline-size: 100%; }
 .book-hero-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .book-hero-type span { min-inline-size: 0; font-size: min(var(--text-marketing-h1-min), 12vw); }
 .book-hero-type span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
@@ -841,23 +930,19 @@ const BOOK_CSS = `
 @media (max-width: 700px) {
   .book-hero-flow { flex-direction: column; align-items: stretch; }
   .book-hero-flow i { transform: rotate(90deg); text-align: center; }
-  .book-product:first-child, .book-slides .book-slide:first-child { grid-column: auto; }
-  .book-table table, .book-table tbody, .book-table tr, .book-table td { display: block; inline-size: 100%; }
-  .book-table thead { display: none; }
-  .book-table tr { padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
-  .book-table td { border: 0; padding-block: var(--space-1); }
-  .book-table td:first-child { font-weight: 600; }
+  .book-product:first-child { grid-column: auto; }
 }
 .book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
 .book-box-full { border: 1px solid var(--border); }
 .book-box-half { border: 1px solid var(--border); border-inline-end: 0; border-block-end: 0; }
-.book-hero-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+.book-hero-fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-3); }
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-panel); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-product { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; block-size: var(--space-8); border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border); }
-.book-product small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-productcol span { display: grid; place-items: center; font-size: var(--text-chrome-label); font-weight: 600; }
+.book-product small { color: var(--muted-foreground); }
 .book-more { margin-block: var(--space-4) var(--space-6); }
 .book-more > summary { cursor: pointer; padding-block: var(--space-2); font-weight: 600; }
 .book-more[open] > summary { margin-block-end: var(--space-5); }
@@ -883,9 +968,9 @@ const BOOK_CSS = `
 .book-figure figcaption { color: var(--muted-foreground); }
 .book-mini { border-collapse: collapse; max-inline-size: 22rem; }
 .book-mini th, .book-mini td { text-align: start; padding: var(--space-1) var(--space-3); border-block-end: 1px solid var(--border); }
-.book-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-4); }
-.book-icon { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-icon svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.book-icons { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+.book-icon { display: inline-flex; align-items: center; gap: var(--space-2); }
+.book-icon b { font-weight: 400; }
 .book-dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
 .book-do, .book-dont { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--border); }
 .book-do { border-color: var(--success); }
@@ -910,9 +995,8 @@ main h2 { margin-block-start: var(--space-8); }
 main .book-pairs, main .book-sample, main .book-table, main .book-figure { margin-block-end: 0; }
 .book-pair-art > * { margin-block-start: 0; }
 .book-hero-access b { color: inherit; }
-.book-hero-access { padding: var(--space-2); }
 .book-hero-shapes span { display: grid; place-items: center; align-content: center; gap: var(--space-1); }
-.book-hero-shapes small { font-family: var(--font-mono); color: var(--muted-foreground); }
+.book-hero-shapes small { color: var(--muted-foreground); }
 .book-hero-logo, .book-hero-products, .book-hero-components, .book-hero-language, .book-hero-slide { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-logo img { max-inline-size: 100%; block-size: auto; display: block; }
 .book-hero-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); align-items: center; }
@@ -926,8 +1010,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 @media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
 .book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .book-hero-access b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
-.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); color: var(--success); }
-.book-hero-access small, .book-hero-speed small { font-family: var(--font-mono); }
+.book-hero-speed b { font-family: var(--font-display); font-size: var(--text-marketing-h2); }
 .book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); color: var(--foreground); }
 .book-hero-audit code, .book-hero-audit b { color: inherit; white-space: normal; }
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
@@ -938,13 +1021,12 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
 .book-radius { display: grid; gap: var(--space-1); }
 .book-spacerow { display: grid; grid-template-columns: 3rem 7rem 5rem; align-items: center; gap: var(--space-3); }
-.book-spacerow small, .book-radius small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-spacerow small, .book-radius small { color: var(--muted-foreground); }
 .book-hero-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .book-hero-shapes span { aspect-ratio: 1; border: 2px solid var(--primary); background: var(--card); }
 .book-cards { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-4); }
 .book-cards a { display: grid; gap: var(--space-2); align-content: start; block-size: 100%; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: inherit; text-decoration: none; }
 .book-cards a:hover { border-color: var(--primary); }
-.book-cards small { color: var(--muted-foreground); font-family: var(--font-mono); }
 .book-cards strong { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: 1.1; }
 .book-cards span { color: var(--body-foreground); }
 .book-build { display: block; margin-block-start: var(--space-8); color: var(--muted-foreground); font-family: var(--font-mono); }
@@ -964,7 +1046,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-4); }
 .book-role { display: grid; gap: var(--space-1); }
 .book-rolefield { display: block; block-size: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-card); }
-.book-role small, .book-typerow small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-role small, .book-typerow small { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .book-typerow { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
@@ -978,7 +1060,7 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-table code { white-space: nowrap; }
 .book-slides { display: grid; gap: var(--space-4); }
 .book-slide { aspect-ratio: 16 / 9; display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
-.book-slide small { color: var(--muted-foreground); font-family: var(--font-mono); }
+.book-slide small { color: var(--muted-foreground); }
 .book-slide strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 .book-slide p { margin: 0; color: var(--body-foreground); }
 .book-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -1076,7 +1158,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   files['book/index.html'] = wrap(
     'Designbogen',
     'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><small>${String(p.n).padStart(2, '0')}</small><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol><aside class="book-progress"><h2>Under arbejde</h2><p>Bogen er ikke færdig. Kendte mangler: nogle regler har ikke et eksempel ved siden af (side 3, 5, 11 og 13). Kort og tabeller har endnu ikke en regel i bogen. Nogle eksempler vises to gange (beskeder og knapper). Mørk visning er gennemgået, men farven Blæk er svær at se på farvesiden.</p></aside>`,
+    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><strong>${p.title}</strong><span>${p.lede}</span></a></li>`)}</ol>`,
   )
   return files
 }

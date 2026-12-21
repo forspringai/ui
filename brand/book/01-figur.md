@@ -25,7 +25,7 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 :::
 
 ## Fri plads og mindste størrelse
-- Hold en kvart figurhøjde fri på alle sider.
+- Hold en kvart figurhøjde fri på alle sider. Logoets fil har den fri plads med.
 - Figuren er mindst 16 px høj.
 - Navnet står altid efter figuren.
 - Hent altid logoet fra filerne i `brand/<produkt>/`.
@@ -44,4 +44,11 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 :::
 
 ## Filerne
-Logo, figur og favicon findes pr. produkt i `brand/<produkt>/`. Filerne skifter farve efter brugerens system og følger ikke `data-theme`. Sæt SVG-koden ind på siden hvis temaet kan skifte.
+Hvert produkt har sin mappe i kittet. Brug filen som den er.
+- `brand/<produkt>/logo.svg` er figur og navn. Brug den i baren og på sider.
+- `brand/<produkt>/mark.svg` er figuren alene. Brug den når navnet allerede står ved siden af.
+- `brand/<produkt>/favicon.svg` er ikonet i browserens fane.
+- `logo-1200x300.png` er logoet til e-mail og delingsbilleder hvor SVG ikke virker.
+- `favicon-32.png` og `apple-touch-icon-180.png` og `icon-512.png` er ikoner til ældre browsere og telefonens hjemmeskærm. `site.webmanifest` peger på dem.
+
+SVG-filerne skifter farve efter brugerens system og følger ikke `data-theme`. Sæt SVG-koden ind på siden hvis temaet kan skifte.

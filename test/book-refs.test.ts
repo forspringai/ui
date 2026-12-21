@@ -42,7 +42,7 @@ for (const f of readdirSync(bookOut).filter((f) => f.endsWith('.html'))) {
 }
 
 // Names the reader is told about that are not the kit's: placeholders in angle brackets, other products and repos, the book's own syntax.
-const NOT_KIT_PATHS = new Set(['forspringai/ui'])
+const NOT_KIT_PATHS = new Set(['forspringai/ui', 'forspringai/forspring'])
 const isPlaceholderText = (t: string) =>
   /[<>{}]/.test(t) || t.startsWith('@') || t.startsWith(':::') || t.startsWith('#')
 

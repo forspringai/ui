@@ -8578,3 +8578,92 @@ describe('the app recipe (7jj)', () => {
     expect(answers).toContain('image /old/tickets/assets/acme-orders.svg 200 text/html')
   }, 60_000)
 })
+
+// The design book's smallest page (brand/book/12-agenter.md, test/fixtures/book-skeleton.html; test/book-skeleton.test.ts holds them
+// equal), served as the book tells a reader to: the kit's dist/ and fonts/ copied side by side under /kit/. A fresh agent that had
+// only the book wrote a page whose footer touched main (stacked-touch, 4 errors); the skeleton is the page a reader starts from,
+// so it has no error and no warning at a phone, a tablet, a laptop and a wide window. The page names its theme on <html>, so each
+// theme is audited on the page with that data-theme, as a person's choice would set it. The red case is the fresh agent's shape: main
+// ends in a row of actions and nothing spaces the footer; the skeleton's footer rule is what makes the same page green.
+describe('the book skeleton (t5r)', () => {
+  const PAGE = readFileSync(join(root, 'test/fixtures/book-skeleton.html'), 'utf8')
+  const FOOTER_RULE =
+    '<style>body > footer { margin-block-start: var(--rhythm-section); }</style>\n'
+  const ACTIONS_LAST = (page: string) =>
+    page.replace(
+      '</div>\n</main>',
+      '</div>\n<div class="actions"><button type="button" class="ghost">Ny kunde</button></div>\n</main>',
+    )
+  const VARIANTS: Record<string, string> = {
+    page: PAGE,
+    green: ACTIONS_LAST(PAGE),
+    red: ACTIONS_LAST(PAGE).replace(FOOTER_RULE, ''),
+  }
+  let kitServer: Server
+  let kit: string
+
+  beforeAll(async () => {
+    kitServer = createServer((req, res) => {
+      const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+      const m = /^\/kit\/((?:dist|fonts)\/.+)$/.exec(path)
+      if (m) {
+        const file = normalize(join(root, m[1]!))
+        if (!file.startsWith(root)) return void res.writeHead(403).end()
+        try {
+          if (!statSync(file).isFile()) throw new Error('not a file')
+        } catch {
+          return void res.writeHead(404).end()
+        }
+        res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+        return void createReadStream(file).pipe(res)
+      }
+      const v = /^\/(page|green|red)\/(light|dark)\.html$/.exec(path)
+      if (!v) return void res.writeHead(404).end()
+      res.writeHead(200, { 'content-type': TYPES['.html']! })
+      res.end(VARIANTS[v[1]!]!.replace(/data-theme="(light|dark)"/, `data-theme="${v[2]}"`))
+    })
+    await new Promise<void>((ok) => kitServer.listen(0, '127.0.0.1', ok))
+    kit = `http://127.0.0.1:${(kitServer.address() as AddressInfo).port}`
+  })
+  afterAll(async () => {
+    await new Promise((ok) => kitServer?.close(ok))
+  })
+
+  const WIDTHS = [390, 800, 1280, 1440]
+  const run = async (variant: string) => {
+    const lines: string[] = []
+    for (const theme of ['light', 'dark'] as const) {
+      const r = await audit(
+        options([`${kit}/${variant}/${theme}.html`], {
+          product: 'appspring',
+          basicsError: true,
+          widths: WIDTHS,
+          themes: [theme],
+        }),
+        browser,
+      )
+      expect(r.pages.map((p) => `${p.width} ${p.theme}`)).toEqual(
+        WIDTHS.map((w) => `${w} ${theme}`),
+      )
+      lines.push(
+        ...all(r)
+          .filter((f) => f.severity !== 'review')
+          .map(
+            (f) => `${f.rule} ${f.severity} ${f.selector} @${f.width} ${f.theme}: ${f.value ?? ''}`,
+          ),
+      )
+    }
+    return lines
+  }
+
+  test('has no error and no warning at 390, 800, 1280 and 1440 px, light and dark, basics as errors', async () => {
+    expect(await run('page')).toEqual([])
+  }, 180_000)
+
+  test("the red case: main ending in a row of actions with no footer rule is a stacked-touch error at every run; the skeleton's footer rule makes it none", async () => {
+    const red = await run('red')
+    expect(red.length).toBe(WIDTHS.length * 2)
+    expect(red.every((l) => /^stacked-touch error body > footer @/.test(l))).toBe(true)
+    expect(await run('green')).toEqual([])
+  }, 240_000)
+})

@@ -12,7 +12,7 @@ hero: language
 | {wrong} Markedets bedste løsning. | Et tal med kilde og årstal. Ellers skriver vi det ikke. |
 
 ## Reglerne
-- Næsten ingen kommaer. Sæt punktum i stedet. Tjekket kan ikke se det.
+- Næsten ingen kommaer. Sæt punktum i stedet.
 - Skriv I på hjemmesiden og du i apps.
 - Ingen udråbstegn og ingen numre foran overskrifter.
 - Ingen lange tankestreger. En kort tankestreg i et tal-interval er i orden.
@@ -20,5 +20,6 @@ hero: language
 - Produktnavne er ét ord med stort S i midten.
 - Et tal har kilde og årstal. Opfind aldrig tal, kunder eller citater.
 - Ingen hype. Ingen superlativer og ingen løfter vi ikke kan vise.
+- Beløb og datoer skrives på dansk: 12.400,00 kr. og 1. december 2026.
 
-Den lange vejledning med eksempler og ordlisten er `brand/voice.md`.
+Den lange vejledning med eksempler og ordliste står i `brand/voice.md`.
