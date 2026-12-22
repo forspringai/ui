@@ -36,6 +36,7 @@ import {
   VERSION,
 } from '../src/html.ts'
 import { renderShareImages, type Shared } from './book-share.ts'
+import { BRAND_ZIP } from './brand-zip.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -866,6 +867,8 @@ function inline(c: Ctx, line: number, raw0: string): string {
   t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => {
     const u = href.replace(/&amp;/g, '&')
     if (/^https:\/\//.test(u)) return `<a href="${esc(u)}">${label}</a>`
+    // The one file beside the pages: infra/design-worker/build.sh makes it, and stops when a page links one that is not there.
+    if (u === BRAND_ZIP) return `<a href="${u}">${label}</a>`
     const m = /^(\d\d-[^#]+)\.md(?:#(.+))?$/.exec(u)
     const hash = /^#(.+)$/.exec(u)
     if (hash) {

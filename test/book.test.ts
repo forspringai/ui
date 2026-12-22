@@ -13,6 +13,7 @@ import {
   resolvePlaceholder,
   SAMPLES,
 } from '../scripts/book.ts'
+import { BRAND_ZIP } from '../scripts/brand-zip.ts'
 import { model } from '../src/emit.ts'
 import { VERSION } from '../src/html.ts'
 
@@ -228,6 +229,8 @@ describe('the book as written', () => {
       for (const [, href] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
         // an absolute path is an example app's own address in a sample (the bar's "/", a form's "/kunder"), not a page of the book
         if (/^(https?:|mailto:|\/)/.test(href!)) continue
+        // the brand files in one zip, which infra/design-worker/build.sh makes beside the pages (test/design-worker-site.test.ts)
+        if (href === BRAND_ZIP) continue
         const [file, hash = ''] = href!.split('#')
         const target = file ? files[`book/${file}`] : text
         expect(target, `${name}: ${href}`).toBeDefined()

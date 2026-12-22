@@ -16,6 +16,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { sharedPages } from '../scripts/book.ts'
+import { BRAND_ZIP } from '../scripts/brand-zip.ts'
+import { unzip } from './helpers/unzip.ts'
 
 const root = join(import.meta.dirname, '..')
 const work = mkdtempSync(join(tmpdir(), 'design-worker-'))
@@ -34,15 +36,18 @@ beforeAll(() => {
     ['git', 'exit 0'],
   ])
     writeFileSync(join(bin, command!), `#!/bin/sh\n${body}\n`, { mode: 0o755 })
-  const run = spawnSync('bash', [join(work, 'infra/design-worker/build.sh')], {
+  const run = build()
+  expect(run.status, run.stderr).toBe(0)
+}, 60_000)
+
+const build = () =>
+  spawnSync('bash', [join(work, 'infra/design-worker/build.sh')], {
     encoding: 'utf8',
     env: {
-      PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`,
+      PATH: `${join(work, 'bin')}:${dirname(process.execPath)}:/usr/bin:/bin`,
       WORKERS_CI_COMMIT_SHA: '0123456789abcdef',
     },
   })
-  expect(run.status, run.stderr).toBe(0)
-}, 60_000)
 
 /** The file the assets server answers a path with: / is index.html, and a page's address has no .html. */
 const served = (path: string) =>
@@ -78,3 +83,24 @@ test("every page's own address and share image are in the site", () => {
     expect(existsSync(join(site, image)), image).toBe(true)
   }
 })
+
+test('page 01 links the zip of the brand files, which is in the site and holds the same logos', () => {
+  const page = readFileSync(join(site, '01-figur.html'), 'utf8')
+  expect(page).toContain(`<a href="${BRAND_ZIP}">`)
+  const zip = unzip(readFileSync(join(site, BRAND_ZIP)))
+  expect(zip['forspring-brand/brand/forspring/logo.svg']).toEqual(
+    readFileSync(join(site, 'brand/forspring/logo.svg')),
+  )
+})
+
+// Last: it makes the site again, without the step that makes the zip.
+test('a page that links a file the site does not have stops the build', () => {
+  const script = join(work, 'infra/design-worker/build.sh')
+  const text = readFileSync(script, 'utf8')
+  const without = text.replace(/^node scripts\/brand-zip\.ts .*\n/m, '')
+  expect(without).not.toBe(text)
+  writeFileSync(script, without)
+  const run = build()
+  expect(run.status).toBe(1)
+  expect(run.stderr).toContain(`a page links ${BRAND_ZIP}, which is not in the site`)
+}, 60_000)

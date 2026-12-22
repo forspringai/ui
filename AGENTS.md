@@ -59,6 +59,7 @@ demo/account-home.html  parity fixture: the account's home markup on this packag
 scripts/build.ts   pnpm build: tokens/, css/, src/html.ts -> dist/; brand files to dist/brand/ and brand/
 scripts/brand-png.ts  renders the brand PNGs from the SVGs in Chromium (Playwright)
 scripts/book-share.ts  the design book's share images, brand/book/share/ (Chromium, only with BRAND_PNG=1, D-289)
+scripts/brand-zip.ts  the brand files in one zip, which infra/design-worker/build.sh puts beside the book's pages (D-289)
 scripts/wordmarks.py  outlines the product names into brand/wordmarks.json (run by hand, D-18)
 brand/             README.md (the rules), voice.md, marketing.md (D-22), charts.md (D-27), wordmarks.json, <product>/ the
                    generated brand files, templates/ email, deck and social templates on the token values, slides/ the deck template (D-271)
