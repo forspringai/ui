@@ -385,6 +385,37 @@ test('a brand with no mark never disappears and is never cut: its words take two
       )
 }, 60_000)
 
+test('a tab strip fades at the edge that has more tabs, and only there', async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 700 } })
+  try {
+    await p.goto(`${base}/test/fixtures/bar-word-cut-green.html`)
+    const fades = () =>
+      p.evaluate(async () => {
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+        const s = getComputedStyle(document.querySelector('.tab-list')!)
+        return ['start', 'end'].map((e) => parseFloat(s.getPropertyValue(`--chip-fade-${e}`)))
+      })
+    const scroll = (x: number) =>
+      p.evaluate((n) => {
+        document.querySelector('.tab-list')!.scrollLeft = n
+      }, x)
+    expect(await fades(), 'at the start').toEqual([0, 24])
+    await scroll(9999)
+    expect(await fades(), 'at the end').toEqual([24, 0])
+    await p.route('**/bar-word-cut-green.html', async (r) => {
+      const page = await (await r.fetch()).text()
+      await r.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: page.replace('#frame { max-width: 22rem; }', '#frame { width: 60rem; }'),
+      })
+    })
+    await p.reload()
+    expect(await fades(), 'all tabs fit').toEqual([0, 0])
+  } finally {
+    await p.close()
+  }
+}, 60_000)
+
 test('390 px: the mark and the word stand on the middle of the bar, at its start, whether the word fits or not', async () => {
   for (const name of ['Acme', LONG_APP])
     await withBar(
