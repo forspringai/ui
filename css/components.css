@@ -1096,7 +1096,7 @@
     color: var(--foreground);
   }
 
-  .bar-nav a[aria-current] {
+  .bar-nav a[aria-current]:not([aria-current="false"]) {
     background: var(--muted);
     color: var(--foreground);
     font-weight: 600;
@@ -1211,7 +1211,7 @@
 
   /* Where the person is (the page, or the item it sits under): the muted surface, ink and weight.
      No edge rule at the item's side (D-46). */
-  .menu-group a[aria-current] {
+  .menu-group a[aria-current]:not([aria-current="false"]) {
     background: var(--muted);
     color: var(--foreground);
     font-weight: 600;

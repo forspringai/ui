@@ -75,6 +75,7 @@ import {
   marketingType,
   noticeTouch,
   oneCta,
+  oneCurrent,
   oneDarkSurface,
   oneH1,
   oneLanguage,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // one-current (D-NEXT): always an error
+      oneCurrent,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

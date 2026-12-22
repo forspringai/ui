@@ -178,6 +178,7 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['cell-two-facts-red.html'],
     green: ['cell-two-facts-green.html'],
   },
+  'one-current': { red: ['one-current-red.html'], green: ['one-current-green.html'] },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],
