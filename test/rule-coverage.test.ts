@@ -182,6 +182,10 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['table-header-cells-red.html'],
     green: ['table-header-cells-green.html'],
   },
+  'short-value-wraps': {
+    red: ['short-value-wraps-red.html'],
+    green: ['short-value-wraps-green.html'],
+  },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],

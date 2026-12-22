@@ -83,6 +83,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'page-overflow-x',
   'cell-two-facts',
   'table-header-cells',
+  'short-value-wraps',
   'em-dash',
   'exclamation-mark',
   'emoji',

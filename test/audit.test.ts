@@ -8360,6 +8360,36 @@ describe('table-header-cells (D-273)', () => {
   }, 60_000)
 })
 
+// short-value-wraps (D-274): a date, a time or a number with a unit drawn on two lines or more. Always an error.
+describe('short-value-wraps (D-274)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const wraps = (r: AuditResult) => all(r).filter((f) => f.rule === 'short-value-wraps')
+
+  test('a date in a narrow column over three lines is an error at 380 px', async () => {
+    const r = await audit(
+      options([fx('short-value-wraps-red')], { widths: [380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = wraps(r)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(
+      ['li#row-date', 'td#text-date', 'time'].sort(),
+    )
+    expect(f.find((x) => x.selector.endsWith('td#text-date'))!.value).toMatch(
+      /^"12 December 2026" is a short value drawn on \d lines/,
+    )
+  }, 60_000)
+
+  test('a time on one line, long prose, a long address and a code have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('short-value-wraps-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(wraps(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
 // D-263, D-264: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the
 // recipe's own files), audited as the recipe tells an app: the rich-app checks, basics as errors, the theme given with --theme, light
 // and dark. The page is served the way the host serves an app: the CSP `base-uri 'none'` (a <base> tag is void), every unknown path

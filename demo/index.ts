@@ -524,6 +524,9 @@ const peopleTable = table({
   ]),
 })
 
+// A date in a cell is a <time>: the kit never breaks it over lines (short-value-wraps, D-274).
+const day = (iso: string, label: string) => raw(`<time datetime="${iso}">${label}</time>`)
+
 const wideTable = table({
   label: 'Fakturaer, rul vandret for at se alle kolonner',
   caption: 'Fakturaer',
@@ -540,8 +543,8 @@ const wideTable = table({
     [
       '2026-0412',
       'Bager Holmen ApS',
-      '1. okt. 2026',
-      '15. okt. 2026',
+      day('2026-10-01', '1. okt. 2026'),
+      day('2026-10-15', '15. okt. 2026'),
       tag('Betalt', 'success'),
       '12.500,00',
       '3.125,00',
@@ -549,8 +552,8 @@ const wideTable = table({
     [
       '2026-0413',
       'Ølstue Globex',
-      '3. okt. 2026',
-      '17. okt. 2026',
+      day('2026-10-03', '3. okt. 2026'),
+      day('2026-10-17', '17. okt. 2026'),
       tag('Forfalder snart', 'warning'),
       '4.180,00',
       '1.045,00',
@@ -558,8 +561,8 @@ const wideTable = table({
     [
       '2026-0414',
       'Æble & Co Example',
-      '5. okt. 2026',
-      '5. okt. 2026',
+      day('2026-10-05', '5. okt. 2026'),
+      day('2026-10-05', '5. okt. 2026'),
       tag('Overskredet', 'danger'),
       '980,50',
       '245,13',

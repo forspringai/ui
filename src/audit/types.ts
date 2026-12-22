@@ -110,6 +110,7 @@ type Rule =
   | 'page-overflow-x'
   | 'cell-two-facts'
   | 'table-header-cells'
+  | 'short-value-wraps'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

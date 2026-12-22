@@ -79,6 +79,7 @@ export type BasicsRule =
   | 'page-overflow-x'
   | 'cell-two-facts'
   | 'table-header-cells'
+  | 'short-value-wraps'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -4217,6 +4218,77 @@ export function tableHeaderCells(root: ParentNode = document): BasicsFinding[] {
       expected:
         'a heading over every column: the header row has as many columns as each body row, and each header cell has text (visually hidden text or an aria-label if the look has none)',
       note: 'a column with no name has nothing for a screen reader to announce and nothing for a person to scan by (D-273)',
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * short-value-wraps (D-274, tick u2j): a short value is read at a glance and never breaks. Always an error. A finding is a `<time>` element,
+ * or a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time, or a number with a unit (12 Dec 2026, 09:30,
+ * 2026-12-12, 1,200 DKK, 45 %, 3 MB), drawn on two lines or more (the text's client rects sit at two tops or more). Prose, names, e-mail
+ * addresses and codes are not read: a long address may wrap (overflow-wrap: anywhere, D-260), and a name is allowed to. Runs in one document.
+ */
+export function shortValueWraps(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const MONTH =
+    '(?:jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch|ts)?|apr(?:il)?|ma[jy]|jun[ei]?|jul[iy]?|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+  const CLOCK = '\\d{1,2}:\\d{2}(?::\\d{2})?'
+  const DAY = `(?:\\d{1,2}\\.?\\s+${MONTH}\\.?(?:\\s+\\d{4})?|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[./]\\d{1,2}[./]\\d{2,4})`
+  const UNIT = '(?:DKK|EUR|USD|GBP|kr\\.?|%|€|\\$|£|[kMG]?B|ms|s|min|h|days?|MB|GB|KB|px|rem)'
+  const VALUE = new RegExp(
+    `^(?:${DAY}(?:,?\\s+(?:${CLOCK}))?|${CLOCK}|[€$£]\\s?\\d[\\d.,]*|\\d[\\d.,]*\\s?${UNIT})(?:\\s+(?:[A-Z]{2,5}|[A-Z][a-z]+/[A-Z][A-Za-z_]+))?$`,
+    'i',
+  )
+  const lines = (el: Element): number => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const tops: number[] = []
+    for (const q of range.getClientRects()) {
+      if (q.width === 0 || q.height === 0) continue
+      if (!tops.some((t) => Math.abs(t - q.top) < q.height / 2)) tops.push(q.top)
+    }
+    return tops.length
+  }
+  const out: BasicsFinding[] = []
+  for (const el of root.querySelectorAll('time, td, th, li')) {
+    if (out.length >= 20) break
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (text === '') continue
+    if (el.tagName !== 'TIME') {
+      if (el.querySelector('time') || !VALUE.test(text)) continue
+    }
+    const n = lines(el)
+    if (n < 2) continue
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'short-value-wraps',
+      selector: path(el),
+      message: `"${text.length > 40 ? text.slice(0, 39) + '…' : text}" is a short value drawn on ${n} lines in ${path(el)}`,
+      expected:
+        'a date, a time or a number with a unit on one line: white-space: nowrap on the <time>, and a column that fits it (or a table frame that scrolls)',
+      note: 'a reader takes a date or an amount in at a glance; broken over lines it reads as several facts and makes the row tall (D-274)',
       rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
       error: true,
     })
