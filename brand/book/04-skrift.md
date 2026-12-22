@@ -26,7 +26,7 @@ Apps bruger rækken App, tæt til tabeller, knapper og etiketter og rækken App,
 ## Tal og priser
 - Et tal i tekst eller i en tabel står i Archivo (`var(--font-sans)`) med samme vægt som teksten omkring det. I en tabel står det til højre med klassen `num`.
 - Prisen i et priskort har klassen `price`: Archivo 600 på `marketing-h3` (se [Priskort](06-komponenter.md#priskort)).
-- Ét stort tal der står alene på sin linje må stå i Archivo Condensed. I en app er det `chrome-figure` med vægt 800. På en Tal-slide er det `strong class="slide-figure"` med vægt 900 (se [Slides](09-slides.md#slides-på-en-side)).
+- Ét stort tal der står alene på sin linje må stå i Archivo Condensed. I en app er det `chrome-figure` med vægt 800. På en Tal-slide er det `strong class="slide-number"` med vægt 900 (se [Slides](09-slides.md#slides-på-en-side)).
 
 ## Citater
 - Et citat er løbende tekst. Det står i Archivo (`var(--font-sans)`) og aldrig i Condensed.

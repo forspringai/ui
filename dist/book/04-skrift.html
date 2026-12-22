@@ -28,7 +28,8 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 44px; inline-size: auto; }
+/* As .slide-logo: the file's free space on the left, a sixth of its height, stands outside the line the title starts on. */
+.book-slide-lead img { block-size: 44px; inline-size: auto; transform: translateX(calc(44px / -6)); }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -265,19 +266,22 @@ main.bands { padding-block-end: 0; }
 .slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .slide > * { margin: 0; }
-.slide h1, .slide-figure { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
+.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
 .slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
 .slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
+.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-11); inline-size: auto; }
+/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
+.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
 }
 .book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
 .book-sample .slides { align-items: stretch; justify-items: stretch; }
+.book-slide-type { display: grid; grid-template-rows: auto 1fr; gap: var(--space-2); align-items: stretch; justify-items: stretch; }
+.book-slide-type > small { color: var(--muted-foreground); }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }</style></head>
@@ -292,7 +296,7 @@ main.bands { padding-block-end: 0; }
 <section><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="den-store-overskrift">Den store overskrift</h2>
 <ul class="prose"><li>En sides h1 er indholdets h1 på 30 px til 40 px. Kittet sætter den selv. Skriv ingen størrelse på en h1 i en app.</li><li>Den store h1 på 72 px står kun to steder: i toppen af en markedsside (klassen <code>hero</code>) og på titelsliden (klassen <code>slide</code>). Den er Archivo Condensed 900 og går fra <code>--text-marketing-h1-min</code> på en telefon til <code>--text-marketing-h1</code> med <code>clamp()</code>.</li><li>På en markedsside er afsnittenes overskrift en h2 på <code>marketing-h2</code> i Condensed 800. Kortenes titel er en h3 på <code>marketing-h3</code> i Condensed 700.</li><li>CSS'en står i <a href="12-agenter.html#markedssiden">Markedssiden</a> og på <a href="09-slides.html#slides-på-en-side">Slides</a>.</li><li>En side med <code>hero</code> eller slides tjekkes med <code>ui-audit --marketing</code>. Uden <code>--marketing</code> er markedssidens størrelser en fejl. Det er med vilje: en app har aldrig en hero.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="hero"><div class="hero" data-ui-audit-specimen><h1>Hjemmesider der svarer jeres kunder</h1><p class="lede">I får en side der er hurtig og let at læse.</p><a class="button" href="/kontakt">Book et møde</a></div></div></div></div></section>
 <section><h2 id="tal-og-priser">Tal og priser</h2>
-<ul class="prose"><li>Et tal i tekst eller i en tabel står i Archivo (<code>var(--font-sans)</code>) med samme vægt som teksten omkring det. I en tabel står det til højre med klassen <code>num</code>.</li><li>Prisen i et priskort har klassen <code>price</code>: Archivo 600 på <code>marketing-h3</code> (se <a href="06-komponenter.html#priskort">Priskort</a>).</li><li>Ét stort tal der står alene på sin linje må stå i Archivo Condensed. I en app er det <code>chrome-figure</code> med vægt 800. På en Tal-slide er det <code>strong class=&quot;slide-figure&quot;</code> med vægt 900 (se <a href="09-slides.html#slides-på-en-side">Slides</a>).</li></ul></section>
+<ul class="prose"><li>Et tal i tekst eller i en tabel står i Archivo (<code>var(--font-sans)</code>) med samme vægt som teksten omkring det. I en tabel står det til højre med klassen <code>num</code>.</li><li>Prisen i et priskort har klassen <code>price</code>: Archivo 600 på <code>marketing-h3</code> (se <a href="06-komponenter.html#priskort">Priskort</a>).</li><li>Ét stort tal der står alene på sin linje må stå i Archivo Condensed. I en app er det <code>chrome-figure</code> med vægt 800. På en Tal-slide er det <code>strong class=&quot;slide-number&quot;</code> med vægt 900 (se <a href="09-slides.html#slides-på-en-side">Slides</a>).</li></ul></section>
 <section><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="citater">Citater</h2>
 <ul class="prose"><li>Et citat er løbende tekst. Det står i Archivo (<code>var(--font-sans)</code>) og aldrig i Condensed.</li><li>Størrelsen er <code>marketing-lede</code> (20 px) med linjehøjden <code>--leading-marketing-lede</code>. Aldrig en tæt linjehøjde som en overskrifts.</li><li>Kilden står under citatet i <code>figcaption</code> på <code>content-small</code> i <code>muted-foreground</code>.</li><li>Markup og kode står på <a href="06-komponenter.html#citat">Komponenter</a>.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="quote"><figure class="quote"><blockquote><p>„Nu svarer vi kunderne samme dag.“</p></blockquote><figcaption>Acme A/S. Et eksempel på et citat.</figcaption></figure></div></div></div></section>
 <section><h2 id="skrift">Skrift</h2>

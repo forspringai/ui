@@ -28,7 +28,8 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 44px; inline-size: auto; }
+/* As .slide-logo: the file's free space on the left, a sixth of its height, stands outside the line the title starts on. */
+.book-slide-lead img { block-size: 44px; inline-size: auto; transform: translateX(calc(44px / -6)); }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -265,19 +266,22 @@ main.bands { padding-block-end: 0; }
 .slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .slide > * { margin: 0; }
-.slide h1, .slide-figure { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
+.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
 .slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
 .slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
+.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-11); inline-size: auto; }
+/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
+.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
 }
 .book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
 .book-sample .slides { align-items: stretch; justify-items: stretch; }
+.book-slide-type { display: grid; grid-template-rows: auto 1fr; gap: var(--space-2); align-items: stretch; justify-items: stretch; }
+.book-slide-type > small { color: var(--muted-foreground); }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }</style></head>
@@ -289,6 +293,6 @@ main.bands { padding-block-end: 0; }
 <section><h2 id="reglerne">Reglerne</h2>
 <ul class="prose"><li>Næsten ingen kommaer. Sæt punktum i stedet.</li><li>Skriv I på en markedsside og du i en app.</li><li>Ingen udråbstegn og ingen numre foran overskrifter.</li><li>Ingen lange tankestreger. En kort tankestreg i et tal-interval er i orden.</li><li>Ingen emojis.</li><li>Et produktnavn er ét ord (se <a href="02-produkter.html#navne-og-farver">Navne og farver</a>).</li><li>Et tal har kilde og årstal. Opfind aldrig tal, kunder eller citater.</li><li>Et eksempel eller en prøve er noget andet. Kunderne hedder Acme og Globex. Tallene er mærket med ordet eksempeltal.</li><li>En fejl ved et felt siger hvad der mangler og hvad personen skal gøre.</li><li>Ingen hype. Ingen superlativer og ingen løfter vi ikke kan vise.</li><li>Beløb og datoer skrives på dansk: 12.400,00 kr. og 1. december 2026.</li><li>Et citat står i en <code>figure class=&quot;quote&quot;</code> med kilden under. Skriften står på <a href="04-skrift.html#citater">Skrift</a>. Et citat er ægte. Et eksempel på et citat siger at det er et eksempel.</li></ul></section>
 <section><h2 id="engelske-sider">Engelske sider</h2>
-<ul class="prose"><li>En engelsk side følger de samme regler: pointen først, korte sætninger og næsten ingen kommaer. Undgå hype, udråbstegn, lange tankestreger og emojis.</li><li>En side har ét sprog. Sæt <code>lang=&quot;en&quot;</code> på <code>html</code>.</li><li>Det der skifter er sproget. En markedsside skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.</li><li>Knapper og kittets egne ord findes på begge sprog. Brug kittets engelske ord og skriv dem ikke om.</li></ul>
+<ul class="prose"><li>En engelsk side følger de samme regler: pointen først, korte sætninger og næsten ingen kommaer. Undgå hype, udråbstegn, lange tankestreger og emojis.</li><li>En side har ét sprog. Sæt <code>lang=&quot;en&quot;</code> på <code>html</code>.</li><li>Det der skifter er sproget. En markedsside skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.</li><li>Eksempler er mærket på engelsk. Eksempeltal hedder example figure. Et eksempel på et citat hedder example quote.</li><li>Knapper og kittets egne ord findes på begge sprog. Brug kittets engelske ord og skriv dem ikke om.</li></ul>
 <p class="prose">Den lange vejledning med eksempler og ordliste står i <code>brand/voice.md</code>.</p></section><nav class="book-pager" aria-label="Sider"><a href="07-grafik.html">← Figuren er vores grafik</a><a href="09-slides.html">Slides →</a></nav><small class="book-build">Kit v0.126.0<!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>
