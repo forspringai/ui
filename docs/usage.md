@@ -709,6 +709,7 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
   every `th` reaches the sticky first cell too, from Tailwind's utilities layer, so the row is one surface; with no class the header
   is the card. A colour on `thead` or `tr` shows behind the other cells only, and the first cell paints the card. A header that
   sticks at the top (`sticky top-0 z-10`) takes the kit's stack in the table: its cells over the body (2), its first cell over them (3).
+- **A divider is `<hr>`, with no class (D-296):** one line in the border role, the flow step on both sides, as wide as its column.
 - **A table's own surfaces (D-292):** the header cells stand on `--table-head`, the row under the pointer and the row a link pointed at on
   `--table-hover`. Both are the soft surface (`--muted`) unless you set them. A product that uses `--muted` as a text tone sets these two.
 - **Links and buttons on a filled surface (D-292):** inside `.notice`, `.strip` and barecn's `.alert` a link and every button variant take
