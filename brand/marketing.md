@@ -78,6 +78,7 @@ From hub D-101 and README sections 2 and 3.
   dark). The wordmark is always ink.
 - **Clear space is a quarter of the doll's height** on every side: no text, edge or other logo inside it.
   The files carry it as their margin.
+- **The doll alone** is for the three places README section 2 names. A poster or a cover has the whole lockup.
 - **The smallest doll is 16 px tall** on screen.
 - **One lockup per surface.** A product's page shows its own lockup and says it is part of Forspring in
   words (vision.md); it does not add Forspring's lockup next to its own.

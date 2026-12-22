@@ -33,6 +33,9 @@ the doll, in each product's colour, with the wordmark always in ink (hub D-101).
   Spring and has no colour or token of its own (hub D-116, amending D-101 item 3).
 - **Clear space is a quarter of the doll's height** on every side; nothing else enters it.
   `logo.svg` and `logo-1200x300.png` carry it as their margin.
+- **The doll stands alone in three places only:** as the bar's mark or an icon beside the name in text, as the favicon and app
+  icon, and as a repeated pattern on backs and packaging. Everywhere else, a poster and a cover too, use the whole logo; never the
+  doll alone in a corner (D-282).
 - **The smallest doll is 16 px tall** on a screen.
 - **The favicon is the full doll, scaled down** and cropped to itself so it fills the square. There is no
   separate small-size drawing (hub D-116).
@@ -46,7 +49,7 @@ serve the same files from `dist/brand/` (see the package README, "Marks, wordmar
 
 | File | What | Use |
 |---|---|---|
-| `mark.svg` | The doll on its own, with room around it; the dark variant inside a `prefers-color-scheme` rule | Small spaces, app icons, documents |
+| `mark.svg` | The doll on its own, with room around it; the dark variant inside a `prefers-color-scheme` rule | Beside the name in text (the bar); a repeated pattern on backs and packaging |
 | `favicon.svg` | The doll cropped to itself, light and dark | The tab icon (`shell()` links it) |
 | `favicon-32.png`, `favicon-16.png` | The doll, transparent | Browsers without SVG icons |
 | `apple-touch-icon-180.png` | The doll on paper `#FCFCFA` | iOS home screen |

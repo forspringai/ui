@@ -77,14 +77,14 @@ Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under når den hjæ
 ```
 
 ## Kort
-Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3.
+Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3. Det er den her.
 
 :::sample card
 :::
 
 ```html
 <div class="card">
-  <h2>Acme A/S</h2>
+  <h3>Acme A/S</h3>
   <p>Kunde siden 2021. Tre aktive abonnementer.</p>
   <div class="actions">
     <button class="ghost" type="button">Åbn kunden</button>
@@ -96,7 +96,7 @@ Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele 
 - En tabel er til rækker man sammenligner på tværs af kolonner.
 - Tal og beløb står til højre med klassen `num`. Beløb skrives på dansk: 12.400,00. Datoer skrives 1. december 2026.
 - Tabellen står i en ramme med `role="region"` og et navn. Rammen kan rulle.
-- På en telefon beholder tabellen sine overskrifter. Tre kolonner passer i rammen. Skjul en kolonne på en telefon med klassen `phone-hide` på overskriften og cellerne. En bredere tabel ruller vandret og første kolonne bliver stående. Fem kolonner ruller altid på en telefon.
+- På en telefon beholder tabellen sine overskrifter. Tre korte kolonner passer i rammen. Skjul en kolonne på en telefon med klassen `phone-hide` på overskriften og cellerne. En bredere tabel ruller vandret og første kolonne bliver stående. Fem kolonner ruller altid på en telefon.
 - En handling på en række er en lille `ghost`-knap i sidste kolonne. Skjulte ord i `visually-hidden` gør knappens navn entydigt. Kolonnens overskrift er også skjult.
 
 :::sample table
@@ -133,7 +133,7 @@ Kontakten er en knap med `role="switch"` i sin egen formular. Den gemmer med det
 ```
 
 ## Tre kort på en række
-Tre kort står på en række i klassen `three`. På en telefon står de under hinanden. Trin er en `ol` så rækkefølgen er med uden numre foran overskrifterne. Kortets titel er en h3 under afsnittets h2. Klasserne `three`, `price` og `quote` og deres CSS står i [Markedssiden](12-agenter.md#markedssiden). Kopiér CSS-blokken derfra.
+Tre kort står på en række i klassen `three`. På en telefon står de under hinanden. Trin er en `ol` så rækkefølgen er med uden numre foran overskrifterne. Kortets titel er en h3 under afsnittets h2. På en markedsside er den h2 større end i bogen. Eksemplet viser den. Klasserne `three`, `price` og `quote` og deres CSS står i [Markedssiden](12-agenter.md#markedssiden). Kopiér CSS-blokken derfra.
 
 :::sample steps
 :::
@@ -201,7 +201,7 @@ Hvert spørgsmål er en fold: `details` med klassen `explain`. Spørgsmålet st�
 :::
 
 ## Beskeder
-En besked har en tone, et ikon og en tekst. Tonen er aldrig kun farve.
+En besked har altid en tone, et ikon og en tekst. Tonen er aldrig kun farve.
 
 :::sample notice
 :::
@@ -209,7 +209,7 @@ En besked har en tone, et ikon og en tekst. Tonen er aldrig kun farve.
 ## Bevægelse
 - {{motion:fast}} når en knap skifter.
 - {{motion:base}} inde i en app.
-- {{motion:slow}} på hjemmesiden.
+- {{motion:slow}} på en markedsside.
 - Ingen bevægelse når brugeren har slået det fra.
 
 Alle komponenter og regler for hvornår man bruger hvilken står i kittets `docs/usage.md`. Demoen viser dem alle.

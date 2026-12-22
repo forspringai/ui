@@ -28,13 +28,13 @@ Spørg et menneske om ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 - En app med React og Vite følger opskriften i kittets `docs/recipe-app.md`.
 
 ## Vælg siden
-Tjekket er `ui-audit <adresse>`. Kolonnen Tjek siger om det skal have flaget `--marketing`.
+En app tjekkes med `ui-audit <adresse>`. En markedsside og en side med slides tjekkes med `ui-audit --marketing <adresse>`.
 
-| Opgave | Start fra | Tjek |
-| --- | --- | --- |
-| En app eller en konsol | [Den mindste side](#den-mindste-side) | Uden flag |
-| En markedsside med hero, trin, priser, citat eller spørgsmål | [Markedssiden](#markedssiden) | `--marketing` |
-| Slides på en side | [Siden med slides](09-slides.md#slides-på-en-side) | `--marketing` |
+| Opgave | Start fra |
+| --- | --- |
+| En app eller en konsol | [Den mindste side](#den-mindste-side) |
+| En markedsside med hero, trin, priser, citat eller spørgsmål | [Markedssiden](#markedssiden) |
+| Slides på en side | [Siden med slides](09-slides.md#slides-på-en-side) |
 
 ## Den mindste side
 Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og mørk visning.
@@ -187,13 +187,13 @@ main.bands { padding-block-end: 0; }
 ```
 
 - CSS-blokken i `style` er sidens egen. Kittet har ikke klasserne endnu. Kopiér blokken som den er og skriv ikke dine egne størrelser.
-- Baren er kittets bar med sidens sider i `bar-nav`. Under {{breakpoint:tablet}} skjuler kittet menuen. Derfor står de samme links i footeren.
+- Baren er kittets bar med sidens sider i `bar-nav`. Til og med {{breakpoint:tablet}} skjuler kittet menuen. Derfor står de samme links i footeren.
 - `main` har klassen `bands`. Hvert afsnit er en `section class="band"`. Hvert andet afsnit har også `alt` og får fladen `muted`.
 - Den første flade står lige under baren. Tjekket `bar-gap` tillader højst `--page-top-gap` ({{space:6}}) tom side mellem baren og den første tekst. Kittets `main` giver netop den luft. Derfor har den første flade ingen luft foroven (`.band:first-child`). Luft på {{rhythm:section}} over den første overskrift er fejlen `bar-gap`.
 - En flade har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. Inde i en flade står blokkene `--rhythm-flow` fra hinanden. Det er de tal tjekket `block-gap` venter med `--marketing`.
 - Den store h1 står kun i `hero`. En pris har klassen `price` og et citat klassen `quote` (se [Skrift](04-skrift.md#den-store-overskrift)). Mønstrene står på [Komponenter](06-komponenter.md#tre-kort-på-en-række).
 - Siden har én farvet knap. Den står i toppen. Priskortene har ingen knap.
-- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing`. Det kræver også delingsbillede og produkternes række i footeren (se [Marketingsider](11-hjemmesider.md)).
+- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing`. Det kræver også delingsbillede og produkternes række i footeren (se [Markedssider](11-hjemmesider.md)).
 
 ## Uden en shell
 En agent uden shell kan ikke køre `ui-audit`. Den kan ikke selv se siden heller.
@@ -201,9 +201,9 @@ En agent uden shell kan ikke køre `ui-audit`. Den kan ikke selv se siden heller
 - Følg reglerne nedenfor i koden. Det er dem tjekket oftest finder.
 - Skriv i din rapport at siden ikke er tjekket og hvilken kommando personen skal køre.
 
-Det tjekket måler og som du kan holde i koden:
-- `font-size`: kun størrelser fra skalaen med `var(--text-*)`. Hjemmesidens størrelser kun på en markedsside (se [Skrift](04-skrift.md#den-store-overskrift)).
-- `face-by-role`: Archivo Condensed kun i h1 til h3 med vægt 700 til 900. Aldrig i et `p` eller en pris.
+Det her måler tjekket. Du kan selv overholde det når du skriver koden:
+- `font-size`: kun størrelser fra skalaen med `var(--text-*)`. Markedssidens størrelser kun på en markedsside (se [Skrift](04-skrift.md#den-store-overskrift)).
+- `face-by-role`: Archivo Condensed kun i overskrifter med vægt 700 til 900 og i ét stort tal. Aldrig i et `p` eller en pris (se [Skrift](04-skrift.md#skrift)).
 - `tight-leading`: løbende tekst har en linjehøjde fra `--leading-*` på mindst 1,3.
 - `bar-gap`: højst `--page-top-gap` tom side under baren.
 - `stacked-touch`: to blokke rører aldrig hinanden. Footeren står {{rhythm:section}} under `main`.
@@ -219,4 +219,4 @@ Det tjekket måler og som du kan holde i koden:
 - Slå aldrig en regel fra og skriv aldrig selv en undtagelse. Et menneske afgør det.
 
 ## Regler og filer
-Regelfilen er kittets `docs/usage.md`. Den nævner hver regel tjekket kender ved navn. Afsnittet "Before you call a page done" siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel `block-gap` eller `stacked-touch`. Det tjekket ikke kan se står i punkt 7 ovenfor.
+Regelfilen er kittets `docs/usage.md`. Den nævner hver regel tjekket kender ved navn. Afsnittet „Before you call a page done“ siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel `block-gap` eller `stacked-touch`. Det tjekket ikke kan se står i punkt 7 ovenfor.

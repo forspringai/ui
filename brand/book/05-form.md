@@ -27,7 +27,7 @@ Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
 ## Kontrolhøjde
 - Knapper, felter og vælgere er {{control:height}} høje.
 - Den lille størrelse er {{control:height-small}}. Den bruges i baren og i tætte rækker som en tabels rækker. Aldrig til sidens hovedhandling.
-- På skærme smallere end {{breakpoint:phone}} er hovedkontroller mindst {{control:touch}} høje.
+- På skærme til og med {{breakpoint:phone}} er hovedkontroller mindst {{control:touch}} høje.
 - Kontroller på én række har samme højde og samme grundlinje. Tjekket `row-control-baseline` måler det.
 
 :::sample controls
@@ -36,13 +36,14 @@ Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
 ## Brudpunkter
 - Telefon til og med {{breakpoint:phone}}: én kolonne. I CSS skrives det `@media (max-width: 560px)`.
 - Tablet til og med {{breakpoint:tablet}}: sidemenuen foldes sammen.
-- Bred fra {{breakpoint:wide}}: siden bruger hele bredden.
+- Bred fra {{breakpoint:wide}}: siden har sin fulde bredde. Indholdet bliver ikke bredere.
 
 :::sample breakpoints
 :::
 
 ## Faste regler
-- Indholdet er højst cirka 1200 px bredt og lang tekst højst {{measure}} bred i en konsol. Kittets `.wrap` er smallere og er bredden på bogens to sider. Skriv ikke din egen bredde.
+- Kittet sætter sidens bredde med klassen `wrap`. Skriv ikke din egen. Indhold er aldrig bredere end cirka 1200 px. Kun en side med en tabel må fylde hele vinduet.
+- Et afsnit tekst er højst {{measure}} bredt. Kittet gør det selv.
 - En boks har kant hele vejen rundt eller slet ingen.
 - Kun det der svæver har skygge: menuer, dialoger, popovers, toasts og tooltips. Kontakten (tænd/sluk) har en lille skygge på sit håndtag. Kort har aldrig skygge.
 

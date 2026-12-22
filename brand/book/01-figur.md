@@ -39,25 +39,36 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 - Tegn den ikke som omrids.
 - Læg ikke noget til.
 - Del ikke navnet i to farver.
+- Sæt ikke figuren alene i et hjørne.
 
 :::sample logorules
 :::
 
+## Hvornår figuren står alene
+Figuren står alene tre steder:
+- Ved siden af navnet når navnet er tekst. Det gør [Baren](06-komponenter.md#baren).
+- Som ikon i browserens fane og på telefonens hjemmeskærm.
+- Gentaget som mønster på bagsider og emballage (se [Mønster](07-grafik.md#mønster-til-bagsider-og-emballage)).
+
+Alle andre steder bruger du hele logoet. Det gælder også en forside og en plakat.
+
 ## Filerne
 Hvert produkt har sin mappe i kittet: `dist/brand/<produkt>/`. Forsprings egen er `dist/brand/forspring/`. Brug filen som den er.
-- `brand/<produkt>/logo.svg` er figur og navn i én fil. Brug den hvor siden ikke har en bar: på titelsliden, i et dokument og på en plakat. En side har den højst én gang.
-- `brand/<produkt>/mark.svg` er figuren alene. Den står kun hvor navnet står som tekst lige ved siden af. Baren gør det: figuren og så navnet som tekst (se [Baren](06-komponenter.md#baren)). Figuren står aldrig alene i et hjørne eller som pynt.
+- `brand/<produkt>/logo.svg` er figur og navn i én fil. Brug den hvor siden ikke har en bar: på titelsliden og i et dokument og på en forside eller en plakat. En side har den højst én gang.
+- `brand/<produkt>/mark.svg` er figuren alene. Brug den i baren og i et mønster (se [Hvornår figuren står alene](#hvornår-figuren-står-alene)).
 - `brand/<produkt>/favicon.svg` er ikonet i browserens fane.
 - `logo-1200x300.png` er logoet til e-mail og delingsbilleder hvor SVG ikke virker.
 - `favicon-32.png` og `apple-touch-icon-180.png` og `icon-512.png` er ikoner til ældre browsere og telefonens hjemmeskærm. `site.webmanifest` peger på dem.
 
 SVG-filerne skifter farve efter brugerens system og følger ikke `data-theme`. Sæt SVG-koden ind på siden hvis temaet kan skifte.
 
-| Hvor | Fil | Sådan |
-| --- | --- | --- |
-| Baren | `mark.svg` | Figuren og så navnet som tekst |
-| Titelslide, dokument og plakat | `logo.svg` | Figur og navn i én fil og én gang |
-| Browserens fane | `favicon.svg` | Et `link` i `head` |
-| E-mail og delingsbillede | `logo-1200x300.png` | Hvor SVG ikke virker |
+| Hvor | Fil |
+| --- | --- |
+| Baren med navnet som tekst | `mark.svg` |
+| Mønster på bagsider og emballage | `mark.svg` |
+| Browserens fane | `favicon.svg` |
+| Telefonens hjemmeskærm | `site.webmanifest` |
+| Titelslide, dokument, forside og plakat | `logo.svg` |
+| E-mail og delingsbillede | `logo-1200x300.png` |
 
 En markedsside har baren. Den viser ikke logoet igen i toppen af siden.
