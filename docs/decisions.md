@@ -5377,7 +5377,7 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/book.test.ts (the heads, the 404 page), test/book-share.test.ts (the images), test/design-worker-site.test.ts (runs build.sh and finds every address of the heads and the 404 page in the site), test/build-no-browser.test.ts, test/design-worker.test.ts (the switch, both ways), test/brand-zip.test.ts, test/book-command.test.ts and test/book-command-browser.test.ts (the card on page 12 and the real program).
 - **Number:** D-289.
 
-## D-290: every address of the old brand guide leads to the design book (no version bump; lead-ui and lead-brand 22 Dec)
+## D-290: every address of the old brand guide leads to the design book (no version bump, after 0.127.0; lead-ui and lead-brand 22 Dec)
 
 - **Why:** one guide. brand.forspring.ai still showed the old one, with files older than the kit's. A host that holds no file can never show an old one.
 - **brand.forspring.ai** (scripts/brand-worker.ts): a 301 for every address. `/brand/<product>/<file>` and `/forspring-brand.zip` go to the same path on design.forspring.ai, so an old address of a logo gives the new file. Everything else, the guide's pages and its PDF too, goes to the book's front page. http still goes to https first; HSTS stays.
