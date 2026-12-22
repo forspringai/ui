@@ -168,6 +168,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-hero-speed > small { grid-column: 1 / -1; color: var(--muted-foreground); }
 @media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
 .book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+@media (max-width: 700px) { .book-hero-speed span { aspect-ratio: 2 / 1; } }
 .book-hero-access b { font-family: var(--font-display); font-size: var(--text-content-h2); line-height: var(--leading-content-h1); }
 .book-hero-speed b { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); }
 .book-hero-audit { display: grid; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); }
