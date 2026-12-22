@@ -639,7 +639,7 @@ test('@forspring/ui/html exports the access levels, and no Role, ROLES or ROLE_N
 })
 
 // D-132 (ticks rsz, olx; the account's phone-width reach-ins): the two phone-width options are a class each, and nothing
-// without them. The fixture test/audit.test.ts measures is these helpers' own output.
+// without them. The fixture test/audit-bar-browser.test.ts measures is these helpers' own output.
 describe('the phone-width options (D-132)', () => {
   test('bar({ oneRow }) and shell({ oneRow }) add bar-one-row to the header; without it the header is the plain bar', () => {
     expect(String(bar({ ...opts, oneRow: true }))).toMatch(

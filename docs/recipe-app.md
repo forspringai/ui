@@ -5,7 +5,7 @@ CSS, fonts and blocks into the app, give the app its own accent and logo, and pa
 apps: `ui.appspring.app/dist` has no version and is not for apps.
 
 Each file below is the same file in `test/fixtures/recipe-app/` (`test/recipe-app.test.ts` compares them), and
-`test/audit.test.ts` audits the page they draw.
+`test/audit-pages-browser.test.ts` audits the page they draw.
 
 ## 1. Install
 

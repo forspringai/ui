@@ -1,5 +1,5 @@
 // forspring-ui-before-done (D-190): note, settings, --help and the shell of run. The bin is run as a child process, as
-// test/audit.test.ts 'the bin' runs ui-audit. No browser.
+// test/audit-run-browser.test.ts 'the bin' runs ui-audit. No browser.
 import { execFile, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'

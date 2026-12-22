@@ -5317,3 +5317,14 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Not chosen:** a build inside the hook. It takes the time budget of the audit, hides a broken build behind a design check, and a hook that writes files changes the tree the agent has just finished.
 - **Limit, said in the output:** with `start` and no `built` the check cannot know that a build is served; it runs and says so. A file changed outside the edit tools is not in the pending list, as before.
 - **Number:** D-273 to D-284 are held by open pull requests (#345, #346, #347) and the logo files.
+
+## D-287: the browser check runs in parallel parts, and the check keeps its name (no version bump)
+
+- **Why:** the job `browser` took 32 to 43 minutes, and test/audit.test.ts alone took almost all of it, one test after another. Every merge waited for it, and each new audit rule made it longer.
+- **The split:** test/audit.test.ts is now sixteen files, test/audit-*-browser.test.ts, one per family of rules. The tests moved as they were, with the same names and the same time limits. The server and the browser they share are in test/helpers/audit-pages.ts. Older texts and the fixtures that name test/audit.test.ts mean these files.
+- **The parts:** test/browser-parts.json is the one list. `pnpm test:browser` runs all of it, `--part <n>` one part, and the workflow makes one job per part from it. The parts are balanced by the times measured on 22 Dec.
+- **No file can fall out:** a browser test file in no part, or in two, stops the check before a test runs, and test/browser-parts.test.ts fails on it in `test:ci`, as it does when the exclude list of `test:ci` misses one.
+- **The required check** is a last job named `browser`. It runs always and is green only when the result of the list and of the parts is `success`: a red, cancelled, skipped or missing part makes it red. Without `always()` it would be skipped, and GitHub counts a skipped required check as passed.
+- **The visual tests** stay together in one part, on the same runner image, because their baselines are drawn there. The job that rewrites the baselines is unchanged.
+- **Not chosen:** `vitest --shard`. It divides files by count and not by time, and a file moves to another part when one is added. More workers on a larger runner: that costs money, and the one long file would still run alone.
+- **Number:** D-287 was handed out for this change; D-284 is held by the logo files (#348).

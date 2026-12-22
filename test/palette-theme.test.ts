@@ -1,6 +1,6 @@
 // ui-audit's palette rule is per theme (D-97): a colour on a page audited in theme T passes only if it is a token colour of T
 // (a light-only colour on a dark page is a finding), within +-2 per channel and at any alpha; --palette-error makes it an
-// error. These are the rule's decisions on measurements; the rendered fixture is in audit.test.ts (the browser suite).
+// error. These are the rule's decisions on measurements; the rendered fixture is in test/audit-type-browser.test.ts (the browser suite).
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -90,7 +90,7 @@ describe('palette: --palette-error', () => {
 
 // --theme FILE (D-264): an app's customer theme, held to validateTheme, whose CSS the palette rule resolves the roles under. The
 // rendered proof (the recipe's page passes the palette rule with it and has the accent's two warnings without it) is in
-// audit.test.ts, 'the app recipe (7jj)'.
+// test/audit-pages-browser.test.ts, 'the app recipe (7jj)'.
 describe('--theme', () => {
   const root = join(import.meta.dirname, '..')
   const URL_ = 'http://127.0.0.1:1/'

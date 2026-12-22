@@ -2,7 +2,7 @@
 Property tests (fast-check) for control-radius and control-height (D-155) in src/audit/basics-measures.ts, in Node over a small fake
 DOM (the helper of test/audit-rules.property.test.ts, cut down to what these two rules call: a tree of elements with a tag, id,
 classes, attributes, a rect and a computed style; querySelectorAll / matches / closest for compound selectors). The browser
-examples are test/audit.test.ts, "control-radius and control-height (D-155)", over test/fixtures/control-*.html.
+examples are test/audit-controls-browser.test.ts, "control-radius and control-height (D-155)", over test/fixtures/control-*.html.
 
 The laws:
 - all-equal: controls in one container that share one radius (one height) never produce a finding.

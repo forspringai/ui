@@ -1,7 +1,7 @@
 /*
 Property tests (fast-check) for the audit's DOM rules in src/audit/basics-measures.ts: hitArea (D-138) and looksLikeControl
 (D-138), plus every other rule for "never throws". The rules are plain DOM functions, and the example tests run them in
-Chromium (test/audit.test.ts, "UI basics"). Here they run in Node over a small fake DOM built from generated boxes, so a
+Chromium (test/audit-layout-browser.test.ts, "UI basics"). Here they run in Node over a small fake DOM built from generated boxes, so a
 property can try thousands of box sets in a second and the file needs no browser.
 
 The fake DOM is only as much of the DOM as these functions call: a tree of elements with a tag, id, classes, attributes, a
