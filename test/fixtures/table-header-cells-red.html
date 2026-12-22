@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>table-header-cells, red: a header row that does not name every column</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Runs</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Runs</h1>
+  <div class="table-wrap" role="region" aria-label="Steps" tabindex="0">
+    <table id="three-over-four">
+      <thead><tr><th>Step</th><th>Status</th><th>Started</th></tr></thead>
+      <tbody>
+        <tr><td>Fetch</td><td>Done</td><td>09:30</td><td>Acme Ltd</td></tr>
+        <tr><td>Parse</td><td>Done</td><td>09:31</td><td>Globex A/S</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap" role="region" aria-label="Customers" tabindex="0">
+    <table id="empty-header">
+      <thead><tr><th>Customer</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Acme Ltd</td><td>Open</td></tr>
+        <tr><td>Globex A/S</td><td>Closed</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</div>
+</div>
+</body>
+</html>

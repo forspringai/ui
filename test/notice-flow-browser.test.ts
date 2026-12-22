@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { type Browser, chromium } from 'playwright'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { notice } from '../src/html.ts'
 
 const root = join(import.meta.dirname, '..')
 const TYPES: Record<string, string> = {
@@ -115,5 +116,51 @@ test('an empty status notice draws nothing: no height, no padding box', async ()
     expect(box).toEqual({ height: 0, padding: '0px', border: '0px', margin: '0px' })
   } finally {
     await context.close()
+  }
+}, 60_000)
+
+// D-281: the icon stands beside the text at every width; an action with no room goes to its own line.
+test('in a box from 200 to 480 px the icon and the first line of the text share a line, light tones and signal, with and without an action', async () => {
+  const page = await browser.newPage({ viewport: { width: 700, height: 1200 } })
+  try {
+    await page.goto(`${base}/test/fixtures/notice-touch-green.html`)
+    const action = { href: '#', label: 'Open the import' }
+    const text = 'Acme has 12 invoices that wait for an answer.'
+    const notices = [
+      notice({ lang: 'en', text }),
+      notice({ lang: 'en', tone: 'warning', title: 'Paused', text, action }),
+      notice({ lang: 'en', tone: 'error', text, action }),
+      notice({ lang: 'en', signal: 'warn', title: 'Slow', text }),
+    ]
+      .map(String)
+      .join('')
+    for (const width of [200, 216, 240, 255, 256, 320, 480]) {
+      const m = await page.evaluate(
+        ([markup, w]) => {
+          const box = document.createElement('div')
+          box.style.width = `${w}px`
+          box.innerHTML = markup as string
+          document.querySelector('main, body')!.append(box)
+          const out = [...box.querySelectorAll('.notice')].map((n) => {
+            const icon = n.firstElementChild!.getBoundingClientRect()
+            const body = n.querySelector('.notice-body')!.getBoundingClientRect()
+            const link = n.querySelector(':scope > .button')?.getBoundingClientRect()
+            return {
+              beside: body.left >= icon.right && icon.top < body.top + 24 && body.top < icon.bottom,
+              inside: n.scrollWidth <= n.clientWidth + 1,
+              action: link ? link.top >= body.bottom || link.left >= body.right : true,
+            }
+          })
+          box.remove()
+          return out
+        },
+        [notices, width] as const,
+      )
+      expect(m, `${width}px`).toHaveLength(4)
+      for (const n of m)
+        expect(n, `${width}px`).toEqual({ beside: true, inside: true, action: true })
+    }
+  } finally {
+    await page.close()
   }
 }, 60_000)

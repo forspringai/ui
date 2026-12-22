@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-product="appspring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>bar-word-cut, green: the whole brand word or the mark only, a tab strip with its fade</title>
+<style>
+  /* The tab frame is narrower than its tabs at every width, so the fade is read at 1280 too. */
+  #frame { max-width: 22rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar bar-one-row" id="long"><div class="wrap bar-inner"><a class="brand" href="#" aria-label="Acme Fakturering og Betalinger"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle class="fill" cx="16" cy="16" r="12"/></svg><span class="word">Acme Fakturering og Betalinger</span></a><span class="spacer"></span><a class="bar-item" href="#">Docs</a><button type="button" class="ghost small help-trigger"><span class="help-trigger-word">Help</span></button><details class="switcher bar-menu user-menu"><summary><span class="avatar">KH</span><span class="visually-hidden">: Karen Holm, your account</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">Karen Holm</span></p></div></details></div></header>
+<main id="main" class="wrap">
+  <h1>Invoices</h1>
+  <div class="tabs" id="frame">
+    <div class="tab-list" role="tablist" aria-label="Sections" id="strip">
+      <button type="button" class="tab" role="tab" aria-selected="true">Overview</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Invoices</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Payments</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Customers</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Reports</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Settings</button>
+    </div>
+    <div class="tab-panel" role="tabpanel"><p>Nothing is overdue.</p></div>
+  </div>
+</main>
+</body>
+</html>

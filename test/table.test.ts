@@ -4,7 +4,7 @@
 
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import {
   html,
   type PaginationOptions,
@@ -66,6 +66,44 @@ describe('table() without controls', () => {
     ).toBe(
       '<div class="table-wrap" role="region" aria-label="L" tabindex="0"><table><thead><tr><th scope="col" class="num phone-hide">A</th></tr></thead><tbody></tbody></table></div>',
     )
+  })
+})
+
+describe('table() never stops a page over its headings (table-header-cells, D-273)', () => {
+  const columns = [
+    { label: 'Step' },
+    { label: 'Status', phoneHide: true },
+    { label: 'ms', num: true },
+  ]
+  const body = (rows: string[][]) =>
+    /<tbody>(.*)<\/tbody>/.exec(String(table({ label: 'Steps', columns, rows })))![1]
+  test('a short row is filled with empty cells up to the columns, each with its column class', () => {
+    expect(body([['Fetch']])).toBe(
+      '<tr><td>Fetch</td><td class="phone-hide"></td><td class="num"></td></tr>',
+    )
+    expect(body([[]])).toBe('<tr><td></td><td class="phone-hide"></td><td class="num"></td></tr>')
+  })
+  test('a row that is too long keeps every cell, for the audit to name', () => {
+    expect(body([['Fetch', 'Done', '930', 'Acme Ltd']])).toBe(
+      '<tr><td>Fetch</td><td class="phone-hide">Done</td><td class="num">930</td><td>Acme Ltd</td></tr>',
+    )
+  })
+  test('an empty column label is drawn as it is', () => {
+    expect(
+      String(table({ label: 'Steps', columns: [{ label: 'Step' }, { label: '' }], rows: [] })),
+    ).toContain('<thead><tr><th scope="col">Step</th><th scope="col"></th></tr></thead>')
+  })
+  test('the rows given are not changed, and nothing is written to the console', () => {
+    const said = (['log', 'warn', 'error'] as const).map((k) =>
+      vi.spyOn(console, k).mockImplementation(() => {}),
+    )
+    const rows = [['Fetch'], ['Parse', 'Done', '931', 'Acme Ltd']]
+    table({ label: 'Steps', columns: [...columns, { label: '' }], rows })
+    expect(rows).toEqual([['Fetch'], ['Parse', 'Done', '931', 'Acme Ltd']])
+    for (const s of said) {
+      expect(s).not.toHaveBeenCalled()
+      s.mockRestore()
+    }
   })
 })
 
