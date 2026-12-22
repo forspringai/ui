@@ -82,6 +82,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'empty-width',
   'page-overflow-x',
   'cell-two-facts',
+  'card-padding-even',
   'em-dash',
   'exclamation-mark',
   'emoji',

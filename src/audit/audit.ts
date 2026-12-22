@@ -46,6 +46,7 @@ import {
   buttonGap,
   canvasMotion,
   cardFlat,
+  cardPaddingEven,
   cellBaselines,
   cellTwoFacts,
   checkShape,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // card-padding-even (D-NEXT): always an error
+      cardPaddingEven,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
