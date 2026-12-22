@@ -69,6 +69,23 @@ describe('table() without controls', () => {
   })
 })
 
+describe('table() refuses a gap in the headings (table-header-cells, D-273)', () => {
+  const columns = [{ label: 'Step' }, { label: 'Status' }, { label: 'Started' }]
+  test('a row with more or fewer cells than columns throws', () => {
+    expect(() =>
+      table({ label: 'Steps', columns, rows: [['Fetch', 'Done', '09:30', 'Acme Ltd']] }),
+    ).toThrow(/row 1 has 4 cells but there are 3 columns/)
+    expect(() => table({ label: 'Steps', columns, rows: [['Fetch', 'Done']] })).toThrow(
+      /row 1 has 2 cells/,
+    )
+  })
+  test('an empty column label throws', () => {
+    expect(() =>
+      table({ label: 'Steps', columns: [{ label: 'Step' }, { label: '' }], rows: [] }),
+    ).toThrow(/column 2 has an empty label/)
+  })
+})
+
 describe('table() with controls', () => {
   const h = String(table(CHECKS))
 

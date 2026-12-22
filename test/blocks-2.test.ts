@@ -214,6 +214,12 @@ describe('DataTable markup', () => {
     expect(bare.querySelector('caption')?.className).toBe('visually-hidden')
   })
 
+  test('a column with an empty header throws (table-header-cells, D-273)', () => {
+    expect(() => render(table({ columns: [{ key: 'a', header: '' }] as typeof columns }))).toThrow(
+      /empty header/,
+    )
+  })
+
   test('headers are scoped; the row header is a th scope=row; cells follow the columns', () => {
     const b = dom(render(table()))
     expect([...b.querySelectorAll('thead th')].map((t) => t.getAttribute('scope'))).toEqual([

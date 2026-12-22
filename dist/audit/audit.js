@@ -18,7 +18,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cellBaselines, cellTwoFacts, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, emptyWidth, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, pageOverflowX, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableLastControlVisible, tableScrollNeedless, measure as textMeasure, textRules, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cellBaselines, cellTwoFacts, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, emptyWidth, faceByRole, focusRing, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, pageOverflowX, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, sectionGrounds, sectionRhythm, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableHeaderCells, tableLastControlVisible, tableScrollNeedless, measure as textMeasure, textRules, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -1988,6 +1988,8 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
             tableLastControlVisible,
             // cell-two-facts (D-260): always an error
             cellTwoFacts,
+            // table-header-cells (D-NEXT): always an error
+            tableHeaderCells,
             // doll-min-size, one-lockup (D-175): always errors
             dollMinSize,
             oneLockup,
