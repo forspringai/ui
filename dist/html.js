@@ -1119,7 +1119,7 @@ export function table(o) {
             : '';
         return html `<th scope="col"${raw(attrs({ class: c(col), 'aria-sort': dir ? ARIA_SORT[dir] : undefined }))}><a class="sort" href="${safeHref(col.sort.href)}">${col.label}${arrow}</a></th>`;
     };
-    // table-header-cells (D-NEXT): a row with a cell more or fewer than the columns leaves a column with no heading, so it is refused
+    // table-header-cells (D-273): a row with a cell more or fewer than the columns leaves a column with no heading, so it is refused
     // here, where the page is drawn, not found by the audit afterwards.
     o.rows.forEach((r, n) => {
         if (r.length !== o.columns.length)

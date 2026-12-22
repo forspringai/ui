@@ -905,7 +905,7 @@
     margin-bottom: var(--rhythm-stack);
   }
 
-  /* A standard page in an app's own kit frame (D-NEXT): there main has no top gap of its own (the guard keeps the base main rule off), so a
+  /* A standard page in an app's own kit frame (D-278): there main has no top gap of its own (the guard keeps the base main rule off), so a
      404 or refusal card touched the bar. The card takes the flow step; --rhythm-flow equals --page-top-gap, the most bar-gap allows. */
   [data-kit] main > .card.std-page:first-child {
     margin-top: var(--rhythm-flow);
@@ -1584,7 +1584,7 @@
     text-align: right;
   }
 
-  /* A date or a time is read at a glance and never breaks (tick u2j, D-NEXT): in a table cell it was drawn on four lines
+  /* A date or a time is read at a glance and never breaks (tick u2j, D-274): in a table cell it was drawn on four lines
      at 390 px. If the column then does not fit, the table frame scrolls (D-250). */
   time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     white-space: nowrap;
@@ -1738,7 +1738,7 @@
     border-top: 1px solid var(--border);
   }
 
-  /* A row's text breaks a long address or URL inside its own box instead of running over the action beside it (D-NEXT). */
+  /* A row's text breaks a long address or URL inside its own box instead of running over the action beside it (D-275). */
   .grow {
     flex: 1;
     min-width: 12rem;
@@ -4192,7 +4192,7 @@
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     border-bottom: 1px solid var(--border);
-    /* More tabs than room: a fade at each end that has more to scroll to, the chip row's (--chip-fade-start, below; D-NEXT). Both
+    /* More tabs than room: a fade at each end that has more to scroll to, the chip row's (--chip-fade-start, below; D-279). Both
        fades are 0 at rest, so a row whose tabs all fit is untouched (its scroll timeline is inactive and the animations do not run);
        once it scrolls, the start's grows over the first --space-6 and the end's shrinks to 0 over the last. */
     --chip-fade-end: 0px;
@@ -5558,7 +5558,7 @@
       min-inline-size: var(--control-touch);
     }
 
-    /* A brand word is shown whole or not at all (D-NEXT, supersedes D-142's ellipsis): the brand wraps its mark and words, and is one
+    /* A brand word is shown whole or not at all (D-279, supersedes D-142's ellipsis): the brand wraps its mark and words, and is one
        line tall, so a word that does not fit beside the mark drops to a second line, pushed past the brand's box by the row gap and
        clipped (a small clip margin keeps the focus ring). The mark stays; the link's aria-label holds the full name either way. */
     .bar-one-row .brand {
