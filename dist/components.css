@@ -4192,6 +4192,16 @@
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     border-bottom: 1px solid var(--border);
+    /* More tabs than room: a fade at each end that has more to scroll to, the chip row's (--chip-fade-start, below; D-NEXT). Both
+       fades are 0 at rest, so a row whose tabs all fit is untouched (its scroll timeline is inactive and the animations do not run);
+       once it scrolls, the start's grows over the first --space-6 and the end's shrinks to 0 over the last. */
+    --chip-fade-end: 0px;
+    mask-image: linear-gradient(to right, transparent, var(--foreground) var(--chip-fade-start), var(--foreground) calc(100% - var(--chip-fade-end)), transparent);
+    animation-name: chip-fade-start, tab-fade-end;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(x self), scroll(x self);
+    animation-range: 0 var(--space-6), calc(100% - var(--space-6)) 100%;
   }
 
   .tab {
@@ -5331,6 +5341,17 @@
     }
   }
 
+  /* The tab row's end fade: its rest value is 0 (the row may fit), so the keyframes name where it starts. */
+  @keyframes tab-fade-end {
+    from {
+      --chip-fade-end: var(--space-6);
+    }
+
+    to {
+      --chip-fade-end: 0px;
+    }
+  }
+
   .chip-row::-webkit-scrollbar {
     display: none;
   }
@@ -5537,15 +5558,22 @@
       min-inline-size: var(--control-touch);
     }
 
+    /* A brand word is shown whole or not at all (D-NEXT, supersedes D-142's ellipsis): the brand wraps its mark and words, and is one
+       line tall, so a word that does not fit beside the mark drops to a second line, pushed past the brand's box by the row gap and
+       clipped (a small clip margin keeps the focus ring). The mark stays; the link's aria-label holds the full name either way. */
     .bar-one-row .brand {
       flex: 0 1 auto;
-      min-width: 0;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      row-gap: var(--space-11);
+      min-width: var(--space-7);
+      max-height: var(--space-11);
+      overflow: clip;
+      overflow-clip-margin: var(--space-1);
     }
 
     .bar-one-row .brand :is(.word, .sub) {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      flex: none;
       white-space: nowrap;
     }
 

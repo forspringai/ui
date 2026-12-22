@@ -87,6 +87,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'row-overlap',
   'card-padding-even',
   'one-current',
+  'bar-word-cut',
   'em-dash',
   'exclamation-mark',
   'emoji',

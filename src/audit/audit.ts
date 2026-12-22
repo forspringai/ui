@@ -40,6 +40,7 @@ import {
   barOneLook,
   barOverlap,
   barProbe,
+  barWordCut,
   blockGap,
   blockGapMarketing,
   bounceEasing,
@@ -2430,6 +2431,8 @@ async function auditPage(
       cardPaddingEven,
       // one-current (D-277): always an error
       oneCurrent,
+      // bar-word-cut (D-279): always an error
+      barWordCut,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

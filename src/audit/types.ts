@@ -114,6 +114,7 @@ type Rule =
   | 'row-overlap'
   | 'card-padding-even'
   | 'one-current'
+  | 'bar-word-cut'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
