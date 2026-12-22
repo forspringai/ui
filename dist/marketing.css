@@ -2,13 +2,14 @@
 
 /* @forspring/ui marketing (D-295): the classes of a marketing page and of slides on a web page. Load it last, after tokens.css,
    fonts.css and components.css, and only on such a page: names like .price, .quote and .hero are words a product's own screens use
-   too, so they are in no file a console loads. The design book shows each class working (pages 06, 09 and 12), and
-   test/fixtures/book-marketing.html and book-slides.html are whole pages made with this file and no CSS of their own.
+   too, so they are in no file a console loads. The design book shows each class working and has two whole pages to copy, made with
+   this file and no CSS of their own: https://design.forspring.ai/12-agenter#markedssiden and
+   https://design.forspring.ai/09-slides#slides-på-en-side.
 
    Marketing page   main.bands      the main of a page made of bands
                     .band, .alt     one band across the page; with .alt it stands on the muted surface
                     .hero           the first band: the large h1 and its .lede
-                    .three-cards    three cards side by side, one column on a phone
+                    .three-cards    three cards side by side, one column on a phone: an ol for steps, a ul for a list with no order
                     .price          the price in a price card
                     .quote          a figure with a blockquote and its source in a figcaption
                     .faq            a list of questions, each a details.explain
@@ -17,7 +18,7 @@
                     .slide-topic, .slide-number, .slide-cols, .slide-source, .slide-logo   its parts
 
    Colours, sizes and spacing are the kit's roles and tokens. Two numbers are not: the phone breakpoint of a media query, where a
-   custom property does not work, and the width of a list of questions, which has no token (brand/marketing.md section 2). */
+   custom property does not work, and the width of a list of questions, which has no token. */
 
 /* The same statement as in components.css, so the order holds whichever file a page loads first. */
 @layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;
@@ -29,6 +30,11 @@
      every product's page. */
   body > footer:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-block-start: var(--rhythm-section);
+  }
+
+  /* A muted band that is the last one goes down to the footer's line: no strip of the page between the two. */
+  main.bands:has(> .band.alt:last-child) + footer {
+    margin-block-start: 0;
   }
 
   /* --- Marketing page ------------------------------------------------------------------------- */
@@ -78,14 +84,40 @@
   .three-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--rhythm-flow);
+    gap: 0 var(--rhythm-flow);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The cards share their rows (subgrid), so a price or a title on two lines in one card moves the text in all three and they stay
+     level. A card has room for twelve parts; a row nobody uses is 0 high, because the grid has no gap between rows and a card
+     carries the space over it itself. Margins do not collapse in a grid, so the space between the parts is said here, once. */
   .three-cards > .card {
+    display: grid;
+    grid-row: span 12;
+    grid-template-rows: subgrid;
     margin: 0;
+  }
+
+  .three-cards > .card:nth-child(n + 4) {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  .three-cards > .card > * {
+    margin-block: 0;
+  }
+
+  .three-cards > .card > * + * {
+    margin-block-start: var(--rhythm-stack);
+  }
+
+  .three-cards > .card > h3 + * {
+    margin-block-start: var(--rhythm-field);
+  }
+
+  .three-cards > .card > * + .actions {
+    margin-block-start: var(--rhythm-flow);
   }
 
   .price {
@@ -196,6 +228,10 @@
 
     .three-cards {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .three-cards > .card + .card {
+      margin-block-start: var(--rhythm-flow);
     }
 
     .slide {

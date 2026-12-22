@@ -1147,19 +1147,20 @@ describe('card-padding-even (D-276)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const even = (r: AuditResult) => all(r).filter((f) => f.rule === 'card-padding-even')
 
-  test('a last paragraph with a bottom margin inside a card is an error', async () => {
+  test('a last paragraph with a bottom margin inside a card is an error, also in a card that shares its rows with its neighbours', async () => {
     const r = await audit(
       options([fx('card-padding-even-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
       browser,
     )
     expect(r.ok).toBe(false)
     const f = even(r)
-    expect(f).toHaveLength(4)
+    expect(f.map((x) => x.selector)).toEqual(
+      Array.from({ length: 4 }, () => ['div#empty-state', 'div#shared-rows']).flat(),
+    )
     expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
-    expect(f[0]!.selector).toMatch(/div#empty-state$/)
   }, 60_000)
 
-  test('an even card, a stretched card, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
+  test('an even card, a stretched card, one stretched through shared rows, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
     const r = await audit(
       options([fx('card-padding-even-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
       browser,

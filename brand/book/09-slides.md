@@ -1,6 +1,6 @@
 ---
 title: Slides
-lede: Fem typer på en side og otte i et oplæg. Én pointe på hver slide og højst 30 ord.
+lede: Fem typer på en side og otte i et oplæg. Én pointe på hver slide og højst 30 ord. Overskriften og de små etiketter tæller ikke med.
 hero: slide
 ---
 ## Fem typer på en side
@@ -19,8 +19,9 @@ Den lille etiket øverst på en slide er emnet, for eksempel Kundeservice eller 
 - En slide på en side har ingen fast størrelse. Den er mindst 16:9 af sin bredde. Har den mere tekst bliver den højere. Den skærer aldrig tekst af og ruller aldrig sidelæns.
 - Titlen og det store tal står på `marketing-h1`. Slidens h2 står på `marketing-h2`. Kolonnernes h3 står på `marketing-h3`. Teksten står på `marketing-lede`. Emne og kilde står på `content-small`.
 - Det store tal er `strong class="slide-number"` i Condensed 900. Et tal i et `p` står i Archivo (se [Tal og priser](04-skrift.md#tal-og-priser)).
-- Logoet er filen `logo.svg` på titelsliden. Figuren starter hvor titlen starter. De andre slides har hverken logo eller figur.
-- Klasserne ligger i kittets fil `marketing.css`. Hent den sidst af de fire filer. Siden skal ikke have sin egen CSS.
+- Logoet er filen `logo.svg` på titelsliden. Figuren starter hvor titlen starter. De andre slides har hverken logo eller figur. Er siden for et andet firma står firmaets navn der hvor logoet ellers står (se [En side for et andet firma](12-agenter.md#en-side-for-et-andet-firma)).
+- Siden har ingen bar. Titelsliden siger hvem der taler.
+- Klasserne ligger i kittets fil `marketing.css`. Hent den sidst af de fire filer. Siden skal ikke have sin egen CSS. Stierne med `/kit/dist/` passer når du har kopieret kittet til siden (se [Hent kittet](12-agenter.md#hent-kittet)).
 - Tjek siden med `ui-audit --marketing --widths 390,1440 <adresse>`. Den giver 0 fejl ved 390 og 1440 px i lys og mørk visning.
 
 | Klasse | Brug den til |

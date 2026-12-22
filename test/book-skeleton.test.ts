@@ -10,7 +10,17 @@
 // --marketing: 0 errors at four widths, light and dark.
 // `UPDATE_SKELETON=1 pnpm exec vitest run test/book-skeleton.test.ts` writes the fixtures again.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { barMarkup, MARKETING_NAV, SAMPLES, slidesMarkup } from '../scripts/book.ts'
@@ -141,7 +151,7 @@ describe("page 12's marketing page", () => {
     expect(stylesheets(read('dist/book/06-komponenter.html'))).toContain('../marketing.css')
   })
 
-  test("has the kit's bar with the site's pages, the same links in the footer, one h1 in the hero, one coloured button, no theme lock", () => {
+  test("has the kit's bar with the site's pages, the same links in the footer, one h1 in the hero, one coloured action in the hero and again in the last band, no theme lock", () => {
     const page = read(FIXTURE)
     expect(page).toMatch(/<html lang="da" data-product="sitespring">/)
     expect(page).not.toContain('data-theme')
@@ -151,7 +161,19 @@ describe("page 12's marketing page", () => {
     for (const n of MARKETING_NAV) expect(footer).toContain(`<a href="${n.href}">${n.label}</a>`)
     expect(page.match(/<h1\b/g)).toHaveLength(1)
     expect(page).toMatch(/<section class="band hero"[^>]*>\n<div class="wrap">\n<h1 /)
-    expect(page.match(/class="button"/g)).toHaveLength(1)
+    // one-cta: the same words and the same address, or it is a second action
+    const buttons = [...page.matchAll(/<a class="button" href="([^"]+)">([^<]+)<\/a>/g)]
+    expect(buttons.map((b) => [b[1], b[2]])).toEqual([
+      ['/kontakt', 'Book et møde'],
+      ['/kontakt', 'Book et møde'],
+    ])
+    expect(page.match(/class="button/g)).toHaveLength(2)
+    const bands = page.split('<section ').slice(1)
+    expect(bands[0]).toContain(buttons[0]![0])
+    expect(bands.at(-1)).toContain(buttons[1]![0])
+    expect(bands.map((b) => b.startsWith('class="band alt"'))).toEqual(
+      bands.map((_, i) => i % 2 === 1),
+    )
     expect(page).toContain('<main id="main" class="bands">')
   })
 
@@ -161,6 +183,44 @@ describe("page 12's marketing page", () => {
       expect(flat(read(FIXTURE))).toContain(String(SAMPLES[sample]!()))
     },
   )
+})
+
+describe("page 12's page for another company", () => {
+  const block = (lang: string) =>
+    new RegExp(
+      `## En side for et andet firma\\n[\\s\\S]*?^\`\`\`${lang}\\n([\\s\\S]*?)^\`\`\``,
+      'm',
+    ).exec(read('brand/book/12-agenter.md'))![1]!
+  /** The two files saved and run as the page says, in a project that has the kit installed. */
+  const run = (theme: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'book-company-'))
+    mkdirSync(join(dir, 'node_modules/@forspring'), { recursive: true })
+    symlinkSync(root, join(dir, 'node_modules/@forspring/ui'))
+    writeFileSync(join(dir, 'acme.json'), theme)
+    writeFileSync(join(dir, 'acme.mjs'), block('js'))
+    const r = spawnSync(process.execPath, ['acme.mjs'], { cwd: dir, encoding: 'utf8' })
+    const css = join(dir, 'acme.css')
+    return { ...r, css: existsSync(css) ? readFileSync(css, 'utf8') : undefined }
+  }
+
+  test("the code writes the company's colour on the page's root, light and dark", () => {
+    const r = run(block('json'))
+    expect(r.status, r.stderr).toBe(0)
+    expect(r.css).toMatch(/:root \{\n {2}--primary: light-dark\(#0f5132, #[0-9a-f]{6}\);/)
+  })
+
+  test('a colour nobody can read stops it, and the message has one that can', () => {
+    const r = run(block('json').replace('#0f5132', '#f0c000'))
+    expect(r.status).not.toBe(0)
+    expect(r.stderr).toMatch(/fix: '#[0-9a-f]{6}'/)
+    expect(r.css).toBeUndefined()
+  })
+
+  test("the bar has the company's name alone: none of our files, no product", () => {
+    expect(block('html')).toMatch(
+      /^<a class="brand"[^>]*><span class="word">Acme A\/S<\/span><\/a>\n$/,
+    )
+  })
 })
 
 describe("page 09's slides page", () => {

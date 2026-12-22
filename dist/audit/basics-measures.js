@@ -4386,7 +4386,8 @@ export function rowOverlap(root = document) {
  * card-padding-even (D-276, tick f12): in a card or panel whose height comes from its content, the space from the top edge to the first
  * drawn line of text and from the last line to the bottom edge differ by 8 px or less. Always an error. The usual cause is the last
  * child's bottom margin added to the padding. Skipped: a card whose height is not its content's (a fixed or minimum height, a grid or flex
- * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back), a card with media or a
+ * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back, on rows of its own when it
+ * shares its neighbours' through a subgrid), a card with media or a
  * child that has its own background at its top or bottom edge (an image, a footer band), and a card with no text. Runs in one document.
  */
 export function cardPaddingEven(root = document) {
@@ -4399,12 +4400,15 @@ export function cardPaddingEven(root = document) {
             continue;
         const box = card.getBoundingClientRect();
         // the height must come from the content
-        const before = [card.style.height, card.style.minHeight];
+        const before = [card.style.height, card.style.minHeight, card.style.gridTemplateRows];
         card.style.height = 'max-content';
         card.style.minHeight = '0';
+        if (getComputedStyle(card).gridTemplateRows.startsWith('subgrid'))
+            card.style.gridTemplateRows = 'none';
         const natural = card.getBoundingClientRect().height;
         card.style.height = before[0];
         card.style.minHeight = before[1];
+        card.style.gridTemplateRows = before[2];
         if (Math.abs(natural - box.height) > 1)
             continue;
         // the first and the last drawn line of text, and any box that touches an edge

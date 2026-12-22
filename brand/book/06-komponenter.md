@@ -22,7 +22,7 @@ Hver side i en app starter med kittets bar over `main`. Baren har produktets fig
 ```
 
 ## Knapper
-Kun én farvet knap på hver side. Det er sidens hovedhandling. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. Alle andre knapper er `ghost`. En knap der sletter er rød og hedder `danger`. Teksten siger hvad der sker.
+Hver side har én hovedhandling og kun dens knap er farvet. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. På en lang markedsside må den samme knap stå igen til sidst. Så er den også farvet og har de samme ord og den samme adresse. Alle andre knapper er `ghost`. En knap der sletter er rød og hedder `danger`. Teksten siger hvad der sker.
 
 :::sample button
 :::
@@ -79,7 +79,7 @@ Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under når den hjæ
 ## Kort
 Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3 som her.
 
-Mærke og tekst står i én `div` mellem titlen og knapperne. Så er der {{rhythm:stack}} mellem mærket og teksten og {{rhythm:flow}} ned til knappen. Uden den `div` får kortet to afstande og tjekket advarer med `block-gap`. Er der kun ét afsnit kan du undvære den.
+Har kortet knapper og mere end ét afsnit står afsnittene i én `div` mellem titlen og knapperne. Så er der {{rhythm:stack}} mellem mærket og teksten og {{rhythm:flow}} ned til knappen. Uden den `div` får kortet to afstande og tjekket advarer med `block-gap`. Et kort uden knapper skal ikke have den. Det gælder også et priskort.
 
 :::sample card
 :::
@@ -154,7 +154,7 @@ En markedsside henter én fil mere end en app. Den hedder `marketing.css` og st�
 | `bands` | `main` på en side der er delt i flader |
 | `band` | Én flade i hele sidens bredde. Med `alt` ved siden af får den farven `muted`. |
 | `hero` | Den første flade med den store h1 og en `lede` |
-| `three-cards` | Tre kort på en række |
+| `three-cards` | Tre kort på en række. Sæt den på en `ol` til trin og på en `ul` til fordele uden rækkefølge. Priskort står i en `div`. |
 | `price` | Prisen i et priskort |
 | `quote` | Et citat med sin kilde |
 | `faq` | En liste med spørgsmål og svar |
@@ -177,7 +177,7 @@ Tre kort står på en række i klassen `three-cards`. På en telefon står de un
 ```
 
 ## Priskort
-Tre priskort er tre kort i `three-cards`. Prisen har klassen `price`: Archivo 600 og aldrig Condensed. Under prisen står hvad den dækker. Et eksempel er mærket med eksempeltal. Priskortene har ingen knap. Sidens ene handling står i toppen.
+Tre priskort er tre kort i `three-cards`. Prisen har klassen `price`: Archivo 600 og aldrig Condensed. Under prisen står hvad den dækker. Et eksempel er mærket med eksempeltal. Fylder én pris to linjer flytter teksten sig i alle tre kort så de står lige. Priskortene har ingen knap. Sidens handling står i toppen og til sidst.
 
 :::sample pricing
 :::

@@ -31,7 +31,7 @@ const SLIDES = [
   'slide-logo',
 ]
 /** The kit's own classes its rules reach: they are in components.css. */
-const FROM_COMPONENTS = ['wrap', 'lede', 'card']
+const FROM_COMPONENTS = ['wrap', 'lede', 'card', 'actions']
 
 describe('css/marketing.css', () => {
   test('has the classes of the two families and no other', () => {

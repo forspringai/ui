@@ -530,6 +530,31 @@ describe('the book marketing page and slides page (t5r, book fix 3)', () => {
     expect(loaded.leaks).toEqual(without.leaks)
   }, 120_000)
 
+  // The reader of 22 Dec: "1.495 kr. om måneden" broke in one card and moved its text under the others'. Measured in the page to copy,
+  // where one of the three prices takes two lines.
+  test('three cards stay level: the prices and the texts under them start on one line in all three, and a muted last band meets the footer', async () => {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await p.goto(`${kit}/marketing.html`)
+    await p.evaluate(() => document.fonts.ready)
+    const m = await p.evaluate(() => {
+      const cards = [...document.querySelectorAll('div.three-cards > .card')]
+      const top = (i: number) => cards.map((c) => c.children[i]!.getBoundingClientRect().top)
+      const price = cards.map((c) => {
+        // the words' own height: the box fills its row in every card
+        const words = document.createRange()
+        words.selectNodeContents(c.children[1]!)
+        return words.getBoundingClientRect().height
+      })
+      const band = document.querySelector('.band:last-child')!.getBoundingClientRect()
+      const footer = document.querySelector('body > footer')!.getBoundingClientRect()
+      return { price, tops: [top(0), top(1), top(2)], gap: footer.top - band.bottom }
+    })
+    await p.close()
+    expect(Math.max(...m.price)).toBeGreaterThan(Math.min(...m.price))
+    for (const tops of m.tops) expect(new Set(tops).size).toBe(1)
+    expect(m.gap).toBe(0)
+  }, 60_000)
+
   // The site profile adds what a page on SiteSpring must have in its head and its footer. One finding is about the classes, and it is
   // older than they are: on a phone a band has .wrap's 16 px at its sides and section-rhythm asks for 24 (D-295, "Open").
   test("the site profile finds the head tags, the footer's suite row and a band's 16 px sides on a phone, and nothing else", async () => {
@@ -542,7 +567,7 @@ describe('the book marketing page and slides page (t5r, book fix 3)', () => {
       found.filter((l) => l.startsWith('section-rhythm ')),
       found.filter((l) => !l.startsWith('section-rhythm ')),
     ]
-    expect(sides).toHaveLength(8)
+    expect(sides).toHaveLength(10)
     for (const l of sides) expect(l).toMatch(/@390 .* has 16px left and 16px right padding/)
     expect([...new Set(rest.map((l) => l.split(' ')[0]))].sort()).toEqual([
       'page-head',
