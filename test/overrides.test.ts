@@ -153,6 +153,39 @@ describe("overrides: ui's class list is read from components.css", () => {
   })
 })
 
+// D-295: .price and .quote are a product's own words until it loads marketing.css.
+describe("overrides: marketing.css's classes are ui's only where the file is loaded", () => {
+  const scanned = (loads: string, own = '') => {
+    const dir = mkdtempSync(join(tmpdir(), 'ov-marketing-'))
+    writeFileSync(join(dir, 'page.ts'), `export const page = \`${loads}${own}\`\n`)
+    writeFileSync(
+      join(dir, 'acme.css'),
+      '.quote { padding: 0 }\n.acme .hero h1 { color: tomato }\n',
+    )
+    return checkOverrides(['.'], { cwd: dir }).findings.map((f) => `${f.rule} ${f.selector}`)
+  }
+  const found = ['restyle .quote', 'reach-in .acme .hero h1']
+
+  test('a product that does not load it keeps its own .quote and .hero, also with a marketing.css of its own', () => {
+    expect(scanned('')).toEqual([])
+    expect(scanned('<link rel="stylesheet" href="/acme/marketing.css">')).toEqual([])
+  })
+
+  test.each([
+    ['the import', '@import "@forspring/ui/marketing.css";'],
+    ["a copy of the package's dist/", '<link rel="stylesheet" href="/kit/dist/marketing.css">'],
+  ])('a product that loads it (%s) is told what it restyles', (_how, loads) => {
+    expect(scanned(loads)).toEqual(found)
+  })
+
+  test('the list holds both families', () => {
+    const ui = loadUiClasses('marketing.css')
+    for (const c of ['band', 'three-cards', 'slide', 'slide-number'])
+      expect(ui.has(c), c).toBe(true)
+    for (const c of ['band', 'price', 'slide']) expect(loadUiClasses().has(c), c).toBe(false)
+  })
+})
+
 describe('overrides: the allowlist', () => {
   test('an entry with a tick allows its file and rule, an unused one is reported, one without a tick is a problem', () => {
     const base = checkOverrides(['red'], { cwd: here, uiClasses: UI })

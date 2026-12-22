@@ -18,9 +18,11 @@ const css = readFileSync(join(root, 'css/components.css'), 'utf8')
 const code = strip(css)
 // The shadcn preset (D-33) is held to the same rules as the component layer.
 const shadcn = strip(readFileSync(join(root, 'css/shadcn.css'), 'utf8'))
+// So are the marketing and slide classes (D-295); what holds for that file alone is in marketing-css.test.ts.
 const sheets: [string, string][] = [
   ['css/components.css', code],
   ['css/shadcn.css', shadcn],
+  ['css/marketing.css', strip(readFileSync(join(root, 'css/marketing.css'), 'utf8'))],
 ]
 
 test.each(sheets)('%s: no hex, rgb(), hsl() or named colour literals', (_file, code) => {

@@ -606,6 +606,26 @@ markup React draws later works too.
   don't use `shell()` (a React app's `index.html`). **`DEFAULT_BRAND_BASE`** is where `shell()` expects
   the brand files, under the package's version.
 
+### Marketing pages and slides on a page (`marketing.css`, D-295)
+
+A public page, never a console: load `@forspring/ui/marketing.css` last, after `components.css`. The page needs no CSS of its own.
+A console does not load it, because `.price`, `.quote` and `.hero` are words a product uses for its own things. The design book shows
+each class working and has a whole page to start from: [the marketing page](https://design.forspring.ai/12-agenter#markedssiden)
+and [the slides page](https://design.forspring.ai/09-slides). Audit both with `--marketing` (section 9).
+
+- **The page:** `.bands` on `main`, and one `section` with `.band` per part, its content in a `.wrap`. Every second band takes
+  `.alt` as well, the muted surface. The page's footer stands a section step under `main` with no class.
+- **The top:** `.hero` on the first band: the page's h1 on the marketing ladder, a `.lede` and the one coloured button.
+- **Cards:** `.three-cards` on an `ol` (steps) or a `div` (prices) with three `.card`s, one column on a phone. A price is a `p`
+  with `.price`: Archivo, never the condensed face.
+- **A quote:** `.quote` on a `figure` with a `blockquote` and its source in a `figcaption`.
+- **Questions:** `.faq` on a `div` of `details.explain`, at most 860 px wide.
+- **Slides on a page:** `.slides` on a `ul`, `.slide` on each `li`, 16:9 or taller. Inside: `.slide-topic` (the topic, never the type's
+  name), `.slide-number` on a `strong` with `.slide-source` under it, `.slide-cols` for two columns and `.slide-logo` on the title
+  slide's logo. A deck for a screen is something else: `pnpm slides new` (D-271).
+
+`forspring-ui-check overrides` counts these classes as the kit's only in a product whose files load `marketing.css`.
+
 ### React components (D-206)
 
 The names `@forspring/ui/react` exports are a recorded list (`REACT_EXPORTS` in test/react-exports.test.ts): add, never

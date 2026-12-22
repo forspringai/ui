@@ -139,14 +139,37 @@ Kontakten er en knap med `role="switch"` i sin egen formular. Den gemmer med det
 </form>
 ```
 
+## Klasser til en markedsside
+En markedsside henter én fil mere end en app. Den hedder `marketing.css` og står sidst. Så virker klasserne herunder og siden skal ikke have sin egen CSS.
+
+```html
+<link rel="stylesheet" href="/kit/dist/tokens.css">
+<link rel="stylesheet" href="/kit/dist/fonts.css">
+<link rel="stylesheet" href="/kit/dist/components.css">
+<link rel="stylesheet" href="/kit/dist/marketing.css">
+```
+
+| Klasse | Brug den til |
+| --- | --- |
+| `bands` | `main` på en side der er delt i flader |
+| `band` | Én flade i hele sidens bredde. Med `alt` ved siden af får den farven `muted`. |
+| `hero` | Den første flade med den store h1 og en `lede` |
+| `three-cards` | Tre kort på en række |
+| `price` | Prisen i et priskort |
+| `quote` | Et citat med sin kilde |
+| `faq` | En liste med spørgsmål og svar |
+
+- En hel side med alle klasserne står i [Markedssiden](12-agenter.md#markedssiden). Slides har deres egne klasser i samme fil (se [Slides på en side](09-slides.md#slides-på-en-side)).
+- Hent aldrig filen i en app. Navne som `price` og `quote` kan en app selv have brugt til noget andet.
+
 ## Tre kort på en række
-Tre kort står på en række i klassen `three`. På en telefon står de under hinanden. Trin er en `ol` så rækkefølgen er med uden numre foran overskrifterne. Kortets titel er en h3 under afsnittets h2. På en markedsside er den h2 større end i bogen. Eksemplet viser den. Klasserne `three`, `price` og `quote` og deres CSS står i [Markedssiden](12-agenter.md#markedssiden). Kopiér CSS-blokken derfra.
+Tre kort står på en række i klassen `three-cards`. På en telefon står de under hinanden. Trin er en `ol` så rækkefølgen er med uden numre foran overskrifterne. Kortets titel er en h3 under afsnittets h2. På en markedsside er den h2 større end i bogen. Eksemplet viser den.
 
 :::sample steps
 :::
 
 ```html
-<ol class="three">
+<ol class="three-cards">
   <li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li>
   <li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li>
   <li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li>
@@ -154,13 +177,13 @@ Tre kort står på en række i klassen `three`. På en telefon står de under hi
 ```
 
 ## Priskort
-Tre priskort er tre kort i `three`. Prisen har klassen `price`: Archivo 600 og aldrig Condensed. Under prisen står hvad den dækker. Et eksempel er mærket med eksempeltal. Priskortene har ingen knap. Sidens ene handling står i toppen.
+Tre priskort er tre kort i `three-cards`. Prisen har klassen `price`: Archivo 600 og aldrig Condensed. Under prisen står hvad den dækker. Et eksempel er mærket med eksempeltal. Priskortene har ingen knap. Sidens ene handling står i toppen.
 
 :::sample pricing
 :::
 
 ```html
-<div class="three">
+<div class="three-cards">
   <div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div>
   <div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div>
   <div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div>
