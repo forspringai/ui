@@ -1270,6 +1270,8 @@ const BOOK_CSS = `
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+/* As .slide-logo: the figure starts where the text around it starts. */
+.book-product img, .book-logo img { transform: translateX(calc(44px / -6)); }
 .book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
