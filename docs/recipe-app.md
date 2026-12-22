@@ -10,11 +10,11 @@ Each file below is the same file in `test/fixtures/recipe-app/` (`test/recipe-ap
 ## 1. Install
 
 ```sh
-pnpm add github:forspringai/ui#v0.126.0 react react-dom
+pnpm add github:forspringai/ui#v0.127.0 react react-dom
 pnpm add -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite typescript @types/react @types/react-dom playwright
 ```
 
-- Use the newest tag (`git ls-remote --tags https://github.com/forspringai/ui 'v*'`). v0.126.0 was the newest when this
+- Use the newest tag (`git ls-remote --tags https://github.com/forspringai/ui 'v*'`). v0.127.0 was the newest when this
   page was written.
 - The kit needs React 18 or later and brings no React of its own.
 
@@ -173,6 +173,6 @@ type names (`text-content-body`). Do not restyle a block. If the kit has no part
 
 ## 6. Pin and bump
 
-- Pin a tag: `github:forspringai/ui#v0.126.0`. Never a branch, `main` or the hosted `dist`.
+- Pin a tag: `github:forspringai/ui#v0.127.0`. Never a branch, `main` or the hosted `dist`.
 - When the kit tags a new version, run `pnpm add github:forspringai/ui#<new tag>`, build, and run the audit (390 and
   1440 px, light and dark) and the lint again. Commit package.json and the lockfile together.
