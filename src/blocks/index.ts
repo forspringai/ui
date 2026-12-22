@@ -117,6 +117,15 @@ export {
 } from './typed-value.ts'
 export { Badge, type BadgeProps, type ShadcnBadgeVariant } from './ui/badge.ts'
 export {
+  Bubble,
+  BubbleContent,
+  type BubbleContentProps,
+  BubbleGroup,
+  type BubbleGroupProps,
+  type BubbleProps,
+  type BubbleVariant,
+} from './ui/bubble.ts'
+export {
   Button,
   type ButtonProps,
   buttonVariants,
@@ -135,3 +144,27 @@ export {
   Textarea,
   type TextareaProps,
 } from './ui/field.ts'
+export {
+  Marker,
+  MarkerContent,
+  type MarkerContentProps,
+  MarkerIcon,
+  type MarkerIconProps,
+  type MarkerProps,
+  type MarkerVariant,
+} from './ui/marker.ts'
+export {
+  Message,
+  type MessageAlign,
+  MessageAvatar,
+  type MessageAvatarProps,
+  MessageContent,
+  type MessageContentProps,
+  MessageFooter,
+  type MessageFooterProps,
+  MessageGroup,
+  type MessageGroupProps,
+  MessageHeader,
+  type MessageHeaderProps,
+  type MessageProps,
+} from './ui/message.ts'
