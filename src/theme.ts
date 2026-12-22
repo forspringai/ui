@@ -182,8 +182,7 @@ const STATE_CLASH_ROLES = ['success', 'warning', 'danger'] as const
 // selector; test/theme.test.ts holds them equal to components.css.
 export const COMPONENT_MIXES = [
   '--_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));',
-  '--_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));',
-  '--_hover-ink: color-mix(in srgb, var(--primary) 80%, var(--foreground));',
+  '--_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));',
   '--_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));',
   '--_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);',
 ] as const

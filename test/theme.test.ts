@@ -21,6 +21,7 @@ import {
   ThemeRefused,
   validateTheme,
 } from '../src/theme.ts'
+import { primaryHover } from './helpers/primary-hover.ts'
 
 const root = join(import.meta.dirname, '..')
 const MODES: Mode[] = ['light', 'dark']
@@ -56,6 +57,11 @@ function obeysTheRules(roles: Record<Mode, Record<string, string>>) {
     expect(contrast(c['primary-foreground']!, c.primary!), `${mode} label`).toBeGreaterThanOrEqual(
       4.5,
     )
+    const under = primaryHover((role) => c[role]!, mode)
+    expect(
+      contrast(c['primary-foreground']!, under),
+      `${mode} label under the pointer`,
+    ).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c.ring!, c.background!), `${mode} ring`).toBeGreaterThanOrEqual(3)
     // Distance from the status colours is taste since ui D-45: a warning (theme.accent.status_clash), not a rule.
   }
@@ -488,8 +494,7 @@ describe('the CSS', () => {
         --secondary: light-dark(#e7efe9, #131915);
         --accent: light-dark(#e7efe9, #131915);
         --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
-        --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-        --_hover-ink: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+        --_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));
         --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
         --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
       }

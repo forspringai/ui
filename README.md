@@ -894,15 +894,14 @@ t.states;              // { <key>: { light: { hue, foreground, soft }, dark: {â€
   --secondary: light-dark(#e7efe9, #1e2420);
   --accent: light-dark(#e7efe9, #1e2420);
   --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
-  --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-  --_hover-ink: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+  --_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));
   --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
   --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
 }
 ```
 
 Put it after `tokens.css`, on the element that holds the customer's surface, not on the one with
-`data-product`. The last five lines are the component layer's own shades, declared again because
+`data-product`. The last four lines are the component layer's own shades, declared again because
 a custom property resolves its `var()`s where it is declared.
 
 Refusals are accessibility and safety; taste only warns (D-45: the platform owns what must be true,

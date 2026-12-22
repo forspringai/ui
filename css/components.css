@@ -16,10 +16,11 @@
   [data-product],
   [data-theme] {
     --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
-    --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-    /* Two for the filled surfaces (D-292): the primary's hover away from its label in both themes, and the strip's amber moved towards the
-       card, the ground of a button under the pointer on it (towards the amber's own ink its words fell to 3.8:1). */
-    --_hover-ink: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    /* Under the pointer the accent moves towards the ink in both themes, away from its label (D-296): towards the page, as light had it, the
+       words of a primary button fell to 3.96:1. */
+    --_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    /* The strip's amber moved towards the card, the ground of a button under the pointer on it (D-292): towards the amber's own ink its words
+       fell to 3.8:1. */
     --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
     /* The cue at the edge of a scroll box: the ink in both themes. The dark one was the page's ground, too near the card's: nobody saw at
        390 px that a table went on (D-292). */
@@ -135,6 +136,16 @@
     text-wrap: pretty;
   }
 
+  /* A divider (D-296): one line in the border role, the flow step on both sides, the column's whole width. The browser's own is an inset
+     line, bright in the dark theme, and its auto margins make it nothing in a flex column. Only an hr with no class: a product's own, a
+     menu's separator and a shadcn part draw themselves. */
+  hr:where(:not([class], [role="separator"], [data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    block-size: 0;
+    margin: var(--rhythm-flow) 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+
   b:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
   strong:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
@@ -142,8 +153,9 @@
   }
 
   /* A section's rhythm (D-111, as D-87 and D-109): ui's only on a class-less section and on the sections ui draws (its classes). A product's own
-     classed section (a CRM's lane) sits where its own CSS puts it; a 48px margin here was an empty band under its toolbar. */
-  :is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+     classed section (a CRM's lane) sits where its own CSS puts it; a 48px margin here was an empty band under its toolbar. Nor on a part of a
+     barecn component (D-296), which is drawn with plain elements: an alert's body stood 48px under its label. */
+  :where(:not(.alert, .card, .dialog, .toast, .toast-content)) > :is(section):where(:not([class]), .approval, .card, .connect, .dialog, .dialog-page, .toast-region):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-top: var(--rhythm-section);
   }
 
@@ -165,7 +177,7 @@
 
   a:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link-hover, var(--_hover));
-    text-decoration-thickness: var(--_link-line, 1px);
+    text-decoration-thickness: 2px;
   }
 
   /* Focus (D-69): one ring, the same on every control. An outline (it survives forced colours, a
@@ -374,11 +386,9 @@
     padding-block: var(--page-top-gap, var(--space-6)) var(--space-16);
   }
 
-  /* Spring's chat (D-272): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm, and so does
-     the body of barecn's alert (a class-less section) in the chat's error. Here, in the
+  /* Spring's chat (D-272): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm. Here, in the
      base layer, because the rhythm rule above is here too and a page may order this layer after the components layer. */
-  .spring-chat-content > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
-  .spring-chat-error > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  .spring-chat-content > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-top: 0;
   }
 
@@ -1470,9 +1480,10 @@
 
   /* --- Footer --------------------------------------------------------------------------------- */
 
-  /* The page's footer, and not the action row of barecn's alert, which is a <footer> too (D-292: the row had a line above it, and its
-     button took the footer link's grey, 1.1:1 on the button's own fill). A link drawn as a barecn button keeps its own look here. */
-  footer:where(:not(.alert > *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  /* The page's footer, and not the action row of a barecn component (an alert, a card, a dialog, a toast), which is a <footer> too (D-292,
+     D-296: the row had a line above it, and its button took the footer link's grey, 1.1:1 on the button's own fill). A link drawn as a
+     barecn button keeps its own look here. */
+  footer:where(:not(:is(.alert, .card, .dialog, .toast) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
     font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
@@ -1497,11 +1508,11 @@
     padding-block: var(--space-5) var(--space-7);
   }
 
-  footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  footer a:where(:not(.btn, :is(.alert, .card, .dialog, .toast) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--muted-foreground);
   }
 
-  footer a:hover:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  footer a:hover:where(:not(.btn, :is(.alert, .card, .dialog, .toast) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
   }
 
@@ -2788,13 +2799,11 @@
      alert. The roles are set on the control and not on the surface, so a product's own rule that names a role (color: var(--foreground)
      on a console's ghost link) gets the surface's colour too, and a box with a ground of its own inside the surface (a dialog, a menu, a
      card, a table) keeps the page's.
-     Under the pointer a link takes the text's ink and a thicker line, and the primary moves away from its label. A class-less link or button
+     Under the pointer a link takes the text's ink. A class-less link or button
      of an app inside [data-kit] takes none of it, as it takes none of the kit's look (D-112). */
   :is(.notice, .strip, .alert) :is(a, button):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
   :is(.notice, .strip, .alert) :is(.button, .btn, a[class], button[class]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
     --_link-hover: var(--foreground);
-    --_link-line: 2px;
-    --_hover: var(--_hover-ink);
   }
 
   /* A button with no fill: its edge is all that says button, so it is 3:1 on the tint, and under the pointer it stands on the card. */
@@ -2836,6 +2845,23 @@
   /* The red outline is unreadable on the amber; .critical, the red fill, keeps the role. */
   :is(.notice.warning, .strip.warning, .alert[data-variant="warning"]) :is(.danger, .btn[data-variant="destructive"]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
     --danger: var(--strip-warn-foreground);
+  }
+
+  /* barecn's alert is drawn with plain elements: its label (a strong, or a failed submit's h2) is the notice's title, not a page heading, and
+     what stands first and last in its body adds no margin of its own (D-296). */
+  .alert > :is(strong, h2, h3, h4) {
+    margin: 0;
+    font: 600 var(--text-content-body)/var(--leading-content-body) var(--font-sans);
+    letter-spacing: normal;
+    word-spacing: normal;
+  }
+
+  .alert > :is(section, div) > :first-child {
+    margin-block-start: 0;
+  }
+
+  .alert > :is(section, div) > :last-child {
+    margin-block-end: 0;
   }
 
   /* A failed submit's summary (D-30): the error notice with a real heading, at the notice title's
@@ -4981,7 +5007,7 @@
     }
 
     /* A footer's links get a 24px target where fingers are used (.go has one everywhere, D-79). */
-    footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    footer a:where(:not(.btn, :is(.alert, .card, .dialog, .toast) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       display: inline-flex;
       align-items: center;
       min-height: var(--space-6);
@@ -5179,7 +5205,7 @@
      closer than the floor takes the taps it overlaps (the later in the document wins), so the buttons of a row still pick their own
      centres. position: relative is at zero specificity: a button a rule makes absolute or sticky keeps that and anchors the area too. */
   @media (pointer: coarse), (max-width: 560px) {
-    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip, .back, footer a:not(.btn, .alert *)) {
+    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip, .back, footer a:not(.btn, :is(.alert, .card, .dialog, .toast) *)) {
       position: relative;
     }
 
@@ -5187,7 +5213,7 @@
     button:is(.switch, .gsi, .tooltip-trigger)::after,
     .chip::after,
     .back::after,
-    footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
+    footer a:where(:not(.btn, :is(.alert, .card, .dialog, .toast) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
       content: "";
       position: absolute;
       inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
@@ -6038,6 +6064,19 @@
     }
   }
 
+  /* A link drawn as barecn's primary button is the primary, at rest and under the pointer (D-296): the base layer fills a <button> only, and
+     gives a link the link's colour, the primary's own colour under the pointer. */
+  a.btn:is(:not([data-variant]), [data-variant="primary"]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    text-decoration: none;
+  }
+
+  a.btn:is(:not([data-variant]), [data-variant="primary"]):hover {
+    background: var(--_hover);
+    color: var(--primary-foreground);
+  }
+
   /* strip() with a barecn action (D-246): the ghost small button takes the strip's ink, as .strip-action does. */
   .strip .btn {
     flex: none;
@@ -6312,13 +6351,6 @@
 
   .spring-chat-error > form {
     margin: 0;
-  }
-
-  /* barecn's alert puts Try again in a footer: it is the alert's row of actions, not a page footer (no rule above it, the alert's type). */
-  .spring-chat-error > footer {
-    border-top: 0;
-    font: inherit;
-    color: inherit;
   }
 
   @media (max-width: 560px) {
