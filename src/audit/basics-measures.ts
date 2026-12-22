@@ -78,6 +78,7 @@ export type BasicsRule =
   | 'empty-width'
   | 'page-overflow-x'
   | 'cell-two-facts'
+  | 'bar-word-cut'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -99,7 +100,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; bar-word-cut, D-NEXT). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -4114,6 +4115,98 @@ export function cellTwoFacts(root: ParentNode = document): BasicsFinding[] {
       rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
       error: true,
     })
+  }
+  return out
+}
+
+/**
+ * bar-word-cut (D-NEXT, tick bnc): a name in the bar is shown whole or not at all, and a tab strip that runs past its frame says so.
+ * Always an error. Three reads: (1) the text of a brand (`.brand .word`, `.brand .sub`), a bar link (`.bar-nav a`, a direct `a` of
+ * `.bar-inner`) or a tab, while visible, is drawn narrower than its content (scrollWidth above clientWidth by more than 1 px in a box that
+ * clips, e.g. an ellipsis: "Forsp..."); (2) a brand word that sits partly past the brand's own edge; (3) a `.tab-list` wider than its box
+ * (scrollWidth above clientWidth) with no fade on it or on its wrapper (a mask-image, or a gradient background), so nothing shows that
+ * there are more tabs. A brand word moved wholly out of the brand's box (the phone bar shows the mark only) is not drawn, so it is not
+ * read. Measured in each frame like the other bar rules.
+ */
+export function barWordCut(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const out: BasicsFinding[] = []
+  const push = (el: Element, message: string, expected: string) => {
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'bar-word-cut',
+      selector: path(el),
+      message,
+      expected,
+      note: "a half word reads as a fault and hides what the product is called; show the whole word, or the mark alone with the full name in the link's accessible name, and give a strip with more tabs than room a fade at its edge (D-NEXT)",
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  const texts = root.querySelectorAll(
+    '.brand .word, .brand .sub, .bar-nav a, .bar-inner > a:not(.brand), .tab',
+  )
+  for (const el of texts) {
+    if (out.length >= 20) break
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const r = el.getBoundingClientRect()
+    if (r.width === 0 || r.height === 0) continue
+    const brand = el.closest('.brand')
+    if (brand) {
+      const b = brand.getBoundingClientRect()
+      // moved out of the brand's box: the mark only, nothing drawn
+      if (r.left >= b.right - 1 || r.top >= b.bottom - 1) continue
+      if (r.right > b.right + 1) {
+        push(
+          el,
+          `"${(el.textContent ?? '').trim()}" in ${path(el)} is drawn ${r1(b.right - r.left)}px wide of ${r1(r.width)}px: part of the word is cut off`,
+          'the whole word, or the mark alone',
+        )
+        continue
+      }
+    }
+    const cs = getComputedStyle(el)
+    if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) {
+      push(
+        el,
+        `"${(el.textContent ?? '').trim()}" in ${path(el)} is drawn ${el.clientWidth}px wide of ${el.scrollWidth}px: the text is cut`,
+        'the whole text, or none of it',
+      )
+    }
+  }
+  for (const strip of root.querySelectorAll('.tab-list')) {
+    if (out.length >= 20) break
+    if (!strip.checkVisibility({ visibilityProperty: true })) continue
+    if (strip.scrollWidth <= strip.clientWidth + 1) continue
+    let cue = false
+    for (let n: Element | null = strip, i = 0; n && i < 2; n = n.parentElement, i++) {
+      const cs = getComputedStyle(n)
+      if (cs.maskImage !== 'none' || cs.backgroundImage.includes('gradient')) cue = true
+    }
+    if (cue) continue
+    push(
+      strip,
+      `${path(strip)} holds ${strip.scrollWidth}px of tabs in ${strip.clientWidth}px and shows no sign that more tabs are out of sight`,
+      "a fade at the strip's edge where it has more to scroll to",
+    )
   }
   return out
 }

@@ -2228,15 +2228,19 @@ describe('phone-width bar and list options (D-132)', () => {
     expect(r.heights).toEqual([32])
   }, 60_000)
 
-  test('D-142: at 320 px the long app name is cut with an ellipsis (its box holds less than its text)', async () => {
+  // D-NEXT supersedes D-142's ellipsis: the long app name is shown whole or not at all (the mark only), never cut.
+  test('D-NEXT: at 360 px the long app name is not cut by an ellipsis: its box holds all its text, or it is out of the brand', async () => {
     const r = await at('bar-one-look.da.html', 360, () => {
       const word = document.querySelector<HTMLElement>('.brand .word')!
+      const b = word.closest('.brand')!.getBoundingClientRect()
       return {
         cut: word.scrollWidth > word.clientWidth + 0.5,
         ellipsis: getComputedStyle(word).textOverflow,
+        drawn: word.getBoundingClientRect().top < b.bottom - 1,
       }
     })
-    expect(r).toEqual({ cut: true, ellipsis: 'ellipsis' })
+    // at 360 this bar has room for the whole word (drawn); the mark-only look is read in bar-word-cut's tests
+    expect(r).toEqual({ cut: false, ellipsis: 'clip', drawn: true })
   }, 60_000)
 
   test("D-142: the page header's pageMenu button has no border at 390 and 1440", async () => {
@@ -8325,6 +8329,66 @@ describe('cell-two-facts (D-260)', () => {
       browser,
     )
     expect(two(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// bar-word-cut (D-NEXT): a brand word cut by an ellipsis, or a tab strip cut with no fade. Always an error.
+describe('bar-word-cut (D-NEXT)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const cut = (r: AuditResult) => all(r).filter((f) => f.rule === 'bar-word-cut')
+  const WIDTHS = [1280, 390, 380]
+
+  test('a brand word cut by an ellipsis and a tab strip with no fade are one error each, at every width', async () => {
+    const r = await audit(
+      options([fx('bar-word-cut-red')], { widths: WIDTHS, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const w of WIDTHS) {
+      for (const t of ['light', 'dark']) {
+        const f = cut(r).filter((x) => x.width === w && x.theme === t)
+        expect(f.map((x) => x.selector.split(' > ').pop()).sort(), `${w} ${t}`).toEqual([
+          'div#strip',
+          'span.word',
+        ])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+    }
+  }, 120_000)
+
+  test('the mark only, the whole word and a tab strip with its fade have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('bar-word-cut-green')], { widths: WIDTHS, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(cut(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+
+  test('the brand link has the same accessible name with the word shown and with the mark only', async () => {
+    const page = await browser.newPage()
+    try {
+      const names: string[] = []
+      const shown: boolean[] = []
+      for (const w of [1280, 320]) {
+        await page.setViewportSize({ width: w, height: 800 })
+        await page.goto(fx('bar-word-cut-green'))
+        await page.evaluate(() => document.fonts.ready)
+        names.push((await page.locator('a.brand').getAttribute('aria-label')) ?? '')
+        shown.push(
+          await page.locator('a.brand .word').evaluate((el) => {
+            const b = el.closest('.brand')!.getBoundingClientRect()
+            const r = el.getBoundingClientRect()
+            return r.left < b.right - 1 && r.top < b.bottom - 1
+          }),
+        )
+      }
+      expect(shown).toEqual([true, false])
+      expect(names[0]).toBe('Acme Fakturering og Betalinger')
+      expect(names[1]).toBe(names[0])
+      expect(await page.getByRole('link', { name: names[0]! }).count()).toBe(1)
+    } finally {
+      await page.close()
+    }
   }, 60_000)
 })
 

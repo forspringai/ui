@@ -40,6 +40,7 @@ import {
   barOneLook,
   barOverlap,
   barProbe,
+  barWordCut,
   blockGap,
   blockGapMarketing,
   bounceEasing,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // bar-word-cut (D-NEXT): always an error
+      barWordCut,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
