@@ -79,6 +79,7 @@ const SECTIONS: Record<string, string> = {
   'Fejl med detaljer': 'error-state',
   'Topbjælke på telefon': 'bar-phone',
   'Tabel i fuld bredde': 'table-wide',
+  'Kompakt sidehoved': 'page-header-compact',
 }
 
 type Meta = { chromium: string; playwright: string; platform: string }

@@ -639,7 +639,7 @@ export function strip(o) {
 /**
  * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
  * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
- * action comes first. Place it first in main.
+ * action comes first. Place it first in main. `compact` puts it on one line (D-268).
  */
 export function pageHeader(o) {
     const ui = o.ui;
@@ -648,7 +648,7 @@ export function pageHeader(o) {
         ...(o.secondary ?? []).map((a) => ({ variant: 'ghost', ...a })),
     ];
     const status = o.status ? tag(o.status.label, o.status.tone, { ui }) : '';
-    return html `<header class="page-header">${o.back ? html `<a class="back" href="${safeHref(o.back.href)}">${o.back.label}</a>` : ''}<div class="page-header-row"><div class="page-header-title"><div class="page-header-heading"><h1>${o.title}</h1>${status}</div>${o.lede ? html `<p class="lede">${o.lede}</p>` : ''}</div>${actions.length ? html `<div class="page-header-actions">${actions.map((a) => button({ ...a, ui: a.ui ?? ui }))}</div>` : ''}</div></header>`;
+    return html `<header class="page-header"${o.compact ? raw(' data-compact') : ''}>${o.back ? html `<a class="back" href="${safeHref(o.back.href)}">${o.back.label}</a>` : ''}<div class="page-header-row"><div class="page-header-title"><div class="page-header-heading"><h1>${o.title}</h1>${status}</div>${o.lede ? html `<p class="lede">${o.lede}</p>` : ''}</div>${actions.length ? html `<div class="page-header-actions">${actions.map((a) => button({ ...a, ui: a.ui ?? ui }))}</div>` : ''}</div></header>`;
 }
 // The kind of message in words, so the tone is never told by colour or icon alone (hub D-120).
 const NOTICE_LABEL = {

@@ -32,6 +32,7 @@ const DEMO_ORDER: readonly string[] = [
   'Fejl med detaljer',
   'Topbjælke på telefon',
   'Tabel i fuld bredde',
+  'Kompakt sidehoved',
 ]
 
 function pageOrder(): string[] {

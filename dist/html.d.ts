@@ -513,11 +513,14 @@ export type PageHeaderOptions = {
     secondary?: ButtonOptions[];
     /** The markup system for this call (D-246): the buttons and the status tag follow it; unset, setUi()'s default. */
     ui?: UiMode;
+    /** One line (D-268): the back link, the title and the actions side by side, the h1 at its small step, the actions a row on a
+     *  phone too. For a page that needs its height, such as a fit page (`data-fit`). */
+    compact?: boolean;
 };
 /**
  * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
  * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
- * action comes first. Place it first in main.
+ * action comes first. Place it first in main. `compact` puts it on one line (D-268).
  */
 export declare function pageHeader(o: PageHeaderOptions): Html;
 export type NoticeOptions = {
