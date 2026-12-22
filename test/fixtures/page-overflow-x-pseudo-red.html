@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>page-overflow-x, red: every element fits the window, and a pseudo-element makes the page wider (D-292)</title>
+<style>
+  main { padding: 16px; }
+  .ribbon { position: relative; max-inline-size: none; }
+  /* a line drawn past the box, out of the flow */
+  .ribbon::after { content: ""; position: absolute; inset-block-start: 100%; inset-inline-start: 0; inline-size: calc(100% + 240px); block-size: 2px; background: var(--border); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Invoices</h1>
+  <p class="ribbon" id="ribbon">Acme and Globex have paid this month.</p>
+</main>
+</body>
+</html>

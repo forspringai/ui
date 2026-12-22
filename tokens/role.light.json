@@ -45,6 +45,16 @@
       "$type": "color",
       "$value": "{palette.light.muted}"
     },
+    "table-head": {
+      "$type": "color",
+      "$value": "{palette.light.soft}",
+      "$description": "The ground of a table's header cells, the sticky first one too (D-292). A role of its own, so a product whose --muted is a text tone keeps a readable header. Not a shadcn role."
+    },
+    "table-hover": {
+      "$type": "color",
+      "$value": "{palette.light.soft}",
+      "$description": "The ground of a table row under the pointer, and of the row a link pointed at (D-292). Not a shadcn role."
+    },
     "secondary": {
       "$type": "color",
       "$value": "{palette.light.soft}",

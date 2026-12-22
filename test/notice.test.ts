@@ -180,7 +180,9 @@ test('the tone buttons: success and warning are filled', () => {
   const body = (sel: string) =>
     new RegExp(`${sel.replace(/[.()[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
   expect(body(':is(button, .button).success')).toContain('background: var(--success)')
-  expect(body(':is(button, .button).warning')).toContain('background: var(--warning)')
+  expect(body(':is(button, .button).warning')).toContain(
+    'background: var(--_warning-fill, var(--warning))',
+  )
 })
 
 test('critical is filled and never looks like .danger', () => {

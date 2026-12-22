@@ -176,8 +176,12 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     green: ['empty-width-green.html'],
   },
   'page-overflow-x': {
-    red: ['page-overflow-x-red.html', 'page-overflow-x-label-red.html'],
-    green: ['page-overflow-x-green.html'],
+    red: [
+      'page-overflow-x-red.html',
+      'page-overflow-x-label-red.html',
+      'page-overflow-x-pseudo-red.html',
+    ],
+    green: ['page-overflow-x-green.html', 'page-overflow-x-pseudo-green.html'],
   },
   'cell-two-facts': {
     red: ['cell-two-facts-red.html'],

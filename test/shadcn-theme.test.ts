@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { button, strip } from '../src/html.ts'
+import { filledSurfacesPage } from './fixtures/filled-surfaces.page.ts'
 
 const root = join(import.meta.dirname, '..')
 const theme = readFileSync(join(root, 'css/shadcn-theme.css'), 'utf8')
@@ -59,7 +60,9 @@ describe('css/shadcn-theme.css', () => {
   test('Basecoat button gets the success and warning tones the kit button has (fvm)', () => {
     for (const tone of ['success', 'warning']) {
       expect(body, tone).toContain(`.btn[data-variant="${tone}"] {`)
-      expect(body, tone).toContain(`background: var(--${tone});`)
+      // on the amber surface the warning is an outline (D-292)
+      const fill = tone === 'warning' ? 'var(--_warning-fill, var(--warning))' : `var(--${tone})`
+      expect(body, tone).toContain(`background: ${fill};`)
       expect(tokens, `--${tone}`).toContain(`--${tone}:`)
     }
     expect(body).toContain('color: var(--primary-foreground);')
@@ -92,6 +95,12 @@ describe('css/shadcn-theme.css', () => {
     expect(fills).toHaveLength(2)
     for (const [, sel] of fills)
       expect(sel).toContain('.btn[data-variant]:not([data-variant="primary"])')
+  })
+
+  test("filled-surfaces.html is the helpers' own output (node test/fixtures/filled-surfaces.page.ts writes it, D-292)", () => {
+    expect(readFileSync(join(root, 'test/fixtures/filled-surfaces.html'), 'utf8')).toBe(
+      filledSurfacesPage(),
+    )
   })
 
   test("the console fixture's buttons are the markup button(), strip() and pagination() write in barecn mode", () => {

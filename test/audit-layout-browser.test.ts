@@ -300,8 +300,17 @@ describe('alignment red-lines (D-66)', () => {
         .every((f) => f.severity === 'error'),
     ).toBe(true)
   }, 60_000)
+  test("a chart's axis labels that end on one line are not a missed edge; labels that start 3 px apart are (D-292)", () => {
+    const named = all(r)
+      .filter((f) => f.rule === 'alignment-shared-edge')
+      .map((f) => f.selector)
+    expect(named.filter((s) => s.includes('svg-end'))).toEqual([])
+    expect(named.filter((s) => s.includes('svg-start'))).toHaveLength(1)
+  })
+
   const of = (sev: string) =>
     all(r)
+      .filter((f) => !f.selector.includes('svg-start'))
       .filter((f) => f.rule.startsWith('alignment-') && f.severity === sev)
       .map((f) => `${f.rule} ${f.selector}`)
       .sort()
@@ -1015,6 +1024,61 @@ describe('empty-width and page-overflow-x (D-259)', () => {
     expect(over(r).map((f) => f.selector.split(' > ').pop())).toEqual(['span#label'])
   }, 60_000)
 
+  test('page-overflow-x: a pseudo-element that makes the page wider is named, at a phone width and at 1280, light and dark (D-292)', async () => {
+    const r = await audit(
+      options([fx('page-overflow-x-pseudo-red')], { widths: [390, 1280] }),
+      browser,
+    )
+    const f = over(r)
+    expect(f.map((x) => `${x.width} ${x.theme} ${x.severity} ${x.selector}`).sort()).toEqual([
+      '1280 dark error p#ribbon::after',
+      '1280 light error p#ribbon::after',
+      '390 dark error p#ribbon::after',
+      '390 light error p#ribbon::after',
+    ])
+    expect(f[0]!.value).toMatch(
+      /^the page is \d+(\.\d)? px wide in a \d+ px window \(it scrolls sideways by 2\d\d(\.\d)? px\); what ends there is the ::after of p#ribbon, at /,
+    )
+    const green = await audit(
+      options([fx('page-overflow-x-pseudo-green')], { widths: [390, 1280] }),
+      browser,
+    )
+    expect(over(green).map((x) => `${x.width} ${x.value}`)).toEqual([])
+  }, 60_000)
+
+  test('page-overflow-x: a pseudo-element in the flow and a turned one are findings too; when nothing explains the width the page is (D-292)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } })
+    const page = await ctx.newPage()
+    const run = async (css: string) => {
+      await page.goto(fx('page-overflow-x-green'))
+      await page.addStyleTag({ content: `/* the case */ ${css}` })
+      const f = await page.evaluate(pageOverflowX as () => BasicsFinding[])
+      return f.map((x) => x.selector)
+    }
+    try {
+      expect(await run('')).toEqual([])
+      expect(
+        await run(
+          '#who::before { content: ""; display: block; inline-size: 700px; block-size: 2px }',
+        ),
+      ).toEqual(['h1#who::before'])
+      // turned, its edge cannot be read from its used width
+      expect(
+        await run(
+          '#who { position: relative } #who::after { content: ""; position: absolute; inset: 0; inline-size: 300px; rotate: 20deg; scale: 3 }',
+        ),
+      ).toEqual(['html'])
+      // a page that hides what is past its side does not scroll
+      expect(
+        await run(
+          'html { overflow-x: clip } #who { position: relative } #who::after { content: ""; position: absolute; inline-size: 900px; block-size: 2px }',
+        ),
+      ).toEqual([])
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+
   test('empty-width: three columns side by side in a 900 px frame are read as one row of blocks, named once', async () => {
     const r = await audit(
       options([fx('empty-width-row-red')], { widths: [1920], themes: ['light' as const] }),
@@ -1026,7 +1090,7 @@ describe('empty-width and page-overflow-x (D-259)', () => {
     expect(f[0]!.value).toMatch(/^list of rows div#board is \d+(\.\d)? px wide in a 1920 px window/)
   }, 60_000)
 
-  test('page-overflow-x: wide content inside a box that scrolls or clips by itself, and a heading that wraps, are whole at 390 and 380, light and dark; and wide windows are not read', async () => {
+  test('page-overflow-x: wide content inside a box that scrolls or clips by itself, and a heading that wraps, are whole at 390 and 380, light and dark; and the same red page fits a window of 1280', async () => {
     const r = await audit(
       options([fx('page-overflow-x-green')], { widths: [390, 380], themes: ['light', 'dark'] }),
       browser,

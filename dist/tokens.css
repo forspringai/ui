@@ -13,6 +13,8 @@
   --popover-foreground: light-dark(#1f1e1c, #f3f1ec);
   --muted: light-dark(#e9e7e0, #181715);
   --muted-foreground: light-dark(#4f5359, #bfbdbb);
+  --table-head: light-dark(#e9e7e0, #181715);
+  --table-hover: light-dark(#e9e7e0, #181715);
   --secondary: light-dark(#e9e7e0, #181715);
   --secondary-foreground: light-dark(#1f1e1c, #f3f1ec);
   --accent: light-dark(#e9e7e0, #181715);

@@ -65,6 +65,7 @@ the roles for every surface, nothing under 11 px.
   label covers. Where it would have to move far from its point, it reads as another point's value,
   so leave it out; the summary beside the chart says it. With several series only the first (the
   largest) carries it; the legend names the others (ui D-98).
+- **No rule through a number:** where a value stands on a grid line, the line stops on both sides of it (`chartSvg`, ui D-292).
 - **A small dip under zero is a stub, not a step:** a week a hair under 0 beside a top in the millions
   keeps 0 as the lowest tick and draws a short stretch under it (at most 5 % of the top).
 - **No label under 11 px,** on any chart, at any width. When labels collide on a phone, show fewer

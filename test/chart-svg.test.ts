@@ -472,6 +472,82 @@ describe('D-98: a small dip under zero, and one last value on several series', (
   })
 })
 
+describe('D-292: no rule through a value', () => {
+  // each value (11 px type) with the box of its digits, and each rule across the plot
+  const read = (svg: string) => {
+    const num = (s: string, a: string) => Number(new RegExp(` ${a}="([-\\d.]+)"`).exec(s)![1])
+    const values = [
+      ...svg.matchAll(/<text [^>]*font-size="11"[^>]*text-anchor="(end|middle)"[^>]*>([^<]+)</g),
+    ].map((m) => {
+      const w = m[2]!.length * 11 * 0.56
+      const [x, y] = [num(m[0], 'x'), num(m[0], 'y')]
+      const left = m[1] === 'end' ? x - w : x - w / 2
+      return { t: m[2]!, left, right: left + w, top: y - 8, bottom: y }
+    })
+    const rules = [...svg.matchAll(/<line [^>]*stroke-width="1"\/>/g)].map((m) => ({
+      x1: num(m[0], 'x1'),
+      x2: num(m[0], 'x2'),
+      y: num(m[0], 'y1'),
+    }))
+    return { values, rules }
+  }
+  const crossed = (svg: string) => {
+    const { values, rules } = read(svg)
+    return values
+      .filter((v) =>
+        rules.some((r) => r.y > v.top - 1 && r.y < v.bottom + 1 && r.x1 < v.right && r.x2 > v.left),
+      )
+      .map((v) => v.t)
+  }
+  const months = (ns: number[]): Chart => ({
+    type: 'bar',
+    x: { key: 'm', label: 'Måned', type: 'text' },
+    y: [{ key: 'n', label: 'Henvendelser', type: 'number' }],
+    rows: ns.map((n, i) => ({ m: ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun'][i]!, n })),
+  })
+  const sizes = [
+    [520, 280],
+    [320, 240],
+    [800, 400],
+  ] as const
+
+  test('a value under a grid line has the line stop on both sides of it, and the line goes on beside it', () => {
+    const svg = chartSvg(months([38, 24, 33, 41]), { ...opts, width: 520, height: 280 })
+    expect(read(svg).values.map((v) => v.t)).toEqual(['38', '24', '33', '41'])
+    expect(crossed(svg)).toEqual([])
+    // the 40 line is there still, in two parts or more
+    const ys = read(svg).rules.map((r) => r.y)
+    expect(ys.length).toBeGreaterThan(new Set(ys).size)
+  })
+
+  test('every value from 1 to 60 beside three others, at three sizes, light and dark, bars and lines', () => {
+    for (const [width, height] of sizes)
+      for (const theme of ['light', 'dark'] as const)
+        for (let v = 1; v <= 60; v++) {
+          const c = months([v, 24, 60, 41, v])
+          for (const type of ['bar', 'line'] as const)
+            expect(
+              crossed(chartSvg({ ...c, type }, { theme, width, height, lang: 'da' })),
+              `${type} ${v} ${width}`,
+            ).toEqual([])
+        }
+  })
+
+  test('values under zero are clear of the lines too, the zero line with them', () => {
+    for (let v = 1; v <= 40; v++)
+      expect(
+        crossed(chartSvg(months([-v, 30, v, -20]), { ...opts, width: 520, height: 280 })),
+        `${v}`,
+      ).toEqual([])
+  })
+
+  test('a chart whose values stand clear of the lines has one whole line for each tick', () => {
+    const { rules } = read(chartSvg(months([31, 24, 33, 41]), { ...opts, width: 520, height: 280 }))
+    expect(new Set(rules.map((r) => r.y)).size).toBe(rules.length)
+    expect(new Set(rules.map((r) => r.x1)).size).toBe(1)
+  })
+})
+
 test('colours are token values: the module holds no hex literal of its own', async () => {
   const src = await (await import('node:fs/promises')).readFile(
     new URL('../src/chart-svg.ts', import.meta.url),

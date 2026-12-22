@@ -427,13 +427,24 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
   const plotB = bottom - 22
   const yAt = (v: number): number => plotB - ((v - yMin) / (yMax - yMin || 1)) * (plotB - plotT)
 
-  // grid and y labels
+  // Grid and y labels. A rule stops on both sides of a value that stands on it (D-292), so each keeps its place in the drawing order here
+  // and is drawn when the values have theirs: the values are written on the marks, a ground behind them would cover a line or a bar.
+  const rules: { at: number; y: number; stroke: string }[] = []
+  const valueBoxes: { left: number; right: number; y: number }[] = []
+  const rule = (y: number, stroke: string): void => {
+    rules.push({ at: body.length, y, stroke })
+    body.push('')
+  }
+  const value = (x: number, y: number, t: string, anchor: 'middle' | 'end'): void => {
+    const w = textWidth(t, 11)
+    const from = anchor === 'end' ? x - w : x - w / 2
+    valueBoxes.push({ left: from - 4, right: from + w + 4, y })
+    body.push(text(x, y, t, { size: 11, fill: ink, anchor }))
+  }
   for (const t of ticks) {
     const y = yAt(t)
-    body.push(
-      `<line x1="${n(plotL)}" y1="${n(y)}" x2="${n(plotR)}" y2="${n(y)}" stroke="${grid}" stroke-width="1"/>`,
-      text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: 'end' }),
-    )
+    rule(y, grid)
+    body.push(text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: 'end' }))
   }
 
   // x positions
@@ -529,11 +540,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
   }
 
   // baseline at zero when the axis crosses it
-  if (yMin < 0 && yMax > 0) {
-    body.push(
-      `<line x1="${n(plotL)}" y1="${n(yAt(0))}" x2="${n(plotR)}" y2="${n(yAt(0))}" stroke="${muted}" stroke-width="1"/>`,
-    )
-  }
+  if (yMin < 0 && yMax > 0) rule(yAt(0), muted)
 
   if (kind === 'bar') {
     const band = (plotR - plotL) / count
@@ -554,13 +561,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
         // the value on the bar when it fits the bar's own width
         const t = valueText(v, series[si] as ChartSeries, lang, maxAbs[si] as number)
         if (count <= 12 && textWidth(t, 11) <= barW + 2 && (v >= 0 ? top2 - 4 > plotT - 4 : true))
-          body.push(
-            text(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, {
-              size: 11,
-              fill: ink,
-              anchor: 'middle',
-            }),
-          )
+          value(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, 'middle')
       })
     })
   } else {
@@ -614,7 +615,7 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
         )
         if (ly !== undefined) {
           labelYs.push(ly)
-          body.push(text(lx, ly, t, { size: 11, fill: ink, anchor: 'end' }))
+          value(lx, ly, t, 'end')
         }
       }
       if (count <= 31) {
@@ -623,6 +624,26 @@ export function chartSvg(chart: Chart, opts: ChartSvgOptions): string {
         })
       }
     })
+  }
+  for (const r of rules) {
+    // a value's digits are 8 px tall over its baseline: a rule is in them, or touches them, from 10 px over it to 3 px under
+    const cuts = valueBoxes
+      .filter((b) => r.y > b.y - 10 && r.y < b.y + 3)
+      .sort((a, b) => a.left - b.left)
+    let from = plotL
+    const parts: string[] = []
+    const draw = (to: number): void => {
+      if (to - from >= 1)
+        parts.push(
+          `<line x1="${n(from)}" y1="${n(r.y)}" x2="${n(to)}" y2="${n(r.y)}" stroke="${r.stroke}" stroke-width="1"/>`,
+        )
+    }
+    for (const c of cuts) {
+      draw(c.left)
+      from = Math.max(from, c.right)
+    }
+    draw(plotR)
+    body[r.at] = parts.join('')
   }
   return doc(
     W,
