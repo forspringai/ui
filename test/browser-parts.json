@@ -4,7 +4,6 @@
     "test/audit-demo-products-browser.test.ts",
     "test/audit-pages-browser.test.ts",
     "test/audit-run-browser.test.ts",
-    "test/audit-tables-browser.test.ts",
     "test/visual.test.ts",
     "test/theme-preview-browser.test.ts",
     "test/buttons-browser.test.ts"
@@ -41,6 +40,7 @@
     "test/audit-bar-browser.test.ts",
     "test/audit-brand-browser.test.ts",
     "test/react-dialog-browser.test.ts",
+    "test/audit-tables-browser.test.ts",
     "test/fit-page-browser.test.ts",
     "test/before-done-browser.test.ts"
   ]
