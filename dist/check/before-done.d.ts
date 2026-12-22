@@ -20,7 +20,7 @@ export type Spawner = (args: string[], timeoutMs: number) => Promise<SpawnResult
 export declare function runChild(file: string, args: string[], timeoutMs: number, cwd?: string): Promise<SpawnResult>;
 /** ui-audit run from the repo root, so a relative path in its output or options means the repo's. */
 export declare const spawnerFor: (root: string) => Spawner;
-export type Outcome = 'clean' | 'findings' | 'skip-budget' | 'could-not-run' | 'no-page' | 'refused-host' | 'invalid-input';
+export type Outcome = 'clean' | 'findings' | 'skip-budget' | 'could-not-run' | 'stale-build' | 'no-page' | 'refused-host' | 'invalid-input';
 /** The ui-audit arguments for one page, from the page list file's options. */
 export declare function auditArgs(url: string, c: CheckConfig, root?: string): string[];
 export type RunPagesResult = {

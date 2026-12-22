@@ -1,7 +1,9 @@
-export declare const CHECK_KEYS: readonly ['base', 'start', 'ready', 'pages', 'profile', 'cookieEnv', 'allowOrigins', 'waitFor', 'globs', 'budgetJs', 'product', 'marketing', 'richApp', 'allowStatus', 'observeUntil'];
+export declare const CHECK_KEYS: readonly ['base', 'start', 'built', 'ready', 'pages', 'profile', 'cookieEnv', 'allowOrigins', 'waitFor', 'globs', 'budgetJs', 'product', 'marketing', 'richApp', 'allowStatus', 'observeUntil'];
 export type CheckConfig = {
     base: string;
     start?: string;
+    /** The folder a build writes and `start` serves (D-285), relative to the repo root. */
+    built?: string;
     ready: string;
     pages: string[];
     profile: 'app' | 'site';
@@ -50,11 +52,13 @@ type Resolved = {
     stop(): Promise<void>;
     note?: string;
 };
+type Problem = {
+    problem: string;
+    stale?: true;
+};
 /**
  * Finds the pages' server, first hit wins: the file's `start` on a free port of its own (D-191), a server already answering
  * on base (only when there is no start), the repo's dist/ served here. `stop()` ends what this started.
  */
-export declare function resolvePages(config: CheckConfig, repoRoot: string, opts?: ResolveOptions): Promise<Resolved | {
-    problem: string;
-}>;
+export declare function resolvePages(config: CheckConfig, repoRoot: string, opts?: ResolveOptions): Promise<Resolved | Problem>;
 export {};

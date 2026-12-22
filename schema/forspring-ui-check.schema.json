@@ -21,6 +21,11 @@
       "minLength": 1,
       "description": "A shell command that serves the pages. The hook starts its own copy on a free port: PORT is set and {port} is replaced in base and start. Without it, a server already answering on base is used, else dist/."
     },
+    "built": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The folder a build writes and start serves, relative to the repo root, such as dist. When a changed file is newer than everything in it the run ends with stale-build, never with a pass (D-285). Goes with start; without start the check serves dist/ and reads its age itself."
+    },
     "ready": {
       "type": "string",
       "default": "/",
