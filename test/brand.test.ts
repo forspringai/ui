@@ -265,6 +265,25 @@ describe.each(PRODUCTS)('brand/%s/', (p) => {
     expect(Math.min(left, top)).toBeLessThan(height / 32)
   })
 
+  // Left-aligned (D-284): an e-mail starts its logo with its text, whatever the length of the name.
+  test("logo-1200x300.png: the logo stands at the frame's left edge with its free space, and in the middle of its height", () => {
+    const doll = inkBounds(MARK_PATHS)
+    const height = doll.bottom - doll.top
+    // The file is the doll and a quarter of its height above and below it, so 300 px is one and a half dolls.
+    const free = (300 * (height / 4)) / (height * 1.5)
+    const img = readPng(readFileSync(join(dir, 'logo-1200x300.png')))
+    const inked = (x: number, y: number) => img.at(x, y).alpha > 0
+    const rows = Array.from({ length: 300 }, (_, y) => y)
+    const columns = Array.from({ length: 1200 }, (_, x) => x)
+    const left = columns.find((x) => rows.some((y) => inked(x, y)))!
+    const dollColumns = columns.slice(left, left + 200)
+    const inkRows = rows.filter((y) => dollColumns.some((x) => inked(x, y)))
+    expect(Math.abs(left - free), `first ink at ${left}`).toBeLessThanOrEqual(1)
+    expect(Math.abs(inkRows[0]! - free), `top ink at ${inkRows[0]}`).toBeLessThanOrEqual(1)
+    const under = 299 - inkRows.at(-1)!
+    expect(Math.abs(under - free), `${under} px under the ink`).toBeLessThanOrEqual(1)
+  })
+
   test('mark.svg and the bar keep their box and their paths', () => {
     const svg = readFileSync(join(dir, 'mark.svg'), 'utf8')
     expect(svg).toContain('viewBox="-184 -160 368 368" width="368" height="368"')

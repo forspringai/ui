@@ -55,9 +55,12 @@ serve the same files from `dist/brand/` (see the package README, "Marks, wordmar
 | `apple-touch-icon-180.png` | The doll on paper `#FCFCFA` | iOS home screen |
 | `icon-512.png` | The doll, 512 × 512, on paper | Stripe icon, social avatars, app stores |
 | `logo.svg` | Doll plus wordmark, the wordmark as outlined paths (renders without the font), light and dark, with the clear space as its margin | Headers, email, documents |
-| `logo-1200x300.png` | The lockup, light, 1200 × 300, transparent, centred | Stripe logo, places that take only a PNG |
+| `logo-1200x300.png` | The lockup, light, 1200 × 300, transparent, at the left edge of the picture | Email, places that take only a PNG (not Stripe, see below) |
 
 The PNGs are the light variant. On a dark ground use the SVG, which switches by itself.
+`logo-1200x300.png` is left-aligned, so an e-mail starts the logo with its text; where the logo is centred, use `logo.svg`.
+**The logo on Stripe stays the file that is there now.** Nobody changes it without looking at the Stripe page first. If it must
+change one day, make a picture from `logo.svg` with equal space on all sides, not the left-aligned one.
 
 ## 3. The wordmark and the lockup
 

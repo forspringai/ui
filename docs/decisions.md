@@ -5319,10 +5319,10 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Unchanged, byte for byte:** `mark.svg`, `apple-touch-icon-180.png`, `icon-512.png`, the manifest and the bar.
 - **The same height now draws a smaller figure:** the file is 552 units high where it was 500.6, so the figure is 9 % smaller at the same CSS height. Multiply a height set for `logo.svg` or `logo-1200x300.png` by 1.1 to keep the figure's size. In this repo: the book and `SLIDE_CSS` 40 to 44 px, the wrong and right examples 48 to 53, the poster 64 to 70, the one-page guide 9 to 9.9 mm, the slides template's footer 48 to 53, deck.html 64 to 70, email.html 240 x 60 to 264 x 66.
 - **shareImage() and the two social templates:** a product's lockup is 132 px high from (61, 443) (the square: 893), where it was 120 px from (64, 446): the figure and the name's baseline stay where they were. A customer's logo keeps its 120 px box.
-- **`logo-1200x300.png` is still 1200 x 300 with the lockup in the middle.** The lockup is now narrower in it, so its empty sides are wider: left-aligned at 264 x 66 the figure starts about 12 px further in than at 240 x 60 before.
+- **`logo-1200x300.png` has the lockup at its left edge**, in the middle of its height, its free space with it (it stood in the middle of the width; lead-brand). An e-mail puts the picture where its text starts. In the middle, the empty side grew with this change and was wider the shorter the name, so each product's logo started at another place. Now all seven start 11 px in at 264 x 66. Where the logo is centred, use `logo.svg`. The logo on Stripe stays the file that is there now (brand/README.md section 2).
 - **`pnpm slides check`** lets a sixth of a lockup file's height hang out of its box: the file is the figure and a quarter above and below it.
 - **Texts:** page 01, brand/README.md section 2 and brand/marketing.md section 4 no longer say to add space (amends D-282); page 01's drawing is the file's own edge and the ink inside it.
-- **Tests:** test/brand.test.ts measures the four margins of each logo.svg and each favicon.svg from their paths and pins the mark's box and paths; test/share-image.test.ts the figure's place and size; test/templates.test.ts the box and place of the pasted lockups. Red on the old files.
+- **Tests:** test/brand.test.ts measures the four margins of each logo.svg and each favicon.svg from their paths, finds the first ink in each logo PNG, and pins the mark's box and paths; test/share-image.test.ts the figure's place and size; test/templates.test.ts the box and place of the pasted lockups. Red on the old files.
 - **Number:** D-284.
 
 ## D-285: the before-done check never calls an old build clean: `built`, and the outcome `stale-build` (no version bump; tick forspring/9ff)
@@ -5332,3 +5332,13 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Not chosen:** a build inside the hook. It takes the time budget of the audit, hides a broken build behind a design check, and a hook that writes files changes the tree the agent has just finished.
 - **Limit, said in the output:** with `start` and no `built` the check cannot know that a build is served; it runs and says so. A file changed outside the edit tools is not in the pending list, as before.
 - **Number:** D-273 to D-284 are held by open pull requests (#345, #346, #347) and the logo files.
+
+## D-286: a state has one tone on a page, taken from its tag (no version bump; lead-ui and lead-brand 22 Dec)
+
+- **Why:** the same state could be drawn in one colour in its tag and in another beside it, for example in a row of steps. A reader then sees two states.
+- **The rule:** a state has the tone of its tag everywhere on the page. Green is a good end, yellow is something a person must look at, red is something that went wrong. A state that is none of these has a grey tag.
+- **The mark tells the kind of end:** in a row of steps a tick is a good end and a cross a bad one.
+- **The word is always there,** also for a screen reader. Neither the colour nor the mark stands alone.
+- **Where:** page 03 of the book, under Status. Text only: no new sample and no change in the kit.
+- **First use:** AppSpring's stepper (tick hm8).
+- **Number:** D-286.
