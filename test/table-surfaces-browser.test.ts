@@ -1,8 +1,8 @@
 // A table's own surfaces (D-292): its header and the row under the pointer have two roles of their own, so a product whose --muted is a TEXT
-// tone keeps words it can read there; and at 390 px a person sees, in light and in dark, that a wide table goes on. Chromium.
+// tone keeps words it can read there; and a person sees, in light and in dark, that a wide table goes on. Chromium.
 
 import type { Page } from 'playwright'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { base, browser, serveAuditPages } from './helpers/audit-pages.ts'
 import { seen } from './helpers/surface-contrast.ts'
 
@@ -66,66 +66,115 @@ test.each(THEMES)(
   },
 )
 
-/** The strongest contrast with the card in the strip of 12 px at the end of a frame, beside a row's words: what the cue draws. */
-const cue = async (page: Page, frame: string): Promise<number> => {
-  const clip = await page.evaluate((f) => {
-    const box = document.querySelector<HTMLElement>(f)!
-    box.scrollIntoView()
-    const b = box.getBoundingClientRect()
-    const r = box.querySelector('tbody tr')!.getBoundingClientRect()
-    const right = b.left + box.clientLeft + box.clientWidth
-    return { x: right - 12, y: r.top + 3, width: 12, height: 6 }
-  }, frame)
+/**
+ * What the cue draws at the cut edge of a scroll box: the strongest contrast of the edge's last pixel with the ground 20 px further in, along
+ * the edge. Words, borders and grounds inside the box are taken away first, so only the box itself is read.
+ */
+const cue = async (page: Page, box: string, side: 'right' | 'bottom'): Promise<number> => {
+  await page.addStyleTag({ content: `${box} * { visibility: hidden !important }` })
+  await page.evaluate((b) => document.querySelector(b)!.scrollIntoView({ block: 'center' }), box)
+  const clip = await page.evaluate((b) => {
+    const el = document.querySelector<HTMLElement>(b)!
+    const r = el.getBoundingClientRect()
+    return {
+      x: r.left + el.clientLeft,
+      y: r.top + el.clientTop,
+      width: el.clientWidth,
+      height: el.clientHeight,
+    }
+  }, box)
   const png = (await page.screenshot({ clip })).toString('base64')
-  return page.evaluate(async (data) => {
-    const img = new Image()
-    img.src = `data:image/png;base64,${data}`
-    await img.decode()
-    const c = document.createElement('canvas')
-    c.width = img.width
-    c.height = img.height
-    const cx = c.getContext('2d')!
-    cx.drawImage(img, 0, 0)
-    const d = cx.getImageData(0, 0, c.width, c.height).data
-    cx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card')
-    const p = document.createElement('span')
-    p.style.color = 'var(--card)'
-    document.body.append(p)
-    cx.fillStyle = getComputedStyle(p).color
-    p.remove()
-    cx.fillRect(0, 0, 1, 1)
-    const lum = (r: number, g: number, b: number) => {
-      const [x, y, z] = [r, g, b]
-        .map((v) => v / 255)
-        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-      return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!
-    }
-    const k = cx.getImageData(0, 0, 1, 1).data
-    const card = lum(k[0]!, k[1]!, k[2]!)
-    let best = 1
-    for (let i = 0; i < d.length; i += 4) {
-      const l = lum(d[i]!, d[i + 1]!, d[i + 2]!)
-      best = Math.max(best, (Math.max(l, card) + 0.05) / (Math.min(l, card) + 0.05))
-    }
-    return Math.round(best * 100) / 100
-  }, png)
+  return page.evaluate(
+    async ([data, at]) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${data}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const cx = c.getContext('2d')!
+      cx.drawImage(img, 0, 0)
+      const lum = (x: number, y: number) => {
+        const [r, g, b] = [...cx.getImageData(x, y, 1, 1).data]
+          .slice(0, 3)
+          .map((v) => v / 255)
+          .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+      }
+      const across = at === 'right'
+      const [length, last] = across ? [c.height, c.width - 1] : [c.width, c.height - 1]
+      let best = 1
+      // not the frame's rounded corners (6 px): the page shows there
+      for (let i = 8; i < length - 8; i++) {
+        const a = across ? lum(last, i) : lum(i, last)
+        const b = across ? lum(last - 20, i) : lum(i, last - 20)
+        best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+      }
+      return Math.round(best * 100) / 100
+    },
+    [png, side] as const,
+  )
 }
 
-test.each(THEMES)('at 390 px the end of a wide table shows that it goes on, %s', async (theme) => {
-  await open(theme, 390, async (page) => {
-    for (const frame of ['#kit', '#shadcn']) {
-      const wide = await page.evaluate((f) => {
-        const b = document.querySelector(f)!
-        return b.scrollWidth - b.clientWidth
-      }, frame)
-      expect(wide, frame).toBeGreaterThan(100)
-      expect(await cue(page, frame), `${frame} at the start`).toBeGreaterThanOrEqual(1.4)
-      // scrolled to its end there is nothing more, and no cue
-      await page.evaluate((f) => {
-        const b = document.querySelector(f)!
-        b.scrollLeft = b.scrollWidth
-      }, frame)
-      expect(await cue(page, frame), `${frame} at the end`).toBeLessThanOrEqual(1.05)
-    }
-  })
+// 1.66 in light and 2.07 in dark; the dark one was 1.04 and nobody saw it
+const SEEN = 1.5
+const NONE = 1.02
+const scrollToEnd = (page: Page, box: string) =>
+  page.evaluate((b) => {
+    const el = document.querySelector(b)!
+    el.scrollLeft = el.scrollWidth
+    el.scrollTop = el.scrollHeight
+  }, box)
+
+describe.each([390, 1440])('at %i px', (width) => {
+  test.each(THEMES)(
+    'the cut edge of a wide table shows that it goes on, framed, shadcn and in a card with no frame; its end and a table that fits show nothing, %s',
+    async (theme) => {
+      for (const box of ['#kit', '#shadcn', '#in-card']) {
+        await open(theme, width, async (page) => {
+          await page.addStyleTag({ content: `${box} table { min-inline-size: 1700px }` })
+          expect(await cue(page, box, 'right'), `${box} at the start`).toBeGreaterThanOrEqual(SEEN)
+          await scrollToEnd(page, box)
+          expect(await cue(page, box, 'right'), `${box} at the end`).toBeLessThanOrEqual(NONE)
+        })
+        await open(theme, width, async (page) => {
+          await page.addStyleTag({
+            content: `${box} :is(th, td):nth-child(n + 2) { display: none }`,
+          })
+          const over = await page.evaluate((b) => {
+            const el = document.querySelector(b)!
+            return el.scrollWidth - el.clientWidth
+          }, box)
+          expect(over, `${box} fits`).toBe(0)
+          expect(await cue(page, box, 'right'), `${box} that fits`).toBeLessThanOrEqual(NONE)
+        })
+      }
+    },
+    60_000,
+  )
+
+  test.each(THEMES)(
+    'the foot of a bottom sheet and of a fit region has the same cue, and none at the end, %s',
+    async (theme) => {
+      const text = '<p>Three rows were not read.</p>'.repeat(60)
+      for (const [box, markup] of [
+        ['.sheet-body', `<div class="sheet-body" style="block-size: 200px">${text}</div>`],
+        ['.fit-scroll', `<div class="fit-fill"><div class="fit-scroll">${text}</div></div>`],
+      ] as const)
+        await open(theme, width, async (page) => {
+          await page.evaluate(
+            ([html, fit]) => {
+              const main = document.querySelector('main')!
+              main.innerHTML = html!
+              if (fit) main.dataset.fit = ''
+            },
+            [markup, box === '.fit-scroll' ? 'fit' : ''] as const,
+          )
+          expect(await cue(page, box, 'bottom'), box).toBeGreaterThanOrEqual(SEEN)
+          await scrollToEnd(page, box)
+          expect(await cue(page, box, 'bottom'), `${box} at the end`).toBeLessThanOrEqual(NONE)
+        })
+    },
+    60_000,
+  )
 })

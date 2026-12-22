@@ -10,6 +10,9 @@
 <title>A wide table in the kit's frame and in a shadcn frame (D-292)</title>
 <style>
   td { white-space: nowrap; }
+  /* a table in a card with no frame of its own, as an app draws it */
+  #in-card { border: 0; border-radius: 0; }
+  #in-card th { background: transparent; }
 </style>
 </head>
 <body>
@@ -17,6 +20,7 @@
   <h1>Invoices</h1>
   <div class="table-wrap" id="kit" role="region" aria-label="Invoices" tabindex="0"><table><thead><tr><th scope="col">Customer</th><th scope="col">Number</th><th scope="col">Amount</th><th scope="col">Due</th><th scope="col">Owner</th><th scope="col">State</th></tr></thead><tbody><tr><td>Acme</td><td>1042</td><td>12,400.00</td><td>18 Dec 2026</td><td>Mette</td><td>Sent</td></tr><tr id="row"><td>Globex</td><td>1043</td><td>900.00</td><td>19 Dec 2026</td><td>Jonas</td><td>Paid</td></tr></tbody></table></div>
   <div data-slot="data-table"><div data-slot="table-container" id="shadcn" role="region" aria-label="Orders" tabindex="0"><table data-slot="table"><thead data-slot="table-header"><tr data-slot="table-row"><th data-slot="table-head" scope="col">Customer</th><th data-slot="table-head" scope="col">Number</th><th data-slot="table-head" scope="col">Amount</th><th data-slot="table-head" scope="col">Due</th><th data-slot="table-head" scope="col">Owner</th><th data-slot="table-head" scope="col">State</th></tr></thead><tbody data-slot="table-body"><tr data-slot="table-row"><th data-slot="table-cell" scope="row">Acme</th><td data-slot="table-cell">2042</td><td data-slot="table-cell">12,400.00</td><td data-slot="table-cell">18 Dec 2026</td><td data-slot="table-cell">Mette</td><td data-slot="table-cell">Sent</td></tr></tbody></table></div></div>
+  <div class="card"><div class="table-wrap" id="in-card" role="region" aria-label="Leads" tabindex="0"><table><thead><tr><th scope="col">Lead</th><th scope="col">Company</th><th scope="col">Source</th><th scope="col">State</th><th scope="col">Owner</th></tr></thead><tbody><tr><td>Mette</td><td>Acme</td><td>contact form</td><td>New</td><td>Jonas</td></tr><tr><td>Sofie</td><td>Globex</td><td>contact form</td><td>Won</td><td>Jonas</td></tr></tbody></table></div></div>
 </main>
 </body>
 </html>
