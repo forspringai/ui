@@ -12,7 +12,7 @@ hero: access
 :::
 
 ## Status
-- Status har altid et ord. Et ikon kan komme med. Aldrig kun farve.
+- Status har altid et ord. En besked har også et ikon. Aldrig kun farve.
 - Intet en person har brug for står kun i en tooltip.
 
 :::sample status
@@ -20,7 +20,7 @@ hero: access
 
 ## Mål, fokus og bevægelse
 - Mål er mindst 24 px.
-- På skærme smallere end {{breakpoint:phone}} er hovedkontroller mindst {{control:touch}} høje.
+- På skærme til og med {{breakpoint:phone}} er hovedkontroller mindst {{control:touch}} høje.
 - Fokus er altid synligt og tegnes med `--ring`.
 - Det første link på siden går direkte til indholdet.
 - Bevægelse slås fra når brugeren har bedt om det.

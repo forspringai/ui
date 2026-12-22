@@ -5290,6 +5290,18 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/notice-flow-browser.test.ts: four notices (info, warning with a title and an action, error with an action, a signal) in boxes of 200, 216, 240, 255, 256, 320 and 480 px: the text is beside the icon, the action never on top of it, nothing wider than the box.
 - **Number:** D-281, the next free after D-280 in kit train 2.
 
+## D-282: the design book says each rule once, and the figure stands alone in three places only (no version bump; book fix 4)
+
+- **Why:** a reader with nothing but the pictures of the book found rules that disagreed with each other. Where two texts disagreed, the token, the CSS or the audit rule decided, and the texts were corrected.
+- **The figure alone** (lead-ui; lead-brand may still change it): beside the name in text (the bar), as the favicon and app icon, and as a repeated pattern on backs and packaging. A poster and a cover have the whole logo. brand/README.md section 2 and page 01 say it; the poster on page 03 shows it.
+- **One name per page:** `menu:` in a page's front matter is gone. The title is the h1, the menu entry, the contents card and the pager link (amends D-270). "Markedsside" is the one word for a marketing page.
+- **The build line** is `Kit v<version>`, the version page 12 tells a reader to install, and on the published site the short sha after it. Before, it named a branch.
+- **A code frame has one font.** `pre` had the browser's own monospace and `code` Space Mono; both set the line's height, and a layout after the first made every line up to 1 px taller. Page 12 grew 231 px at 390 after it had loaded, which is why full-page pictures of 06, 09 and 12 ended before the footer.
+- **Long code** (over 40 lines) stands under its text at the page's width, not beside an empty column.
+- **The type samples** are drawn at the size they name at every width; the `-min` steps are the ones a phone uses.
+- **The clear-space drawing on page 01 shows the true rule.** The dotted line is the logo's ink and the dashed line a quarter of the figure's height (92 of 368 units) outside it, both computed from the paths (scripts/ink-bounds.ts). The logo files are unchanged: `src/brand.ts` counts the figure without its jaw, so their margin is about 78 units at the top and the sides and 54 at the bottom. The texts now say to add space.
+- **Number:** D-282; D-273 to D-281 are kept for kit train 2, which stacks on the same branch.
+
 ## D-283: three kit faults that kept AppSpring from the new kit: a colour scheme a build can read, a frame that does not clip cuts nothing, and the dash rule reads our words, not a person's data (no version bump; ticks jep, hxr)
 
 - **Lost colours:** since D-252 `tokens.css` said only `color-scheme: var(--_scheme, light dark)`. A build that lowers `light-dark()` for older browsers (Vite's default target `baseline-widely-available`, through Lightning CSS) reads a literal `color-scheme` to define the switches its lowered colours use. It cannot read a `var()`, so every role was invalid. **Fix (src/emit.ts):** the plain line `color-scheme: light dark;` stands before the `var()` line. A browser and a build that lowers nothing use the second line, as before. In a lowered build the roles follow the system and an explicit theme on `html`; a theme nested below `html` needs `light-dark()` itself (a build target that keeps it), as before D-252.
