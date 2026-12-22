@@ -98,7 +98,7 @@ pnpm test         # fails if dist/ is stale: run pnpm build and commit dist/ wit
 pnpm lint:source  # D-146: no hand-drawn colour, sub-44px control size or one-sided card border in css/ and src/; ui-ci runs it
 pnpm knip         # dead code: an unused file, export or dependency fails; ui-ci runs it (knip.jsonc)
 pnpm test:ci      # what ui-ci runs: all but the browser tests
-pnpm test:browser # the browser tests: the design audit, the visual tests and the micro-interaction scripts (pre-push runs them)
+pnpm test:browser # the browser tests: the design audit, the visual tests and the micro-interaction scripts; --part <n> runs one part (D-287)
 pnpm test:visual:update  # rewrites test/visual/ baselines on purpose (D-32); look at every PNG it changes
 pnpm ci:log --watch  # ui-ci's verdict for HEAD
 pnpm demo         # the demo page, for a look or an agent-browser screenshot and axe run
@@ -118,7 +118,7 @@ suite's model (hub `docs/suite-infrastructure.md`, "CI on Cloudflare"). Two halv
 - **After the push: `ui-ci`**, a Workers Build on every push to `main` and to every other branch (so
   a PR shows the check `Workers Builds: ui-ci`), every path except `.tick/*`. Its build command is
   `bash infra/ci-worker/build.sh`: install, typecheck, and `pnpm test:ci` (the whole vitest suite
-  except `test/audit.test.ts` and `test/visual.test.ts`, which need a browser; `test/build.test.ts` fails if `dist/` is
+  except the browser tests, the files of `test/browser-parts.json`; `test/build.test.ts` fails if `dist/` is
   stale). The log ends in a `──── VERDICT …` line. Its deploy command ships an inert stub Worker
   (`infra/ci-worker/`, no routes). Nothing requires the check (branch protection is a paid GitHub
   feature for private repos), so look before merging: `gh pr checks <n>`, or
@@ -130,6 +130,12 @@ suite's model (hub `docs/suite-infrastructure.md`, "CI on Cloudflare"). Two halv
   `pnpm test:browser` (the design audit over the demo for every product, the audit's browser
   tests, and the visual regression tests, D-32). The builder has no browser, so this is the only place they run before a merge (test/micro-browser.test.ts too).
   There is no way to skip it: fix the failure (install a missing dependency, or push from a worktree that has it). Before a release, run the full `pnpm test` as well.
+- **On the PR and on main: the check `browser`** (`.github/workflows/browser.yml`), on GitHub's runners. The browser tests run
+  in parallel parts (D-287). `test/browser-parts.json` is the one list of which file is in which part. A new browser test file
+  is named `*-browser.test.ts` and goes in the shortest part and in `test:ci`'s exclude list; test/browser-parts.test.ts
+  names the file that is missing or in two parts. An audit rule's browser test goes in the test/audit-*-browser.test.ts of
+  its family; the server and the browser they share are in test/helpers/audit-pages.ts. The job `browser` is the
+  required check: it is green only when every part ran and passed.
 
 The trigger, the stub and the repo connection were made through the Workers Builds API with the
 `prd_deploy` token, no dashboard (hub recipe; ids in docs/decisions.md D-31).
@@ -137,7 +143,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
 ## Using it in a product
 
 ```
-"@forspring/ui": "github:forspringai/ui#v0.113.0"
+"@forspring/ui": "github:forspringai/ui#v0.127.0"
 ```
 
 - Server-rendered pages: `tokens.css`, `fonts.css`, `components.css` in that order (plus
@@ -220,7 +226,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   a colour pass.
 - **The audit is the standard made executable.** After a component or token change, `pnpm demo`
   and `pnpm audit http://127.0.0.1:4319/dist/demo/` must exit 0 with no `--allow-spacing`, for
-  every product (`?product=<key>` with `--product <key>`; test/audit.test.ts runs all seven). Don't loosen a rule, add an allowlist value or demote a
+  every product (`?product=<key>` with `--product <key>`; test/audit-demo-products-browser.test.ts runs all seven). Don't loosen a rule, add an allowlist value or demote a
   severity to make a page pass; fix the page, or record the change as a decision (D-8).
 - **Basics findings are errors; a false alarm gets a waiver, never a flag** (D-156). No option makes a basics
   finding a warning or drops a basics rule; `--basics-error` is a no-op kept for old CI lines. A waiver is an entry

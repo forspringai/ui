@@ -1,6 +1,6 @@
 /*
 face-by-role (D-160) in Node, over a small fake DOM: red and green examples, and one property law (fast-check). The browser test is
-test/audit.test.ts ("face-by-role"), which runs on GitHub; this file runs here without a browser.
+test/audit-type-browser.test.ts ("face-by-role"), which runs on GitHub; this file runs here without a browser.
 
 The fake DOM is only what faceByRole calls: elements with a tag, id, classes, attributes, a computed style (font-family,
 font-weight, font-size, text-transform), text nodes (each with a number of lines), matches / closest for comma lists of simple

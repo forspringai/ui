@@ -376,6 +376,22 @@ describe('the book as written', () => {
     expect(pages).toBe(3)
   })
 
+  // At 390 px a line of a list holds about 36 characters of code: a longer command on one line made the page scroll sideways.
+  test('a long command in the text breaks between its words, and no word of code is longer than a phone', () => {
+    let commands = 0
+    for (const [name, text] of Object.entries(files))
+      for (const [, attrs, code] of text
+        .replace(/<pre[\s\S]*?<\/pre>/g, '')
+        .matchAll(/<code([^>]*)>([\s\S]*?)<\/code>/g)) {
+        const words = code!.replace(/<[^>]+>/g, '').replace(/&(?:lt|gt|quot);/g, '?')
+        if (attrs === ' class="book-command"') commands++
+        else if (words.includes(' ') && !words.startsWith('$'))
+          expect(words.length, `${name}: ${words}`).toBeLessThanOrEqual(36)
+        for (const w of words.split(' ')) expect(w.length, `${name}: ${w}`).toBeLessThanOrEqual(36)
+      }
+    expect(commands).toBeGreaterThan(5)
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const [name, text] of Object.entries(files)) {

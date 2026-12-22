@@ -5343,6 +5343,17 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **First use:** AppSpring's stepper (tick hm8).
 - **Number:** D-286.
 
+## D-287: the browser check runs in parallel parts, and the check keeps its name (no version bump)
+
+- **Why:** the job `browser` took 32 to 43 minutes, and test/audit.test.ts alone took almost all of it, one test after another. Every merge waited for it, and each new audit rule made it longer.
+- **The split:** test/audit.test.ts is now sixteen files, test/audit-*-browser.test.ts, one per family of rules. The tests moved as they were, with the same names and the same time limits. The server and the browser they share are in test/helpers/audit-pages.ts. Older texts and the fixtures that name test/audit.test.ts mean these files.
+- **The parts:** test/browser-parts.json is the one list. `pnpm test:browser` runs all of it, `--part <n>` one part, and the workflow makes one job per part from it. The parts are balanced by the times measured on 22 Dec; the whole check took 8 minutes in its first run in parts.
+- **No file can fall out:** a browser test file in no part, or in two, stops the check before a test runs, and test/browser-parts.test.ts fails on it in `test:ci`, as it does when the exclude list of `test:ci` misses one.
+- **The required check** is a last job named `browser`. It runs always and is green only when the result of the list and of the parts is `success`: a red, cancelled, skipped or missing part makes it red. Without `always()` it would be skipped, and GitHub counts a skipped required check as passed.
+- **The visual tests** stay together in one part, on the same runner image, because their baselines are drawn there. The job that rewrites the baselines is unchanged.
+- **Not chosen:** `vitest --shard`. It divides files by count and not by time, and a file moves to another part when one is added. More workers on a larger runner: that costs money, and the one long file would still run alone.
+- **Number:** D-287 was handed out for this change by lead-ui.
+
 ## D-288: `pnpm publish:demo` leaves out the design book and the old brand guide (no version bump; lead-ui and lead-brand 22 Dec)
 
 - **Why:** the script copies all of dist/ to the public demo host, and dist/book/ is in it. The next run would have made the design book public before its yes. It also published the old brand guide on its own host again, which the book replaces.
@@ -5351,7 +5362,7 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Test:** test/publish-demo.test.ts runs the script whole in a temporary folder with stand-ins for `wrangler`, `node`, `curl` and `python3`, and reads which files each deploy got. No network, no token, no browser. Red on the script before.
 - **Number:** D-288.
 
-## D-289: the design book is ready for its own address: a page for a wrong address, and a description and a share image per page (no version bump; lead-ui 22 Dec)
+## D-289: the design book is ready for its own address: a page for a wrong address, and a description and a share image per page (0.127.0; lead-ui 22 Dec)
 
 - **Why:** the book's Worker asks for a 404 page and there was none, so a wrong address gave an empty answer. The pages had no description and no share image, which page 11 asks of every public page.
 - **The page for a wrong address:** `dist/book/404.html`, drawn by scripts/book.ts in the book's frame: one sentence and a link to the contents. The assets server answers with it at any depth, so all its paths start at the site's root, where a page of the book has relative ones. It is in no menu and not in the order. `pnpm book-audit` audits it like a page; its server and `pnpm demo` answer the root's CSS from dist/.

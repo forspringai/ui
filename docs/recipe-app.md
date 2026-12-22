@@ -5,16 +5,16 @@ CSS, fonts and blocks into the app, give the app its own accent and logo, and pa
 apps: `ui.appspring.app/dist` has no version and is not for apps.
 
 Each file below is the same file in `test/fixtures/recipe-app/` (`test/recipe-app.test.ts` compares them), and
-`test/audit.test.ts` audits the page they draw.
+`test/audit-pages-browser.test.ts` audits the page they draw.
 
 ## 1. Install
 
 ```sh
-pnpm add github:forspringai/ui#v0.126.0 react react-dom
+pnpm add github:forspringai/ui#v0.127.0 react react-dom
 pnpm add -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite typescript @types/react @types/react-dom playwright
 ```
 
-- Use the newest tag (`git ls-remote --tags https://github.com/forspringai/ui 'v*'`). v0.126.0 was the newest when this
+- Use the newest tag (`git ls-remote --tags https://github.com/forspringai/ui 'v*'`). v0.127.0 was the newest when this
   page was written.
 - The kit needs React 18 or later and brings no React of its own.
 
@@ -173,6 +173,6 @@ type names (`text-content-body`). Do not restyle a block. If the kit has no part
 
 ## 6. Pin and bump
 
-- Pin a tag: `github:forspringai/ui#v0.126.0`. Never a branch, `main` or the hosted `dist`.
+- Pin a tag: `github:forspringai/ui#v0.127.0`. Never a branch, `main` or the hosted `dist`.
 - When the kit tags a new version, run `pnpm add github:forspringai/ui#<new tag>`, build, and run the audit (390 and
   1440 px, light and dark) and the lint again. Commit package.json and the lockfile together.

@@ -93,7 +93,7 @@ export const MARKETING_NAV = [
  * The page's own CSS for a marketing page (hero, bands, three cards in a row, a price, a quote), as page 12's marketing page
  * carries it in its <style> and the book draws its samples with it. The kit has no class for these yet (book fix 3): a reader
  * copies this block as it is. Every value is a kit token; the one px number is the phone breakpoint of a media query (page 05).
- * test/fixtures/book-marketing.html holds it and test/audit.test.ts audits that page with --marketing: 0 errors at four widths.
+ * test/fixtures/book-marketing.html holds it and test/audit-pages-browser.test.ts audits that page with --marketing: 0 errors at four widths.
  */
 export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
 .band { padding-block: var(--space-16); }
@@ -922,8 +922,20 @@ function inline(c: Ctx, line: number, raw0: string): string {
     return `<a href="${target.slug}.html${m[2] ? `#${m[2]}` : ''}">${label}</a>`
   })
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-  return t.replace(/\u0000(\d+)\u0000/g, (_, i: string) => `<code>${esc(codes[Number(i)]!)}</code>`)
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i: string) => inlineCode(codes[Number(i)]!))
 }
+
+/** The longest code that stands on one line of a phone at 390 px. */
+const LINE_CODE = 36
+
+/** Code in the text stays on one line. A longer command breaks between its words, never in one, or a phone's page scrolls sideways. */
+const inlineCode = (code: string) =>
+  code.length > LINE_CODE && code.includes(' ')
+    ? `<code class="book-command">${code
+        .split(' ')
+        .map((word) => `<span class="book-nowrap">${esc(word)}</span>`)
+        .join(' ')}</code>`
+    : `<code>${esc(code)}</code>`
 
 /** Code whose lines wrap: a name with a hyphen (`var(--leading-content-lede)`, `max-inline-size`) is never split at the hyphen. */
 const wholeTokens = (code: string) =>
@@ -1400,6 +1412,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
+main .prose code.book-command { white-space: normal; }
 .book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
 .book-contents li { display: grid; gap: var(--space-1); }
