@@ -5389,3 +5389,12 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Still built:** the guide's pages stay in dist/demo/brand/: the audit's tests read both, and the kit's component test covers their classes.
 - **Tests:** test/brand-worker.test.ts, test/design-worker-site.test.ts (each old address that is a file leads to that very file in the site build.sh makes, each page and the PDF to the front page), test/publish-demo.test.ts (the files and redirects of each deploy, the refusals, with a stand-in `curl`).
 - **Number:** D-290.
+
+## D-291: the design book's Worker attaches its own address (no version bump, after 0.127.0; lead-ui and lead-brand 22 Dec)
+
+- **What:** `infra/design-worker/wrangler.jsonc` names one address, design.forspring.ai, as a custom domain. The Worker's build on main attaches it; Cloudflare makes the DNS record and the certificate. This replaces "NO route, attached once by hand", the way of the brand guide's Worker (D-123).
+- **Why:** nobody needs a key made for this one call. The build already deploys with its own managed key, and forspringai/account attaches account.forspring.ai on the same zone with the same key and the same line.
+- **What a deploy can touch:** the addresses in this list and no others. wrangler would also take over a DNS record of the same name in a run without a terminal; there was none for design.forspring.ai.
+- **The way back:** taking the line out does not detach the address, wrangler then leaves the domain alone. The off switch in worker.ts (D-289) makes every request a 404.
+- **Test:** test/design-worker.test.ts holds the whole list: one address, no other route, no workers.dev and no preview address.
+- **Number:** D-291.
