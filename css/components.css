@@ -108,7 +108,7 @@
   }
 
   /* An ApprovalCard's outcome is the last line of its card, inside a live region. */
-  [data-slot="card"] [data-slot="approval-outcome"] {
+  [data-slot="card"] p[data-slot="approval-outcome"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     margin-block-end: 0;
   }
 
