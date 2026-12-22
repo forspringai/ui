@@ -5342,3 +5342,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Where:** page 03 of the book, under Status. Text only: no new sample and no change in the kit.
 - **First use:** AppSpring's stepper (tick hm8).
 - **Number:** D-286.
+
+## D-288: `pnpm publish:demo` leaves out the design book and the old brand guide (no version bump; lead-ui and lead-brand 22 Dec)
+
+- **Why:** the script copies all of dist/ to the public demo host, and dist/book/ is in it. The next run would have made the design book public before its yes. It also published the old brand guide on its own host again, which the book replaces.
+- **The book:** the copy that goes out has no dist/book/. The script says so in one line. When the book is public, that line and the test go in the same change.
+- **The guide on its own host:** only with `PUBLISH_BRAND_GUIDE=1`. Without it the script says that the guide was left out and why. Nothing on that host is removed or changed.
+- **Test:** test/publish-demo.test.ts runs the script whole in a temporary folder with stand-ins for `wrangler`, `node`, `curl` and `python3`, and reads which files each deploy got. No network, no token, no browser. Red on the script before.
+- **Number:** D-288.

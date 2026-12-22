@@ -250,6 +250,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
   version would leave browsers on the old CSS.
   After the tag, publish the demo from the tagged commit (`doppler run --project forspring --config
   prd_deploy -- pnpm publish:demo`, D-64): https://ui.appspring.app/theme-preview is where a customer previews a theme.
+  It leaves out the design book (not public yet), and the old brand guide on its own host unless `PUBLISH_BRAND_GUIDE=1` (D-288).
 - Commit messages: `tick <id>: <summary>`, a body explaining why.
 - **Before done (D-190):** the Stop hook runs the design audit over the demo pages in `.forspring-ui-check.json` when you changed css/, the helpers or the demo. Observe mode until 2026-12-21, then an error blocks your stop: fix it. Never add a waiver to `.forspring-ui-allow.json`; propose it in your report (D-192).
 - **No real names in this public repo, tests and fixtures included** (D-55, D-57; lesson from #145, 7 Dec 2026). A test

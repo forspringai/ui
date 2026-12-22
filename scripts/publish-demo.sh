@@ -24,6 +24,9 @@ version=$(node -p 'require("./package.json").version')
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
 cp -R dist fonts "$site/"
+# The design book is not public yet (D-288); test/publish-demo.test.ts holds this.
+rm -rf "${site:?}/dist/book"
+echo "design book: left out, it is not public yet (D-288)"
 # The alignment red-line report (D-66) at /alignment: the audit's 2x crops of every alignment finding on the
 # demo's pages, drawn from this commit's dist/ by the local demo server. Errors show in the report; CI has
 # already failed a release that has any.
@@ -79,6 +82,12 @@ EOF
 printf 'wrangler.jsonc\n' >"$site/.assetsignore"
 (cd "$site" && wrangler deploy --message "ui v${version}")
 echo "published ui v${version}: https://ui.appspring.app/theme-preview, red-lines at https://ui.appspring.app/alignment/"
+
+# The old brand guide goes out only when asked for: the design book replaces it (D-288).
+if [ "${PUBLISH_BRAND_GUIDE:-}" != "1" ]; then
+  echo "brand guide: left out, the design book replaces it; PUBLISH_BRAND_GUIDE=1 publishes it (D-288)"
+  exit 0
+fi
 
 # The brand guide on its own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). The page links only relative paths, so its
 # folder is the site root here, with the files it links beside it. The custom domain adds that one hostname's record in the
