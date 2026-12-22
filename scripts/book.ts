@@ -315,7 +315,7 @@ export const SAMPLES: Record<string, () => Html> = {
       ['stack', 'flow', 'section'] as const
     ).map(
       (k) =>
-        html`<div class="book-rhythm-step"><div class="book-rhythm-pair"><span></span><i style="${`block-size:${m.rhythm[k]}px`}"></i><span></span></div><code>--rhythm-${k}</code><small>${px(m.rhythm[k]!)}</small></div>`,
+        html`<div class="book-rhythm-step"><div class="book-rhythm-pair"><span></span><i style="${`block-size:${m.rhythm[k]}px`}"></i><span></span></div><code>${k}</code><small>${px(m.rhythm[k]!)}</small></div>`,
     )}</div>`
   },
   controls: () => {
@@ -378,7 +378,7 @@ const px = (n: number) => `${n}\u00a0px`
 /** A value of two parts never breaks over two lines: "USD 1,550", "12.400,00 kr.", "1. december 2026", "5,6 / 5,2". */
 const keepValues = (t: string) =>
   t
-    .replace(/(\d) \/ (?=\d)/g, '$1\u00a0/\u00a0')
+    .replace(/(\d) ([/×]) (?=\d)/g, '$1\u00a0$2\u00a0')
     .replace(/\b(USD|EUR) (?=\d)/g, '$1\u00a0')
     .replace(/(\d) (?=(?:kr\.|px\b))/g, '$1\u00a0')
     .replace(/(\d\.?) (?=(?:december|December) \d{4})/g, '$1\u00a0')
@@ -1158,7 +1158,6 @@ const BOOK_CSS = `
 .book-rhythm-pair { display: grid; inline-size: 100%; border-radius: var(--radius-card); background: color-mix(in srgb, var(--primary) 22%, transparent); }
 .book-rhythm-pair span { display: block; block-size: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-rhythm small, .book-ctl small, .book-bps small { color: var(--muted-foreground); }
-.book-rhythm code { overflow-wrap: anywhere; }
 .book-ctl { display: grid; gap: var(--rhythm-field); }
 .book-ctl small + .book-row { margin-block-start: var(--rhythm-stack); }
 .book-bps { display: grid; gap: var(--space-3); }

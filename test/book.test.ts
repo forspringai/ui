@@ -292,6 +292,16 @@ describe('the book as written', () => {
       expect(size, `${ladder}-${step}`).toBe(`${m.text[ladder!]![step!]}px`)
   })
 
+  test('a value of two parts stays on one line, and code never breaks at a hyphen', () => {
+    expect(files['book/08-sprog.html']).toContain('USD\u00a01,550 og 1\u00a0December 2026')
+    expect(files['book/08-sprog.html']).toContain('12.400,00\u00a0kr. og 1.\u00a0december 2026')
+    expect(files['book/09-slides.html']).toContain('1920\u00a0×\u00a01080\u00a0px')
+    expect(files['book/03-farver.html']).toMatch(/SiteSpring \d,\d\u00a0\/\u00a0\d,\d/)
+    expect(files['book/12-agenter.html']).toContain(
+      '<span class="book-nowrap">var(--leading-marketing-h1)</span>',
+    )
+  })
+
   test('the poster has the whole logo; the figure is alone only where page 01 says', () => {
     const poster = String(SAMPLES.poster!())
     expect(poster).toContain('book-poster-logo')
