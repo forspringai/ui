@@ -8393,6 +8393,32 @@ describe('short-value-wraps (D-274)', () => {
     )
     expect(wraps(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
+
+  test('a long time in running text wraps in a card at 380 px and does not widen the page; one in a cell stays on its line', async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 900 } })
+    try {
+      await page.goto(fx('short-value-wraps-green'))
+      const m = await page.evaluate(() => {
+        const lines = (sel: string) =>
+          new Set([...document.querySelector(sel)!.getClientRects()].map((r) => Math.round(r.top)))
+            .size
+        return {
+          running: lines('#long-time'),
+          bullet: lines('#bullet time'),
+          cell: lines('#time-nowrap time'),
+          page: document.documentElement.scrollWidth,
+          digits: getComputedStyle(document.querySelector('#long-time')!).fontVariantNumeric,
+        }
+      })
+      expect(m.running).toBeGreaterThan(1)
+      expect(m.bullet).toBeGreaterThan(1)
+      expect(m.cell).toBe(1)
+      expect(m.page).toBeLessThanOrEqual(380)
+      expect(m.digits).toBe('tabular-nums')
+    } finally {
+      await page.close()
+    }
+  }, 60_000)
 })
 
 // row-overlap (D-275): the drawn text of one child covers a sibling in a row. Always an error.
@@ -8579,6 +8605,38 @@ describe('bar-word-cut (D-279)', () => {
     } finally {
       await page.close()
     }
+  }, 60_000)
+})
+
+// ghost-filled (D-280): a button marked ghost and filled with the primary colour. Always an error.
+describe('ghost-filled (D-280)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const filled = (r: AuditResult) => all(r).filter((f) => f.rule === 'ghost-filled')
+
+  test("a product's base rule that fills the kit's ghost, a ghost link and a barecn ghost is an error each", async () => {
+    const r = await audit(
+      options([fx('ghost-filled-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const width of [1280, 380])
+      for (const theme of ['light', 'dark']) {
+        const f = filled(r).filter((x) => x.width === width && x.theme === theme)
+        expect(f.map((x) => x.selector).sort()).toEqual([
+          'a#kit-link',
+          'button#barecn-ghost',
+          'button#kit-ghost',
+        ])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+  }, 60_000)
+
+  test("a console page in barecn's markup and a console's file order has no finding, light and dark", async () => {
+    const r = await audit(
+      options([fx('barecn-ghost')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(filled(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 })
 

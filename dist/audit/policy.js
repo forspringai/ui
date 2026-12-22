@@ -84,6 +84,7 @@ export const BASICS_RULES = [
     'card-padding-even',
     'one-current',
     'bar-word-cut',
+    'ghost-filled',
     'em-dash',
     'exclamation-mark',
     'emoji',

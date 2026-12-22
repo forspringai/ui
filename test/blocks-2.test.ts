@@ -214,10 +214,16 @@ describe('DataTable markup', () => {
     expect(bare.querySelector('caption')?.className).toBe('visually-hidden')
   })
 
-  test('a column with an empty header throws (table-header-cells, D-273)', () => {
-    expect(() => render(table({ columns: [{ key: 'a', header: '' }] as typeof columns }))).toThrow(
-      /empty header/,
+  test('a column with an empty header is drawn, never thrown on: the audit names it (table-header-cells, D-273)', () => {
+    const b = dom(
+      render(table({ columns: [...columns, { key: 'a', header: '' }] as typeof columns })),
     )
+    expect([...b.querySelectorAll('thead th')].map((t) => t.textContent)).toEqual([
+      'Name',
+      'Quantity',
+      '',
+    ])
+    expect(b.querySelectorAll('tbody tr:first-child > :is(td, th)')).toHaveLength(3)
   })
 
   test('headers are scoped; the row header is a th scope=row; cells follow the columns', () => {

@@ -201,6 +201,7 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['bar-word-cut-red.html'],
     green: ['bar-word-cut-green.html'],
   },
+  'ghost-filled': { red: ['ghost-filled-red.html'], green: ['barecn-ghost.html'] },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],

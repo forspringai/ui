@@ -4151,10 +4151,12 @@ export function tableHeaderCells(root = document) {
     return out;
 }
 /**
- * short-value-wraps (D-274, tick u2j): a short value is read at a glance and never breaks. Always an error. A finding is a `<time>` element,
- * or a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time, or a number with a unit (12 Dec 2026, 09:30,
+ * short-value-wraps (D-274, tick u2j): a short value is read at a glance and never breaks. Always an error. A finding is a `<time>` element in a
+ * table cell or a list row (an `li` of the kit's `.list` or `.std-people`, one drawn as a flex or grid row, or one that holds nothing else), or
+ * a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time, or a number with a unit (12 Dec 2026, 09:30,
  * 2026-12-12, 1,200 DKK, 45 %, 3 MB), drawn on two lines or more (the text's client rects sit at two tops or more). Prose, names, e-mail
- * addresses and codes are not read: a long address may wrap (overflow-wrap: anywhere, D-260), and a name is allowed to. Runs in one document.
+ * addresses and codes are not read: a long address may wrap (overflow-wrap: anywhere, D-260), and a name is allowed to. A `<time>` in running
+ * text (a paragraph, a bullet of prose) is words like the others and may wrap. Runs in one document.
  */
 export function shortValueWraps(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -4199,10 +4201,18 @@ export function shortValueWraps(root = document) {
         const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
         if (text === '')
             continue;
-        if (el.tagName !== 'TIME') {
-            if (el.querySelector('time') || !VALUE.test(text))
+        if (el.tagName === 'TIME') {
+            const row = el.closest('td, th, li');
+            if (!row)
+                continue;
+            if (row.tagName === 'LI' &&
+                !row.matches('ul.list > li, .std-people > li') &&
+                !/flex|grid/.test(getComputedStyle(row).display) &&
+                (row.textContent ?? '').replace(/\s+/g, ' ').trim() !== text)
                 continue;
         }
+        else if (el.querySelector('time') || !VALUE.test(text))
+            continue;
         const n = lines(el);
         if (n < 2)
             continue;
@@ -4632,6 +4642,61 @@ export function barWordCut(root = document) {
         if (cue)
             continue;
         push(strip, `${path(strip)} holds ${strip.scrollWidth}px of tabs in ${strip.clientWidth}px and shows no sign that more tabs are out of sight`, "a fade at the strip's edge where it has more to scroll to");
+    }
+    return out;
+}
+/**
+ * ghost-filled (D-280, tick cqa): a button whose markup says it is the quiet one (`data-variant="ghost"`, or the kit's `ghost` class) is not
+ * filled with the primary colour at rest. Always an error. A page with one main action then shows two or more of them, and a person cannot
+ * see which to press; one-cta reads marketing pages only and counts what is filled, not what the markup meant. The usual cause is a base
+ * rule for a bare button that comes in a later layer than the variant's. Not read: a button the pointer is on or that is pressed. Runs in
+ * one document, in the page and in each frame.
+ */
+export function ghostFilled(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    for (const el of root.querySelectorAll(':is(button, a, [role="button"], .btn, .button):is([data-variant="ghost"], .ghost)')) {
+        if (out.length >= 20)
+            break;
+        if (el.matches(':hover, :active') || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')
+            continue;
+        // the primary role as this element resolves it: a product, a theme or an island may set its own
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:none;background-color:var(--primary)';
+        (el.parentElement ?? el).appendChild(probe);
+        const primary = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        if (bg !== primary)
+            continue;
+        const r = el.getBoundingClientRect();
+        const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        out.push({
+            rule: 'ghost-filled',
+            selector: path(el),
+            message: `"${name.slice(0, 40)}" (${path(el)}) is marked ghost but filled with the primary colour ${bg}`,
+            expected: 'no fill at rest: a transparent background, the text colour and a thin edge',
+            note: 'two filled buttons look equally important; load shadcn-theme.css, and let no later rule for a bare button fill a .btn that names a variant (D-280)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
     }
     return out;
 }

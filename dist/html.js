@@ -1119,16 +1119,12 @@ export function table(o) {
             : '';
         return html `<th scope="col"${raw(attrs({ class: c(col), 'aria-sort': dir ? ARIA_SORT[dir] : undefined }))}><a class="sort" href="${safeHref(col.sort.href)}">${col.label}${arrow}</a></th>`;
     };
-    // table-header-cells (D-273): a row with a cell more or fewer than the columns leaves a column with no heading, so it is refused
-    // here, where the page is drawn, not found by the audit afterwards.
-    o.rows.forEach((r, n) => {
-        if (r.length !== o.columns.length)
-            throw new Error(`table: row ${n + 1} has ${r.length} cells but there are ${o.columns.length} columns`);
-    });
-    o.columns.forEach((col, n) => {
-        if (col.label === '')
-            throw new Error(`table: column ${n + 1} has an empty label`);
-    });
+    // A row and the headings that do not match never stop the page (D-273): a person's page would fail for one missing heading. A short
+    // row is filled with empty cells up to the columns; a row that is too long keeps its cells and an empty label is drawn as it is, and
+    // ui-audit's table-header-cells names both.
+    const full = (r) => r.length < o.columns.length
+        ? [...r, ...Array(o.columns.length - r.length).fill('')]
+        : r;
     const sel = o.selectable;
     if (sel && (sel.ids.length !== o.rows.length || sel.labels.length !== o.rows.length))
         throw new Error('table: a selectable table needs one id and one label for each row');
@@ -1140,7 +1136,7 @@ export function table(o) {
     const selectCell = (i) => sel
         ? html `<td class="select"><input type="checkbox" name="${sel.name}" value="${sel.ids[i]}" aria-label="${st.row(sel.labels[i])}"${raw(ticked.has(sel.ids[i]) ? ' checked' : '')}></td>`
         : '';
-    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table${raw(attrs({ class: (o.ui ?? getUi()) === 'barecn' ? 'table' : undefined }))}>${o.caption ? html `<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${r.map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
+    const frame0 = html `<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table${raw(attrs({ class: (o.ui ?? getUi()) === 'barecn' ? 'table' : undefined }))}>${o.caption ? html `<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map((r, n) => html `<tr>${selectCell(n)}${full(r).map((cell, i) => html `<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`)}</tbody></table></div>`;
     // One form around the table and its actions. The count is drawn twice: a visible one the script
     // updates as a pointer drags, and a status region it writes once when the selection settles.
     const frame = sel

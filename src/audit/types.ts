@@ -115,6 +115,7 @@ type Rule =
   | 'card-padding-even'
   | 'one-current'
   | 'bar-word-cut'
+  | 'ghost-filled'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

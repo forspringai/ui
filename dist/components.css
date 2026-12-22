@@ -105,7 +105,12 @@
   /* The last child of a card adds no bottom margin: a paragraph's would add to the padding (the text sat 30px from the top and 48px
      from the bottom of an empty-state card, card-padding-even). In this layer, after the paragraph's rule, so it wins over it on a
      page that orders the layers with forspring.base last. */
-  .card > :is(p, ul, ol, blockquote, h1, h2, h3, h4):last-child:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  :is(.card, [data-slot="card"]) > :is(p, ul, ol, blockquote, h1, h2, h3, h4):last-child:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-block-end: 0;
+  }
+
+  /* An ApprovalCard's outcome is the last line of its card, inside a live region. */
+  [data-slot="card"] [data-slot="approval-outcome"] {
     margin-block-end: 0;
   }
 
@@ -148,13 +153,13 @@
      shadcn.css draw it. A Tailwind build keeps the layer order components.css declares, where forspring.base comes after the
      utilities and forspring-shadcn, so the bare a and button rules here would win over its colours and type (D-264). The
      :where(:not(...)) adds no specificity. */
-  a:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  a:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
   }
 
-  a:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  a:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_hover);
   }
 
@@ -182,9 +187,14 @@
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-control);
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* The primary's fill. Not on a barecn button that names another variant (<button class="btn" data-variant="ghost">, D-280): this layer
+     comes after the ones barecn's and shadcn-theme.css's looks sit in, so the fill won over them and every variant was a primary. */
+  button:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--primary);
     color: var(--primary-foreground);
-    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   /* The button's box (D-109, as D-87 does for forms): its height, padding and border are ui's only on a class-less button and
@@ -197,7 +207,7 @@
     border: 1px solid var(--primary);
   }
 
-  button:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--_hover);
     border-color: var(--_hover);
     color: var(--primary-foreground);
@@ -1584,11 +1594,15 @@
     text-align: right;
   }
 
-  /* A date or a time is read at a glance and never breaks (tick u2j, D-274): in a table cell it was drawn on four lines
-     at 390 px. If the column then does not fit, the table frame scrolls (D-250). */
+  /* A date or a time in a table cell or a list row is read at a glance and never breaks (tick u2j, D-274): in a cell it was drawn on
+     four lines at 390 px. If the column then does not fit, the table frame scrolls (D-250). In running text a <time> is words like the
+     others: a long one wraps, or it would push a phone's page sideways. */
   time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  :is(td, th, ul.list > li, .std-people > li) time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    white-space: nowrap;
   }
 
   .stack > * + * {
@@ -2716,8 +2730,10 @@
     font-size: var(--text-content-h3);
   }
 
+  /* 12rem, or what the box leaves beside the icon when that is less (D-281): in a box of 255 px or narrower 12rem did not fit beside
+     the icon, so the text went under it and the icon stood alone above a gap. An action that has no room still goes to its own line. */
   .notice-body {
-    flex: 1 1 12rem;
+    flex: 1 1 min(12rem, calc(100% - var(--text-content-h3) - var(--space-3) - 1px));
     min-width: 0;
   }
 
@@ -5572,9 +5588,38 @@
       overflow-clip-margin: var(--space-1);
     }
 
+    /* The first line is as tall as the box, so the mark and the word stand on the bar's middle: a line of its own height sat at the top
+       (the lines start there), 8 px over the other items. No width, and the gap after it taken back. */
+    .bar-one-row .brand::before {
+      content: "";
+      flex: none;
+      block-size: var(--space-11);
+      margin-inline-end: calc(-1 * var(--space-2));
+    }
+
     .bar-one-row .brand :is(.word, .sub) {
       flex: none;
       white-space: nowrap;
+    }
+
+    /* A brand with no mark (the word only) has nothing to stand for it, so its word is never dropped: it takes a second line of its own
+       words when the row is short (the bar's height holds two). Only when its longest word has no room either (five controls at 320 px)
+       is that word cut at the brand's edge, so it never runs under the next control; give such a bar a mark. */
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img))) {
+      flex-wrap: nowrap;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img)))::before {
+      content: none;
+    }
+
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img))) :is(.word, .sub) {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-x: clip;
+      white-space: normal;
     }
 
     .bar-one-row .org-switcher {
@@ -5937,7 +5982,7 @@
   .strip .btn {
     flex: none;
     color: inherit;
-    border-color: currentColor;
+    border: 1px solid currentColor;
     background: transparent;
   }
 

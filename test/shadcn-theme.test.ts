@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { button, strip } from '../src/html.ts'
 
 const root = join(import.meta.dirname, '..')
 const theme = readFileSync(join(root, 'css/shadcn-theme.css'), 'utf8')
@@ -35,10 +36,14 @@ describe('css/shadcn-theme.css', () => {
     expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/)
   })
 
-  test('every rule outside @theme sits in the one layer forspring-shadcn', () => {
+  test("every rule outside @theme sits in the layer forspring-shadcn, but Basecoat's button reset, which sits in base", () => {
     const rest = body.replace(/@import[^;]*;/, '').replace(/@theme inline \{[\s\S]*?\n\}/, '')
     expect(rest.trim().startsWith('@layer forspring-shadcn {')).toBe(true)
-    expect(rest.match(/@layer /g)?.length).toBe(1)
+    expect(rest.match(/@layer [^{]*/g)).toEqual(['@layer forspring-shadcn ', '@layer base '])
+    // zero specificity: any rule for the variant wins
+    const reset = rest.slice(rest.indexOf('@layer base {'))
+    expect(reset.match(/\n {2}\S[^{]*\{/g)).toHaveLength(1)
+    expect(reset).toContain(':where(.btn[data-variant]:not([data-variant="primary"]')
   })
 
   test("Basecoat's button, field, card and badge get the same box as shadcn's slots", () => {
@@ -61,9 +66,67 @@ describe('css/shadcn-theme.css', () => {
   })
 
   test('Basecoat button: 8 px gap at every size, destructive in the kit danger colours (audit, 16 Dec)', () => {
-    expect(body).toMatch(/\n  \.btn \{\n    gap: var\(--space-2\);/)
+    expect(body).toMatch(/\n {2}\.btn \{\n {4}gap: var\(--space-2\);/)
     expect(body).toContain('.btn[data-variant="destructive"] {')
     expect(body).toContain('border-color: var(--danger);')
+  })
+
+  test("a barecn ghost is the kit's ghost, and the kit's primary fill leaves out a button that names a variant (D-280)", () => {
+    const rule = /\.btn\[data-variant="ghost"\]:where\([^{]*\) \{([^}]*)\}/.exec(body)?.[1]
+    expect(rule).toContain('background: transparent;')
+    expect(rule).toContain('color: var(--foreground);')
+    expect(rule).toContain('border: 1px solid var(--input);')
+    const css = readFileSync(join(root, 'css/components.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
+    const base = css.slice(
+      css.indexOf('@layer forspring.base {'),
+      css.indexOf('@layer forspring.components {'),
+    )
+    const fills = [...base.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(
+      ([, sel, decl]) =>
+        /(^|\s)button(:hover)?:where/.test(sel!) &&
+        /background: var\(--(primary|_hover)\)/.test(decl!),
+    )
+    expect(fills).toHaveLength(2)
+    for (const [, sel] of fills)
+      expect(sel).toContain('.btn[data-variant]:not([data-variant="primary"])')
+  })
+
+  test("the console fixture's buttons are the markup button(), strip() and pagination() write in barecn mode", () => {
+    const page = readFileSync(join(root, 'test/fixtures/barecn-ghost.html'), 'utf8')
+    const plain = page.replace(/<(button|a) id="[^"]*" class="btn/g, '<$1 class="btn')
+    const ui = 'barecn' as const
+    for (const b of [
+      button({ label: 'Approve', ui }),
+      button({ label: 'Try it first', variant: 'ghost', ui }),
+      button({ label: 'See the log', variant: 'ghost', href: '#log', ui }),
+      button({ label: 'Refresh', variant: 'ghost', small: true, ui }),
+      button({
+        icon: 'download',
+        label: '',
+        ariaLabel: 'Download the invoices',
+        variant: 'ghost',
+        ui,
+      }),
+      button({ label: 'Reject', variant: 'danger', ui }),
+      strip({
+        title: 'Trial mode.',
+        text: 'Nothing is sent to a customer.',
+        action: { label: 'Leave', href: '#leave' },
+        ui,
+      }),
+    ])
+      expect(plain).toContain(String(b))
+    // the console's order: the console's own button rules after components.css and before shadcn-theme.css
+    expect([...page.matchAll(/href="[^"]*\/([a-z-]+)\.css"/g)].map((m) => m[1])).toEqual([
+      'tokens',
+      'fonts',
+      'components',
+      'barecn-console-buttons',
+      'shadcn-theme',
+    ])
   })
 
   test('Basecoat alert gets the success and warning tones the kit notice has (t5r, FlowSpring slice 1)', () => {

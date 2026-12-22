@@ -110,10 +110,6 @@ export function DataTable(props) {
     const lang = props.lang ?? 'en';
     const w = WORDS[lang];
     const span = columns.length + (rowActions ? 1 : 0);
-    // table-header-cells (D-273): every cell is drawn from a column, so the only way to a column with no heading is an empty header.
-    for (const c of columns)
-        if (c.header === '')
-            throw new Error(`DataTable: column "${c.key}" has an empty header`);
     const end = (c) => c.align === 'end';
     const head = (c) => {
         const sorted = sort && sort.key === c.key ? sort : null;

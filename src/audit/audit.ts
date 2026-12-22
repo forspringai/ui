@@ -62,6 +62,7 @@ import {
   emptyWidth,
   faceByRole,
   focusRing,
+  ghostFilled,
   gradientText,
   headingColour,
   hitArea,
@@ -2433,6 +2434,8 @@ async function auditPage(
       oneCurrent,
       // bar-word-cut (D-279): always an error
       barWordCut,
+      // ghost-filled (D-280): always an error
+      ghostFilled,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,
