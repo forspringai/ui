@@ -5309,3 +5309,11 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **`em-dash` (D-256):** in a data cell (`td`, `th scope=row`) the words are a person's data ("Autumn dinner", a dash, "Globex"), so there only a cell that holds nothing but a dash is an error: the placeholder for a blank value. A range of two dates or times with a spaced en dash passes everywhere, as Intl writes it ("26 Oct", dash, "1 Nov"); "3 kunder", dash, "2 svar" does not. A person's own title outside a cell (a page heading, a card title, a breadcrumb) carries `data-user-content`, which switches off the text rules there and no other rule.
 - **Tests:** test/tokens-lowered.test.ts (a plain Vite build of dist/tokens.css, with its red case); the fixtures table-last-control-green, text-em-dash-red and text-em-dash-green.
 - **Number:** D-273 to D-282 are held by the open kit train 2 and book fix 4.
+
+## D-285: the before-done check never calls an old build clean: `built`, and the outcome `stale-build` (no version bump; tick forspring/9ff)
+
+- **Fault (found by lead-brand's Opus reviewer, 22 Dec):** with a `start` command the check served whatever the last build had left. This repo's command serves `dist/demo` and builds nothing, so an agent that edited CSS or `src/html.ts` and finished without `pnpm build` had the OLD pages audited, and a clean result counted as a pass and emptied the pending list. The age of `dist/` was read only in the path without `start`, and there it was a note beside the pass.
+- **Rule:** a page from an old build is not audited. `built` in `.forspring-ui-check.json` names the folder the build writes; a changed file newer than everything in it, or a missing folder, ends the run with `stale-build`: exit 2 in block mode, the pending list kept, the server not started. `dist/` without `start` follows the same rule.
+- **Not chosen:** a build inside the hook. It takes the time budget of the audit, hides a broken build behind a design check, and a hook that writes files changes the tree the agent has just finished.
+- **Limit, said in the output:** with `start` and no `built` the check cannot know that a build is served; it runs and says so. A file changed outside the edit tools is not in the pending list, as before.
+- **Number:** D-273 to D-284 are held by open pull requests (#345, #346, #347) and the logo files.

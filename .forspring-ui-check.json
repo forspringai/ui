@@ -1,6 +1,7 @@
 {
   "base": "http://127.0.0.1:{port}",
   "start": "node scripts/demo.ts",
+  "built": "dist/demo",
   "ready": "/dist/demo/",
   "pages": [
     "/dist/demo/pages/choose-org.da.html",

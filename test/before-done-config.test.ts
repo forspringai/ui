@@ -1,7 +1,15 @@
 // The page list file of forspring-ui-before-done (D-191): the reader's refusals, the page source, the static server, the schema.
 // Node only, no browser. Names in the fixtures are invented (D-55).
 
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -260,37 +268,85 @@ describe('resolvePages', () => {
     await expect(get(port, '/')).rejects.toThrow()
   })
 
-  it('notes a dist/ older than the change', async () => {
+  const OLD = new Date('2026-01-01T00:00:00Z')
+  const OLDER = new Date('2025-01-01T00:00:00Z')
+  /** A repo with a page source and a build of it in `dir`, the build older than the source. */
+  const oldBuild = (dir: string) => {
     const d = repo()
-    mkdirSync(join(d, 'dist'))
-    writeFileSync(join(d, 'dist', 'index.html'), '<h1>Acme</h1>')
+    mkdirSync(join(d, dir), { recursive: true })
+    writeFileSync(join(d, dir, 'index.html'), '<h1>Acme</h1>')
     writeFileSync(join(d, 'index.html'), '<h1>Acme, new</h1>')
-    const old = new Date('2026-01-01T00:00:00Z')
-    utimesSync(join(d, 'dist', 'index.html'), old, old)
+    utimesSync(join(d, dir, 'index.html'), OLD, OLD)
+    return d
+  }
+
+  it('a dist/ older than the change is a problem, never a page to audit (D-285)', async () => {
+    const d = oldBuild('dist')
     const c = configOf({ base: NOBODY })
-    const stale = await resolvePages(c, d, { changedPaths: ['index.html'] })
-    if ('problem' in stale) throw new Error(stale.problem)
-    stops.push(stale.stop)
-    expect(stale.note).toBe(
-      'dist/ is older than your change: build first, or this audits old output',
-    )
-    // dist/ newer than the change: no note
-    const older = new Date('2025-01-01T00:00:00Z')
-    utimesSync(join(d, 'index.html'), older, older)
+    expect(await resolvePages(c, d, { changedPaths: ['index.html'] })).toEqual({
+      stale: true,
+      problem:
+        'before-done: dist/ is older than your change (index.html): build, then finish again. This is not a pass.',
+    })
+    // dist/ newer than the change, or no change noted: the pages are served
+    const none = await resolvePages(c, d, { changedPaths: [] })
+    if ('problem' in none) throw new Error(none.problem)
+    stops.push(none.stop)
+    utimesSync(join(d, 'index.html'), OLDER, OLDER)
+    // a broken symlink in dist/ does not crash the walk
+    symlinkSync(join(d, 'nowhere'), join(d, 'dist', 'broken'))
     const newer = await resolvePages(c, d, { changedPaths: ['index.html'] })
     if ('problem' in newer) throw new Error(newer.problem)
     stops.push(newer.stop)
     expect(newer.note).toBeUndefined()
-    // a broken symlink in dist/ does not crash the walk
-    symlinkSync(join(d, 'nowhere'), join(d, 'dist', 'broken'))
-    const linked = await resolvePages(c, d, { changedPaths: ['index.html'] })
-    if ('problem' in linked) throw new Error(linked.problem)
-    stops.push(linked.stop)
-    expect(linked.note).toBeUndefined()
-    const fresh = await resolvePages(c, d, { changedPaths: [] })
-    if ('problem' in fresh) throw new Error(fresh.problem)
-    stops.push(fresh.stop)
-    expect(fresh.note).toBeUndefined()
+  })
+
+  it('a start command that serves an old build is a problem, and the server is not started (D-285)', async () => {
+    const SERVER = `require("fs").writeFileSync("started","1");require("http").createServer((q,r)=>r.end("ok")).listen(process.env.PORT,"127.0.0.1")`
+    const d = oldBuild('dist/demo')
+    const c = configOf({ start: `node -e '${SERVER}'`, built: 'dist/demo' })
+    writeFileSync(join(d, 'more.css'), 'a{}')
+    expect(await resolvePages(c, d, { changedPaths: ['index.html', 'more.css'] })).toEqual({
+      stale: true,
+      problem:
+        'before-done: dist/demo/ is older than your change (index.html and 1 more): build, then finish again. This is not a pass.',
+    })
+    expect(existsSync(join(d, 'started'))).toBe(false)
+    expect(await resolvePages(c, repo(), { changedPaths: ['index.html'] })).toEqual({
+      stale: true,
+      problem:
+        'before-done: dist/demo/ does not exist: build, then finish again. This is not a pass.',
+    })
+    // built again: the server starts and the pages are audited
+    const now = new Date(Date.now() + 5000)
+    utimesSync(join(d, 'dist', 'demo', 'index.html'), now, now)
+    const r = await resolvePages(c, d, { changedPaths: ['index.html', 'more.css'] })
+    if ('problem' in r) throw new Error(r.problem)
+    stops.push(r.stop)
+    expect(r.note).toBeUndefined()
+    // no "built" key: it runs, and says what it cannot see
+    const { built: _, ...rest } = c
+    const blind = await resolvePages(rest, d, { changedPaths: ['index.html'] })
+    if ('problem' in blind) throw new Error(blind.problem)
+    stops.push(blind.stop)
+    expect(blind.note).toContain('names no "built" folder')
+  })
+
+  it('refuses a "built" outside the repo, or without a start command', () => {
+    const read = (o: object) => {
+      const d = repo()
+      writeFileSync(join(d, '.forspring-ui-check.json'), JSON.stringify(o))
+      const r = readCheckConfig(d)
+      return 'problem' in r ? r.problem : r.config.built
+    }
+    expect(read({ start: 'x', built: 'dist/demo' })).toBe('dist/demo')
+    expect(read({ start: 'x', built: '../dist' })).toContain(
+      '"built" must be a folder inside the repo',
+    )
+    expect(read({ start: 'x', built: '/dist' })).toContain(
+      '"built" must be a folder inside the repo',
+    )
+    expect(read({ built: 'dist' })).toContain('"built" goes with "start"')
   })
 
   it('with no start, no server and no dist/, says what to add', async () => {

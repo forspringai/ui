@@ -577,7 +577,9 @@ test('R1: no rule throws on any generated box set, on a phone, a wide window and
     }),
     RUNS,
   )
-})
+  // Its own limit: the work grows with every rule (4.4 s alone with the rules of kit train 2, the default is 5 s), and it proves that no
+  // rule throws, not that they are fast.
+}, 30_000)
 function afterEachReset() {
   const g = globalThis as Record<string, unknown>
   for (const k of [
