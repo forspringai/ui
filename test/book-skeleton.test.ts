@@ -10,7 +10,7 @@
 // --marketing: 0 errors at four widths, light and dark.
 // `UPDATE_SKELETON=1 pnpm exec vitest run test/book-skeleton.test.ts` writes the fixtures again.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
@@ -22,6 +22,7 @@ import {
   SLIDE_CSS,
   slidesMarkup,
 } from '../scripts/book.ts'
+import { inkBounds } from '../src/ink-bounds.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
@@ -170,8 +171,37 @@ describe("page 09's slides page", () => {
     const page = read(FIXTURE)
     expect(styleOf(page)).toBe(`${FOOTER_CSS}\n${SLIDE_CSS}`)
     expect(flat(page)).toContain(slidesMarkup(KIT_BRAND))
-    expect(String(SAMPLES.slides!())).toContain(slidesMarkup('../brand/'))
+    const slides = [
+      ...slidesMarkup('../brand/').matchAll(/<li class="slide">([\s\S]*?)<\/li>/g),
+    ].map((m) => m[1]!)
+    expect(slides).toHaveLength(5)
+    for (const slide of slides)
+      expect(String(SAMPLES.slides!())).toContain(`<div class="slide">${slide}</div>`)
     expect(read('dist/book/09-slides.html')).toContain(SLIDE_CSS)
+  })
+
+  // An agent with only the book wrote the types' names on real slides (22 Dec): the label is the topic, the type is the book's caption.
+  test('no slide carries the name of its type; the sample has it outside each slide', () => {
+    const sample = String(SAMPLES.slides!())
+    const types = [
+      ...sample.matchAll(/<li class="book-slide-type"><small>([^<]+)<\/small><div class="slide">/g),
+    ].map((m) => m[1]!)
+    expect(types).toEqual(['Titel', 'Udsagn', 'To kolonner', 'Tal', 'Afslutning'])
+    const topics = [...read(FIXTURE).matchAll(/<p class="slide-topic">([^<]+)<\/p>/g)].map(
+      (m) => m[1]!,
+    )
+    expect(topics).toHaveLength(5)
+    for (const t of topics) expect(types).not.toContain(t)
+  })
+
+  // The file's free space on its left is moved out, as on page 03's poster: a sixth of the height, for every product's logo.
+  test("the title slide's figure starts where the title starts", () => {
+    for (const p of readdirSync(join(root, 'dist/brand'))) {
+      const svg = read(`dist/brand/${p}/logo.svg`)
+      const [x, , , height] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number)
+      expect((inkBounds(svg).left - x!) / height!, p).toBeCloseTo(1 / 6, 2)
+    }
+    expect(SLIDE_CSS).toContain('transform: translateX(calc(var(--space-11) / -6));')
   })
 
   test('the logo stands once, on the title slide; no slide carries the mark alone', () => {

@@ -21,6 +21,8 @@ createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
   let file = normalize(join(root, path))
   if (!file.startsWith(root)) return void res.writeHead(403).end()
+  // The design book's page for a wrong address asks the site's root for the kit's CSS, which is dist/ here (D-289).
+  if (/^\/[a-z]+\.css$/.test(path)) file = join(root, 'dist', path)
   try {
     if (statSync(file).isDirectory()) file = join(file, 'index.html')
     statSync(file)

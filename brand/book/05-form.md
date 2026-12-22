@@ -18,7 +18,7 @@ Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
 - `--rhythm-section` er {{rhythm:section}}: mellem sidens afsnit og mellem `main` og footeren.
 - Inde i et felt: `--rhythm-field` er {{rhythm:field}} under etiketten og `--rhythm-help` er {{rhythm:help}} over hjælpeteksten.
 - Afsnit i en app: en `section` uden klasse i `main` står `--rhythm-section` fra afsnittet før. Kittet gør det selv. Skriv ingen margin.
-- Flader på en markedsside: en `section class="band"` har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. Mellem to flader står `--rhythm-flow` fra `main`. Den første flade har ingen luft foroven fordi `main` allerede står `--page-top-gap` under baren. Se [Markedssiden](12-agenter.md#markedssiden).
+- Flader på en markedsside: en `section class="band"` har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. `main` sætter `--rhythm-flow` mellem to flader. Den første flade har ingen luft foroven fordi `main` allerede står `--page-top-gap` under baren. Se [Markedssiden](12-agenter.md#markedssiden).
 - Tjekket `block-gap` melder en stak med to forskellige afstande. Tjekket `stacked-touch` melder to blokke der rører hinanden.
 
 :::sample rhythm
@@ -37,6 +37,7 @@ Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
 - Telefon til og med {{breakpoint:phone}}: én kolonne. I CSS skrives det `@media (max-width: 560px)`.
 - Tablet til og med {{breakpoint:tablet}}: sidemenuen foldes sammen.
 - Bred fra {{breakpoint:wide}}: siden har sin fulde bredde. Indholdet bliver ikke bredere.
+- Skriv tallet i `@media`. En CSS-variabel virker ikke dér. Brug kun tallene her. Alle andre steder skriver du en variabel og aldrig et tal.
 
 :::sample breakpoints
 :::

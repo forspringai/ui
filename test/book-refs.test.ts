@@ -111,6 +111,23 @@ describe('the book names only what the kit has', () => {
     expect(missing).toEqual([])
   })
 
+  // package.json `files` leaves docs/ and brand/ out, so a reader who looks in node_modules finds nothing (the read of 22 Dec).
+  test('a file of the repo that the install does not have is a link to the repo', () => {
+    const missing: string[] = []
+    let found = 0
+    for (const f of readdirSync(join(root, 'brand/book')).filter((f) => /^\d\d-/.test(f))) {
+      const text = read(`brand/book/${f}`).replace(/^```[\s\S]*?^```$/gm, '')
+      for (const m of text.matchAll(/`((?:docs|brand)\/[\w./-]+\.\w+)`(\]\([^)]*\))?/g)) {
+        found++
+        if (m[2] !== `](https://github.com/forspringai/ui/blob/main/${m[1]})`)
+          missing.push(`${f}: ${m[1]}`)
+        else if (!existsSync(join(root, m[1]!))) missing.push(`${f}: no file ${m[1]}`)
+      }
+    }
+    expect(missing).toEqual([])
+    expect(found).toBeGreaterThan(5)
+  })
+
   test('(d) every file or folder path named in code exists in the kit', () => {
     const missing: string[] = []
     for (const { page, text } of codes) {

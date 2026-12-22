@@ -32,6 +32,7 @@
     "test/audit-forms-browser.test.ts",
     "test/audit-site-browser.test.ts",
     "test/book-audit-browser.test.ts",
+    "test/book-command-browser.test.ts",
     "test/audit-motion-browser.test.ts",
     "test/audit-measurements-browser.test.ts"
   ],

@@ -22,7 +22,7 @@ Hver side i en app starter med kittets bar over `main`. Baren har produktets fig
 ```
 
 ## Knapper
-Kun én farvet knap på hver side. Det er sidens hovedhandling. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. Alle andre knapper er `ghost`. Teksten siger hvad der sker.
+Kun én farvet knap på hver side. Det er sidens hovedhandling. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. Alle andre knapper er `ghost`. En knap der sletter er rød og hedder `danger`. Teksten siger hvad der sker.
 
 :::sample button
 :::
@@ -43,7 +43,7 @@ Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under når den hjæ
 - En formular har klassen `form`. Så står felterne med rytmens afstand og formularen bliver ikke for bred.
 - Hvert felt er en `.field` med en `label` og så en `input`, `select` eller `textarea`. Etikettens `for` er feltets `id`.
 - Afkrydsninger der hører sammen står i et `fieldset` med en `legend`.
-- Et enkelt afkrydsningsfelt står i en `label` med klassen `check`.
+- Et enkelt afkrydsningsfelt står i en `label` med klassen `check`. Brug det også når noget skal være til eller fra. En [kontakt](#kontakt-tænd-og-sluk) hører ikke til i en formular der gemmes med en knap.
 - Knapperne står til sidst i `actions`. Den farvede står først og `ghost` efter.
 
 :::sample form
@@ -79,13 +79,18 @@ Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under når den hjæ
 ## Kort
 Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3 som her.
 
+Mærke og tekst står i én `div` mellem titlen og knapperne. Så er der {{rhythm:stack}} mellem mærket og teksten og {{rhythm:flow}} ned til knappen. Uden den `div` får kortet to afstande og tjekket advarer med `block-gap`. Er der kun ét afsnit kan du undvære den.
+
 :::sample card
 :::
 
 ```html
 <div class="card">
   <h3>Acme A/S</h3>
-  <p>Kunde siden 2021. Tre aktive abonnementer.</p>
+  <div>
+    <p><span class="tag success">Betalt</span></p>
+    <p>Fast kunde. Fakturaen sendes på mail.</p>
+  </div>
   <div class="actions">
     <button class="ghost" type="button">Åbn kunden</button>
   </div>
@@ -94,7 +99,7 @@ Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele 
 
 ## Tabeller
 - En tabel er til rækker man sammenligner på tværs af kolonner.
-- Tal og beløb står til højre med klassen `num`. Beløb skrives på dansk: 12.400,00. Datoer skrives 1. december 2026.
+- Tal og beløb står til højre med klassen `num`. Beløb skrives på dansk: 12.400,00. Datoer skrives 1. december 2026. Beløbene i eksemplet er eksempeltal.
 - Tabellen står i en ramme med `role="region"` og et navn. Rammen kan rulle.
 - På en telefon beholder tabellen sine overskrifter. Tre korte kolonner passer i rammen. Skjul en kolonne på en telefon med klassen `phone-hide` på overskriften og cellerne. En bredere tabel ruller vandret og første kolonne bliver stående. Fem kolonner ruller altid på en telefon.
 - En handling på en række er en lille `ghost`-knap i sidste kolonne. Skjulte ord i `visually-hidden` gør knappens navn entydigt. Kolonnens overskrift er også skjult.
@@ -117,7 +122,9 @@ Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele 
 ```
 
 ## Kontakt (tænd og sluk)
-Kontakten er en knap med `role="switch"` i sin egen formular. Den gemmer med det samme: serveren sætter `aria-checked` og tegner siden igen. Den virker uden script. Etiketten står på samme linje i en række med klassen `check` og er også knappens navn. På skærme bredere end {{breakpoint:phone}} står ordet Til eller Fra i knappen. På en telefon viser håndtagets plads det. I en større formular der gemmes med én knap bruger du et afkrydsningsfelt i stedet (se [Formular](#formular)).
+Brug ikke kontakten i en større formular der gemmes med én knap. Dér bruger du et afkrydsningsfelt (se [Formular](#formular)).
+
+Kontakten er en knap med `role="switch"` i sin egen formular. Den gemmer med det samme: serveren sætter `aria-checked` og tegner siden igen. Den virker uden script. Etiketten står på samme linje i en række med klassen `check` og er også knappens navn. På skærme bredere end {{breakpoint:phone}} står ordet Til eller Fra i knappen. På en telefon viser håndtagets plads det.
 
 :::sample switch
 :::
@@ -189,6 +196,7 @@ Hvert spørgsmål er en fold: `details` med klassen `explain`. Spørgsmålet st�
 
 ## Mærker og signaler
 - Et mærke (`tag`) er status eller slags for én ting: Betalt, Forfalden eller Kunde.
+- En neutral tilstand har det grå mærke uden tone: Sendt eller Kladde. Mærket bliver først grønt når det er endt godt: Betalt (se [Status](03-farver.md#status)).
 - Det farvede mærke (`tag primary`) betyder ny eller nuværende, for eksempel Ny eller Denne enhed. Det er aldrig en status.
 - Et signal er tilstanden for noget der bliver overvåget. Formen siger det også: prik er i orden, trekant er vær opmærksom, rombe er nede og ring er slukket.
 - En besked er en hel sætning til personen.
@@ -212,4 +220,4 @@ En besked har altid en tone, et ikon og en tekst. Tonen er aldrig kun farve.
 - {{motion:slow}} på en markedsside.
 - Ingen bevægelse når brugeren har slået det fra.
 
-Alle komponenter og regler for hvornår man bruger hvilken står i kittets `docs/usage.md`. Demoen viser dem alle.
+Alle komponenter og regler for hvornår man bruger hvilken står i [`docs/usage.md`](https://github.com/forspringai/ui/blob/main/docs/usage.md) i kittets repo. Filen følger ikke med når kittet installeres.

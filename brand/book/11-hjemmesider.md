@@ -12,7 +12,7 @@ hero: speed
 - Indhold er aldrig bredere end cirka 1200 px. En lang artikel eller en liste med spørgsmål er højst 860 px bred.
 - Afsnittene skifter mellem `background` og `muted`. Højst én mørk flade pr. side.
 - Start fra [Markedssiden](12-agenter.md#markedssiden). Den har bar, hero, trin, priser, citat, spørgsmål og footer og giver 0 fejl i tjekket med `--marketing`.
-- Typeskalaen står på [Skrift](04-skrift.md#den-store-overskrift). Den lange vejledning om billeder står i `brand/marketing.md` i kittets repo. Den følger ikke med når kittet installeres.
+- Typeskalaen står på [Skrift](04-skrift.md#den-store-overskrift). Den lange vejledning om billeder står i [`brand/marketing.md`](https://github.com/forspringai/ui/blob/main/brand/marketing.md) i kittets repo. Den følger ikke med når kittet installeres.
 - En engelsk side følger de samme regler (se [Engelske sider](08-sprog.md#engelske-sider)).
 
 ## Én handling

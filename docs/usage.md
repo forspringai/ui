@@ -960,6 +960,7 @@ named waivers that expire. Wire it in with one script and run it in the console'
 - To add a page: add the file (the next number), write only headings (`##`), paragraphs, lists, tables, bold, code and links, and use a placeholder for every value (`{{color:primary:light}}`, `{{space:4}}`, `{{table:roles}}`, `:::sample button` and `:::`). Link another page as `[text](03-farver.md#roles)`. Run `pnpm run book`: a rule broken in a page fails with `file:line`.
 - A rule value that is not a token (a width, a minimum size) goes in `brand/book/allowed-numbers.json`. A new sample is a name in `SAMPLES` in `scripts/book.ts`, built from the helpers of `src/html.ts`.
 - Commit the rebuilt `dist/book/`; `test/book.test.ts` fails when it is stale.
+- A page's lede is also its description in a search result and a shared link: at most 160 characters. Its share image is `brand/book/share/<page>.png`, drawn from the title by `BRAND_PNG=1 node scripts/book.ts` in Chromium. A new page or a new title needs that run; `test/book-share.test.ts` says so (D-289).
 
 ## Before done: the design check in an agent's Stop hook (D-190)
 

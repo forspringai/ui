@@ -1,5 +1,5 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Figuren er vores grafik · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
+<title>Figuren er vores grafik · Forspring</title><link rel="icon" type="image/png" sizes="32x32" href="../brand/forspring/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="../brand/forspring/favicon-16.png"><link rel="icon" type="image/svg+xml" href="../brand/forspring/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="../brand/forspring/apple-touch-icon-180.png"><link rel="manifest" href="../brand/forspring/site.webmanifest"><meta name="description" content="Vi gentager figuren og holder resten enkelt. Så behøver vi ikke lagerfotos."><link rel="canonical" href="https://design.forspring.ai/07-grafik"><meta property="og:type" content="website"><meta property="og:title" content="Figuren er vores grafik · Forspring"><meta property="og:description" content="Vi gentager figuren og holder resten enkelt. Så behøver vi ikke lagerfotos."><meta property="og:url" content="https://design.forspring.ai/07-grafik"><meta property="og:image" content="https://design.forspring.ai/share/07-grafik.png"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>
 .book-pair-art .book-stack { max-inline-size: none; }
 .book-pair-art .book-sample { max-inline-size: none; }
 /* Two notices side by side, one when two do not fit: under 17rem a notice's words wrap below its icon. */
@@ -28,7 +28,8 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 44px; inline-size: auto; }
+/* As .slide-logo: the file's free space on the left, a sixth of its height, stands outside the line the title starts on. */
+.book-slide-lead img { block-size: 44px; inline-size: auto; transform: translateX(calc(44px / -6)); }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -42,7 +43,7 @@
 .book-corner-mark { display: grid; place-items: start; justify-self: stretch; block-size: var(--space-16); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-fakefield { display: flex; align-items: center; block-size: var(--control-height); padding-inline: var(--space-3); border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
 .book-nowrap { white-space: nowrap; }
-/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
+/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot:
    a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
    and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches.
    The frame and the code in it have ONE font: with the browser's own monospace on the frame and Space Mono in the code, a line's
@@ -95,6 +96,8 @@
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+/* As .slide-logo: the figure starts where the text around it starts. */
+.book-product img, .book-logo img { transform: translateX(calc(44px / -6)); }
 .book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
@@ -237,6 +240,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
+main .prose code.book-command { white-space: normal; }
 .book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }
 .book-contents { list-style: none; padding: 0; display: grid; gap: var(--space-4); max-inline-size: var(--layout-measure); }
 .book-contents li { display: grid; gap: var(--space-1); }
@@ -254,7 +258,7 @@ main.bands { padding-block-end: 0; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .three > .card { margin: 0; }
 .price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); }
+.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
 .quote, .quote blockquote { margin: 0; }
 .quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
 .quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
@@ -265,19 +269,22 @@ main.bands { padding-block-end: 0; }
 .slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .slide > * { margin: 0; }
-.slide h1, .slide-figure { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
+.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
 .slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
 .slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
+.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-11); inline-size: auto; }
+/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
+.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
 }
 .book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
 .book-sample .slides { align-items: stretch; justify-items: stretch; }
+.book-slide-type { display: grid; grid-template-rows: auto 1fr; gap: var(--space-2); align-items: stretch; justify-items: stretch; }
+.book-slide-type > small { color: var(--muted-foreground); }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }</style></head>
@@ -291,5 +298,5 @@ main.bands { padding-block-end: 0; }
 <section><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="ikoner">Ikoner</h2>
 <ul class="prose"><li>Vi bruger Lucide. Kittets <code>icon()</code> tegner dem fra kittets eget udvalg.</li><li>Et ikon er lige så højt som teksten ved siden af. Stregen er tekstens farve.</li><li>Et ikon har altid en tekst ved siden af. Står det alene har knappen et navn.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="icons"><div class="book-icons"><span class="book-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><b>Betalt</b></span><span class="book-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><b>Forfalden</b></span><span class="book-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><b>Bemærk</b></span><span class="book-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><b>Søg</b></span></div></div></div></div></section>
 <section><h2 id="billeder">Billeder</h2>
-<p class="prose">Vi viser ingen genererede billeder af steder eller ting. Ingen robotter, printplader eller glimt.</p></section><nav class="book-pager" aria-label="Sider"><a href="06-komponenter.html">← Komponenter</a><a href="08-sprog.html">Sådan skriver vi →</a></nav><small class="book-build">Kit v0.126.0<!--build--></small></main></div>
+<p class="prose">Vi viser ingen genererede billeder af steder eller ting. Ingen robotter, printplader eller glimt.</p></section><nav class="book-pager" aria-label="Sider"><a href="06-komponenter.html">← Komponenter</a><a href="08-sprog.html">Sådan skriver vi →</a></nav><small class="book-build">Kit v0.127.0<!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>

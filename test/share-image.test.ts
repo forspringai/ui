@@ -1,7 +1,7 @@
 // shareImage() (D-70, hub tick ayt): the family's share image as SVG, pure, from a page's h1.
 import { expect, test } from 'vitest'
 import { ROLES } from '../src/family.ts'
-import { MARK_PATHS } from '../src/html.ts'
+import { MARK_PATHS, type Product } from '../src/html.ts'
 import { inkBounds } from '../src/ink-bounds.ts'
 import { LOCKUPS } from '../src/lockups.ts'
 import { headlineWidth, shareImage, tokens } from '../src/share-image.ts'
@@ -30,30 +30,35 @@ test("the template's look: 1200 x 630, the paper ground, ink headline, muted dom
   expect(size(svg)).toBe(72)
 })
 
-// The lockup's file has the whole clear space as its margin (D-284); the box grew with it, so the doll did not move.
-test('the doll of a lockup is 88 px tall and starts at 83, in both sizes', () => {
-  for (const [size, top] of [
-    ['1200x630', 465],
-    ['1080x1080', 915],
-  ] as const) {
-    const svg = shareImage({ headline: 'x', domain: 'x.example', product: 'sitespring', size })
-    const [x, y, height] = /<svg x="(\d+)" y="(\d+)" width="\d+" height="(\d+)"/
-      .exec(svg)!
-      .slice(1)
-      .map(Number) as [number, number, number]
-    const [boxX, boxY, , boxH] = LOCKUPS.sitespring.viewBox.split(' ').map(Number) as [
-      number,
-      number,
-      number,
-      number,
-    ]
-    const doll = inkBounds(MARK_PATHS)
-    const scale = height / boxH
-    expect(Math.round((doll.bottom - doll.top) * scale)).toBe(88)
-    expect(Math.round(x + (doll.left - boxX) * scale)).toBe(83)
-    expect(Math.round(y + (doll.top - boxY) * scale)).toBe(top)
-  }
-})
+// The lockup's file has the whole clear space as its margin (D-284). It stands outside the column: the figure's ink starts where the
+// headline starts, for every product (D-289).
+test.each(Object.keys(LOCKUPS) as Product[])(
+  '%s: the figure starts under the headline and is 88 px tall, in both sizes',
+  (product) => {
+    for (const [size, top] of [
+      ['1200x630', 465],
+      ['1080x1080', 915],
+    ] as const) {
+      const svg = shareImage({ headline: 'x', domain: 'x.example', product, size })
+      const headline = Number(/<tspan x="(\d+)"/.exec(svg)![1])
+      const [x, y, height] = /<svg x="(\d+)" y="(\d+)" width="\d+" height="(\d+)"/
+        .exec(svg)!
+        .slice(1)
+        .map(Number) as [number, number, number]
+      const [boxX, boxY, , boxH] = LOCKUPS[product].viewBox.split(' ').map(Number) as [
+        number,
+        number,
+        number,
+        number,
+      ]
+      const doll = inkBounds(MARK_PATHS)
+      const scale = height / boxH
+      expect(Math.round((doll.bottom - doll.top) * scale)).toBe(88)
+      expect(Math.round(x + (doll.left - boxX) * scale)).toBe(headline)
+      expect(Math.round(y + (doll.top - boxY) * scale)).toBe(top)
+    }
+  },
+)
 
 test("Forspring's lockup by default, the doll in ink; a product's doll in its light accent", () => {
   expect(shareImage({ headline: 'x', domain: 'forspring.ai' })).toContain('aria-label="Forspring"')

@@ -58,6 +58,8 @@ demo/index.ts      the demo page and the standard pages, drawn with src/html.ts 
 demo/account-home.html  parity fixture: the account's home markup on this package's CSS
 scripts/build.ts   pnpm build: tokens/, css/, src/html.ts -> dist/; brand files to dist/brand/ and brand/
 scripts/brand-png.ts  renders the brand PNGs from the SVGs in Chromium (Playwright)
+scripts/book-share.ts  the design book's share images, brand/book/share/ (Chromium, only with BRAND_PNG=1, D-289)
+scripts/brand-zip.ts  the brand files in one zip, which infra/design-worker/build.sh puts beside the book's pages (D-289)
 scripts/wordmarks.py  outlines the product names into brand/wordmarks.json (run by hand, D-18)
 brand/             README.md (the rules), voice.md, marketing.md (D-22), charts.md (D-27), wordmarks.json, <product>/ the
                    generated brand files, templates/ email, deck and social templates on the token values, slides/ the deck template (D-271)
@@ -106,7 +108,7 @@ pnpm audit <url>  # the design audit (dist/audit/cli.js); see README "Run the au
 
 Node 22.18 or later (the build runs TypeScript directly). `pnpm build` starts NO browser (D-269): it reads the
 committed brand PNGs from dist/brand/. `BRAND_PNG=1 pnpm build` renders them in Chromium (only on a box that may run
-one, worker-trial-3, never ralph). The audit tests need Chromium: `pnpm exec playwright install chromium` once per machine.
+one, worker-trial-3, never ralph), the book's share images too (`BRAND_PNG=1 node scripts/book.ts` for those alone). The audit tests need Chromium: `pnpm exec playwright install chromium` once per machine.
 
 ## CI (ui D-31)
 
@@ -141,7 +143,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
 ## Using it in a product
 
 ```
-"@forspring/ui": "github:forspringai/ui#v0.113.0"
+"@forspring/ui": "github:forspringai/ui#v0.127.0"
 ```
 
 - Server-rendered pages: `tokens.css`, `fonts.css`, `components.css` in that order (plus

@@ -59,6 +59,8 @@ serve the same files from `dist/brand/` (see the package README, "Marks, wordmar
 
 The PNGs are the light variant. On a dark ground use the SVG, which switches by itself.
 `logo-1200x300.png` is left-aligned, so an e-mail starts the logo with its text; where the logo is centred, use `logo.svg`.
+Where `logo.svg` stands in a column with text, the doll starts where the text starts and the clear space goes outside: move the
+file a sixth of its height to the left (`transform`, D-289). `shareImage()` does it. An e-mail keeps the space in the picture.
 **The logo on Stripe stays the file that is there now.** Nobody changes it without looking at the Stripe page first. If it must
 change one day, make a picture from `logo.svg` with equal space on all sides, not the left-aligned one.
 
@@ -231,7 +233,8 @@ geometry.
   Ink at 25% in light, the ground at 25% in dark. Never on a card or a section.
 - **Breakpoints** (`breakpoint`, ui D-27): phone 560 px (the phone floors, one column), tablet 800 px (a
   sidebar folds), wide 1280 px (full width). Each is the widest the smaller layout goes:
-  `@media (max-width: 560px)` is "on a phone"; in Tailwind, `max-phone:`.
+  `@media (max-width: 560px)` is "on a phone"; in Tailwind, `max-phone:`. The number is written there because a custom
+  property does not work inside `@media`; it is always one of these three.
 - **Motion** (`tokens/motion.json`, ui D-27): `motion.duration.fast` 0.15 s for a control's state,
   `base` 0.25 s for something moving in a product, `slow` 0.6 s for marketing, `pulse` 1.4 s for a
   loading loop; `motion.ease.standard` (CSS's ease) and `motion.ease.out` for things arriving. Every

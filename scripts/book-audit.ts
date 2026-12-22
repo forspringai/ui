@@ -151,7 +151,10 @@ export function toRuns(results: readonly PageResult[]): Run[] {
   })
 }
 
-/** The pages the book has: one per brand/book/NN-*.md, and the contents page. A page built from nothing is a page too. */
+/**
+ * The pages the book has: one per brand/book/NN-*.md, and the contents page. A page built from nothing is a page too, and so is
+ * 404, the page for a wrong address.
+ */
 export function bookPages(root = ROOT): string[] {
   const sources = readdirSync(join(root, 'brand/book')).filter((f) => /^\d\d-.+\.md$/.test(f))
   const built = readdirSync(join(root, 'dist/book')).filter((f) => f.endsWith('.html'))
@@ -176,14 +179,12 @@ const TYPES: Record<string, string> = {
 /** Serves `root` on a free loopback port. */
 async function serve(root: string): Promise<{ base: string; close: () => Promise<unknown> }> {
   const server = createServer((req, res) => {
-    const file = normalize(
-      join(root, decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)),
-    )
-    try {
-      if (!file.startsWith(root + sep) || !statSync(file).isFile()) throw new Error('not a file')
-    } catch {
-      return void res.writeHead(404).end()
-    }
+    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    // The page for a wrong address asks the site's root for the kit's CSS, which is dist/ here (D-289).
+    const file = [join(root, path), join(root, 'dist', path)]
+      .map((f) => normalize(f))
+      .find((f) => f.startsWith(root + sep) && statSync(f, { throwIfNoEntry: false })?.isFile())
+    if (!file) return void res.writeHead(404).end()
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
     createReadStream(file).pipe(res)
   })
