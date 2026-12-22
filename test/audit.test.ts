@@ -45,6 +45,7 @@ import {
 } from '../src/audit/audit.ts'
 import {
   type BasicsFinding,
+  oneCurrent,
   pageOverflowX,
   tableScrollNeedless,
 } from '../src/audit/basics-measures.ts'
@@ -2228,15 +2229,19 @@ describe('phone-width bar and list options (D-132)', () => {
     expect(r.heights).toEqual([32])
   }, 60_000)
 
-  test('D-142: at 320 px the long app name is cut with an ellipsis (its box holds less than its text)', async () => {
+  // D-279 supersedes D-142's ellipsis: the long app name is shown whole or not at all (the mark only), never cut.
+  test('D-279: at 360 px the long app name is not cut by an ellipsis: its box holds all its text, or it is out of the brand', async () => {
     const r = await at('bar-one-look.da.html', 360, () => {
       const word = document.querySelector<HTMLElement>('.brand .word')!
+      const b = word.closest('.brand')!.getBoundingClientRect()
       return {
         cut: word.scrollWidth > word.clientWidth + 0.5,
         ellipsis: getComputedStyle(word).textOverflow,
+        drawn: word.getBoundingClientRect().top < b.bottom - 1,
       }
     })
-    expect(r).toEqual({ cut: true, ellipsis: 'ellipsis' })
+    // at 360 this bar has room for the whole word (drawn); the mark-only look is read in bar-word-cut's tests
+    expect(r).toEqual({ cut: false, ellipsis: 'clip', drawn: true })
   }, 60_000)
 
   test("D-142: the page header's pageMenu button has no border at 390 and 1440", async () => {
@@ -8152,7 +8157,10 @@ describe('text rules (D-256)', () => {
     const r = await run('text-em-dash-red')
     const f = of(r, 'em-dash')
     expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
-    expect(ids(r, 'em-dash')).toEqual(['em', 'en', 'cell'])
+    // a cell that is only a dash is a placeholder; "3 kunder – 2 svar" and a date before a pause are no date range (D-283)
+    expect(ids(r, 'em-dash')).toEqual(
+      ['em', 'en', 'cell', 'cell-en > span', 'count', 'half'].map((x) => x.split(' > ').pop()!),
+    )
     expect(of(await run('text-em-dash-green'), 'em-dash')).toEqual([])
   }, 90_000)
 
@@ -8325,6 +8333,313 @@ describe('cell-two-facts (D-260)', () => {
       browser,
     )
     expect(two(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// table-header-cells (D-273): a heading over every column. Always an error.
+describe('table-header-cells (D-273)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const heads = (r: AuditResult) => all(r).filter((f) => f.rule === 'table-header-cells')
+
+  test('3 headings over 4 cells and an empty header cell are one error per table', async () => {
+    const r = await audit(
+      options([fx('table-header-cells-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = heads(r).filter((x) => x.width === 1280)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+      'table#empty-header',
+      'table#three-over-four',
+    ])
+    expect(f.find((x) => x.selector.endsWith('three-over-four'))!.value).toMatch(
+      /3 headings over 4 cells in 2 rows/,
+    )
+    expect(heads(r).filter((x) => x.width === 380)).toHaveLength(f.length)
+  }, 60_000)
+
+  test('colspan, rowspan, hidden header text, an aria-label, a presentation table and a table with no th have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('table-header-cells-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(heads(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// short-value-wraps (D-274): a date, a time or a number with a unit drawn on two lines or more. Always an error.
+describe('short-value-wraps (D-274)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const wraps = (r: AuditResult) => all(r).filter((f) => f.rule === 'short-value-wraps')
+
+  test('a date in a narrow column over three lines is an error at 380 px', async () => {
+    const r = await audit(
+      options([fx('short-value-wraps-red')], { widths: [380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = wraps(r)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(
+      ['li#row-date', 'td#text-date', 'time'].sort(),
+    )
+    expect(f.find((x) => x.selector.endsWith('td#text-date'))!.value).toMatch(
+      /^"12 December 2026" is a short value drawn on \d lines/,
+    )
+  }, 60_000)
+
+  test('a time on one line, long prose, a long address and a code have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('short-value-wraps-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(wraps(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a long time in running text wraps in a card at 380 px and does not widen the page; one in a cell stays on its line', async () => {
+    const page = await browser.newPage({ viewport: { width: 380, height: 900 } })
+    try {
+      await page.goto(fx('short-value-wraps-green'))
+      const m = await page.evaluate(() => {
+        const lines = (sel: string) =>
+          new Set([...document.querySelector(sel)!.getClientRects()].map((r) => Math.round(r.top)))
+            .size
+        return {
+          running: lines('#long-time'),
+          bullet: lines('#bullet time'),
+          cell: lines('#time-nowrap time'),
+          page: document.documentElement.scrollWidth,
+          digits: getComputedStyle(document.querySelector('#long-time')!).fontVariantNumeric,
+        }
+      })
+      expect(m.running).toBeGreaterThan(1)
+      expect(m.bullet).toBeGreaterThan(1)
+      expect(m.cell).toBe(1)
+      expect(m.page).toBeLessThanOrEqual(380)
+      expect(m.digits).toBe('tabular-nums')
+    } finally {
+      await page.close()
+    }
+  }, 60_000)
+})
+
+// row-overlap (D-275): the drawn text of one child covers a sibling in a row. Always an error.
+describe('row-overlap (D-275)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const over = (r: AuditResult) => all(r).filter((f) => f.rule === 'row-overlap')
+
+  test('a long address and a long URL drawn past a fixed text box over the button beside them are errors at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('row-overlap-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const w of [1280, 380]) {
+      const f = over(r).filter((x) => x.width === w)
+      expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+        'div#flex-row',
+        'div#grid-row',
+      ])
+    }
+  }, 60_000)
+
+  test('the kit row with the same address, a badge on an avatar and an open menu have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('row-overlap-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(over(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// card-padding-even (D-276): the space above a card's text and below it differ by more than 8px. Always an error.
+describe('card-padding-even (D-276)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const even = (r: AuditResult) => all(r).filter((f) => f.rule === 'card-padding-even')
+
+  test('a last paragraph with a bottom margin inside a card is an error', async () => {
+    const r = await audit(
+      options([fx('card-padding-even-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = even(r)
+    expect(f).toHaveLength(4)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f[0]!.selector).toMatch(/div#empty-state$/)
+  }, 60_000)
+
+  test('an even card, a stretched card, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('card-padding-even-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(even(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// one-current (D-277): one item of a menu is marked as the page. Always an error.
+describe('one-current (D-277)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const one = (r: AuditResult) => all(r).filter((f) => f.rule === 'one-current')
+
+  test('two items marked in one nav, and one item that only looks current, are an error each', async () => {
+    const r = await audit(
+      options([fx('one-current-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const width of [1280, 380])
+      for (const theme of ['light', 'dark']) {
+        const f = one(r).filter((x) => x.width === width && x.theme === theme)
+        expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(['a', 'a'])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+  }, 60_000)
+
+  test('one marked item, aria-current=false, a parent and child on two levels, the language switch and the product switcher have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('one-current-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(one(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a hovered item that shares the current look is not named', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    try {
+      await page.goto(fx('one-current-green'))
+      await page.hover('#hover-me')
+      expect(await page.evaluate(oneCurrent as () => BasicsFinding[])).toEqual([])
+    } finally {
+      await page.close()
+    }
+  }, 60_000)
+})
+
+// stacked-touch under the bar (D-278): the first box of main touches the bar above it. Always an error.
+describe('stacked-touch under the bar (D-278)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const st = (r: AuditResult) => all(r).filter((f) => f.rule === 'stacked-touch')
+
+  test('a card at 0 px under the bar is an error, at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-bar-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    for (const w of [1280, 380]) {
+      const f = st(r).filter((x) => x.width === w)
+      expect(f).toHaveLength(1)
+      expect(f[0]!.severity).toBe('error')
+      expect(f[0]!.value).toMatch(/the first box of the page touches the bar/)
+    }
+  }, 60_000)
+
+  test('the kit standard page and a full-bleed band under the bar have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('stacked-touch-bar-green'), fx('stacked-touch-bar-band')], {
+        widths: [1280, 380],
+        themes: ['light', 'dark'],
+      }),
+      browser,
+    )
+    expect(st(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+    // both rules pass on the same page: the card sits 24 px under the bar, the most bar-gap allows
+    expect(all(r).filter((f) => f.rule === 'bar-gap')).toEqual([])
+  }, 60_000)
+})
+
+// bar-word-cut (D-279): a brand word cut by an ellipsis, or a tab strip cut with no fade. Always an error.
+describe('bar-word-cut (D-279)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const cut = (r: AuditResult) => all(r).filter((f) => f.rule === 'bar-word-cut')
+  const WIDTHS = [1280, 390, 380]
+
+  test('a brand word cut by an ellipsis and a tab strip with no fade are one error each, at every width', async () => {
+    const r = await audit(
+      options([fx('bar-word-cut-red')], { widths: WIDTHS, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const w of WIDTHS) {
+      for (const t of ['light', 'dark']) {
+        const f = cut(r).filter((x) => x.width === w && x.theme === t)
+        expect(f.map((x) => x.selector.split(' > ').pop()).sort(), `${w} ${t}`).toEqual([
+          'div#strip',
+          'span.word',
+        ])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+    }
+  }, 120_000)
+
+  test('the mark only, the whole word and a tab strip with its fade have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('bar-word-cut-green')], { widths: WIDTHS, themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(cut(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 120_000)
+
+  test('the brand link has the same accessible name with the word shown and with the mark only', async () => {
+    const page = await browser.newPage()
+    try {
+      const names: string[] = []
+      const shown: boolean[] = []
+      for (const w of [1280, 320]) {
+        await page.setViewportSize({ width: w, height: 800 })
+        await page.goto(fx('bar-word-cut-green'))
+        await page.evaluate(() => document.fonts.ready)
+        names.push((await page.locator('a.brand').getAttribute('aria-label')) ?? '')
+        shown.push(
+          await page.locator('a.brand .word').evaluate((el) => {
+            const b = el.closest('.brand')!.getBoundingClientRect()
+            const r = el.getBoundingClientRect()
+            return r.left < b.right - 1 && r.top < b.bottom - 1
+          }),
+        )
+      }
+      expect(shown).toEqual([true, false])
+      expect(names[0]).toBe('Acme Fakturering og Betalinger')
+      expect(names[1]).toBe(names[0])
+      expect(await page.getByRole('link', { name: names[0]! }).count()).toBe(1)
+    } finally {
+      await page.close()
+    }
+  }, 60_000)
+})
+
+// ghost-filled (D-280): a button marked ghost and filled with the primary colour. Always an error.
+describe('ghost-filled (D-280)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const filled = (r: AuditResult) => all(r).filter((f) => f.rule === 'ghost-filled')
+
+  test("a product's base rule that fills the kit's ghost, a ghost link and a barecn ghost is an error each", async () => {
+    const r = await audit(
+      options([fx('ghost-filled-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const width of [1280, 380])
+      for (const theme of ['light', 'dark']) {
+        const f = filled(r).filter((x) => x.width === width && x.theme === theme)
+        expect(f.map((x) => x.selector).sort()).toEqual([
+          'a#kit-link',
+          'button#barecn-ghost',
+          'button#kit-ghost',
+        ])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+  }, 60_000)
+
+  test("a console page in barecn's markup and a console's file order has no finding, light and dark", async () => {
+    const r = await audit(
+      options([fx('barecn-ghost')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(filled(r).map((f) => `${f.width} ${f.theme} ${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 })
 

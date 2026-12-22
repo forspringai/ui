@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<style>
+  /* The product's own row: the text child keeps a fixed width and cannot shrink, so a long address is drawn past its box. */
+  .own-row { display: flex; align-items: center; gap: var(--space-3); }
+  .own-row .text { flex: 0 0 8rem; min-width: 0; }
+  .own-grid { display: grid; grid-template-columns: 8rem auto; gap: var(--space-3); align-items: center; }
+</style>
+<title>row-overlap, red: a long address drawn over the button beside it</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Agents</a></li><li><a href="#">Keys</a></li></ul></nav>
+<main id="box">
+  <h1>Agents</h1>
+  <div class="own-row" id="flex-row">
+    <div class="text">annaholmlongaddressacmeenergi@examplecompanyname.example</div>
+    <button type="button" class="danger">Revoke</button>
+  </div>
+  <div class="own-grid" id="grid-row">
+    <div class="text">https://globex.example/agents/0123456789abcdef0123456789abcdef</div>
+    <button type="button">Copy</button>
+  </div>
+</main>
+</div>
+</div>
+</body>
+</html>

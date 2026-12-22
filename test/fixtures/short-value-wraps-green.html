@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>short-value-wraps, green: a time on one line, long prose and a long address may wrap</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Activity</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Activity</h1>
+  <div class="table-wrap" id="activity" role="region" aria-label="Activity" tabindex="0">
+    <table>
+      <thead><tr><th>What</th><th style="width:5rem">When</th><th>Who</th></tr></thead>
+      <tbody>
+        <tr>
+          <td id="prose">Acme Ltd changed the invoice reminder schedule for the whole quarter and told every customer about it in a long message</td>
+          <td id="time-nowrap"><time datetime="2026-12-12T09:30">12 December 2026, 09:30</time></td>
+          <td id="long-mail" style="overflow-wrap:anywhere">anna.the-very-long-mailbox-name@globex-industries.example</td>
+        </tr>
+        <tr>
+          <td id="name">Globex A/S</td>
+          <td id="short-date"><time datetime="2026-12-12">12 Dec 2026</time></td>
+          <td id="code">INV-2026-000417</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul id="feed">
+    <li id="row-time"><time datetime="2026-12-12">12 December 2026</time></li>
+    <li id="bullet">The next window for the Globex import opens on <time datetime="2026-12-12T09:30">Saturday 12 December 2026 at 09:30 Central European Standard Time</time>, and closes after an hour.</li>
+  </ul>
+  <div class="card" id="note">
+    <h2>Import</h2>
+    <p id="running">Acme's next import starts on <time id="long-time" datetime="2026-12-12T09:30">Saturday 12 December 2026 at 09:30 Central European Standard Time</time>.</p>
+  </div>
+</main>
+</div>
+</div>
+</body>
+</html>

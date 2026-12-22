@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>table-header-cells, green: a heading over every column</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Runs</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Runs</h1>
+  <div class="table-wrap" role="region" aria-label="Steps" tabindex="0">
+    <table id="plain">
+      <thead><tr><th>Step</th><th>Status</th><th>Started</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td>Fetch</td><td>Done</td><td>09:30</td><td>Acme Ltd</td></tr>
+        <tr><td>Parse</td><td>Done</td><td>09:31</td><td>Globex A/S</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap" role="region" aria-label="Spans" tabindex="0">
+    <table id="spans">
+      <thead>
+        <tr><th rowspan="2">Step</th><th colspan="2">Time</th><th rowspan="2">Owner</th></tr>
+        <tr><th>Started</th><th>Ended</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Fetch</td><td>09:30</td><td>09:31</td><td>Acme Ltd</td></tr>
+        <tr><td colspan="3">Parse, no times yet</td><td>Globex A/S</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap" role="region" aria-label="Customers" tabindex="0">
+    <table id="hidden-text">
+      <thead><tr><th>Customer</th><th><span class="visually-hidden">Actions</span></th><th aria-label="Select"></th></tr></thead>
+      <tbody>
+        <tr><td>Acme Ltd</td><td><a href="#">Open</a></td><td><input type="checkbox" aria-label="Select Acme Ltd"></td></tr>
+        <tr><td>Globex A/S</td><td><a href="#">Open</a></td><td><input type="checkbox" aria-label="Select Globex A/S"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <table id="layout" role="presentation">
+    <thead><tr><th>Left</th></tr></thead>
+    <tbody><tr><td>One</td><td>Two</td></tr></tbody>
+  </table>
+  <table id="no-th"><tbody><tr><td>One</td><td>Two</td></tr></tbody></table>
+</main>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>short-value-wraps, red: a date in a narrow column drawn on three lines</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Activity</a></li><li><a href="#">Invoices</a></li></ul></nav>
+<main id="box">
+  <h1>Activity</h1>
+  <div class="table-wrap" id="activity" role="region" aria-label="Activity" tabindex="0">
+    <table>
+      <thead><tr><th>What</th><th style="width:5rem">When</th><th>Who</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Acme Ltd changed the invoice reminder schedule for the whole quarter</td>
+          <td id="time-narrow"><time datetime="2026-12-12T09:30" style="display:inline-block;width:5rem;white-space:normal">12 December 2026, 09:30</time></td>
+          <td>Anna</td>
+        </tr>
+        <tr>
+          <td>Globex A/S added a contact</td>
+          <td id="text-date"><div style="width:5rem">12 December 2026</div></td>
+          <td>Bo</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul id="feed">
+    <li id="row-date" style="width:6rem">12 December 2026</li>
+  </ul>
+</main>
+</div>
+</div>
+</body>
+</html>

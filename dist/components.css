@@ -102,6 +102,18 @@
     text-wrap: pretty;
   }
 
+  /* The last child of a card adds no bottom margin: a paragraph's would add to the padding (the text sat 30px from the top and 48px
+     from the bottom of an empty-state card, card-padding-even). In this layer, after the paragraph's rule, so it wins over it on a
+     page that orders the layers with forspring.base last. */
+  :is(.card, [data-slot="card"]) > :is(p, ul, ol, blockquote, h1, h2, h3, h4):last-child:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-block-end: 0;
+  }
+
+  /* An ApprovalCard's outcome is the last line of its card, inside a live region. */
+  [data-slot="card"] p[data-slot="approval-outcome"]:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-block-end: 0;
+  }
+
   /* Where a line breaks depends on the window, so it is set here, not per page (D-162): a heading balances (no lone word on its last
      line, lines of even length), running text sets pretty. h1 to h3 and p carry theirs above; these are the rest. text-wrap inherits,
      so a classed title or description that is not one of these elements says it itself. Not on tables' cells, buttons, labels,
@@ -141,13 +153,13 @@
      shadcn.css draw it. A Tailwind build keeps the layer order components.css declares, where forspring.base comes after the
      utilities and forspring-shadcn, so the bare a and button rules here would win over its colours and type (D-264). The
      :where(:not(...)) adds no specificity. */
-  a:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  a:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_link);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
   }
 
-  a:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  a:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--_hover);
   }
 
@@ -175,9 +187,14 @@
     font: 600 var(--text-chrome-body)/var(--_control-line) var(--font-sans);
     cursor: pointer;
     border-radius: var(--radius-control);
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* The primary's fill. Not on a barecn button that names another variant (<button class="btn" data-variant="ghost">, D-280): this layer
+     comes after the ones barecn's and shadcn-theme.css's looks sit in, so the fill won over them and every variant was a primary. */
+  button:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--primary);
     color: var(--primary-foreground);
-    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   /* The button's box (D-109, as D-87 does for forms): its height, padding and border are ui's only on a class-less button and
@@ -190,7 +207,7 @@
     border: 1px solid var(--primary);
   }
 
-  button:hover:where(:not([data-forspring-ui] [data-slot])):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  button:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     background: var(--_hover);
     border-color: var(--_hover);
     color: var(--primary-foreground);
@@ -898,6 +915,12 @@
     margin-bottom: var(--rhythm-stack);
   }
 
+  /* A standard page in an app's own kit frame (D-278): there main has no top gap of its own (the guard keeps the base main rule off), so a
+     404 or refusal card touched the bar. The card takes the flow step; --rhythm-flow equals --page-top-gap, the most bar-gap allows. */
+  [data-kit] main > .card.std-page:first-child {
+    margin-top: var(--rhythm-flow);
+  }
+
   .std-page .name .tag {
     margin-inline-start: var(--space-2);
     vertical-align: middle;
@@ -1106,7 +1129,7 @@
     color: var(--foreground);
   }
 
-  .bar-nav a[aria-current] {
+  .bar-nav a[aria-current]:not([aria-current="false"]) {
     background: var(--muted);
     color: var(--foreground);
     font-weight: 600;
@@ -1221,7 +1244,7 @@
 
   /* Where the person is (the page, or the item it sits under): the muted surface, ink and weight.
      No edge rule at the item's side (D-46). */
-  .menu-group a[aria-current] {
+  .menu-group a[aria-current]:not([aria-current="false"]) {
     background: var(--muted);
     color: var(--foreground);
     font-weight: 600;
@@ -1571,6 +1594,17 @@
     text-align: right;
   }
 
+  /* A date or a time in a table cell or a list row is read at a glance and never breaks (tick u2j, D-274): in a cell it was drawn on
+     four lines at 390 px. If the column then does not fit, the table frame scrolls (D-250). In running text a <time> is words like the
+     others: a long one wraps, or it would push a phone's page sideways. */
+  time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(td, th, ul.list > li, .std-people > li) time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    white-space: nowrap;
+  }
+
   .stack > * + * {
     margin-top: var(--rhythm-stack);
   }
@@ -1718,9 +1752,11 @@
     border-top: 1px solid var(--border);
   }
 
+  /* A row's text breaks a long address or URL inside its own box instead of running over the action beside it (D-275). */
   .grow {
     flex: 1;
     min-width: 12rem;
+    overflow-wrap: anywhere;
   }
 
   /* A history (revisions(), D-148): the row's restore form is the row's action, with no margin of its own. */
@@ -2694,8 +2730,10 @@
     font-size: var(--text-content-h3);
   }
 
+  /* 12rem, or what the box leaves beside the icon when that is less (D-281): in a box of 255 px or narrower 12rem did not fit beside
+     the icon, so the text went under it and the icon stood alone above a gap. An action that has no room still goes to its own line. */
   .notice-body {
-    flex: 1 1 12rem;
+    flex: 1 1 min(12rem, calc(100% - var(--text-content-h3) - var(--space-3) - 1px));
     min-width: 0;
   }
 
@@ -4170,6 +4208,16 @@
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     border-bottom: 1px solid var(--border);
+    /* More tabs than room: a fade at each end that has more to scroll to, the chip row's (--chip-fade-start, below; D-279). Both
+       fades are 0 at rest, so a row whose tabs all fit is untouched (its scroll timeline is inactive and the animations do not run);
+       once it scrolls, the start's grows over the first --space-6 and the end's shrinks to 0 over the last. */
+    --chip-fade-end: 0px;
+    mask-image: linear-gradient(to right, transparent, var(--foreground) var(--chip-fade-start), var(--foreground) calc(100% - var(--chip-fade-end)), transparent);
+    animation-name: chip-fade-start, tab-fade-end;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(x self), scroll(x self);
+    animation-range: 0 var(--space-6), calc(100% - var(--space-6)) 100%;
   }
 
   .tab {
@@ -5309,6 +5357,17 @@
     }
   }
 
+  /* The tab row's end fade: its rest value is 0 (the row may fit), so the keyframes name where it starts. */
+  @keyframes tab-fade-end {
+    from {
+      --chip-fade-end: var(--space-6);
+    }
+
+    to {
+      --chip-fade-end: 0px;
+    }
+  }
+
   .chip-row::-webkit-scrollbar {
     display: none;
   }
@@ -5515,16 +5574,52 @@
       min-inline-size: var(--control-touch);
     }
 
+    /* A brand word is shown whole or not at all (D-279, supersedes D-142's ellipsis): the brand wraps its mark and words, and is one
+       line tall, so a word that does not fit beside the mark drops to a second line, pushed past the brand's box by the row gap and
+       clipped (a small clip margin keeps the focus ring). The mark stays; the link's aria-label holds the full name either way. */
     .bar-one-row .brand {
       flex: 0 1 auto;
-      min-width: 0;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      row-gap: var(--space-11);
+      min-width: var(--space-7);
+      max-height: var(--space-11);
+      overflow: clip;
+      overflow-clip-margin: var(--space-1);
+    }
+
+    /* The first line is as tall as the box, so the mark and the word stand on the bar's middle: a line of its own height sat at the top
+       (the lines start there), 8 px over the other items. No width, and the gap after it taken back. */
+    .bar-one-row .brand::before {
+      content: "";
+      flex: none;
+      block-size: var(--space-11);
+      margin-inline-end: calc(-1 * var(--space-2));
     }
 
     .bar-one-row .brand :is(.word, .sub) {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      flex: none;
       white-space: nowrap;
+    }
+
+    /* A brand with no mark (the word only) has nothing to stand for it, so its word is never dropped: it takes a second line of its own
+       words when the row is short (the bar's height holds two). Only when its longest word has no room either (five controls at 320 px)
+       is that word cut at the brand's edge, so it never runs under the next control; give such a bar a mark. */
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img))) {
+      flex-wrap: nowrap;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img)))::before {
+      content: none;
+    }
+
+    .bar-one-row .brand:not(:has(> :is(.mark, .app-icon, .app-logo, svg, img))) :is(.word, .sub) {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-x: clip;
+      white-space: normal;
     }
 
     .bar-one-row .org-switcher {
@@ -5887,7 +5982,7 @@
   .strip .btn {
     flex: none;
     color: inherit;
-    border-color: currentColor;
+    border: 1px solid currentColor;
     background: transparent;
   }
 

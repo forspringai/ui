@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>one-current, red: two items of one menu look like the page the person is on</title>
+</head>
+<body>
+<div class="wrap">
+<main id="box">
+  <h1>Waiting</h1>
+  <nav class="menu" id="two-marked" aria-label="Acme menu">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="page">Waiting</a></li>
+      <li><a href="#" aria-current="page">Orders</a></li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+  </nav>
+  <nav class="menu" id="looks-current" aria-label="Globex menu">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="page">Waiting</a></li>
+      <li><a href="#" style="background: var(--muted); color: var(--foreground); font-weight: 600">Orders</a></li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+  </nav>
+</main>
+</div>
+</body>
+</html>

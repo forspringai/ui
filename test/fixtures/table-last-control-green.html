@@ -39,6 +39,13 @@
       </tbody>
     </table>
   </div>
+  <!-- D-283: a table drawn as cards on a phone: the frame does not clip (overflow visible), so a control past its box is not cut -->
+  <div class="table-wrap" id="cards" role="region" aria-label="Kort" tabindex="0" style="overflow: visible; inline-size: 12rem">
+    <table>
+      <thead><tr><th>Navn</th><th>Handling</th></tr></thead>
+      <tbody><tr><td>Acme A/S</td><td><button type="button" id="past" style="margin-inline-start: 6rem">Åbn</button></td></tr></tbody>
+    </table>
+  </div>
 </main>
 </div>
 </div>

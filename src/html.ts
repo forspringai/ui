@@ -2010,6 +2010,13 @@ export function table(o: TableOptions): Html {
       : ''
     return html`<th scope="col"${raw(attrs({ class: c(col), 'aria-sort': dir ? ARIA_SORT[dir] : undefined }))}><a class="sort" href="${safeHref(col.sort.href)}">${col.label}${arrow}</a></th>`
   }
+  // A row and the headings that do not match never stop the page (D-273): a person's page would fail for one missing heading. A short
+  // row is filled with empty cells up to the columns; a row that is too long keeps its cells and an empty label is drawn as it is, and
+  // ui-audit's table-header-cells names both.
+  const full = (r: Content[]): Content[] =>
+    r.length < o.columns.length
+      ? [...r, ...Array<Content>(o.columns.length - r.length).fill('')]
+      : r
   const sel = o.selectable
   if (sel && (sel.ids.length !== o.rows.length || sel.labels.length !== o.rows.length))
     throw new Error('table: a selectable table needs one id and one label for each row')
@@ -2024,7 +2031,7 @@ export function table(o: TableOptions): Html {
       : ''
   const frame0 = html`<div class="table-wrap" role="region" aria-label="${o.label}" tabindex="0"><table${raw(attrs({ class: (o.ui ?? getUi()) === 'barecn' ? 'table' : undefined }))}>${o.caption ? html`<caption>${o.caption}</caption>` : ''}<thead><tr>${selectHead}${o.columns.map(head)}</tr></thead><tbody>${o.rows.map(
     (r, n) =>
-      html`<tr>${selectCell(n)}${r.map((cell, i) => html`<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`,
+      html`<tr>${selectCell(n)}${full(r).map((cell, i) => html`<td${raw(attrs({ class: c(o.columns[i]) }))}>${cell}</td>`)}</tr>`,
   )}</tbody></table></div>`
   // One form around the table and its actions. The count is drawn twice: a visible one the script
   // updates as a pointer drags, and a status region it writes once when the selection settles.
