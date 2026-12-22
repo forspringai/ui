@@ -45,6 +45,7 @@
     "test/react-dialog-browser.test.ts",
     "test/audit-tables-browser.test.ts",
     "test/fit-page-browser.test.ts",
-    "test/before-done-browser.test.ts"
+    "test/before-done-browser.test.ts",
+    "test/portal-browser.test.ts"
   ]
 }

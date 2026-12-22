@@ -364,7 +364,7 @@ describe('one-language (D-212)', () => {
     expect(found(r).map((f) => `${f.selector}: ${f.value}`)).toEqual([])
   }, 60_000)
 
-  test('the 29 kit pages, the demo index and the brand guide give no finding', async () => {
+  test('the kit pages, the demo index and the brand guide give no finding', async () => {
     const dir = join(process.cwd(), 'dist/demo/pages')
     const pages = readdirSync(dir)
       .filter((n) => n.endsWith('.html'))

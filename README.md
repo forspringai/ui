@@ -220,6 +220,7 @@ The pages (`@forspring/ui/pages`) each return `{ status, title, narrow, body }`:
 | `noOrgPage({ lang, product, email, ask, accountHref })` | Signed in, in no org with this product | 200 |
 | `refusedPage({ lang, reason, ... })` | Any refusal, with what fixes it | per reason |
 | `accountUnavailablePage({ lang })` | The account did not answer | 503 |
+| `mailSignInPage`, `mailSentPage`, `mailLinkPage`, `mailRefusedPage` (`{ lang, name, organisation, ... }`) | A person from outside signs in to a portal by mail (D-293; docs/usage.md says what the caller must give) | 200, 422 after an error, 403 refused |
 
 The refusal vocabulary (`@forspring/ui/refusals`, no markup, for CLIs and MCP servers too):
 

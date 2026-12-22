@@ -334,6 +334,17 @@ export type BarNav = {
   items: (Link & { current?: boolean | undefined; badge?: MenuItem['badge'] })[]
 }
 
+/** The small bar's person and pages: a portal for people from outside the organisation (D-293). */
+export type PortalBar = {
+  /** The signed-in person's name, in words in the bar: there is no menu behind it. */
+  person: string
+  /** The portal's own sign-out: a POST to `action` with `fields` as hidden inputs (its CSRF token). */
+  signOut: { action: string; fields?: Record<string, string> }
+  /** The portal's pages, as `nav`'s items (D-46): a row in the bar, folded under "Menu" by shell() at 800px and under. The
+   *  words around them are the package's. */
+  pages?: BarNav['items']
+}
+
 /** The bar alone: for shell(), and for a rich app's own frame (the React Bar renders the same). */
 export type BarOptions = {
   lang: Lang
@@ -386,6 +397,12 @@ export type BarOptions = {
    *  `label` is the accessible name when it is not the bar's language (Spanish: "Mis tareas"); the count follows it, "Mine opgaver, 6".
    *  `current` marks the list page itself. The icon alone at every width, a bar item (D-142): one look, 44px on a phone. */
   tasks?: { count: number; href: string; label?: string; current?: boolean }
+  /** The small form of the bar, for a portal that people from outside the organisation sign in to (D-293). `productLabel` is the
+   *  portal's name: it stands alone, with no mark, and is always drawn whole, on as many lines as it needs. Beside it the bar
+   *  holds the pages, the person's name and "Log ud", and nothing else: what is only for people with an account (`org`,
+   *  `products`, `userMenu`, `tasks`, `help`, `nav`, `controls`, `app`) is not drawn, also when it is given. In shell() the page
+   *  carries no Forspring name or icon either; give `favicon` for one of the portal's own. */
+  portal?: PortalBar
 }
 
 export type ShellOptions = BarOptions & {
@@ -405,6 +422,9 @@ export type ShellOptions = BarOptions & {
   menu?: Menu
   /** A single card in a narrow column: sign-in and refusals. */
   narrow?: boolean
+  /** false: no bar, for a page that says in its own card whose it is (the four pages for signing in by mail return it, D-293).
+   *  Like a `portal`'s pages, it then carries no Forspring name or icon. */
+  bar?: false
   bodyClass?: string
   footer?: Link[]
   body: Content
@@ -427,6 +447,10 @@ const BAR = {
     roleIn: (r: string, o: string) => `${r} i ${o}`,
     language: 'Sprog',
     signOut: 'Log ud af Forspring',
+    portalSignOut: 'Log ud',
+    signedInAs: 'Logget ind som',
+    pages: 'Sider',
+    pagesFold: 'Menu',
   },
   en: {
     orgs: 'Your organisations',
@@ -443,6 +467,10 @@ const BAR = {
     roleIn: (r: string, o: string) => `${r} in ${o}`,
     language: 'Language',
     signOut: 'Sign out of Forspring',
+    portalSignOut: 'Sign out',
+    signedInAs: 'Signed in as',
+    pages: 'Pages',
+    pagesFold: 'Menu',
   },
   es: {
     orgs: 'Tus organizaciones',
@@ -459,6 +487,10 @@ const BAR = {
     roleIn: (r: string, o: string) => `${r} en ${o}`,
     language: 'Idioma',
     signOut: 'Cerrar sesión en Forspring',
+    portalSignOut: 'Cerrar sesión',
+    signedInAs: 'Con la sesión de',
+    pages: 'Páginas',
+    pagesFold: 'Menú',
   },
 }
 
@@ -634,15 +666,49 @@ function userMenu(u: UserMenu, t: (typeof BAR)[Lang], lang: Lang, org: Org | und
             html`<a href="${safeHref(u.languages![l]!)}" lang="${l}" hreflang="${l}"${current(l === lang)}>${LANG_NAMES[l]}</a>`,
         )}</p>`
     : ''
-  const fields = Object.entries(u.signOut.fields ?? {}).map(
+  return html`<details class="switcher bar-menu user-menu"><summary><span class="avatar">${initials(u.name, u.email)}</span><span class="visually-hidden">: ${u.name}, ${t.menu}</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">${u.name}</span><span class="user-email">${u.email}</span>${role}</p><ul><li><a href="${safeHref(u.accountHref)}">${t.account}</a></li>${agents}</ul>${langs}<form class="user-signout" method="post" action="${safeHref(u.signOut.action)}">${hiddenFields(u.signOut.fields)}${button({ label: t.signOut, variant: 'ghost', small: true, wide: true })}</form></div></details>`
+}
+
+const hiddenFields = (fields: Record<string, string> = {}): Content =>
+  Object.entries(fields).map(
     ([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`,
   )
-  return html`<details class="switcher bar-menu user-menu"><summary><span class="avatar">${initials(u.name, u.email)}</span><span class="visually-hidden">: ${u.name}, ${t.menu}</span></summary><div class="bar-panel"><p class="user-head"><span class="user-name">${u.name}</span><span class="user-email">${u.email}</span>${role}</p><ul><li><a href="${safeHref(u.accountHref)}">${t.account}</a></li>${agents}</ul>${langs}<form class="user-signout" method="post" action="${safeHref(u.signOut.action)}">${fields}${button({ label: t.signOut, variant: 'ghost', small: true, wide: true })}</form></div></details>`
+
+/** The person in a portal's small bar (D-293): their name in words, then the sign-out as a button of the bar (D-142). */
+function portalPerson(p: PortalBar, t: (typeof BAR)[Lang]): Html {
+  const signOut = button({ label: t.portalSignOut, variant: 'ghost', small: true })
+  return html`<div class="bar-person"><span class="who"><span class="visually-hidden">${t.signedInAs} </span>${p.person}</span><form method="post" action="${safeHref(p.signOut.action)}">${hiddenFields(p.signOut.fields)}${signOut}</form></div>`
+}
+
+/** The pages of a bar: a portal's own, with the package's words around them, or `nav`. */
+const navOf = (o: BarOptions): BarNav | undefined => {
+  if (!o.portal) return o.nav
+  const t = BAR[o.lang]
+  return { label: t.pages, toggle: t.pagesFold, items: o.portal.pages ?? [] }
 }
 
 /** The bar: wordmark, org switcher, product switcher, controls, user menu. The menus are details
  *  elements, so they open with no script. */
 export function bar(o: BarOptions): Html {
+  const t = BAR[o.lang]
+  // The small form (D-293): only what a portal has is left of the options, so the rest of this function cannot draw more.
+  if (o.portal) {
+    const { lang, productLabel, home, homeLabel, portal } = o
+    const small: BarOptions = { lang, productLabel, app: { name: productLabel }, nav: navOf(o)! }
+    if (home !== undefined) small.home = home
+    if (homeLabel !== undefined) small.homeLabel = homeLabel
+    return barFrame(small, 'bar bar-portal', portalPerson(portal, t))
+  }
+  // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
+  return barFrame(
+    o,
+    cls('bar', (o.oneRow ?? o.controls === undefined) && 'bar-one-row')!,
+    o.userMenu ? userMenu(o.userMenu, t, o.lang, o.org?.current) : '',
+  )
+}
+
+/** The bar's own markup: the header with `header` as its classes, and `person` last in it. */
+function barFrame(o: BarOptions, header: string, person: Content): Html {
   const t = BAR[o.lang]
   // Every bar carries a doll and a wordmark (hub D-101). Forspring's own pages (the account,
   // forspring.ai): the ink doll, "Forspring" and the label; a product's: its own doll in its accent
@@ -671,13 +737,11 @@ export function bar(o: BarOptions): Html {
   const switchers = html`${o.org ? orgSwitcher(o.org, t, o.lang) : ''}${o.products ? productSwitcher(o.products, t, org) : ''}${legacy}`
   const nav = barNav(o.nav)
   // With the app's pages in the bar, the switchers join the person at the end: the app's zone, then the platform's.
-  // One row is the default on a phone (D-141); a bar with `controls` (anything of the product's own) keeps wrapping unless it asks.
-  const header = cls('bar', (o.oneRow ?? o.controls === undefined) && 'bar-one-row')!
   // The help button sits right before the person (D-136): the last thing in the bar but the avatar.
   const helpButton = html`${o.tasks ? tasksItem(o.tasks, t.tasks) : ''}${o.help ? help(o.help) : ''}`
   return nav
-    ? html`<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ''}</div></header>`
-    : html`<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${o.userMenu ? userMenu(o.userMenu, t, o.lang, org) : ''}</div></header>`
+    ? html`<header class="${header}"><div class="wrap bar-inner">${brand}${nav}${o.controls}<span class="spacer"></span>${switchers}${user}${helpButton}${person}</div></header>`
+    : html`<header class="${header}"><div class="wrap bar-inner">${brand}${switchers}${o.controls}<span class="spacer"></span>${user}${helpButton}${person}</div></header>`
 }
 
 /** The tasks item (D-143): a bar item link with the checklist icon and, from 1, a count on its corner. The count is read in the name
@@ -806,27 +870,32 @@ const SKIP: Record<Lang, string> = {
 
 /** A whole page: doctype, head, skip link, bar, the menu when there is one, main and footer. */
 export function shell(o: ShellOptions): Html {
-  const own = o.product === undefined || o.product === 'forspring'
+  // A page of a customer's own (D-293): neither the tab nor its icon says Forspring.
+  const theirs = o.portal !== undefined || o.bar === false
+  const own = !theirs && (o.product === undefined || o.product === 'forspring')
   const footer = o.footer?.length
     ? html`<footer><div class="wrap foot">${o.footer.map((l) => html`<a href="${safeHref(l.href)}"${raw(l.lang ? attrs({ lang: l.lang, hreflang: l.lang }) : '')}>${l.label}</a>`)}</div></footer>`
     : ''
   const htmlAttrs = raw(attrs({ lang: o.lang, 'data-product': o.product, 'data-theme': o.theme }))
   const icons =
-    o.favicon === false
+    o.favicon === false || (o.favicon === undefined && theirs)
       ? ''
       : faviconLinks(o.favicon ?? faviconFor(o.product ?? 'forspring', o.brandBase))
   // Pages in the bar (no menu): the same pages fold under the toggle on a narrow screen, and no sidebar.
-  const navPages = o.menu ? undefined : navItems(o.nav)
-  const barOpts: BarOptions = o.menu ? { ...o, nav: undefined } : o
+  const nav = navOf(o)
+  const navPages = o.menu ? undefined : navItems(nav)
+  const barOpts: BarOptions = o.menu
+    ? { ...o, nav: undefined, ...(o.portal ? { portal: { ...o.portal, pages: [] } } : {}) }
+    : o
   const menu: Menu | undefined =
     o.menu ??
-    (navPages && o.nav
-      ? { label: o.nav.label, toggle: o.nav.toggle, groups: [{ items: navPages }] }
+    (navPages && nav
+      ? { label: nav.label, toggle: nav.toggle, groups: [{ items: navPages }] }
       : undefined)
   return html`<!doctype html><html${htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · ${own ? 'Forspring' : o.productLabel}</title>${icons}${o.head}</head>
 <body${raw(attrs({ class: cls(menu && BODY_CLASS.menu, navPages && BODY_CLASS.navInBar, o.bodyClass) }))}><a class="skip" href="#main">${SKIP[o.lang]}</a>
-${bar(barOpts)}
+${o.bar === false ? '' : bar(barOpts)}
 ${menu ? menuFrame(menu, o.body, o.narrow) : html`<main id="main" class="${cls('wrap', o.narrow && 'narrow')!}">${o.body}</main>`}
 ${footer}</body></html>`
 }
@@ -986,6 +1055,11 @@ export type FieldOptions = {
   /** The page's language, for the required or optional word; Danish by default. */
   lang?: Lang
   autocomplete?: string
+  /** An input's keyboard on a phone: "numeric" for a code of digits, which is still text (D-293). */
+  inputmode?: 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search' | 'text'
+  /** The focus goes here when the page opens: the field whose error the page was drawn again to say. Not on a first visit,
+   *  where a phone's keyboard would cover what the page says. */
+  autofocus?: boolean
   placeholder?: string
   /** input (default), textarea, or select with options. */
   control?: 'input' | 'textarea' | 'select'
@@ -1022,6 +1096,7 @@ export function field(o: FieldOptions): Html {
     autocapitalize: o.autocapitalize,
     autocorrect: o.autocorrect,
     spellcheck: o.spellcheck === undefined ? undefined : String(o.spellcheck),
+    autofocus: o.autofocus ? '' : undefined,
     'aria-invalid': o.error ? 'true' : undefined,
     'aria-describedby': described,
   }
@@ -1030,7 +1105,7 @@ export function field(o: FieldOptions): Html {
       ? html`<textarea${raw(attrs({ class: bc ? 'textarea' : undefined, ...common, placeholder: o.placeholder }))}>${o.value ?? ''}</textarea>`
       : o.control === 'select'
         ? html`<select${raw(attrs({ class: bc ? 'select' : undefined, ...common }))}>${(o.options ?? []).map((op) => html`<option${raw(attrs({ value: op.value, selected: op.selected }))}>${op.label}</option>`)}</select>`
-        : html`<input${raw(attrs({ class: bc ? 'input' : undefined, ...common, type: o.type ?? 'text', value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`
+        : html`<input${raw(attrs({ class: bc ? 'input' : undefined, ...common, type: o.type ?? 'text', inputmode: o.inputmode, value: o.value, placeholder: o.placeholder, pattern: o.pattern, title: o.title }))}>`
   const word = o.required
     ? o.requiredWord === false
       ? undefined

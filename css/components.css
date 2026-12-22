@@ -5743,6 +5743,94 @@
     }
   }
 
+  /* --- A portal for people from outside: the small bar and the pages for signing in by mail (D-293) ---- */
+
+  /* bar({ portal }): the bar without its platform parts. A portal has no mark that could stand for its name, so the name never
+     gives way (D-279 lets a word go for its mark): it takes the lines it needs, and only a word longer than the window breaks.
+     It is set as text and not as a wordmark: the display face is for a few words read first, and a name of 45 letters on two lines
+     is not that (face-by-role, D-160). The row wraps as any bar's: the person and the sign-out go under a long name. */
+  .bar-portal .brand {
+    min-width: 0;
+  }
+
+  .bar-portal .brand .word {
+    min-width: 0;
+    font: 600 var(--text-content-h3)/var(--leading-content-h3) var(--font-sans);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .bar-person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  .bar-person > form {
+    flex: none;
+  }
+
+  /* The person's name is all there is to say who is signed in (no menu holds it), so it stays on a phone, where .who goes. */
+  .bar-person > .who {
+    display: inline;
+    min-width: 0;
+  }
+
+  /* The card of the four pages: who asks, large, then the step, on one gap (block-gap, D-159). The names and an address are other
+     people's words, of any length. */
+  .std-page.mail-sign-in > * {
+    margin-block: 0;
+  }
+
+  .std-page.mail-sign-in > * + * {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  .std-page.mail-sign-in > h2 + * {
+    margin-block-start: var(--rhythm-field);
+  }
+
+  .mail-sign-in :is(h1, h2, p) {
+    overflow-wrap: anywhere;
+  }
+
+  .sign-in-who > * {
+    margin: 0;
+  }
+
+  .sign-in-who > * + * {
+    margin-top: var(--rhythm-help);
+  }
+
+  @media (max-width: 560px) {
+    .bar-portal .brand .word {
+      font-size: var(--text-content-lede);
+    }
+
+    /* "Log ud" is words, not an icon: it keeps the small button's box, and its hit area takes the finger (D-138). */
+    .bar-portal .bar-person button.ghost.small {
+      min-height: var(--control-height-small);
+    }
+  }
+
+  /* The contact is the way on for a person who cannot get in, so on a touch screen it takes a finger as a button does (D-138). */
+  @media (pointer: coarse), (max-width: 560px) {
+    .sign-in-contact a {
+      display: inline-block;
+      position: relative;
+    }
+
+    .sign-in-contact a::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
+    }
+  }
+
   /* --- Multi-select combobox (D-154) ------------------------------------------------------------ */
 
   /* multiCombobox(): one field box, the input's (hairline, the control radius, fill, the control's 44 px; D-155), marked
