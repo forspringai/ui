@@ -8152,7 +8152,10 @@ describe('text rules (D-256)', () => {
     const r = await run('text-em-dash-red')
     const f = of(r, 'em-dash')
     expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
-    expect(ids(r, 'em-dash')).toEqual(['em', 'en', 'cell'])
+    // a cell that is only a dash is a placeholder; "3 kunder – 2 svar" and a date before a pause are no date range (D-283)
+    expect(ids(r, 'em-dash')).toEqual(
+      ['em', 'en', 'cell', 'cell-en > span', 'count', 'half'].map((x) => x.split(' > ').pop()!),
+    )
     expect(of(await run('text-em-dash-green'), 'em-dash')).toEqual([])
   }, 90_000)
 

@@ -3474,7 +3474,7 @@ export function cellBaselines(root = document) {
  * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
  * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
  * LAST cell of a row must lie inside the container's visible box (its padding box) at the end it is scrolled to (the start side is one scroll back, so it is not read) and inside the padding box of every ancestor
- * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
+ * between it and the container that clips (overflow other than visible; a container that does not clip cuts nothing, D-283). Hidden elements and those of 1 px or less (a visually hidden
  * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
  */
@@ -3527,8 +3527,12 @@ export function tableLastControlVisible(root = document) {
                 for (let n = el.parentElement; n; n = n.parentElement) {
                     const cs = getComputedStyle(n);
                     const isBox = n === box;
-                    if (!isBox && cs.overflowX === 'visible' && cs.overflowY === 'visible')
+                    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') {
+                        // the table's own frame with overflow visible (a table drawn as cards on a phone) cuts nothing (D-283)
+                        if (isBox)
+                            break;
                         continue;
+                    }
                     const nr = n.getBoundingClientRect();
                     const left = nr.left + n.clientLeft;
                     const top = nr.top + n.clientTop;
@@ -4221,7 +4225,9 @@ export function chromeTone(root = document) {
  * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
  * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
  * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
- *   numeric range (10-20 with an en dash) passes.
+ *   numeric range (10-20 with an en dash) passes, and so does a range of two dates or times with a spaced en dash, as Intl writes it
+ *   ("26 Oct - 1 Nov"). In a data cell (td, th scope=row) the words are a person's data: there only a cell that holds nothing but a dash is an error (a
+ *   placeholder for a blank value), D-283.
  * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
  *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
  *   with a mark gives both findings.
@@ -4308,10 +4314,57 @@ export function textRules(root = document) {
         return null;
     };
     const hex = (s) => `U+${s.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+    // a range of two dates or times (D-283): each side of the spaced en dash is a number with, at most, a month or weekday name, a year,
+    // a clock time or am/pm beside it. The names come from Intl, in the kit's languages, so "3 kunder - 2 svar" is no range.
+    const names = new Set(['am', 'pm', 'kl']);
+    for (const lang of ['da', 'en', 'sv', 'de', 'es'])
+        for (const width of ['long', 'short']) {
+            const month = new Intl.DateTimeFormat(lang, { month: width, day: 'numeric', timeZone: 'UTC' });
+            const weekday = new Intl.DateTimeFormat(lang, { weekday: width, timeZone: 'UTC' });
+            for (let i = 0; i < 12; i++)
+                for (const p of [
+                    ...month.formatToParts(Date.UTC(2026, i, 15)),
+                    ...weekday.formatToParts(Date.UTC(2026, 0, 1 + i)),
+                ])
+                    if (p.type === 'month' || p.type === 'weekday')
+                        names.add(p.value.toLowerCase().replace(/\./g, ''));
+        }
+    const isDatePart = (w) => {
+        const t = w.toLowerCase().replace(/[.,()]/g, '');
+        return /^\d{1,4}([:/-]\d{1,2})*(st|nd|rd|th|am|pm)?$/.test(t) || names.has(t);
+    };
+    const dateSide = (words) => {
+        const run = [];
+        for (const w of words) {
+            if (!isDatePart(w))
+                break;
+            run.push(w);
+        }
+        return run.some((w) => /\d/.test(w));
+    };
+    const pauseDash = (flat) => {
+        if (/—/.test(flat))
+            return true;
+        const parts = flat.split(/\s–\s/);
+        for (let i = 1; i < parts.length; i++) {
+            const before = parts[i - 1].trim().split(' ').reverse();
+            const after = parts[i].trim().split(' ');
+            // a date has a name, a clock time or a year on one of its sides: "2 – 3" alone stays an error, "26 Oct – 1 Nov" and "9:00 – 17:00" pass
+            const near = [...before.slice(0, 4), ...after.slice(0, 4)];
+            const dated = near.some((w) => names.has(w.toLowerCase().replace(/[.,()]/g, '')) || /\d[:/]\d|^\d{4}$/.test(w));
+            if (!dated || !dateSide(before) || !dateSide(after))
+                return true;
+        }
+        return false;
+    };
     for (const { text, el } of nodes) {
         const flat = text.replace(/\s+/g, ' ').trim();
-        if (/—|\s–\s/.test(text.replace(/\s+/g, ' ')))
-            add('em-dash', el, `"${clip(flat)}" has ${/—/.test(text) ? 'an em dash' : 'a spaced en dash'}`, 'no em dash and no spaced en dash: a full stop, a colon, a comma or a new sentence; an unspaced range (10–20) is fine', note('tankestreg', 'a dash used as a pause reads as machine copy'));
+        const cell = el.closest('td, th[scope="row"]');
+        const dash = cell
+            ? /^[—–-]$/.test((cell.textContent ?? '').replace(/\s+/g, ' ').trim()) && /[—–]/.test(flat)
+            : /—|\s–\s/.test(text.replace(/\s+/g, ' ')) && pauseDash(` ${flat} `);
+        if (dash)
+            add('em-dash', el, `"${clip(flat)}" has ${/—/.test(text) ? 'an em dash' : 'a spaced en dash'}`, 'no em dash and no spaced en dash: a full stop, a colon, a comma or a new sentence; an unspaced range (10–20) and a range of two dates or times are fine; a blank cell stays empty or says so in words', note('tankestreg', 'a dash used as a pause reads as machine copy'));
         if (BANG.test(text))
             add('exclamation-mark', el, `"${clip(flat)}" has an exclamation mark`, 'a full stop: we state, we do not shout', note('udraabstegn', 'the brand voice is calm and plain'));
         const e = emojiIn(text);
