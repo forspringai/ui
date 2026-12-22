@@ -4,19 +4,19 @@ lede: Vi gentager figuren og holder resten enkelt. Så behøver vi ikke lagerfot
 hero: pattern
 ---
 ## Mønster til bagsider og emballage
-Figuren gentages i én farve på en rolig flade.
+Figuren gentages i én farve på en rolig flade. Et mønster er et af de tre steder hvor figuren står uden navnet (se [Én figur og ét navn](01-figur.md#hvornår-figuren-står-alene)). Brug det på bagsider og emballage og ikke som pynt på en side.
 
 :::sample pattern
 :::
 
 ## Diagram
-Diagrammer bruger den første diagramfarve for én serie. Tal i eksempler er eksempler. Hvert diagram har en tekst eller en tabel ved siden af. Tal i en tabel står til højre.
+Diagrammer bruger den første diagramfarve for én serie. Hvert diagram har en tekst eller en tabel ved siden af. Tal i en tabel står til højre. Tallene her er eksempeltal.
 
 | Måned | Henvendelser |
 | --- | ---: |
 | Jan | 31 |
-| Feb | 38 |
-| Mar | 35 |
+| Feb | 24 |
+| Mar | 33 |
 | Apr | 41 |
 
 :::sample chart

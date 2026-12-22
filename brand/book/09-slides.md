@@ -1,9 +1,9 @@
 ---
 title: Slides
-lede: Fem faste typer i 1920 × 1080 px. Én pointe på hver slide og højst 30 ord.
+lede: Fem typer på en side og otte i et oplæg. Én pointe på hver slide og højst 30 ord.
 hero: slide
 ---
-## Fem typer
+## Fem typer på en side
 - Titel: en lille etiket med typen, oplæggets titel som h1 og logoet.
 - Udsagn: pointen som h2 og højst én linje under.
 - To kolonner: en h2 og to kolonner med hver sin h3.
@@ -14,10 +14,10 @@ hero: slide
 :::
 
 ## Slides på en side
-- En slide er mindst 16:9 af sin bredde. Har den mere tekst bliver den højere. Den skærer aldrig tekst af og ruller aldrig sidelæns.
+- En slide på en side har ingen fast størrelse. Den er mindst 16:9 af sin bredde. Har den mere tekst bliver den højere. Den skærer aldrig tekst af og ruller aldrig sidelæns.
 - Titlen og det store tal står på `marketing-h1`. Udsagn og kolonnernes overskrift står på `marketing-h2`. Teksten står på `marketing-lede`. Etiket og kilde står på `content-small`.
 - Det store tal er `strong class="slide-figure"` i Condensed 900. Et tal i et `p` står i Archivo (se [Tal og priser](04-skrift.md#tal-og-priser)).
-- Logoet er filen `logo.svg` på titelsliden. De andre slides har ingen figur. Figuren alene står kun ved navnet som i baren (se [Filerne](01-figur.md#filerne)).
+- Logoet er filen `logo.svg` på titelsliden. De andre slides har hverken logo eller figur.
 - Kittet har ikke slide-klasserne endnu. Kopiér siden herunder og byg videre. CSS-blokken i `style` er sidens egen.
 - Tjek siden med `ui-audit --marketing <adresse>`. Den giver 0 fejl ved 390 og 1440 px i lys og mørk visning.
 
@@ -79,7 +79,7 @@ pnpm slides check ~/oplaeg/acme
 - Mappen har det format Slides i Claude bruger. En PDF laves derfra.
 
 ## Slides i et oplæg
-Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/slides/deck.css`.
+Et oplæg har otte slags slides i 1920 × 1080 px. Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/slides/deck.css`.
 
 | Klasse | Brug den til |
 | --- | --- |
@@ -97,6 +97,6 @@ Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/
 - Noter til den der taler står i `aside` sidst i sliden. Hver linje starter med `Sig:` eller `Spørgsmål:` eller `Kilde:` eller `Tid:`. Alle der kan åbne oplægget kan læse dem.
 
 ## Side eller oplæg
-- Skal det læses på en hjemmeside? Brug CSS'en i [Slides på en side](#slides-på-en-side). En slide følger skærmens bredde og bliver højere når teksten fylder mere.
+- Skal det læses på en side på nettet? Brug CSS'en i [Slides på en side](#slides-på-en-side). En slide følger skærmens bredde og bliver højere når teksten fylder mere.
 - Skal det vises på en skærm mens nogen taler? Brug skabelonen. En slide har en fast størrelse og teksten skal passe.
 - Bland dem ikke. `slide` og `slide-cols` hører til siden. Klasserne der starter med `deck-` hører til oplægget.

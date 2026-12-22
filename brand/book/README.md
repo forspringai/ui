@@ -8,7 +8,7 @@ Designbogens første udgave er grundlaget; teksten her følger dens ord. Kit-fil
 2. **Ingen kundenavne, personnavne, e-mailadresser eller private adresser.** Repoet er offentligt. Eksempler hedder Acme og Globex. En test fejler på navnelisten.
 3. **Ingen genererede billeder.** Bogen viser ikke AI-billeder af steder eller ting.
 4. Seks produkter: Spring, SiteSpring, DataSpring, AppSpring, FlowSpring og PulseSpring. Forspring er kontoen.
-5. En side pr. fil. Rækkefølgen er filnavnets tal. Front matter har `title` og `lede`. `hero` vælger billedet i toppen og `menu` er et kort navn til menuen når titlen fylder mere end én linje der.
+5. En side pr. fil. Rækkefølgen er filnavnets tal. Front matter har `title` og `lede`. `hero` vælger billedet i toppen. Titlen er sidens ene navn: menuen, indholdet og linkene bruger den. Hold den så kort at den står på én linje i menuen.
 6. **Bogen følger sine egne regler.** Næsten ingen kommaer, Space Mono kun til kode og ingen numre foran overskrifter (side 04 og 08).
 
 ## Pladsholdere (bygningen sætter dem ind)

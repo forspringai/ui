@@ -3,6 +3,9 @@ title: Sådan skriver vi
 lede: Vi skriver til en ejer som ikke arbejder med teknik. Pointen står først. Sætningerne er korte.
 hero: language
 ---
+## To måder at sige det på
+Skriv det der sker for læseren. Lov ikke mere end vi kan vise.
+
 | Ikke | Men |
 | --- | --- |
 | {wrong} Hurtigt, nemt og effektivt, så I kan fokusere på det, I er bedst til. | Vi svarer jeres kunder når I ikke kan nå det. |
@@ -14,11 +17,11 @@ hero: language
 
 ## Reglerne
 - Næsten ingen kommaer. Sæt punktum i stedet.
-- Skriv I på hjemmesiden og du i apps.
+- Skriv I på en markedsside og du i en app.
 - Ingen udråbstegn og ingen numre foran overskrifter.
 - Ingen lange tankestreger. En kort tankestreg i et tal-interval er i orden.
 - Ingen emojis.
-- Produktnavne er ét ord med stort S i midten.
+- Et produktnavn er ét ord (se [Navne og farver](02-produkter.md#navne-og-farver)).
 - Et tal har kilde og årstal. Opfind aldrig tal, kunder eller citater.
 - Et eksempel eller en prøve er noget andet. Kunderne hedder Acme og Globex. Tallene er mærket med ordet eksempeltal.
 - En fejl ved et felt siger hvad der mangler og hvad personen skal gøre.
@@ -29,7 +32,7 @@ hero: language
 ## Engelske sider
 - En engelsk side følger de samme regler: pointen først, korte sætninger og næsten ingen kommaer. Undgå hype, udråbstegn, lange tankestreger og emojis.
 - En side har ét sprog. Sæt `lang="en"` på `html`.
-- Det der skifter er sproget. Hjemmesiden skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.
+- Det der skifter er sproget. En markedsside skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.
 - Knapper og kittets egne ord findes på begge sprog. Brug kittets engelske ord og skriv dem ikke om.
 
 Den lange vejledning med eksempler og ordliste står i `brand/voice.md`.

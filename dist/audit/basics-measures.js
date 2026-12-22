@@ -2881,7 +2881,9 @@ export function noticeTouch(root = document) {
  * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
  * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
  * ([data-kit]), and a pair that overlaps. The measured gap is the drawn one, so a margin collapse is read as drawn. Reported on
- * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
+ * the lower block, naming both, the gap and the tokens. A third fault (D-278): the first drawn box in main (a card, notice, table frame or
+ * control) 0 to 3 px under the app bar, which is no sibling of it; a full-bleed band without a border is allowed, a page whose body does
+ * not scroll (fit mode) is not read. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export function stackedTouch(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;
@@ -3023,6 +3025,46 @@ export function stackedTouch(root = document) {
             },
             error: true,
         });
+    }
+    // (3, D-278) the first drawn box in main (a card, notice, table frame or control) touches the bar above it, 0 to 3 px: the bar and
+    // the box have different parents, so no pair above sees them. A full-bleed band (no border) under the bar is allowed (D-247); a page
+    // whose body does not scroll (fit mode) is not read.
+    const bar = root.querySelector('header.bar, .bar');
+    const main = root.querySelector('main, [role="main"]');
+    const noScroll = (el) => getComputedStyle(el).overflowY === 'hidden';
+    if (out.length < 20 &&
+        bar &&
+        main &&
+        !bar.contains(main) &&
+        bar.checkVisibility({ visibilityProperty: true }) &&
+        !noScroll(document.body) &&
+        !noScroll(document.documentElement)) {
+        const barBottom = bar.getBoundingClientRect().bottom;
+        const first = [...main.querySelectorAll('*')].find((el) => inFlow(el) && (boxLike(el) || isControl(el)) && !el.closest('dialog, [popover]'));
+        if (first) {
+            const b = first.getBoundingClientRect();
+            const gap = Math.round((b.top - barBottom) * 100) / 100;
+            const cs = getComputedStyle(first);
+            const bordered = ['top', 'right', 'bottom', 'left'].some((s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
+                cs.getPropertyValue(`border-${s}-style`) !== 'none');
+            const band = fullBleed(first) && !bordered;
+            if (gap >= -1 && gap <= 3 && !band) {
+                out.push({
+                    rule: 'stacked-touch',
+                    selector: path(first),
+                    message: `${words(bar)} (${path(bar)}) and ${words(first)} (${path(first)}) are stacked with ${r1(gap)} px between them: the first box of the page touches the bar`,
+                    expected: `a gap under the bar of --page-top-gap (24 px) or more: the first box of main sits a --rhythm-* step below the bar, --rhythm-flow 24 or --rhythm-section 48`,
+                    note: "the kit's page frame gives main its top gap; a page whose main has no padding (a data-kit frame, a reset of main's padding) needs the step from a --rhythm token (D-278)",
+                    rect: {
+                        x: r1(b.left),
+                        y: r1(Math.min(barBottom, b.top)),
+                        width: r1(b.width),
+                        height: r1(Math.abs(gap)),
+                    },
+                    error: true,
+                });
+            }
+        }
     }
     return out;
 }
@@ -3474,7 +3516,7 @@ export function cellBaselines(root = document) {
  * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
  * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
  * LAST cell of a row must lie inside the container's visible box (its padding box) at the end it is scrolled to (the start side is one scroll back, so it is not read) and inside the padding box of every ancestor
- * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
+ * between it and the container that clips (overflow other than visible; a container that does not clip cuts nothing, D-283). Hidden elements and those of 1 px or less (a visually hidden
  * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
  */
@@ -3527,8 +3569,12 @@ export function tableLastControlVisible(root = document) {
                 for (let n = el.parentElement; n; n = n.parentElement) {
                     const cs = getComputedStyle(n);
                     const isBox = n === box;
-                    if (!isBox && cs.overflowX === 'visible' && cs.overflowY === 'visible')
+                    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') {
+                        // the table's own frame with overflow visible (a table drawn as cards on a phone) cuts nothing (D-283)
+                        if (isBox)
+                            break;
                         continue;
+                    }
                     const nr = n.getBoundingClientRect();
                     const left = nr.left + n.clientLeft;
                     const top = nr.top + n.clientTop;
@@ -3997,6 +4043,668 @@ export function cellTwoFacts(root = document) {
     return out;
 }
 /**
+ * table-header-cells (D-273, tick yyk): every column of a table has a heading. Always an error. The header row is the rows of the
+ * `thead`, or else the first row made only of `th`. The header's columns (the sum of colspan, rowspan carried down) must equal the
+ * columns of every other row, and no header cell may be empty: text, visually hidden text, an aria-label, an aria-labelledby, a title or
+ * an image's alt names it. A `role=presentation` or `role=none` table, a table with no `th` and a table with no header row are not read.
+ * One finding per table. Runs in one document, in the page and in each frame.
+ */
+export function tableHeaderCells(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    // The width of a run of rows in grid columns: a rowspan above holds its columns in the rows below it.
+    const widths = (rows) => {
+        const held = [];
+        return rows.map((tr) => {
+            let col = 0;
+            for (const c of tr.cells) {
+                while ((held[col] ?? 0) > 0)
+                    col++;
+                const span = Math.max(1, Number.parseInt(c.getAttribute('colspan') ?? '1', 10) || 1);
+                const down = Math.max(1, Number.parseInt(c.getAttribute('rowspan') ?? '1', 10) || 1);
+                for (let i = 0; i < span; i++)
+                    held[col + i] = down;
+                col += span;
+            }
+            const width = Math.max(col, held.length);
+            for (let i = 0; i < held.length; i++)
+                held[i] = Math.max(0, (held[i] ?? 0) - 1);
+            return width;
+        });
+    };
+    const named = (c) => {
+        if ((c.textContent ?? '').trim() !== '')
+            return true;
+        if ((c.getAttribute('aria-label') ?? '').trim() !== '')
+            return true;
+        if (c.hasAttribute('aria-labelledby'))
+            return true;
+        if ((c.getAttribute('title') ?? '').trim() !== '')
+            return true;
+        return [...c.querySelectorAll('[aria-label], img[alt]')].some((e) => (e.getAttribute('aria-label') ?? e.getAttribute('alt') ?? '').trim() !== '');
+    };
+    const out = [];
+    for (const table of root.querySelectorAll('table')) {
+        if (out.length >= 20)
+            break;
+        const role = table.getAttribute('role');
+        if (role === 'presentation' || role === 'none')
+            continue;
+        if (!table.querySelector('th'))
+            continue;
+        if (!table.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const own = [...table.rows];
+        let header = own.filter((tr) => tr.parentElement === table.tHead);
+        if (header.length === 0) {
+            const first = own[0];
+            if (first && first.cells.length > 0 && [...first.cells].every((c) => c.tagName === 'TH'))
+                header = [first];
+        }
+        if (header.length === 0)
+            continue;
+        const body = own.filter((tr) => !header.includes(tr));
+        const headWidth = Math.max(...widths(header));
+        const bad = [];
+        // widths() is run per section so a rowspan never reaches across a tbody
+        const sections = new Map();
+        for (const tr of body) {
+            const key = tr.parentElement ?? table;
+            sections.set(key, [...(sections.get(key) ?? []), tr]);
+        }
+        let wrong = 0;
+        let seen = 0;
+        for (const rows of sections.values()) {
+            for (const w of widths(rows)) {
+                if (w !== headWidth && wrong++ === 0)
+                    seen = w;
+            }
+        }
+        if (wrong > 0)
+            bad.push(`${headWidth} headings over ${seen} cells in ${wrong} rows`);
+        const empty = header.flatMap((tr) => [...tr.cells]).filter((c) => !named(c)).length;
+        if (empty > 0)
+            bad.push(`${empty} header cell${empty === 1 ? '' : 's'} with no text`);
+        if (bad.length === 0)
+            continue;
+        const r = table.getBoundingClientRect();
+        out.push({
+            rule: 'table-header-cells',
+            selector: path(table),
+            message: `${path(table)}: ${bad.join('; ')}`,
+            expected: 'a heading over every column: the header row has as many columns as each body row, and each header cell has text (visually hidden text or an aria-label if the look has none)',
+            note: 'a column with no name has nothing for a screen reader to announce and nothing for a person to scan by (D-273)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * short-value-wraps (D-274, tick u2j): a short value is read at a glance and never breaks. Always an error. A finding is a `<time>` element in a
+ * table cell or a list row (an `li` of the kit's `.list` or `.std-people`, one drawn as a flex or grid row, or one that holds nothing else), or
+ * a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time, or a number with a unit (12 Dec 2026, 09:30,
+ * 2026-12-12, 1,200 DKK, 45 %, 3 MB), drawn on two lines or more (the text's client rects sit at two tops or more). Prose, names, e-mail
+ * addresses and codes are not read: a long address may wrap (overflow-wrap: anywhere, D-260), and a name is allowed to. A `<time>` in running
+ * text (a paragraph, a bullet of prose) is words like the others and may wrap. Runs in one document.
+ */
+export function shortValueWraps(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const MONTH = '(?:jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch|ts)?|apr(?:il)?|ma[jy]|jun[ei]?|jul[iy]?|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+    const CLOCK = '\\d{1,2}:\\d{2}(?::\\d{2})?';
+    const DAY = `(?:\\d{1,2}\\.?\\s+${MONTH}\\.?(?:\\s+\\d{4})?|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[./]\\d{1,2}[./]\\d{2,4})`;
+    const UNIT = '(?:DKK|EUR|USD|GBP|kr\\.?|%|€|\\$|£|[kMG]?B|ms|s|min|h|days?|MB|GB|KB|px|rem)';
+    const VALUE = new RegExp(`^(?:${DAY}(?:,?\\s+(?:${CLOCK}))?|${CLOCK}|[€$£]\\s?\\d[\\d.,]*|\\d[\\d.,]*\\s?${UNIT})(?:\\s+(?:[A-Z]{2,5}|[A-Z][a-z]+/[A-Z][A-Za-z_]+))?$`, 'i');
+    const lines = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const tops = [];
+        for (const q of range.getClientRects()) {
+            if (q.width === 0 || q.height === 0)
+                continue;
+            if (!tops.some((t) => Math.abs(t - q.top) < q.height / 2))
+                tops.push(q.top);
+        }
+        return tops.length;
+    };
+    const out = [];
+    for (const el of root.querySelectorAll('time, td, th, li')) {
+        if (out.length >= 20)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (text === '')
+            continue;
+        if (el.tagName === 'TIME') {
+            const row = el.closest('td, th, li');
+            if (!row)
+                continue;
+            if (row.tagName === 'LI' &&
+                !row.matches('ul.list > li, .std-people > li') &&
+                !/flex|grid/.test(getComputedStyle(row).display) &&
+                (row.textContent ?? '').replace(/\s+/g, ' ').trim() !== text)
+                continue;
+        }
+        else if (el.querySelector('time') || !VALUE.test(text))
+            continue;
+        const n = lines(el);
+        if (n < 2)
+            continue;
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'short-value-wraps',
+            selector: path(el),
+            message: `"${text.length > 40 ? text.slice(0, 39) + '…' : text}" is a short value drawn on ${n} lines in ${path(el)}`,
+            expected: 'a date, a time or a number with a unit on one line: white-space: nowrap on the <time>, and a column that fits it (or a table frame that scrolls)',
+            note: 'a reader takes a date or an amount in at a glance; broken over lines it reads as several facts and makes the row tall (D-274)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * row-overlap (D-275): in a row (a flex or grid container, a list row, a table cell) the drawn text of one child covers the box of a
+ * sibling by more than 1 px in both directions. Always an error. The drawn text is the Range rects of the child's text
+ * nodes, line by line, outside clipping boxes (so a long address that runs out of its own box is measured where it is drawn); the sibling is its border box when it is a
+ * control (button, link, field, select), else its own drawn text. Left out: a child placed absolutely or fixed (a badge on an avatar),
+ * visually hidden text (a box of 1 px or less), dialogs, menus, popovers and everything inside them. Reported on the container, naming
+ * both children. Runs in one document, in the page and in each frame, like cell-two-facts.
+ */
+export function rowOverlap(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const SKIP = 'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover]';
+    const CONTROL = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/;
+    const asBox = (q) => ({ l: q.left, t: q.top, r: q.right, b: q.bottom });
+    // where the child's own words are drawn, one box per line (nested clipping boxes and skipped parts excluded). Lines, not their
+    // bounding box: a tall block's bounding box covers a sibling that none of its lines touches.
+    const textBoxes = (el) => {
+        const rects = [];
+        const visit = (n) => {
+            for (const c of n.childNodes) {
+                if (c.nodeType === Node.TEXT_NODE) {
+                    if (!(c.textContent ?? '').trim())
+                        continue;
+                    const range = document.createRange();
+                    range.selectNodeContents(c);
+                    rects.push(...range.getClientRects());
+                }
+                else if (c.nodeType === Node.ELEMENT_NODE) {
+                    const e = c;
+                    if (e.matches(SKIP))
+                        continue;
+                    const cs = getComputedStyle(e);
+                    if (cs.display === 'none' || cs.visibility === 'hidden')
+                        continue;
+                    if (cs.position === 'absolute' || cs.position === 'fixed')
+                        continue;
+                    if (/^(SCRIPT|STYLE|SVG)$/i.test(e.tagName))
+                        continue;
+                    // text under a closed details is not drawn, though its Range still has rects
+                    if (!e.checkVisibility({ visibilityProperty: true }))
+                        continue;
+                    // a box that clips or scrolls its text keeps it inside itself
+                    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')
+                        continue;
+                    visit(e);
+                }
+            }
+        };
+        visit(el);
+        const boxes = rects.filter((q) => q.width > 1 && q.height > 1).map(asBox);
+        // a child that clips its own text (an ellipsis line) draws nothing outside its box
+        const cs = getComputedStyle(el);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible')
+            return boxes;
+        const own = asBox(el.getBoundingClientRect());
+        return boxes
+            .map((b) => ({
+            l: Math.max(b.l, own.l),
+            t: Math.max(b.t, own.t),
+            r: Math.min(b.r, own.r),
+            b: Math.min(b.b, own.b),
+        }))
+            .filter((b) => b.r - b.l > 1 && b.b - b.t > 1);
+    };
+    const out = [];
+    const rows = root.querySelectorAll('*');
+    for (const row of rows) {
+        if (out.length >= 20)
+            break;
+        if (row.closest(SKIP) || !row.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const cs = getComputedStyle(row);
+        const isRow = /flex|grid/.test(cs.display) || row.matches('li, td, th');
+        if (!isRow)
+            continue;
+        const kids = [];
+        for (const el of row.children) {
+            if (el.matches(SKIP))
+                continue;
+            const ks = getComputedStyle(el);
+            if (ks.display === 'none' || ks.visibility === 'hidden')
+                continue;
+            if (ks.position === 'absolute' || ks.position === 'fixed')
+                continue;
+            const q = el.getBoundingClientRect();
+            if (q.width <= 1 || q.height <= 1)
+                continue;
+            const text = textBoxes(el);
+            kids.push({ el, text, box: CONTROL.test(el.tagName) ? [asBox(q)] : text });
+        }
+        let hit = null;
+        for (const a of kids) {
+            if (hit)
+                break;
+            const own = a.el.getBoundingClientRect();
+            for (const b of kids) {
+                if (hit)
+                    break;
+                if (a === b)
+                    continue;
+                for (const t of a.text) {
+                    // only a line that leaves its own child's box counts: a control's label against the control itself is not an overlap
+                    const leaves = t.r > own.right + 1 || t.b > own.bottom + 1 || t.l < own.left - 1 || t.t < own.top - 1;
+                    if (!leaves)
+                        continue;
+                    for (const x of b.box) {
+                        const w = Math.min(t.r, x.r) - Math.max(t.l, x.l);
+                        const h = Math.min(t.b, x.b) - Math.max(t.t, x.t);
+                        // two text lines: their boxes (the font's ascent and descent) touch a little when the lines are tight; the glyphs overlap only past a third of the shorter line
+                        const need = CONTROL.test(b.el.tagName) ? 1 : Math.min(t.b - t.t, x.b - x.t) / 3;
+                        if (w > 1 && h > need) {
+                            hit = { a: a.el, b: b.el, w, h };
+                            break;
+                        }
+                    }
+                    if (hit)
+                        break;
+                }
+            }
+        }
+        if (!hit)
+            continue;
+        const q = row.getBoundingClientRect();
+        out.push({
+            rule: 'row-overlap',
+            selector: path(row),
+            message: `the text of ${path(hit.a)} is drawn over ${path(hit.b)} by ${r1(hit.w)} x ${r1(hit.h)} px in ${path(row)}`,
+            expected: 'in a row the text of one child stays inside its own box: the text child shrinks (min-width: 0) and breaks a long address or URL (overflow-wrap: anywhere), and the action goes to its own line when both do not fit',
+            note: 'use the kit row, ul.list li with a .grow text and the action beside it; do not give the text a fixed width (D-275)',
+            rect: { x: r1(q.left), y: r1(q.top), width: r1(q.width), height: r1(q.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * card-padding-even (D-276, tick f12): in a card or panel whose height comes from its content, the space from the top edge to the first
+ * drawn line of text and from the last line to the bottom edge differ by 8 px or less. Always an error. The usual cause is the last
+ * child's bottom margin added to the padding. Skipped: a card whose height is not its content's (a fixed or minimum height, a grid or flex
+ * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back), a card with media or a
+ * child that has its own background at its top or bottom edge (an image, a footer band), and a card with no text. Runs in one document.
+ */
+export function cardPaddingEven(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const out = [];
+    for (const card of root.querySelectorAll('.card, .panel, [data-slot="card"]')) {
+        if (out.length >= 20)
+            break;
+        if (!(card instanceof HTMLElement) || !card.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const box = card.getBoundingClientRect();
+        // the height must come from the content
+        const before = [card.style.height, card.style.minHeight];
+        card.style.height = 'max-content';
+        card.style.minHeight = '0';
+        const natural = card.getBoundingClientRect().height;
+        card.style.height = before[0];
+        card.style.minHeight = before[1];
+        if (Math.abs(natural - box.height) > 1)
+            continue;
+        // the first and the last drawn line of text, and any box that touches an edge
+        let top = Number.POSITIVE_INFINITY;
+        let bottom = Number.NEGATIVE_INFINITY;
+        let edge = false;
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (n.nodeType === Node.TEXT_NODE) {
+                const p = n.parentElement;
+                if (!p || !(n.textContent ?? '').trim() || !p.checkVisibility({ visibilityProperty: true }))
+                    continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                for (const rc of range.getClientRects()) {
+                    if (rc.height === 0)
+                        continue;
+                    top = Math.min(top, rc.top);
+                    bottom = Math.max(bottom, rc.bottom);
+                }
+                continue;
+            }
+            const e = n;
+            if (e === card)
+                continue;
+            const cs = getComputedStyle(e);
+            if (cs.display === 'none')
+                continue;
+            const rc = e.getBoundingClientRect();
+            if (rc.width === 0 || rc.height === 0)
+                continue;
+            const drawn = /^(IMG|VIDEO|SVG|PICTURE|CANVAS|IFRAME)$/i.test(e.tagName) ||
+                (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+                cs.backgroundImage !== 'none';
+            // a drawn box (a mark, a notice, a field, a button) is content too: the card's space is read to the first and last thing drawn
+            const ownBox = drawn ||
+                /^(INPUT|SELECT|TEXTAREA|BUTTON|HR)$/.test(e.tagName) ||
+                ['Top', 'Bottom', 'Left', 'Right'].some((s) => Number.parseFloat(cs[`border${s}Width`]) > 0);
+            if (ownBox) {
+                top = Math.min(top, rc.top);
+                bottom = Math.max(bottom, rc.bottom);
+            }
+            if (drawn && (rc.top - box.top < 2 || box.bottom - rc.bottom < 2))
+                edge = true;
+        }
+        // a box with its own padding or border at an edge (a list of padded rows, a form) spaces itself: not the card's padding
+        for (const key of ['firstElementChild', 'lastElementChild']) {
+            for (let e = card[key]; e; e = e[key]) {
+                const cs = getComputedStyle(e);
+                const side = key === 'firstElementChild' ? 'Top' : 'Bottom';
+                if (cs.display !== 'none' &&
+                    (Number.parseFloat(cs[`padding${side}`]) > 0 ||
+                        Number.parseFloat(cs[`border${side}Width`]) > 0))
+                    edge = true;
+            }
+        }
+        if (edge || !Number.isFinite(top))
+            continue;
+        const above = top - box.top;
+        const below = box.bottom - bottom;
+        if (Math.abs(above - below) <= 8)
+            continue;
+        const id = card.id ? `#${card.id}` : `.${[...card.classList].slice(0, 2).join('.')}`;
+        out.push({
+            rule: 'card-padding-even',
+            selector: `${card.tagName.toLowerCase()}${id}`,
+            message: `${card.tagName.toLowerCase()}${id} has ${r1(above)}px above its text and ${r1(below)}px below it`,
+            expected: 'the same space above the first line and below the last line, within 8px',
+            note: 'the last child of a card adds no bottom margin (margin-block-end: 0), or the padding is not doubled by it (D-276)',
+            rect: { x: r1(box.left), y: r1(box.top), width: r1(box.width), height: r1(box.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
+ * one-current (D-277, tick 5mk): in one navigation (a `nav`, a `role=navigation`, or a kit `.menu-group` outside any nav) at most one
+ * item is marked as the page (`aria-current` page or true) on one level; a parent and its open child may both be marked, they sit on
+ * different levels (counted by the lists between the item and its navigation). A second case: an item without that mark whose computed
+ * background equals a marked item's, while some other item has a different one, and the pointer and the focus are not on it (a hovered
+ * item may share the look). The language switch and the switchers (`.switcher`, `.user-lang`, `[data-lang-switch]`) are groups of their
+ * own. Always an error. Runs in one document, in the page and in each frame.
+ */
+export function oneCurrent(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const own = '.switcher, .user-lang, [data-lang-switch], [data-product-switcher]';
+    const unitOf = (el) => el.closest(own) ?? el.closest('nav, [role="navigation"]') ?? el.closest('.menu-group');
+    const marked = (el) => /^(page|true)$/.test(el.getAttribute('aria-current') ?? '');
+    const groups = new Map();
+    for (const el of root.querySelectorAll('a, button, [role="menuitem"], [role="link"]')) {
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const u = unitOf(el);
+        if (!u)
+            continue;
+        groups.set(u, [...(groups.get(u) ?? []), el]);
+    }
+    const level = (el, u) => {
+        let n = 0;
+        for (let p = el.parentElement; p && p !== u; p = p.parentElement)
+            if (/^(UL|OL)$/.test(p.tagName) || p.getAttribute('role') === 'group')
+                n++;
+        return n;
+    };
+    const out = [];
+    const add = (el, message) => {
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'one-current',
+            selector: path(el),
+            message,
+            expected: 'exactly one item of a menu is marked and looks like the page the person is on',
+            note: 'a person finds the open page by the one marked item; mark one item with aria-current (a parent and its open child sit on two levels), and give no other item the current background (D-277)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    };
+    const bg = (el) => getComputedStyle(el).backgroundColor;
+    const clear = (c) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+    for (const [u, items] of groups) {
+        const current = items.filter(marked);
+        const byLevel = new Map();
+        for (const c of current)
+            byLevel.set(level(c, u), [...(byLevel.get(level(c, u)) ?? []), c]);
+        for (const same of byLevel.values())
+            if (same.length > 1)
+                add(same[1], `${same.length} items of ${path(u)} are marked as the current page (${same
+                    .map((s) => `"${(s.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)}"`)
+                    .join(', ')})`);
+        if (current.length === 0)
+            continue;
+        const lit = new Set(current.map(bg).filter((c) => !clear(c)));
+        if (lit.size === 0)
+            continue;
+        for (const el of items) {
+            if (marked(el) || !lit.has(bg(el)))
+                continue;
+            if (items.every((o) => bg(o) === bg(el)))
+                continue;
+            if (el.matches(':hover, :focus, :focus-within, :focus-visible, :active'))
+                continue;
+            add(el, `"${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)}" in ${path(u)} has the current page's background but is not marked`);
+        }
+    }
+    return out;
+}
+/**
+ * bar-word-cut (D-279, tick bnc): a name in the bar is shown whole or not at all, and a tab strip that runs past its frame says so.
+ * Always an error. Three reads: (1) the text of a brand (`.brand .word`, `.brand .sub`), a bar link (`.bar-nav a`, a direct `a` of
+ * `.bar-inner`) or a tab, while visible, is drawn narrower than its content (scrollWidth above clientWidth by more than 1 px in a box that
+ * clips, e.g. an ellipsis: "Forsp..."); (2) a brand word that sits partly past the brand's own edge; (3) a `.tab-list` wider than its box
+ * (scrollWidth above clientWidth) with no fade on it or on its wrapper (a mask-image, or a gradient background), so nothing shows that
+ * there are more tabs. A brand word moved wholly out of the brand's box (the phone bar shows the mark only) is not drawn, so it is not
+ * read. Measured in each frame like the other bar rules.
+ */
+export function barWordCut(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    const push = (el, message, expected) => {
+        const r = el.getBoundingClientRect();
+        out.push({
+            rule: 'bar-word-cut',
+            selector: path(el),
+            message,
+            expected,
+            note: "a half word reads as a fault and hides what the product is called; show the whole word, or the mark alone with the full name in the link's accessible name, and give a strip with more tabs than room a fade at its edge (D-279)",
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    };
+    const texts = root.querySelectorAll('.brand .word, .brand .sub, .bar-nav a, .bar-inner > a:not(.brand), .tab');
+    for (const el of texts) {
+        if (out.length >= 20)
+            break;
+        if (!el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0)
+            continue;
+        const brand = el.closest('.brand');
+        if (brand) {
+            const b = brand.getBoundingClientRect();
+            // moved out of the brand's box: the mark only, nothing drawn
+            if (r.left >= b.right - 1 || r.top >= b.bottom - 1)
+                continue;
+            if (r.right > b.right + 1) {
+                push(el, `"${(el.textContent ?? '').trim()}" in ${path(el)} is drawn ${r1(b.right - r.left)}px wide of ${r1(r.width)}px: part of the word is cut off`, 'the whole word, or the mark alone');
+                continue;
+            }
+        }
+        const cs = getComputedStyle(el);
+        if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) {
+            push(el, `"${(el.textContent ?? '').trim()}" in ${path(el)} is drawn ${el.clientWidth}px wide of ${el.scrollWidth}px: the text is cut`, 'the whole text, or none of it');
+        }
+    }
+    for (const strip of root.querySelectorAll('.tab-list')) {
+        if (out.length >= 20)
+            break;
+        if (!strip.checkVisibility({ visibilityProperty: true }))
+            continue;
+        if (strip.scrollWidth <= strip.clientWidth + 1)
+            continue;
+        let cue = false;
+        for (let n = strip, i = 0; n && i < 2; n = n.parentElement, i++) {
+            const cs = getComputedStyle(n);
+            if (cs.maskImage !== 'none' || cs.backgroundImage.includes('gradient'))
+                cue = true;
+        }
+        if (cue)
+            continue;
+        push(strip, `${path(strip)} holds ${strip.scrollWidth}px of tabs in ${strip.clientWidth}px and shows no sign that more tabs are out of sight`, "a fade at the strip's edge where it has more to scroll to");
+    }
+    return out;
+}
+/**
+ * ghost-filled (D-280, tick cqa): a button whose markup says it is the quiet one (`data-variant="ghost"`, or the kit's `ghost` class) is not
+ * filled with the primary colour at rest. Always an error. A page with one main action then shows two or more of them, and a person cannot
+ * see which to press; one-cta reads marketing pages only and counts what is filled, not what the markup meant. The usual cause is a base
+ * rule for a bare button that comes in a later layer than the variant's. Not read: a button the pointer is on or that is pressed. Runs in
+ * one document, in the page and in each frame.
+ */
+export function ghostFilled(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const out = [];
+    for (const el of root.querySelectorAll(':is(button, a, [role="button"], .btn, .button):is([data-variant="ghost"], .ghost)')) {
+        if (out.length >= 20)
+            break;
+        if (el.matches(':hover, :active') || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')
+            continue;
+        // the primary role as this element resolves it: a product, a theme or an island may set its own
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:none;background-color:var(--primary)';
+        (el.parentElement ?? el).appendChild(probe);
+        const primary = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        if (bg !== primary)
+            continue;
+        const r = el.getBoundingClientRect();
+        const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        out.push({
+            rule: 'ghost-filled',
+            selector: path(el),
+            message: `"${name.slice(0, 40)}" (${path(el)}) is marked ghost but filled with the primary colour ${bg}`,
+            expected: 'no fill at rest: a transparent background, the text colour and a thin edge',
+            note: 'two filled buttons look equally important; load shadcn-theme.css, and let no later rule for a bare button fill a .btn that names a variant (D-280)',
+            rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+            error: true,
+        });
+    }
+    return out;
+}
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -4221,7 +4929,9 @@ export function chromeTone(root = document) {
  * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
  * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
  * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
- *   numeric range (10-20 with an en dash) passes.
+ *   numeric range (10-20 with an en dash) passes, and so does a range of two dates or times with a spaced en dash, as Intl writes it
+ *   ("26 Oct - 1 Nov"). In a data cell (td, th scope=row) the words are a person's data: there only a cell that holds nothing but a dash is an error (a
+ *   placeholder for a blank value), D-283.
  * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
  *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
  *   with a mark gives both findings.
@@ -4308,10 +5018,57 @@ export function textRules(root = document) {
         return null;
     };
     const hex = (s) => `U+${s.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+    // a range of two dates or times (D-283): each side of the spaced en dash is a number with, at most, a month or weekday name, a year,
+    // a clock time or am/pm beside it. The names come from Intl, in the kit's languages, so "3 kunder - 2 svar" is no range.
+    const names = new Set(['am', 'pm', 'kl']);
+    for (const lang of ['da', 'en', 'sv', 'de', 'es'])
+        for (const width of ['long', 'short']) {
+            const month = new Intl.DateTimeFormat(lang, { month: width, day: 'numeric', timeZone: 'UTC' });
+            const weekday = new Intl.DateTimeFormat(lang, { weekday: width, timeZone: 'UTC' });
+            for (let i = 0; i < 12; i++)
+                for (const p of [
+                    ...month.formatToParts(Date.UTC(2026, i, 15)),
+                    ...weekday.formatToParts(Date.UTC(2026, 0, 1 + i)),
+                ])
+                    if (p.type === 'month' || p.type === 'weekday')
+                        names.add(p.value.toLowerCase().replace(/\./g, ''));
+        }
+    const isDatePart = (w) => {
+        const t = w.toLowerCase().replace(/[.,()]/g, '');
+        return /^\d{1,4}([:/-]\d{1,2})*(st|nd|rd|th|am|pm)?$/.test(t) || names.has(t);
+    };
+    const dateSide = (words) => {
+        const run = [];
+        for (const w of words) {
+            if (!isDatePart(w))
+                break;
+            run.push(w);
+        }
+        return run.some((w) => /\d/.test(w));
+    };
+    const pauseDash = (flat) => {
+        if (/—/.test(flat))
+            return true;
+        const parts = flat.split(/\s–\s/);
+        for (let i = 1; i < parts.length; i++) {
+            const before = parts[i - 1].trim().split(' ').reverse();
+            const after = parts[i].trim().split(' ');
+            // a date has a name, a clock time or a year on one of its sides: "2 – 3" alone stays an error, "26 Oct – 1 Nov" and "9:00 – 17:00" pass
+            const near = [...before.slice(0, 4), ...after.slice(0, 4)];
+            const dated = near.some((w) => names.has(w.toLowerCase().replace(/[.,()]/g, '')) || /\d[:/]\d|^\d{4}$/.test(w));
+            if (!dated || !dateSide(before) || !dateSide(after))
+                return true;
+        }
+        return false;
+    };
     for (const { text, el } of nodes) {
         const flat = text.replace(/\s+/g, ' ').trim();
-        if (/—|\s–\s/.test(text.replace(/\s+/g, ' ')))
-            add('em-dash', el, `"${clip(flat)}" has ${/—/.test(text) ? 'an em dash' : 'a spaced en dash'}`, 'no em dash and no spaced en dash: a full stop, a colon, a comma or a new sentence; an unspaced range (10–20) is fine', note('tankestreg', 'a dash used as a pause reads as machine copy'));
+        const cell = el.closest('td, th[scope="row"]');
+        const dash = cell
+            ? /^[—–-]$/.test((cell.textContent ?? '').replace(/\s+/g, ' ').trim()) && /[—–]/.test(flat)
+            : /—|\s–\s/.test(text.replace(/\s+/g, ' ')) && pauseDash(` ${flat} `);
+        if (dash)
+            add('em-dash', el, `"${clip(flat)}" has ${/—/.test(text) ? 'an em dash' : 'a spaced en dash'}`, 'no em dash and no spaced en dash: a full stop, a colon, a comma or a new sentence; an unspaced range (10–20) and a range of two dates or times are fine; a blank cell stays empty or says so in words', note('tankestreg', 'a dash used as a pause reads as machine copy'));
         if (BANG.test(text))
             add('exclamation-mark', el, `"${clip(flat)}" has an exclamation mark`, 'a full stop: we state, we do not shout', note('udraabstegn', 'the brand voice is calm and plain'));
         const e = emojiIn(text);

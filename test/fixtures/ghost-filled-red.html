@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<style>
+  /* A product's own base rule in no layer, so it wins over the look of every variant. */
+  #box button, #box a.button { background: var(--primary); color: var(--primary-foreground); }
+</style>
+<title>ghost-filled, red: a quiet button filled like the main one</title>
+</head>
+<body>
+<div class="wrap">
+<main id="box">
+  <h1>Approve the import</h1>
+  <p>Acme has 12 new invoices.</p>
+  <div class="actions"><button type="submit">Approve</button><button class="ghost" type="submit" id="kit-ghost">Try it first</button><a class="button ghost" href="#log" id="kit-link">See the log</a></div>
+  <div class="actions"><button class="btn" data-variant="ghost" type="submit" id="barecn-ghost">Try it first</button></div>
+</main>
+</div>
+</body>
+</html>

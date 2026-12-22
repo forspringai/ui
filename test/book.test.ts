@@ -14,6 +14,7 @@ import {
   SAMPLES,
 } from '../scripts/book.ts'
 import { model } from '../src/emit.ts'
+import { VERSION } from '../src/html.ts'
 
 const root = join(import.meta.dirname, '..')
 const bookDir = join(root, 'brand', 'book')
@@ -235,6 +236,76 @@ describe('the book as written', () => {
     expect(files['book/12-agenter.html']).toMatch(
       /\.book-pre \{[^}]*white-space: pre-wrap; overflow-wrap: anywhere;/,
     )
+  })
+
+  // Book fix 4 (D-282): what a fresh reader found on proof 8.
+  test('a page has one name: its title is the h1, the menu entry, the contents card and every pager link', () => {
+    for (const p of pages) {
+      const slug = p.replace(/\.md$/, '')
+      const title = /^title: (.+)$/m.exec(readFileSync(join(bookDir, p), 'utf8'))![1]!
+      expect(files[`book/${slug}.html`]).toContain(`<h1>${title}</h1>`)
+      expect(files['book/index.html']).toContain(`<a href="${slug}.html"><h2>${title}</h2></a>`)
+      // every link to the page inside a nav: the menu, its fold on a phone and the pager
+      const navs = Object.values(files).flatMap((t) => t.match(/<nav[\s\S]*?<\/nav>/g) ?? [])
+      const names = navs.flatMap((nav) =>
+        [
+          ...nav.matchAll(
+            new RegExp(
+              `<a [^>]*href="${slug}\\.html"[^>]*>(?:<span class="menu-text">)?([^<]+)<`,
+              'g',
+            ),
+          ),
+        ].map((x) => x[1]!.replace(/^← | →$/g, '')),
+      )
+      expect(names.length, slug).toBeGreaterThan(pages.length)
+      expect(new Set(names), slug).toEqual(new Set([title]))
+    }
+  })
+
+  test('the build line is the version page 12 tells a reader to install, and no word of ours', () => {
+    for (const [name, text] of Object.entries(files))
+      expect(text, name).toContain(`<small class="book-build">Kit v${VERSION}<!--build--></small>`)
+    expect(files['book/12-agenter.html']).toContain(`github:forspringai/ui#v${VERSION}`)
+  })
+
+  test('a code frame has one font, so a later layout cannot make its lines taller and the page grow', () => {
+    const css = files['book/12-agenter.html']!
+    expect(css).toMatch(/\.book-pre \{[^}]*font: 400 [^;]+ var\(--font-mono\);/)
+    expect(css).toMatch(/\.book-pre code \{ font: inherit;/)
+  })
+
+  test('the top card starts where the cards of the sections start: one pair of columns and one gap', () => {
+    const css = files['book/01-figur.html']!
+    const cols = 'grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);'
+    expect(css).toContain(`.book-hero-art { ${cols} gap: var(--space-8); }`)
+    expect(css).toContain(`.book-pair { ${cols} column-gap: var(--space-8);`)
+  })
+
+  test('every sample of the type scale is drawn at the size its name has', () => {
+    const rows = [
+      ...files['book/04-skrift.html']!.matchAll(
+        /<li class="book-typerow"><code>([a-z]+)-([a-z0-9-]+)<\/code>.*?style="font-size:([^;]+);/g,
+      ),
+    ]
+    expect(rows.length).toBeGreaterThan(15)
+    for (const [, ladder, step, size] of rows)
+      expect(size, `${ladder}-${step}`).toBe(`${m.text[ladder!]![step!]}px`)
+  })
+
+  test('a value of two parts stays on one line, and code never breaks at a hyphen', () => {
+    expect(files['book/08-sprog.html']).toContain('USD\u00a01,550 og 1\u00a0December 2026')
+    expect(files['book/08-sprog.html']).toContain('12.400,00\u00a0kr. og 1.\u00a0december 2026')
+    expect(files['book/09-slides.html']).toContain('1920\u00a0×\u00a01080\u00a0px')
+    expect(files['book/03-farver.html']).toMatch(/SiteSpring \d,\d\u00a0\/\u00a0\d,\d/)
+    expect(files['book/12-agenter.html']).toContain(
+      '<span class="book-nowrap">var(--leading-marketing-h1)</span>',
+    )
+  })
+
+  test('the poster has the whole logo; the figure is alone only where page 01 says', () => {
+    const poster = String(SAMPLES.poster!())
+    expect(poster).toContain('book-poster-logo')
+    expect(poster).not.toContain('mark')
   })
 
   test('every sample is drawn, every page has its stylesheets', () => {

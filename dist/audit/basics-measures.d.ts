@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'empty-width' | 'page-overflow-x' | 'cell-two-facts' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'empty-width' | 'page-overflow-x' | 'cell-two-facts' | 'table-header-cells' | 'short-value-wraps' | 'row-overlap' | 'card-padding-even' | 'one-current' | 'bar-word-cut' | 'ghost-filled' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-273; short-value-wraps, D-274; row-overlap, D-275; card-padding-even, D-276; one-current, D-277; bar-word-cut, D-279; ghost-filled, D-280). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -250,7 +250,9 @@ export declare function noticeTouch(root?: ParentNode): BasicsFinding[];
  * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
  * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
  * ([data-kit]), and a pair that overlaps. The measured gap is the drawn one, so a margin collapse is read as drawn. Reported on
- * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
+ * the lower block, naming both, the gap and the tokens. A third fault (D-278): the first drawn box in main (a card, notice, table frame or
+ * control) 0 to 3 px under the app bar, which is no sibling of it; a full-bleed band without a border is allowed, a page whose body does
+ * not scroll (fit mode) is not read. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function stackedTouch(root?: ParentNode): BasicsFinding[];
 /**
@@ -292,7 +294,7 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
  * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
  * LAST cell of a row must lie inside the container's visible box (its padding box) at the end it is scrolled to (the start side is one scroll back, so it is not read) and inside the padding box of every ancestor
- * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
+ * between it and the container that clips (overflow other than visible; a container that does not clip cuts nothing, D-283). Hidden elements and those of 1 px or less (a visually hidden
  * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
  */
@@ -331,6 +333,67 @@ export declare function pageOverflowX(root?: ParentNode): BasicsFinding[];
  */
 export declare function cellTwoFacts(root?: ParentNode): BasicsFinding[];
 /**
+ * table-header-cells (D-273, tick yyk): every column of a table has a heading. Always an error. The header row is the rows of the
+ * `thead`, or else the first row made only of `th`. The header's columns (the sum of colspan, rowspan carried down) must equal the
+ * columns of every other row, and no header cell may be empty: text, visually hidden text, an aria-label, an aria-labelledby, a title or
+ * an image's alt names it. A `role=presentation` or `role=none` table, a table with no `th` and a table with no header row are not read.
+ * One finding per table. Runs in one document, in the page and in each frame.
+ */
+export declare function tableHeaderCells(root?: ParentNode): BasicsFinding[];
+/**
+ * short-value-wraps (D-274, tick u2j): a short value is read at a glance and never breaks. Always an error. A finding is a `<time>` element in a
+ * table cell or a list row (an `li` of the kit's `.list` or `.std-people`, one drawn as a flex or grid row, or one that holds nothing else), or
+ * a `td`, `th` or `li` with no `<time>` in it whose whole text is a date, a time, or a number with a unit (12 Dec 2026, 09:30,
+ * 2026-12-12, 1,200 DKK, 45 %, 3 MB), drawn on two lines or more (the text's client rects sit at two tops or more). Prose, names, e-mail
+ * addresses and codes are not read: a long address may wrap (overflow-wrap: anywhere, D-260), and a name is allowed to. A `<time>` in running
+ * text (a paragraph, a bullet of prose) is words like the others and may wrap. Runs in one document.
+ */
+export declare function shortValueWraps(root?: ParentNode): BasicsFinding[];
+/**
+ * row-overlap (D-275): in a row (a flex or grid container, a list row, a table cell) the drawn text of one child covers the box of a
+ * sibling by more than 1 px in both directions. Always an error. The drawn text is the Range rects of the child's text
+ * nodes, line by line, outside clipping boxes (so a long address that runs out of its own box is measured where it is drawn); the sibling is its border box when it is a
+ * control (button, link, field, select), else its own drawn text. Left out: a child placed absolutely or fixed (a badge on an avatar),
+ * visually hidden text (a box of 1 px or less), dialogs, menus, popovers and everything inside them. Reported on the container, naming
+ * both children. Runs in one document, in the page and in each frame, like cell-two-facts.
+ */
+export declare function rowOverlap(root?: ParentNode): BasicsFinding[];
+/**
+ * card-padding-even (D-276, tick f12): in a card or panel whose height comes from its content, the space from the top edge to the first
+ * drawn line of text and from the last line to the bottom edge differ by 8 px or less. Always an error. The usual cause is the last
+ * child's bottom margin added to the padding. Skipped: a card whose height is not its content's (a fixed or minimum height, a grid or flex
+ * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back), a card with media or a
+ * child that has its own background at its top or bottom edge (an image, a footer band), and a card with no text. Runs in one document.
+ */
+export declare function cardPaddingEven(root?: ParentNode): BasicsFinding[];
+/**
+ * one-current (D-277, tick 5mk): in one navigation (a `nav`, a `role=navigation`, or a kit `.menu-group` outside any nav) at most one
+ * item is marked as the page (`aria-current` page or true) on one level; a parent and its open child may both be marked, they sit on
+ * different levels (counted by the lists between the item and its navigation). A second case: an item without that mark whose computed
+ * background equals a marked item's, while some other item has a different one, and the pointer and the focus are not on it (a hovered
+ * item may share the look). The language switch and the switchers (`.switcher`, `.user-lang`, `[data-lang-switch]`) are groups of their
+ * own. Always an error. Runs in one document, in the page and in each frame.
+ */
+export declare function oneCurrent(root?: ParentNode): BasicsFinding[];
+/**
+ * bar-word-cut (D-279, tick bnc): a name in the bar is shown whole or not at all, and a tab strip that runs past its frame says so.
+ * Always an error. Three reads: (1) the text of a brand (`.brand .word`, `.brand .sub`), a bar link (`.bar-nav a`, a direct `a` of
+ * `.bar-inner`) or a tab, while visible, is drawn narrower than its content (scrollWidth above clientWidth by more than 1 px in a box that
+ * clips, e.g. an ellipsis: "Forsp..."); (2) a brand word that sits partly past the brand's own edge; (3) a `.tab-list` wider than its box
+ * (scrollWidth above clientWidth) with no fade on it or on its wrapper (a mask-image, or a gradient background), so nothing shows that
+ * there are more tabs. A brand word moved wholly out of the brand's box (the phone bar shows the mark only) is not drawn, so it is not
+ * read. Measured in each frame like the other bar rules.
+ */
+export declare function barWordCut(root?: ParentNode): BasicsFinding[];
+/**
+ * ghost-filled (D-280, tick cqa): a button whose markup says it is the quiet one (`data-variant="ghost"`, or the kit's `ghost` class) is not
+ * filled with the primary colour at rest. Always an error. A page with one main action then shows two or more of them, and a person cannot
+ * see which to press; one-cta reads marketing pages only and counts what is filled, not what the markup meant. The usual cause is a base
+ * rule for a bare button that comes in a later layer than the variant's. Not read: a button the pointer is on or that is pressed. Runs in
+ * one document, in the page and in each frame.
+ */
+export declare function ghostFilled(root?: ParentNode): BasicsFinding[];
+/**
  * product-name (D-173): the suite's product names are written Forspring, Spring, SiteSpring, DataSpring, AppSpring, PulseSpring,
  * FlowSpring and BrainSpring: one word, a capital S in the middle (brand/README.md section 2). In the visible text of the page, a
  * case-insensitive match of a joined name (forspring, site-spring, SITESPRING, Data Spring, Pulse spring, Flow spring) whose spelling
@@ -352,7 +415,9 @@ export declare function chromeTone(root?: ParentNode): BasicsFinding[];
  * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
  * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
  * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
- *   numeric range (10-20 with an en dash) passes.
+ *   numeric range (10-20 with an en dash) passes, and so does a range of two dates or times with a spaced en dash, as Intl writes it
+ *   ("26 Oct - 1 Nov"). In a data cell (td, th scope=row) the words are a person's data: there only a cell that holds nothing but a dash is an error (a
+ *   placeholder for a blank value), D-283.
  * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
  *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
  *   with a mark gives both findings.

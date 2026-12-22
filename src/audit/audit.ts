@@ -40,12 +40,14 @@ import {
   barOneLook,
   barOverlap,
   barProbe,
+  barWordCut,
   blockGap,
   blockGapMarketing,
   bounceEasing,
   buttonGap,
   canvasMotion,
   cardFlat,
+  cardPaddingEven,
   cellBaselines,
   cellTwoFacts,
   checkShape,
@@ -60,6 +62,7 @@ import {
   emptyWidth,
   faceByRole,
   focusRing,
+  ghostFilled,
   gradientText,
   headingColour,
   hitArea,
@@ -75,6 +78,7 @@ import {
   marketingType,
   noticeTouch,
   oneCta,
+  oneCurrent,
   oneDarkSurface,
   oneH1,
   oneLanguage,
@@ -90,8 +94,10 @@ import {
   rowActionCentre,
   rowActionSize,
   rowControlBaseline,
+  rowOverlap,
   sectionGrounds,
   sectionRhythm,
+  shortValueWraps,
   signInLinks,
   skipLink,
   skippedHeading,
@@ -99,6 +105,7 @@ import {
   statusNeedsWord,
   stretchedImage,
   suiteRowCheck,
+  tableHeaderCells,
   tableLastControlVisible,
   tableScrollNeedless,
   measure as textMeasure,
@@ -2415,6 +2422,20 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // table-header-cells (D-273): always an error
+      tableHeaderCells,
+      // short-value-wraps (D-274): always an error
+      shortValueWraps,
+      // row-overlap (D-275): always an error
+      rowOverlap,
+      // card-padding-even (D-276): always an error
+      cardPaddingEven,
+      // one-current (D-277): always an error
+      oneCurrent,
+      // bar-word-cut (D-279): always an error
+      barWordCut,
+      // ghost-filled (D-280): always an error
+      ghostFilled,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

@@ -1,0 +1,65 @@
+/* The button rules of a console on barecn, as the products ship them (barecn-console-buttons.css and its -links file): barecn's own look for
+   .btn, scoped by #main, in the layer components. Reduced to what draws a button; test/fixtures/barecn-ghost.html loads it in a console's
+   order: tokens, fonts, components, this file, shadcn-theme. barecn has no resting rule for ghost. */
+@layer components.components {
+  #main .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+    border-radius: var(--radius-control);
+    border-style: solid;
+    border-width: 1px;
+    border-color: #0000;
+    font-size: 0.875rem;
+    font-weight: 500;
+    background-clip: padding-box;
+  }
+
+  #main .btn:not([data-variant]),
+  #main .btn[data-variant="primary"] {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  #main .btn[data-variant="secondary"] {
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  #main .btn[data-variant="outline"] {
+    border-color: var(--border);
+    background-color: var(--background);
+  }
+
+  #main .btn[data-variant="destructive"] {
+    background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+
+  @media (hover: hover) {
+    #main .btn[data-variant="ghost"]:hover {
+      background-color: var(--muted);
+      color: var(--foreground);
+    }
+
+    #main .btn[data-variant="outline"]:hover {
+      background-color: var(--muted);
+      color: var(--foreground);
+    }
+  }
+}
+
+/* The links file, in no layer: a link drawn as a button takes its variant's colour and no underline. */
+#main a.btn {
+  text-decoration: none;
+}
+
+#main a.btn:not([data-variant]) {
+  color: var(--primary-foreground);
+}
+
+#main a.btn:is([data-variant="outline"], [data-variant="ghost"]) {
+  color: var(--foreground);
+}

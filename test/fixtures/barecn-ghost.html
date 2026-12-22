@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-product="flowspring">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/test/fixtures/barecn-console-buttons.css">
+<link rel="stylesheet" href="/dist/shadcn-theme.css">
+<title>ghost-filled, green: a console page in barecn's markup, the files in a console's order</title>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="wrap">
+  <h1>Approve the import</h1>
+  <div class="strip warning" role="status"><p><strong>Trial mode.</strong> Nothing is sent to a customer.</p><a id="strip-ghost" class="btn" data-variant="ghost" data-size="sm" href="#leave">Leave</a></div>
+  <p>Acme has 12 new invoices. Approve them, or try the flow first.</p>
+  <div class="actions" id="answer"><button id="primary" class="btn" type="submit">Approve</button><button id="ghost" class="btn" data-variant="ghost" type="submit">Try it first</button><a id="ghost-link" class="btn" data-variant="ghost" href="#log">See the log</a><div class="actions-end"><button id="danger" class="btn" data-variant="destructive" type="submit">Reject</button></div></div>
+  <div class="actions" id="tools"><button id="ghost-small" class="btn" data-variant="ghost" data-size="sm" type="submit">Refresh</button><button id="ghost-icon" class="btn" data-variant="ghost" data-size="icon" type="submit" aria-label="Download the invoices"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button><button id="row-menu" class="btn row-menu" data-variant="ghost" data-size="icon" type="submit" aria-label="More for Acme"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button><button id="bare" class="btn bare" data-variant="ghost" data-size="icon" type="submit" aria-label="Close the note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="actions" id="others"><button id="outline" class="btn" data-variant="outline" type="button">Outline</button><button id="secondary" class="btn" data-variant="secondary" type="button">Secondary</button><button id="success" class="btn" data-variant="success" type="button">Publish</button><button id="warning" class="btn" data-variant="warning" type="button">Pause</button></div>
+  <nav class="pagination" aria-label="Pages"><p class="pagination-range">26–50 of 60</p><span class="pagination-steps"><a id="page-prev" class="btn" data-variant="ghost" data-size="sm" href="#p" rel="prev">Previous</a><a class="btn" data-variant="ghost" data-size="sm" href="#n" rel="next">Next</a></span></nav>
+</main>
+<footer class="wrap"><p>Outside the console's own CSS (a dialog, a panel): <button id="ghost-outside" class="btn" data-variant="ghost" type="button">Close</button></p></footer>
+</body>
+</html>

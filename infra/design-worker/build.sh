@@ -27,9 +27,9 @@ cp -R dist/book/. "$site/"
 cp dist/tokens.css dist/fonts.css dist/components.css "$site/"
 cp -R dist/brand "$site/brand"
 cp fonts/*.woff2 "$site/fonts/"
-# Footer: "main @ sha". A page carries <!--build--> where the template wants it; the placeholder becomes the line.
+# Every page says "Kit v<version>" (scripts/book.ts); <!--build--> right after it becomes the short sha. A reader sees no branch name.
 for f in "$site"/*.html; do
-  sed -i "s|<!--build-->|main @ ${short}|g" "$f"
+  sed -i "s|<!--build-->| · ${short}|g" "$f"
 done
 printf '{"branch":"main","sha":"%s"}\n' "$sha" >"$site/build.json"
 cp infra/design-worker/worker.ts infra/design-worker/_headers "$site/"

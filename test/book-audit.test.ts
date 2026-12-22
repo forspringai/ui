@@ -171,7 +171,7 @@ describe('brand/book/audit-baseline.json', () => {
   })
 
   // The ceiling of D-270. Lower it with the file; raising it is a decision (docs/decisions.md) first.
-  test('holds no more than when the gate began: 18 findings', () => {
-    expect(committed.entries.reduce((n, e) => n + e.count, 0)).toBeLessThanOrEqual(18)
+  test('holds no more than the last change left: 12 findings (18 when the gate began)', () => {
+    expect(committed.entries.reduce((n, e) => n + e.count, 0)).toBeLessThanOrEqual(12)
   })
 })

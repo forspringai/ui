@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>card-padding-even, green: an even card, a stretched card, a card with an image on top, a card with a footer band</title>
+</head>
+<body>
+<div class="wrap">
+<main id="box">
+  <h1>Waiting</h1>
+  <div class="card" id="even">
+    <h2>Nothing is waiting</h2>
+    <p>Acme has no orders to review right now.</p>
+  </div>
+  <div class="card" id="kit-empty">
+    <h2>Nothing is waiting</h2>
+    <p>Globex has no orders to review right now.</p>
+  </div>
+  <section data-slot="card" data-forspring-ui id="block-card" style="border: 1px solid var(--border); padding: var(--space-5)">
+    <h2>Send the reminder</h2>
+    <p>Approved by Anna Holm.</p>
+  </section>
+  <div class="cards" id="grid">
+    <div class="card" id="short"><h2>Globex</h2><p>One line.</p></div>
+    <div class="card" id="tall"><h2>Acme</h2><p>A longer text that wraps over several lines so that its neighbour in the grid is stretched to the same height. A longer text that wraps over several lines so that its neighbour in the grid is stretched to the same height. A longer text that wraps over several lines so that its neighbour in the grid is stretched to the same height.</p></div>
+  </div>
+  <div class="card" id="fixed" style="min-height: 12rem">
+    <h2>Fixed</h2>
+    <p>A card with a minimum height.</p>
+  </div>
+  <div class="card" id="media" style="padding: 0; overflow: hidden">
+    <img alt="" width="400" height="80" style="display:block;width:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='80'%3E%3Crect width='400' height='80' fill='%23888'/%3E%3C/svg%3E">
+    <div style="padding: var(--space-5)"><h2>Globex</h2><p style="margin-block-end: var(--space-7)">A card with an image on top.</p></div>
+  </div>
+  <div class="card" id="footer" style="padding: 0; overflow: hidden">
+    <div style="padding: var(--space-5)"><h2>Acme</h2><p>A card with a footer band.</p></div>
+    <div style="background: var(--muted); padding: var(--space-5)">Footer</div>
+  </div>
+</main>
+</div>
+</body>
+</html>

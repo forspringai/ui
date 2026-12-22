@@ -1180,7 +1180,12 @@ export function collectLayout() {
             continue;
         if (!host.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
             host.closest("[inert], [aria-hidden='true'], select") ||
-            srOnly(host))
+            srOnly(host) ||
+            // a phone bar's brand word that does not fit drops wholly below the brand's box and is not drawn: the mark only, by design (bar-word-cut)
+            (() => {
+                const b = host.closest('.bar-one-row .brand');
+                return !!b && host.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1;
+            })())
             continue;
         const range = document.createRange();
         range.selectNodeContents(n);
