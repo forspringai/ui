@@ -16,7 +16,7 @@ Building an app on the kit, on the app's own origin, is [docs/recipe-app.md](doc
 By git tag; each product pins a version and upgrades on purpose (D-2):
 
 ```
-pnpm add github:forspringai/ui#v0.125.0
+pnpm add github:forspringai/ui#v0.126.0
 ```
 
 Install with pnpm, or npm 11 or later (Node 24). npm 10 crashes while preparing a git dependency
@@ -958,6 +958,8 @@ finds one away from its trigger or past the window) and `surface-distinct` (a pa
 apart from the ground behind it). With every menu open, `menu-row-inset` (D-76) is an error: a row or control
 across a menu (half its width or more) off the inset the menu's other rows share, by more than 1px.
 A probe of your own can call `probePopovers(page, layoutScale(rhythm))`
+
+**New in 0.126.0 (D-267 to D-283, D-285):** seven new audit rules, all errors, so a product may see new findings when it bumps. `table-header-cells`: every column of a table has a heading. `short-value-wraps`: a date, a time or a number with its unit stays on one line in a cell or a list row. `row-overlap`: in a row, one text does not lie on another. `card-padding-even`: the text in a card has the same space above and below. `one-current`: one item of a menu is marked as the page. `bar-word-cut`: a word in the bar or in a tab strip is not cut. `ghost-filled`: a ghost button is not filled. `stacked-touch` now also reads the first box of `main` against the bar above it. What a product sees without doing anything: in barecn mode only the main button is filled, and a button that names a variant wears it; a notice's icon stands beside its text at every width; on a phone the brand word is shown whole or only the mark is; dates in cells and lists do not break; the last child of a card adds no bottom margin. New to use: fit mode for a page that fills the window (`data-fit`, `.fit-fill`, `.fit-scroll`), a compact page header (`pageHeader({ compact })`), and `springChat()`, the chat panel as server markup. Fixed: a build that lowers `light-dark()` for older browsers lost every colour. `forspring-ui-before-done` no longer counts an old build as a pass. The logo files and favicons are unchanged here; corrected ones come in the next version.
 
 **New in 0.117.0 (epic doz, D-238):** `@forspring/ui/blocks`: the first two AppSpring blocks, `AppShell` and `PageHeader`, on shadcn parts and the kit theme (React; `dist/blocks/`).
 

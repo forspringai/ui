@@ -35,6 +35,8 @@ Fire toner. En neutral besked er grå med ordet Bemærk. I koden hedder den `not
 
 Advarsel er den ene tone med fyldt flade. De andre er lette toner.
 
+En tilstand har samme farve alle steder på siden. Grøn er en god afslutning. Gul er noget en person skal se på. Rød er noget der er gået galt. Mærket er gråt når ingen af de tre passer. I en række af trin viser et flueben en god afslutning og et kryds en dårlig. Ordet står der altid.
+
 ## Diagramfarver
 Otte farver. Brug dem i rækkefølge fra venstre. En serie kendes også på lysstyrke og aldrig kun på farve.
 

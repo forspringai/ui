@@ -5299,7 +5299,7 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **A code frame has one font.** `pre` had the browser's own monospace and `code` Space Mono; both set the line's height, and a layout after the first made every line up to 1 px taller. Page 12 grew 231 px at 390 after it had loaded, which is why full-page pictures of 06, 09 and 12 ended before the footer.
 - **Long code** (over 40 lines) stands under its text at the page's width, not beside an empty column.
 - **The type samples** are drawn at the size they name at every width; the `-min` steps are the ones a phone uses.
-- **The clear-space drawing on page 01 shows the true rule.** The dotted line is the logo's ink and the dashed line a quarter of the figure's height (92 of 368 units) outside it, both computed from the paths (scripts/ink-bounds.ts). The logo files are unchanged: `src/brand.ts` counts the figure without its jaw, so their margin is about 78 units at the top and the sides and 54 at the bottom. The texts now say to add space.
+- **The clear-space drawing on page 01 shows the true rule.** The dotted line is the logo's ink and the dashed line a quarter of the figure's height (92 of 368 units) outside it, both computed from the paths (scripts/ink-bounds.ts). The logo files are unchanged: `src/brand.ts` counts the figure without its jaw, so their margin is about 78 units at the top and the sides and 54 at the bottom. The texts now say to add space. (D-284 corrects the files.)
 - **Number:** D-282; D-273 to D-281 are kept for kit train 2, which stacks on the same branch.
 
 ## D-283: three kit faults that kept AppSpring from the new kit: a colour scheme a build can read, a frame that does not clip cuts nothing, and the dash rule reads our words, not a person's data (no version bump; ticks jep, hxr)
@@ -5310,6 +5310,21 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/tokens-lowered.test.ts (a plain Vite build of dist/tokens.css, with its red case); the fixtures table-last-control-green, text-em-dash-red and text-em-dash-green.
 - **Number:** D-273 to D-282 are held by the open kit train 2 and book fix 4.
 
+## D-284: the logo files carry the whole clear space, and the tab icon has its jaw (no version bump; tick b21)
+
+- **Why:** the rule is a quarter of the figure's height free on every side. `src/brand.ts` held the figure's box as four typed numbers that ended at the coil (y 153.5), not at the jaw (y 208). So logo.svg had 78.4 units free at the top and the left, 77.5 at the right and 54.2 at the bottom, where the rule asks for 92. The favicon's typed box ended 46 units above the jaw's end and cut it off, for every product. The test compared the margin with the same typed numbers, so it could not see it. The rule stays; the files are corrected (lead-brand).
+- **Measured, not typed:** the figure's box, the clear space, the lockup's box and the favicon's box come from the drawn paths: `inkBounds()`, curves, arcs, strokes and transforms included, moved from scripts/ to src/ink-bounds.ts. The wordmark's ink counts, not its advance width.
+- **logo.svg:** 92 units free on all four sides, for all seven products. Its own size is 132 px high (was 120), so it draws the figure 88 px tall as before where a page sets no height.
+- **favicon.svg:** a square about the middle of the figure, with a 64th of its height (5.8 units, half a pixel in a 32 px icon) free above and below. The figure is taller than it is wide, so the sides have 29.7. `favicon-16.png` and `favicon-32.png` are drawn again from it.
+- **Unchanged, byte for byte:** `mark.svg`, `apple-touch-icon-180.png`, `icon-512.png`, the manifest and the bar.
+- **The same height now draws a smaller figure:** the file is 552 units high where it was 500.6, so the figure is 9 % smaller at the same CSS height. Multiply a height set for `logo.svg` or `logo-1200x300.png` by 1.1 to keep the figure's size. In this repo: the book and `SLIDE_CSS` 40 to 44 px, the wrong and right examples 48 to 53, the poster 64 to 70, the one-page guide 9 to 9.9 mm, the slides template's footer 48 to 53, deck.html 64 to 70, email.html 240 x 60 to 264 x 66.
+- **shareImage() and the two social templates:** a product's lockup is 132 px high from (61, 443) (the square: 893), where it was 120 px from (64, 446): the figure and the name's baseline stay where they were. A customer's logo keeps its 120 px box.
+- **`logo-1200x300.png` has the lockup at its left edge**, in the middle of its height, its free space with it (it stood in the middle of the width; lead-brand). An e-mail puts the picture where its text starts. In the middle, the empty side grew with this change and was wider the shorter the name, so each product's logo started at another place. Now all seven start 11 px in at 264 x 66. Where the logo is centred, use `logo.svg`. The logo on Stripe stays the file that is there now (brand/README.md section 2).
+- **`pnpm slides check`** lets a sixth of a lockup file's height hang out of its box: the file is the figure and a quarter above and below it.
+- **Texts:** page 01, brand/README.md section 2 and brand/marketing.md section 4 no longer say to add space (amends D-282); page 01's drawing is the file's own edge and the ink inside it.
+- **Tests:** test/brand.test.ts measures the four margins of each logo.svg and each favicon.svg from their paths, finds the first ink in each logo PNG, and pins the mark's box and paths; test/share-image.test.ts the figure's place and size; test/templates.test.ts the box and place of the pasted lockups. Red on the old files.
+- **Number:** D-284.
+
 ## D-285: the before-done check never calls an old build clean: `built`, and the outcome `stale-build` (no version bump; tick forspring/9ff)
 
 - **Fault (found by lead-brand's Opus reviewer, 22 Dec):** with a `start` command the check served whatever the last build had left. This repo's command serves `dist/demo` and builds nothing, so an agent that edited CSS or `src/html.ts` and finished without `pnpm build` had the OLD pages audited, and a clean result counted as a pass and emptied the pending list. The age of `dist/` was read only in the path without `start`, and there it was a note beside the pass.
@@ -5317,6 +5332,16 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Not chosen:** a build inside the hook. It takes the time budget of the audit, hides a broken build behind a design check, and a hook that writes files changes the tree the agent has just finished.
 - **Limit, said in the output:** with `start` and no `built` the check cannot know that a build is served; it runs and says so. A file changed outside the edit tools is not in the pending list, as before.
 - **Number:** D-273 to D-284 are held by open pull requests (#345, #346, #347) and the logo files.
+
+## D-286: a state has one tone on a page, taken from its tag (no version bump; lead-ui and lead-brand 22 Dec)
+
+- **Why:** the same state could be drawn in one colour in its tag and in another beside it, for example in a row of steps. A reader then sees two states.
+- **The rule:** a state has the tone of its tag everywhere on the page. Green is a good end, yellow is something a person must look at, red is something that went wrong. A state that is none of these has a grey tag.
+- **The mark tells the kind of end:** in a row of steps a tick is a good end and a cross a bad one.
+- **The word is always there,** also for a screen reader. Neither the colour nor the mark stands alone.
+- **Where:** page 03 of the book, under Status. Text only: no new sample and no change in the kit.
+- **First use:** AppSpring's stepper (tick hm8).
+- **Number:** D-286.
 
 ## D-287: the browser check runs in parallel parts, and the check keeps its name (no version bump)
 
@@ -5327,4 +5352,12 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **The required check** is a last job named `browser`. It runs always and is green only when the result of the list and of the parts is `success`: a red, cancelled, skipped or missing part makes it red. Without `always()` it would be skipped, and GitHub counts a skipped required check as passed.
 - **The visual tests** stay together in one part, on the same runner image, because their baselines are drawn there. The job that rewrites the baselines is unchanged.
 - **Not chosen:** `vitest --shard`. It divides files by count and not by time, and a file moves to another part when one is added. More workers on a larger runner: that costs money, and the one long file would still run alone.
-- **Number:** D-287 was handed out for this change; D-284 is held by the logo files (#348).
+- **Number:** D-287 was handed out for this change by lead-ui.
+
+## D-288: `pnpm publish:demo` leaves out the design book and the old brand guide (no version bump; lead-ui and lead-brand 22 Dec)
+
+- **Why:** the script copies all of dist/ to the public demo host, and dist/book/ is in it. The next run would have made the design book public before its yes. It also published the old brand guide on its own host again, which the book replaces.
+- **The book:** the copy that goes out has no dist/book/. The script says so in one line. When the book is public, that line and the test go in the same change.
+- **The guide on its own host:** only with `PUBLISH_BRAND_GUIDE=1`. Without it the script says that the guide was left out and why. Nothing on that host is removed or changed.
+- **Test:** test/publish-demo.test.ts runs the script whole in a temporary folder with stand-ins for `wrangler`, `node`, `curl` and `python3`, and reads which files each deploy got. No network, no token, no browser. Red on the script before.
+- **Number:** D-288.

@@ -35,7 +35,6 @@ import {
   tag,
   VERSION,
 } from '../src/html.ts'
-import { inkBounds } from './ink-bounds.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -82,7 +81,7 @@ export const MARKETING_NAV = [
  * The page's own CSS for a marketing page (hero, bands, three cards in a row, a price, a quote), as page 12's marketing page
  * carries it in its <style> and the book draws its samples with it. The kit has no class for these yet (book fix 3): a reader
  * copies this block as it is. Every value is a kit token; the one px number is the phone breakpoint of a media query (page 05).
- * test/fixtures/book-marketing.html holds it and test/audit.test.ts audits that page with --marketing: 0 errors at four widths.
+ * test/fixtures/book-marketing.html holds it and test/audit-pages-browser.test.ts audits that page with --marketing: 0 errors at four widths.
  */
 export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
 .band { padding-block: var(--space-16); }
@@ -122,7 +121,7 @@ export const SLIDE_CSS = `.slides { display: grid; gap: var(--rhythm-flow); marg
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
 .slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-10); inline-size: auto; }
+.slide-logo { block-size: var(--space-11); inline-size: auto; }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
@@ -131,7 +130,7 @@ export const SLIDE_CSS = `.slides { display: grid; gap: var(--rhythm-flow); marg
 /** The five slide types as page 09 shows them; `base` is where the page serves the kit's brand/ folder. */
 export const slidesMarkup = (base: string): string =>
   String(
-    html`<ul class="slides"><li class="slide"><p class="slide-type">Titel</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="${`${base}forspring/logo.svg`}" alt="Forspring" height="40"></li><li class="slide"><p class="slide-type">Udsagn</p><h2>Vi svarer jeres kunder når I ikke kan nå det.</h2><p>Tilbuddet er skrevet når I er tilbage på kontoret.</p></li><li class="slide"><p class="slide-type">To kolonner</p><h2>Start småt eller bredt</h2><div class="slide-cols"><div><h3>Start småt</h3><p>Én opgave i én afdeling.</p></div><div><h3>Start bredt</h3><p>Tre opgaver på én gang.</p></div></div></li><li class="slide"><p class="slide-type">Tal</p><strong class="slide-figure">41</strong><p>henvendelser i april</p><p class="slide-source">Kilde: Acme A/S, 2026 (eksempeltal)</p></li><li class="slide"><p class="slide-type">Afslutning</p><h2>Skal vi begynde i januar?</h2><p>Book et møde.</p></li></ul>`,
+    html`<ul class="slides"><li class="slide"><p class="slide-type">Titel</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="${`${base}forspring/logo.svg`}" alt="Forspring" height="44"></li><li class="slide"><p class="slide-type">Udsagn</p><h2>Vi svarer jeres kunder når I ikke kan nå det.</h2><p>Tilbuddet er skrevet når I er tilbage på kontoret.</p></li><li class="slide"><p class="slide-type">To kolonner</p><h2>Start småt eller bredt</h2><div class="slide-cols"><div><h3>Start småt</h3><p>Én opgave i én afdeling.</p></div><div><h3>Start bredt</h3><p>Tre opgaver på én gang.</p></div></div></li><li class="slide"><p class="slide-type">Tal</p><strong class="slide-figure">41</strong><p>henvendelser i april</p><p class="slide-source">Kilde: Acme A/S, 2026 (eksempeltal)</p></li><li class="slide"><p class="slide-type">Afslutning</p><h2>Skal vi begynde i januar?</h2><p>Book et møde.</p></li></ul>`,
   )
 
 /** A rule broken in a page: the message starts with file:line. */
@@ -191,13 +190,13 @@ export const SAMPLES: Record<string, () => Html> = {
       'En halv kant ligner en fejl.',
     ),
   logorules: () => {
-    const logo = (style?: string, height = 48) =>
+    const logo = (style?: string, height = 53) =>
       html`<img src="../brand/forspring/logo.svg" alt="Forspring" height="${height}"${raw(style ? ` style="${style}"` : '')}>`
     const dont = (art: Html, note: string) =>
       html`<div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-logobox">${art}</div><small>${note}</small></div>`
     return html`<div class="book-dd" data-lockup-sample><div class="book-do"><b>Sådan</b><div class="book-logobox">${logo()}</div><small>Filen som den er. Med fri plads rundt.</small></div>${dont(
       // Low enough that the stretched logo, 167 px wide, is whole in the narrowest card (.book-dd: 14rem).
-      logo('transform:scaleX(1.6) rotate(-6deg)', 30),
+      logo('transform:scaleX(1.6) rotate(-6deg)', 33),
       'Strakt og drejet. Figuren ser altid ens ud.',
     )}${dont(
       html`<svg class="book-outline" viewBox="${MARK_VIEWBOX}" width="48" height="48" aria-hidden="true">${raw(MARK_PATHS)}</svg>`,
@@ -214,24 +213,14 @@ export const SAMPLES: Record<string, () => Html> = {
     )}</div>`
   },
   clearspace: () => {
-    // Both lines come from the paths of logo.svg, not from its margin: src/brand.ts counts the figure without its jaw, so
-    // the file's margin is smaller than the rule. The file is drawn inside the frame at the place its ink asks for.
-    const svg = brandSvgs(kitModel(), readWordmarks(ROOT))['brand/forspring/logo.svg']!
-    const ink = inkBounds(svg)
-    const figure = inkBounds(MARK_PATHS)
-    const quarter = (figure.bottom - figure.top) / 4
-    const [x, y, w, h] = svg
-      .match(/viewBox="([^"]+)"/)![1]!
-      .split(' ')
-      .map(Number) as [number, number, number, number]
-    const width = ink.right - ink.left + 2 * quarter
-    const height = ink.bottom - ink.top + 2 * quarter
+    // The dashed frame is the edge of logo.svg; the dotted line is a quarter of the figure's height inside it, where the
+    // ink is: src/brand.ts measures the ink and puts the free space outside it (D-284).
+    const { width, height } = lockup(readWordmarks(ROOT), 'forspring').box
     const r2 = (n: number) => Math.round(n * 100) / 100
     const pct = (n: number, of: number) => `${r2((n / of) * 100)}%`
     // The quarter is 14 px, a whole number, so the four distances round to the same pixels.
-    const box = `inline-size:${r2((14 / quarter) * width)}px;aspect-ratio:${r2(width)}/${r2(height)}`
-    const at = `left:${pct(x - ink.left + quarter, width)};top:${pct(y - ink.top + quarter, height)};width:${pct(w, width)};height:${pct(h, height)}`
-    return html`<div class="book-clear" data-lockup-sample><div class="book-clearbox" style="${box}"><span class="book-clearinner" style="${`inset:${pct(quarter, height)} ${pct(quarter, width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" style="${at}"></div><small>Den prikkede linje er logoets kant. Den stiplede ramme ligger en kvart figurhøjde uden for den på alle sider. Filens egen kant ligger tættere på, så læg plads til.</small></div>`
+    const box = `inline-size:${r2((14 / CLEAR) * width)}px;aspect-ratio:${r2(width)}/${r2(height)}`
+    return html`<div class="book-clear" data-lockup-sample><div class="book-clearbox" style="${box}"><span class="book-clearinner" style="${`inset:${pct(CLEAR, height)} ${pct(CLEAR, width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring"></div><small>Den prikkede linje er logoets kant. Den stiplede ramme er filens kant. Der er en kvart figurhøjde imellem på alle sider.</small></div>`
   },
   fields: () =>
     tiles(
@@ -253,8 +242,8 @@ export const SAMPLES: Record<string, () => Html> = {
   poster: () => {
     const b = lockup(readWordmarks(ROOT), 'forspring').box
     // The file's left margin stands outside the box, so the figure starts where the words under it start.
-    const back = Math.round((CLEAR / b.height) * 1000) / 1000
-    return html`<div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="${`-webkit-mask-position:calc(var(--space-16) * -${back}) 50%;mask-position:calc(var(--space-16) * -${back}) 50%`}"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div>`
+    const back = Math.round((CLEAR / b.height) * 700) / 10 // at .book-poster-logo's 70px
+    return html`<div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="${`-webkit-mask-position:-${back}px 50%;mask-position:-${back}px 50%`}"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div>`
   },
   padding: () =>
     html`<div class="book-padbox">${['3', '5', '8'].map((k) => html`<div class="book-padinner" style="${`padding:var(--space-${k})`}"><span>Indhold</span></div><small>${`Luften er space-${k} (${px(kitModel().space[k]!)}).`}</small>`)}</div>`,
@@ -529,7 +518,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
     }
     return html`<div class="book-products">${m.products.map(
       (p) =>
-        html`<div class="book-product" data-lockup-sample><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="40"><b>${WHAT[p] ?? ''}</b><div class="book-productcol">${split(m.product[p]!.primary)}<small>lys</small><small>mørk</small></div><small>Kontrast for figur og tekst på farven: <span class="book-nowrap">lys ${oneDecimal(paperOn(m, p, 'light'))} / mørk ${oneDecimal(paperOn(m, p, 'dark'))}</span></small></div>`,
+        html`<div class="book-product" data-lockup-sample><img src="${`../brand/${p}/logo.svg`}" alt="${PRODUCT_NAMES[p as Product] ?? p}" height="44"><b>${WHAT[p] ?? ''}</b><div class="book-productcol">${split(m.product[p]!.primary)}<small>lys</small><small>mørk</small></div><small>Kontrast for figur og tekst på farven: <span class="book-nowrap">lys ${oneDecimal(paperOn(m, p, 'light'))} / mørk ${oneDecimal(paperOn(m, p, 'dark'))}</span></small></div>`,
     )}</div>`
   },
   accents: (m) =>
@@ -596,7 +585,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
       .slice(0, 5)
       .map((v) => html`<span style="${`inline-size:${v * 4}px`}"></span>`)}</div>`,
   logo: () =>
-    html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="96"></div>`,
+    html`<div class="book-hero-logo"><img src="../brand/forspring/logo.svg" alt="Forspring" height="132"></div>`,
   products: (m) =>
     html`<div class="book-hero-fields" aria-hidden="true">${m.products
       .filter((p) => p !== 'forspring')
@@ -609,7 +598,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   language: () =>
     html`<div class="book-hero-language"><p><small>En knap</small>Book et møde</p><p><small>En fejl</small>Vi kunne ikke gemme. Prøv igen om lidt.</p></div>`,
   slide: () =>
-    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img src="../brand/forspring/logo.svg" alt="Forspring" height="40"></div></div>`,
+    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img src="../brand/forspring/logo.svg" alt="Forspring" height="44"></div></div>`,
   pattern: () =>
     html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
   // The number on a tile is the contrast of that tile's own words on its own surface, in both themes.
@@ -958,7 +947,7 @@ function renderBody(c: Ctx): string {
         const logo = c.logos[`brand/${m[2]}/logo.svg`]
         if (!logo) fail(p.file, ln, `no logo for "${m[2]}" in brand/`)
         out.push(
-          `<figure class="book-logo" data-lockup-sample><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="64"></figure>`,
+          `<figure class="book-logo" data-lockup-sample><img src="../brand/${m[2]}/logo.svg" alt="${esc(PRODUCT_NAMES[m[2] as Product] ?? m[2]!)}" height="44"></figure>`,
         )
       }
     } else if ((m = /^\{\{table:([a-z]+)\}\}$/.exec(l.trim()))) {
@@ -1129,7 +1118,7 @@ const BOOK_CSS = `
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); color: var(--primary-foreground); }
 .book-poster code { color: inherit; }
 /* The whole logo in one colour: the file as a mask over --primary-foreground. */
-.book-poster-logo { block-size: var(--space-16); inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
+.book-poster-logo { block-size: 70px; inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
 .book-padinner { border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
 .book-padinner span { display: block; background: var(--card); }
@@ -1139,10 +1128,10 @@ const BOOK_CSS = `
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-slide-lead img { block-size: 44px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.book-clearbox img { position: absolute; max-inline-size: none; }
+.book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
 .book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
 .book-outline .coil { fill: none; stroke: var(--foreground); }
@@ -1206,7 +1195,7 @@ const BOOK_CSS = `
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
 .book-product small { color: var(--muted-foreground); }
@@ -1344,7 +1333,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-slide-lead strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
-.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
+.book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }

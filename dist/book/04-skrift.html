@@ -18,7 +18,7 @@
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); color: var(--primary-foreground); }
 .book-poster code { color: inherit; }
 /* The whole logo in one colour: the file as a mask over --primary-foreground. */
-.book-poster-logo { block-size: var(--space-16); inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
+.book-poster-logo { block-size: 70px; inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
 .book-padinner { border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
 .book-padinner span { display: block; background: var(--card); }
@@ -28,10 +28,10 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-slide-lead img { block-size: 44px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.book-clearbox img { position: absolute; max-inline-size: none; }
+.book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
 .book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
 .book-outline .coil { fill: none; stroke: var(--foreground); }
@@ -95,7 +95,7 @@
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
 .book-product small { color: var(--muted-foreground); }
@@ -233,7 +233,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-slide-lead strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
-.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
+.book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
@@ -271,7 +271,7 @@ main.bands { padding-block-end: 0; }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
 .slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-10); inline-size: auto; }
+.slide-logo { block-size: var(--space-11); inline-size: auto; }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
@@ -298,5 +298,5 @@ main.bands { padding-block-end: 0; }
 <section><h2 id="skrift">Skrift</h2>
 <ul class="prose"><li>Archivo Condensed er <code>var(--font-display)</code>. Den står i overskrifter med vægt 700 til 900 og i ét stort tal. Aldrig i et <code>p</code>, en pris, en etiket eller en knap.</li><li>Kittets h1 og h2 er Archivo Condensed. Kittets h3 er Archivo 600. På en markedsside er h3 også Condensed.</li><li>Alt andet er Archivo: <code>var(--font-sans)</code>. Kode er Space Mono: <code>var(--font-mono)</code>.</li><li>Etiketter og små linjer står i Archivo. Space Mono er kun til kode og til den lille overlinje over et afsnit på en markedsside (<code>marketing-eyebrow</code>, store bogstaver).</li><li>Skrifterne er Archivo, Archivo Condensed og Space Mono. Alle tre har åben licens og ligger i kittets <code>fonts/</code>.</li></ul></section>
 <section><h2 id="det-tjekket-måler">Det tjekket måler</h2>
-<ul class="prose"><li><code>font-size</code>: hver tekst har en størrelse fra skalaen. Uden <code>--marketing</code> kun App og indhold. Med <code>--marketing</code> også markedssidens trin.</li><li><code>face-by-role</code>: en overskrift i Archivo Condensed har vægt 700 til 900. Et <code>p</code>, et punkt, en tabelcelle, en etiket eller en knap i Condensed er en fejl. Det samme er tekst på to linjer. Space Mono kun i kode og i overlinjen.</li><li><code>tight-leading</code>: løbende tekst på to linjer eller flere har en linjehøjde på mindst 1,3 gange størrelsen. Overskrifter er undtaget. Brug altid et <code>--leading-*</code> token.</li><li><code>marketing-type</code> (kun med <code>--marketing</code>): en overskrift på markedssidens trin er Condensed med vægt 900 (h1), 800 (h2) og 700 (h3).</li></ul></section><nav class="book-pager" aria-label="Sider"><a href="03-farver.html">← Farver</a><a href="05-form.html">Afstand og form →</a></nav><small class="book-build">Kit v0.125.0<!--build--></small></main></div>
+<ul class="prose"><li><code>font-size</code>: hver tekst har en størrelse fra skalaen. Uden <code>--marketing</code> kun App og indhold. Med <code>--marketing</code> også markedssidens trin.</li><li><code>face-by-role</code>: en overskrift i Archivo Condensed har vægt 700 til 900. Et <code>p</code>, et punkt, en tabelcelle, en etiket eller en knap i Condensed er en fejl. Det samme er tekst på to linjer. Space Mono kun i kode og i overlinjen.</li><li><code>tight-leading</code>: løbende tekst på to linjer eller flere har en linjehøjde på mindst 1,3 gange størrelsen. Overskrifter er undtaget. Brug altid et <code>--leading-*</code> token.</li><li><code>marketing-type</code> (kun med <code>--marketing</code>): en overskrift på markedssidens trin er Condensed med vægt 900 (h1), 800 (h2) og 700 (h3).</li></ul></section><nav class="book-pager" aria-label="Sider"><a href="03-farver.html">← Farver</a><a href="05-form.html">Afstand og form →</a></nav><small class="book-build">Kit v0.126.0<!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>

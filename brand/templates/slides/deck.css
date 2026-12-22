@@ -174,7 +174,7 @@ table.facts th.num, table.facts td.num { text-align: right; font-variant-numeric
 section.big .step p, section.big .card p, section.big .note, section.big table.facts { font-size: var(--deck-point); }
 section.big .step .t { font-size: var(--deck-lede); }
 
-/* Footer: the lockup file carries its own clear space, so the row is taller than the doll and starts 8 px out */
+/* Footer: the lockup file carries its own clear space, so the row is taller than the doll and starts 9 px out */
 .foot {
   position: absolute;
   left: 128px;
@@ -188,10 +188,10 @@ section.big .step .t { font-size: var(--deck-lede); }
   line-height: 1.48;
   color: var(--muted-foreground);
 }
-/* 9 px above the words puts them on the wordmark's baseline. */
-.foot p, .foot .pn { margin: 0; padding-top: 9px; font-size: var(--deck-label); line-height: 1.48; color: var(--muted-foreground); }
+/* 7 px above the words puts them on the wordmark's baseline. */
+.foot p, .foot .pn { margin: 0; padding-top: 7px; font-size: var(--deck-label); line-height: 1.48; color: var(--muted-foreground); }
 .foot-mark { display: flex; align-items: center; gap: 12px; }
-.foot-mark img { width: auto; height: 48px; margin-left: -8px; }
+.foot-mark img { width: auto; height: 53px; margin-left: -9px; }
 .pn::after { content: counter(page); }
 
 /* The layouts */

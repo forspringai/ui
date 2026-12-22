@@ -18,7 +18,7 @@
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); color: var(--primary-foreground); }
 .book-poster code { color: inherit; }
 /* The whole logo in one colour: the file as a mask over --primary-foreground. */
-.book-poster-logo { block-size: var(--space-16); inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
+.book-poster-logo { block-size: 70px; inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
 .book-padinner { border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
 .book-padinner span { display: block; background: var(--card); }
@@ -28,10 +28,10 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-slide-lead img { block-size: 44px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.book-clearbox img { position: absolute; max-inline-size: none; }
+.book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
 .book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
 .book-outline .coil { fill: none; stroke: var(--foreground); }
@@ -95,7 +95,7 @@
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
 .book-product small { color: var(--muted-foreground); }
@@ -233,7 +233,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-slide-lead strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
-.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
+.book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
@@ -271,7 +271,7 @@ main.bands { padding-block-end: 0; }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
 .slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-10); inline-size: auto; }
+.slide-logo { block-size: var(--space-11); inline-size: auto; }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
@@ -287,7 +287,7 @@ main.bands { padding-block-end: 0; }
 <ol class="prose"><li>Find den side i bogen som passer til opgaven.</li><li>Hent kittet og start fra en af siderne nedenfor. Brug kun rollerne.</li><li>Tag logoet fra filerne. Tegn det aldrig.</li><li>Skriv teksten efter reglerne i denne bog.</li><li>Kør tjekket og ret alt: <code>ui-audit &lt;adresse&gt;</code>. En markedsside og en side med slides: <code>ui-audit --marketing &lt;adresse&gt;</code>. Har du ingen shell så læs <a href="#uden-en-shell">Uden en shell</a>.</li><li>Se siden ved 390 og 1440 px i lys og mørk visning.</li><li>Gå reglerne igennem som tjekket ikke kan se: én pointe pr. slide, pointen først, ingen hype, figuren aldrig tegnet om og én farvet knap pr. side.</li></ol>
 <p class="prose">Spørg et menneske om ny farve, nyt logo, nyt produktnavn, priser og kundenavne.</p></div><div class="book-pair-art"><div class="book-sample" data-sample="agentsteps"><div class="book-dd"><div class="book-do"><b>Sådan</b><p class="book-say book-code"><code>color: var(--primary)</code></p><small>Rollens navn i koden.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><p class="book-say book-code" data-example-wrong><code>color: #3a4fd1</code></p><small>En hexkode virker kun i lys visning.</small></div></div></div></div></div></section>
 <section><h2 id="hent-kittet">Hent kittet</h2>
-<ul class="prose"><li>Installér kittet fra et tag: <code>pnpm add github:forspringai/ui#v0.125.0</code>. Det er det tag bogen er bygget med. Nyere tags står på <a href="https://github.com/forspringai/ui/tags">kittets side med tags</a>.</li><li>Kittet ligger nu i <code>node_modules/@forspring/ui/</code>. Mappen <code>dist/</code> findes altid. Den har de tre CSS-filer og logoerne i <code>dist/brand/</code>. Skrifterne ligger ved siden af i <code>fonts/</code>.</li><li>Kopiér <code>dist/</code> og <code>fonts/</code> side om side til samme mappe på siden, for eksempel <code>/kit/dist/</code> og <code>/kit/fonts/</code>.</li><li>Link filerne i denne rækkefølge: <code>/kit/dist/tokens.css</code>, <code>/kit/dist/fonts.css</code> og <code>/kit/dist/components.css</code>. Alle stier i bogens kode passer til den kopi. Logoerne ligger i <code>/kit/dist/brand/&lt;produkt&gt;/</code>.</li><li><code>fonts.css</code> henter skrifterne i <code>../fonts/</code> set fra sin egen mappe. Står <code>fonts/</code> ikke ved siden af <code>dist/</code> får siden ingen skrift.</li><li>Bogens egne sider ligger i <code>dist/book/</code> og linker <code>../tokens.css</code>. Det er bogens sti inde i kittet og ikke din side.</li><li>Tjekket følger med kittet. Kør det med <code>pnpm exec ui-audit &lt;adresse&gt;</code>. Første gang skal maskinen have Chromium: <code>pnpm exec playwright install chromium</code>.</li><li>En app med React og Vite følger opskriften i kittets <code>docs/recipe-app.md</code>.</li></ul></section>
+<ul class="prose"><li>Installér kittet fra et tag: <code>pnpm add github:forspringai/ui#v0.126.0</code>. Det er det tag bogen er bygget med. Nyere tags står på <a href="https://github.com/forspringai/ui/tags">kittets side med tags</a>.</li><li>Kittet ligger nu i <code>node_modules/@forspring/ui/</code>. Mappen <code>dist/</code> findes altid. Den har de tre CSS-filer og logoerne i <code>dist/brand/</code>. Skrifterne ligger ved siden af i <code>fonts/</code>.</li><li>Kopiér <code>dist/</code> og <code>fonts/</code> side om side til samme mappe på siden, for eksempel <code>/kit/dist/</code> og <code>/kit/fonts/</code>.</li><li>Link filerne i denne rækkefølge: <code>/kit/dist/tokens.css</code>, <code>/kit/dist/fonts.css</code> og <code>/kit/dist/components.css</code>. Alle stier i bogens kode passer til den kopi. Logoerne ligger i <code>/kit/dist/brand/&lt;produkt&gt;/</code>.</li><li><code>fonts.css</code> henter skrifterne i <code>../fonts/</code> set fra sin egen mappe. Står <code>fonts/</code> ikke ved siden af <code>dist/</code> får siden ingen skrift.</li><li>Bogens egne sider ligger i <code>dist/book/</code> og linker <code>../tokens.css</code>. Det er bogens sti inde i kittet og ikke din side.</li><li>Tjekket følger med kittet. Kør det med <code>pnpm exec ui-audit &lt;adresse&gt;</code>. Første gang skal maskinen have Chromium: <code>pnpm exec playwright install chromium</code>.</li><li>En app med React og Vite følger opskriften i kittets <code>docs/recipe-app.md</code>.</li></ul></section>
 <section><h2 id="vælg-siden">Vælg siden</h2>
 <p class="prose">En app tjekkes med <code>ui-audit &lt;adresse&gt;</code>. En markedsside og en side med slides tjekkes med <code>ui-audit --marketing &lt;adresse&gt;</code>.</p>
 <div class="book-table"><div class="table-wrap" role="region" aria-label="Opgave, Start fra" tabindex="0"><table><thead><tr><th scope="col">Opgave</th><th scope="col">Start fra</th></tr></thead><tbody><tr><td>En app eller en konsol</td><td><a href="#den-mindste-side">Den mindste side</a></td></tr><tr><td>En markedsside med hero, trin, priser, citat eller spørgsmål</td><td><a href="#markedssiden">Markedssiden</a></td></tr><tr><td>Slides på en side</td><td><a href="09-slides.html#slides-på-en-side">Siden med slides</a></td></tr></tbody></table></div></div></section>
@@ -434,5 +434,5 @@ main.bands { <span class="book-nowrap">padding-block-end</span>: 0; }
 <section><h2 id="når-du-er-uenig-i-en-melding">Når du er uenig i en melding</h2>
 <ul class="prose"><li>Ret siden først. De fleste meldinger er rigtige.</li><li>Tager reglen fejl? Så skriv det i din rapport til den person der bestilte siden. Skriv reglens navn og adressen og hvad du mener reglen læser forkert.</li><li>Personen melder en fejl i tjekket til kittets ejer som en sag i <code>forspringai/ui</code>.</li><li>Slå aldrig en regel fra og skriv aldrig selv en undtagelse. Et menneske afgør det.</li></ul></section>
 <section><h2 id="regler-og-filer">Regler og filer</h2>
-<p class="prose">Regelfilen er kittets <code>docs/usage.md</code>. Den nævner hver regel tjekket kender ved navn. Afsnittet „Before you call a page done“ siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel <code>block-gap</code> eller <code>stacked-touch</code>. Det tjekket ikke kan se står i punkt 7 ovenfor.</p></section><nav class="book-pager" aria-label="Sider"><a href="11-hjemmesider.html">← Markedssider</a><a href="13-beslutninger.html">Beslutninger →</a></nav><small class="book-build">Kit v0.125.0<!--build--></small></main></div>
+<p class="prose">Regelfilen er kittets <code>docs/usage.md</code>. Den nævner hver regel tjekket kender ved navn. Afsnittet „Before you call a page done“ siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel <code>block-gap</code> eller <code>stacked-touch</code>. Det tjekket ikke kan se står i punkt 7 ovenfor.</p></section><nav class="book-pager" aria-label="Sider"><a href="11-hjemmesider.html">← Markedssider</a><a href="13-beslutninger.html">Beslutninger →</a></nav><small class="book-build">Kit v0.126.0<!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>
