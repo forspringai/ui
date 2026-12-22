@@ -167,6 +167,7 @@ describe('brand/book/audit-baseline.json', () => {
   test('names only pages of the book', () => {
     const pages = bookPages(root)
     expect(pages).toContain('index')
+    expect(pages).toContain('404')
     for (const x of [...committed.marketing, ...committed.entries]) expect(pages).toContain(x.page)
   })
 

@@ -159,11 +159,55 @@ describe('the samples', () => {
 describe('the book as written', () => {
   const files = renderBook()
 
-  test('13 pages and a contents page', () => {
+  test('13 pages, a contents page and the page for a wrong address', () => {
     expect(pages).toHaveLength(13)
     expect(Object.keys(files).sort()).toEqual(
-      [...pages.map((p) => `book/${p.replace(/\.md$/, '.html')}`), 'book/index.html'].sort(),
+      [
+        ...pages.map((p) => `book/${p.replace(/\.md$/, '.html')}`),
+        'book/index.html',
+        'book/404.html',
+      ].sort(),
     )
+  })
+
+  // D-289: the Worker answers any wrong address with it, at any depth, so nothing in it is relative.
+  test('the page for a wrong address is in no menu, and all its paths start at the root', () => {
+    const { 'book/404.html': lost, ...rest } = files
+    for (const [name, text] of Object.entries(rest)) expect(text, name).not.toContain('404')
+    expect(lost).toContain('<h1>Siden findes ikke</h1>')
+    expect(lost).toContain('<a class="button" href="/">Gå til indholdet</a>')
+    expect(lost).not.toContain('aria-current')
+    expect(lost).not.toMatch(/ (?:href|src)="(?!\/|#main"|https:\/\/forspring\.ai")/)
+    for (const p of pages) expect(lost).toContain(`href="/${p.replace(/\.md$/, '')}"`)
+    expect(lost).not.toMatch(/rel="canonical"|property="og:/)
+  })
+
+  test("every page's head describes it: its lede, its own address and its share image", () => {
+    const own = Object.entries(files).filter(([name]) => name !== 'book/404.html')
+    const texts = own.map(([name, text]) => {
+      const head = text.slice(0, text.indexOf('<body'))
+      const get = (re: RegExp) => {
+        const found = [...head.matchAll(re)]
+        expect(found, `${name}: ${re}`).toHaveLength(1)
+        return found[0]![1]!
+      }
+      const slug = name.replace(/^book\/|\.html$/g, '')
+      const url = `https://design.forspring.ai/${slug === 'index' ? '' : slug}`
+      const description = get(/<meta name="description" content="([^"]*)">/g)
+      expect(text, name).toContain(`<p class="lede prose">${description}</p>`)
+      expect([...description].length, name).toBeLessThanOrEqual(160)
+      expect(get(/<link rel="canonical" href="([^"]*)">/g)).toBe(url)
+      expect(get(/<meta property="og:url" content="([^"]*)">/g)).toBe(url)
+      expect(get(/<meta property="og:description" content="([^"]*)">/g)).toBe(description)
+      expect(get(/<meta property="og:title" content="([^"]*)">/g)).toBe(get(/<title>([^<]*)</g))
+      expect(get(/<meta property="og:type" content="([^"]*)">/g)).toBe('website')
+      expect(get(/<meta property="og:image" content="([^"]*)">/g)).toBe(
+        `https://design.forspring.ai/share/${slug}.png`,
+      )
+      expect(get(/<meta name="twitter:card" content="([^"]*)">/g)).toBe('summary_large_image')
+      return description
+    })
+    expect(new Set(texts).size).toBe(14)
   })
 
   test('dist/book is what a fresh render gives', () => {
@@ -310,9 +354,10 @@ describe('the book as written', () => {
 
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
-    for (const text of Object.values(files)) {
-      expect(text).toContain('href="../tokens.css"')
-      expect(text).toContain('href="../components.css"')
+    for (const [name, text] of Object.entries(files)) {
+      const up = name === 'book/404.html' ? '/' : '../'
+      expect(text).toContain(`href="${up}tokens.css"`)
+      expect(text).toContain(`href="${up}components.css"`)
     }
   })
 })

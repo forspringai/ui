@@ -22,11 +22,13 @@ fi
 
 site=infra/design-worker/site
 rm -rf "$site"
-mkdir -p "$site/fonts"
+mkdir -p "$site/fonts" "$site/share"
 cp -R dist/book/. "$site/"
 cp dist/tokens.css dist/fonts.css dist/components.css "$site/"
 cp -R dist/brand "$site/brand"
 cp fonts/*.woff2 "$site/fonts/"
+# The pages' share images (og:image, D-289), drawn beforehand and committed: the builder has no browser.
+cp brand/book/share/*.png "$site/share/"
 # Every page says "Kit v<version>" (scripts/book.ts); <!--build--> right after it becomes the short sha. A reader sees no branch name.
 for f in "$site"/*.html; do
   sed -i "s|<!--build-->| · ${short}|g" "$f"

@@ -35,8 +35,19 @@ import {
   tag,
   VERSION,
 } from '../src/html.ts'
+import { renderShareImages, type Shared } from './book-share.ts'
 
 const ROOT = join(import.meta.dirname, '..')
+
+/** Where the book is served (infra/design-worker). Its assets server answers /03-farver with 200 and sends /03-farver.html there. */
+const SITE = 'https://design.forspring.ai'
+/** A page's description is its lede, whole: page 11 asks for at most this many characters. */
+const DESCRIPTION_MAX = 160
+const CONTENTS: Shared & { lede: string } = {
+  slug: 'index',
+  title: 'Designbogen',
+  lede: 'Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.',
+}
 
 /** The kit's tokens, read once for the samples that draw a value (rhythm, control height, breakpoints). */
 let tokens: Model | undefined
@@ -780,6 +791,13 @@ export function readPages(dir: string): Page[] {
       front[m[1]!] = m[2]!
     })
     for (const k of ['title', 'lede']) if (!front[k]) fail(rel, 1, `front matter has no ${k}`)
+    const length = [...front.lede!].length
+    if (length > DESCRIPTION_MAX)
+      fail(
+        rel,
+        1,
+        `the lede is ${length} characters; it is the page's description too, at most ${DESCRIPTION_MAX}`,
+      )
     return {
       file: rel,
       slug: f.replace(/\.md$/, ''),
@@ -1349,7 +1367,13 @@ const SAMPLE_CSS = `.book-sample .slides { grid-template-columns: repeat(auto-fi
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }`
 
-/** Every page, plus the contents page, as { 'book/<slug>.html': html }. */
+/** The pages that have a share image: the contents page and every page of the book. */
+export const sharedPages = (root = ROOT): Shared[] => [
+  CONTENTS,
+  ...readPages(join(root, 'brand', 'book')),
+]
+
+/** Every page, the contents page and the page for a wrong address, as { 'book/<slug>.html': html }. */
 export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record<string, string> {
   const root = o.root ?? ROOT
   const dir = join(root, 'brand', 'book')
@@ -1381,36 +1405,45 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
         )
     }
 
-  const head = raw(
-    `<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../components.css"><style>${BOOK_CSS}\n${MARKETING_CSS}\n${SLIDE_CSS}\n${SAMPLE_CSS}</style>`,
-  )
-  const menu = {
-    label: 'Designbogen',
-    toggle: 'Menu',
-    groups: [
-      {
-        items: [
-          { label: 'Indhold', href: 'index.html' },
-          ...pages.map((p) => ({ label: p.title, href: `${p.slug}.html` })),
-        ],
-      },
-    ],
+  // The pages link each other and the kit's files by relative paths, so the book also reads from a folder (pnpm demo). The page
+  // for a wrong address is served at any depth, so its paths start at the site's root (D-289).
+  const FOLDER = { up: '../', home: 'index.html', page: (slug: string) => `${slug}.html` }
+  const SITE_ROOT = { up: '/', home: '/', page: (slug: string) => `/${slug}` }
+  const styles = (up: string) =>
+    raw(
+      `<link rel="stylesheet" href="${up}tokens.css"><link rel="stylesheet" href="${up}fonts.css"><link rel="stylesheet" href="${up}components.css"><style>${BOOK_CSS}\n${MARKETING_CSS}\n${SLIDE_CSS}\n${SAMPLE_CSS}</style>`,
+    )
+  const about = (p: Shared & { lede: string }) => {
+    const url = `${SITE}/${p.slug === CONTENTS.slug ? '' : p.slug}`
+    return html`<meta name="description" content="${p.lede}"><link rel="canonical" href="${url}"><meta property="og:type" content="website"><meta property="og:title" content="${p.title} · Forspring"><meta property="og:description" content="${p.lede}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/share/${p.slug}.png"><meta name="twitter:card" content="summary_large_image">`
   }
-  const wrap = (title: string, current: string, body: Content) =>
+  const wrap = (
+    title: string,
+    body: Content,
+    o: { paths: typeof FOLDER; current?: string; head?: Content },
+  ) =>
     String(
       shell({
         lang: 'da',
         title,
         productLabel: 'designbog',
         homeLabel: 'Forspring designbog, indhold',
-        home: 'index.html',
-        brandBase: '../brand/',
-        head,
+        home: o.paths.home,
+        brandBase: `${o.paths.up}brand/`,
+        head: html`${o.head ?? ''}${styles(o.paths.up)}`,
         menu: {
-          ...menu,
+          label: 'Designbogen',
+          toggle: 'Menu',
           groups: [
             {
-              items: menu.groups[0]!.items.map((it) => ({ ...it, current: it.href === current })),
+              items: [
+                { label: 'Indhold', href: o.paths.home, current: o.current === CONTENTS.slug },
+                ...pages.map((p) => ({
+                  label: p.title,
+                  href: o.paths.page(p.slug),
+                  current: o.current === p.slug,
+                })),
+              ],
             },
           ],
         },
@@ -1426,14 +1459,20 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
     const pager = html`<nav class="book-pager" aria-label="Sider">${prev ? html`<a href="${prev.slug}.html">← ${prev.title}</a>` : html`<a href="index.html">← Indhold</a>`}${next ? html`<a href="${next.slug}.html">${next.title} →</a>` : ''}</nav>`
     files[`book/${p.slug}.html`] = wrap(
       p.title,
-      `${p.slug}.html`,
       html`<header class="book-hero${p.hero ? ' book-hero-art' : ''}"><div><h1>${p.title}</h1><p class="lede prose">${p.lede}</p></div>${p.hero ? HEROES[p.hero]!(m) : ''}</header>${raw(bodies[k]!)}${pager}`,
+      { paths: FOLDER, current: p.slug, head: about(p) },
     )
   })
   files['book/index.html'] = wrap(
-    'Designbogen',
-    'index.html',
-    html`<header class="book-hero book-hero-art"><div><h1>Designbogen</h1><p class="lede prose">Sådan ser Forspring ud. Sådan skriver vi. Tretten sider i rækkefølge.</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><h2>${p.title}</h2></a><p>${p.lede}</p></li>`)}</ol>`,
+    CONTENTS.title,
+    html`<header class="book-hero book-hero-art"><div><h1>${CONTENTS.title}</h1><p class="lede prose">${CONTENTS.lede}</p></div>${HEROES.colors!(m)}</header><ol class="book-cards">${pages.map((p) => html`<li><a href="${p.slug}.html"><h2>${p.title}</h2></a><p>${p.lede}</p></li>`)}</ol>`,
+    { paths: FOLDER, current: CONTENTS.slug, head: about(CONTENTS) },
+  )
+  // What the Worker answers a wrong address with (not_found_handling: 404-page). No page of the book: not in the menu or the order.
+  files['book/404.html'] = wrap(
+    'Siden findes ikke',
+    html`<header class="book-hero"><div><h1>Siden findes ikke</h1><p class="lede prose">Adressen passer ikke til en side i bogen.</p></div></header>${actions({ primary: button({ label: 'Gå til indholdet', href: '/' }) })}`,
+    { paths: SITE_ROOT },
   )
   return files
 }
@@ -1453,6 +1492,10 @@ if (import.meta.main) {
     console.log(
       `dist/book/: ${names.length} pages (${names.map((n) => n.replace('book/', '')).join(', ')})`,
     )
+    if (process.env.BRAND_PNG === '1') {
+      await renderShareImages(ROOT, sharedPages())
+      console.log('brand/book/share/: every share image drawn')
+    }
   } catch (e) {
     if (!(e instanceof BookProblem)) throw e
     console.error(e.message)

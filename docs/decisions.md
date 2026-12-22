@@ -5350,3 +5350,14 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **The guide on its own host:** only with `PUBLISH_BRAND_GUIDE=1`. Without it the script says that the guide was left out and why. Nothing on that host is removed or changed.
 - **Test:** test/publish-demo.test.ts runs the script whole in a temporary folder with stand-ins for `wrangler`, `node`, `curl` and `python3`, and reads which files each deploy got. No network, no token, no browser. Red on the script before.
 - **Number:** D-288.
+
+## D-289: the design book is ready for its own address: a page for a wrong address, and a description and a share image per page (no version bump; lead-ui 22 Dec)
+
+- **Why:** the book's Worker asks for a 404 page and there was none, so a wrong address gave an empty answer. The pages had no description and no share image, which page 11 asks of every public page.
+- **The page for a wrong address:** `dist/book/404.html`, drawn by scripts/book.ts in the book's frame: one sentence and a link to the contents. The assets server answers with it at any depth, so all its paths start at the site's root, where a page of the book has relative ones. It is in no menu and not in the order. `pnpm book-audit` audits it like a page; its server and `pnpm demo` answer the root's CSS from dist/.
+- **The head of every page:** `description`, `canonical`, `og:title`, `og:description`, `og:url`, `og:type`, `og:image` and `twitter:card`. The description is the page's lede, whole. A lede over 160 characters fails the build, so nothing is ever cut.
+- **The address in `canonical` has no `.html`:** the assets server answers `/03-farver` with 200 and sends `/03-farver.html` there. The links between the pages keep `.html`, so the book also reads from a folder.
+- **The share images:** `shareImage()` with the page's h1, 1200 x 630, committed in `brand/book/share/` and copied to `/share/` by infra/design-worker/build.sh. They are not in dist/, which every product installs. Only `BRAND_PNG=1` draws them (D-269). `made-from.json` holds the hash of the SVG behind each file, so a new title with an old image fails without a browser.
+- **Unchanged:** everything from `<body` on in the 14 pages is byte for byte what it was, so what was read and photographed still holds.
+- **Tests:** test/book.test.ts (the heads, the 404 page), test/book-share.test.ts (the images), test/design-worker-site.test.ts (runs build.sh and finds every address of the heads and the 404 page in the site), test/build-no-browser.test.ts.
+- **Number:** D-289.

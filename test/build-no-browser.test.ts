@@ -36,9 +36,12 @@ const REGISTER = `import { register } from 'node:module'
 register('./hooks.mjs', import.meta.url)
 `
 
-function build(env: Record<string, string>): { ok: boolean; out: string } {
+function build(
+  env: Record<string, string>,
+  script = 'scripts/build.ts',
+): { ok: boolean; out: string } {
   try {
-    const out = execFileSync('node', ['scripts/build.ts'], {
+    const out = execFileSync('node', [script], {
       cwd: work,
       env: {
         ...process.env,
@@ -95,6 +98,20 @@ test('a plain build starts no browser and keeps the committed brand PNGs', () =>
   expect(r.ok, r.out).toBe(true)
   const png = join('dist', 'brand', 'appspring', 'icon-512.png')
   expect(readFileSync(join(work, png)).equals(readFileSync(join(root, png)))).toBe(true)
+}, 120_000)
+
+// The last step of `pnpm build` (D-289): the book's share images are drawn only when BRAND_PNG=1 asks for it.
+test('the book builds without a browser and leaves its share images; BRAND_PNG=1 starts one', () => {
+  const png = join('brand', 'book', 'share', 'index.png')
+  const plain = build({}, 'scripts/book.ts')
+  expect(plain.ok, plain.out).toBe(true)
+  expect(existsSync(log) ? readFileSync(log, 'utf8') : '', 'chromium.launch() was called').toBe('')
+  expect(readFileSync(join(work, png)).equals(readFileSync(join(root, png)))).toBe(true)
+  const asked = build({ BRAND_PNG: '1' }, 'scripts/book.ts')
+  expect(asked.ok).toBe(false)
+  expect(asked.out).toContain('spy: no browser')
+  expect(existsSync(join(work, png)), 'a failed run took the old images away').toBe(true)
+  rmSync(log)
 }, 120_000)
 
 test('a missing committed PNG fails the plain build with a message naming BRAND_PNG=1', () => {
