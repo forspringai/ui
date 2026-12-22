@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { model } from '../src/emit.ts'
+import { shareImage } from '../src/share-image.ts'
 
 const root = join(import.meta.dirname, '..')
 const dir = join(root, 'brand', 'templates')
@@ -104,6 +105,23 @@ test("the deck, the share image and the post carry Forspring's lockup", () => {
   ].map((x) => x[1]!)
   for (const f of ['deck.html', 'social-1200x630.svg', 'social-1080x1080.svg'])
     for (const d of forspring) expect(read(f), f).toContain(d)
+})
+
+test("the pasted lockups have the box of today's logo.svg, and the two images the place shareImage() gives it", () => {
+  const box = /viewBox="([^"]+)"/.exec(
+    readFileSync(join(root, 'brand', 'forspring', 'logo.svg'), 'utf8'),
+  )![1]!
+  const deck = read('deck.html')
+  expect(deck.match(/<svg class="lockup" viewBox="([^"]+)"/g)).toEqual([
+    `<svg class="lockup" viewBox="${box}"`,
+    `<svg class="lockup" viewBox="${box}"`,
+  ])
+  const [, , w, h] = box.split(' ')
+  expect(deck).toContain(`aspect-ratio: ${w} / ${h};`)
+  for (const size of ['1200x630', '1080x1080'] as const) {
+    const tag = /<svg x=[^>]*>/.exec(shareImage({ headline: 'x', domain: 'x.example', size }))![0]
+    expect(read(`social-${size}.svg`), size).toContain(tag)
+  }
 })
 
 test('deck.html uses the roles and the marketing ladder, no raw colours or sizes', () => {

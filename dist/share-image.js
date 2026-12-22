@@ -215,6 +215,11 @@ function clip(text, size, width) {
     return t + '…';
 }
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// A customer's logo is 120 high. A product's lockup is 132: its file has the clear space as its margin (D-284), so its box starts
+// 3 px further out and its doll is 88 px tall.
+const LOGO_H = 120;
+const LOCKUP_H = 132;
+const LOCKUP_OUT = 3;
 const SIZES = {
     '1200x630': {
         w: 1200,
@@ -222,8 +227,7 @@ const SIZES = {
         pad: 64,
         maxLines: 3,
         top: 176,
-        lockupY: 446,
-        lockupH: 120,
+        logoY: 446,
         domainY: 514,
     },
     '1080x1080': {
@@ -232,8 +236,7 @@ const SIZES = {
         pad: 64,
         maxLines: 4,
         top: 184,
-        lockupY: 896,
-        lockupH: 120,
+        logoY: 896,
         domainY: 964,
     },
 };
@@ -266,15 +269,15 @@ export function shareImage(o) {
         .join('');
     let brand;
     if (o.logo && safeLogo(o.logo.href) && /^(https:|data:image\/)/.test(o.logo.href)) {
-        const w = Math.round(s.lockupH * Math.max(0.2, Math.min(o.logo.aspect, 8)));
-        brand = `<image x="${s.pad}" y="${s.lockupY}" width="${w}" height="${s.lockupH}" href="${esc(o.logo.href)}" preserveAspectRatio="xMinYMid meet"><title>${esc(o.logo.alt)}</title></image>`;
+        const w = Math.round(LOGO_H * Math.max(0.2, Math.min(o.logo.aspect, 8)));
+        brand = `<image x="${s.pad}" y="${s.logoY}" width="${w}" height="${LOGO_H}" href="${esc(o.logo.href)}" preserveAspectRatio="xMinYMid meet"><title>${esc(o.logo.alt)}</title></image>`;
     }
     else if (o.name) {
-        brand = `<text class="headline" x="${s.pad}" y="${s.lockupY + 84}" font-size="64">${esc(o.name)}</text>`;
+        brand = `<text class="headline" x="${s.pad}" y="${s.logoY + 84}" font-size="64">${esc(o.name)}</text>`;
     }
     else {
         const l = LOCKUPS[o.product ?? 'forspring'];
-        brand = `<svg x="${s.pad}" y="${s.lockupY}" width="${Math.round(s.lockupH * l.aspect)}" height="${s.lockupH}" viewBox="${l.viewBox}" aria-label="${esc(l.name)}">${l.body}</svg>`;
+        brand = `<svg x="${s.pad - LOCKUP_OUT}" y="${s.logoY - LOCKUP_OUT}" width="${Math.round(LOCKUP_H * l.aspect)}" height="${LOCKUP_H}" viewBox="${l.viewBox}" aria-label="${esc(l.name)}">${l.body}</svg>`;
     }
     const faces = o.fontBase
         ? `@font-face { font-family: "Archivo Condensed"; src: url("${esc(o.fontBase)}archivo-condensed.woff2") format("woff2"); font-weight: 700 900; } @font-face { font-family: "Space Mono"; src: url("${esc(o.fontBase)}space-mono.woff2") format("woff2"); font-weight: 400; } `

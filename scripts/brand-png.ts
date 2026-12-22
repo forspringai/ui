@@ -18,11 +18,12 @@ export async function renderPngs(
       for (const png of PNGS) {
         const svg = svgs[`brand/${p}/${png.from}`]!
         const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
-        // The app icons get a margin of an eighth on paper; the logo fits inside its frame, centred.
+        // The app icons get a margin of an eighth on paper; the logo stands at its frame's left edge, in the middle of its
+        // height, so an e-mail starts it with its text (D-284).
         const pad = png.paper ? Math.round(png.width / 8) : 0
         await page.setViewportSize({ width: png.width, height: png.height })
         await page.setContent(
-          `<!doctype html><html><body style="margin:0;width:${png.width}px;height:${png.height}px;display:grid;place-items:center;background:${png.paper ? m.colors.background!.light : 'transparent'}"><img src="${src}" style="display:block;width:${png.width - 2 * pad}px;height:${png.height - 2 * pad}px;object-fit:contain"></body></html>`,
+          `<!doctype html><html><body style="margin:0;width:${png.width}px;height:${png.height}px;display:grid;place-items:center;background:${png.paper ? m.colors.background!.light : 'transparent'}"><img src="${src}" style="display:block;width:${png.width - 2 * pad}px;height:${png.height - 2 * pad}px;object-fit:contain;object-position:left center"></body></html>`,
         )
         await page.waitForFunction(() =>
           [...document.images].every((i) => i.complete && i.naturalWidth > 0),

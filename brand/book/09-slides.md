@@ -42,7 +42,7 @@ body > footer { margin-block-start: var(--rhythm-section); }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
 .slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-10); inline-size: auto; }
+.slide-logo { block-size: var(--space-11); inline-size: auto; }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
@@ -53,7 +53,7 @@ body > footer { margin-block-start: var(--rhythm-section); }
 <a class="skip" href="#main">Gå til indhold</a>
 <main id="main" class="wrap">
 <ul class="slides">
-<li class="slide"><p class="slide-type">Titel</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="/kit/dist/brand/forspring/logo.svg" alt="Forspring" height="40"></li>
+<li class="slide"><p class="slide-type">Titel</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="/kit/dist/brand/forspring/logo.svg" alt="Forspring" height="44"></li>
 <li class="slide"><p class="slide-type">Udsagn</p><h2>Vi svarer jeres kunder når I ikke kan nå det.</h2><p>Tilbuddet er skrevet når I er tilbage på kontoret.</p></li>
 <li class="slide"><p class="slide-type">To kolonner</p><h2>Start småt eller bredt</h2><div class="slide-cols"><div><h3>Start småt</h3><p>Én opgave i én afdeling.</p></div><div><h3>Start bredt</h3><p>Tre opgaver på én gang.</p></div></div></li>
 <li class="slide"><p class="slide-type">Tal</p><strong class="slide-figure">41</strong><p>henvendelser i april</p><p class="slide-source">Kilde: Acme A/S, 2026 (eksempeltal)</p></li>
