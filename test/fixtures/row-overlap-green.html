@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<style>
+  .avatar { position: relative; display: inline-flex; width: var(--space-8); height: var(--space-8); }
+  .avatar .dot { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+</style>
+<title>row-overlap, green: the kit's row with a long address, a badge on an avatar, an open menu</title>
+</head>
+<body class="has-menu">
+<div class="wrap">
+<div class="app">
+<nav class="menu menu-side" aria-label="Main menu"><ul><li><a href="#" aria-current="page">Agents</a></li><li><a href="#">Keys</a></li></ul></nav>
+<main id="box">
+  <h1>Agents</h1>
+  <ul class="list" id="agents">
+    <li id="kit-row">
+      <div class="grow"><div class="name">Anna Holm</div><div class="meta">anna.holm.longaddress@acme-energi-example.example</div></div>
+      <button type="button" class="danger">Revoke</button>
+    </li>
+    <li id="url-row">
+      <div class="grow"><div class="name">Globex hook</div><div class="meta">https://globex.example/agents/0123456789abcdef0123456789abcdef</div></div>
+      <button type="button">Copy</button>
+    </li>
+    <li id="badge-row">
+      <span class="avatar" aria-hidden="true"><span class="dot"></span></span>
+      <div class="grow"><div class="name">Acme Energi</div></div>
+      <button type="button" aria-haspopup="menu" aria-expanded="true">Actions</button>
+      <div role="menu" id="open-menu" style="position:absolute;right:var(--space-5);margin-top:var(--space-12)">
+        <button type="button" role="menuitem">Rename</button>
+        <button type="button" role="menuitem">Delete</button>
+      </div>
+    </li>
+  </ul>
+</main>
+</div>
+</div>
+</body>
+</html>

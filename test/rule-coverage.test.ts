@@ -143,8 +143,13 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
   },
   'notice-touch': { red: ['notice-touch-red.html'], green: ['notice-touch-green.html'] },
   'stacked-touch': {
-    red: ['stacked-touch-red.html'],
-    green: ['stacked-touch-green.html', 'stacked-touch-negatives.html'],
+    red: ['stacked-touch-red.html', 'stacked-touch-bar-red.html'],
+    green: [
+      'stacked-touch-green.html',
+      'stacked-touch-negatives.html',
+      'stacked-touch-bar-green.html',
+      'stacked-touch-bar-band.html',
+    ],
   },
   'edge-align': {
     red: ['lone-offset-red.html'],
@@ -178,6 +183,25 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['cell-two-facts-red.html'],
     green: ['cell-two-facts-green.html'],
   },
+  'table-header-cells': {
+    red: ['table-header-cells-red.html'],
+    green: ['table-header-cells-green.html'],
+  },
+  'short-value-wraps': {
+    red: ['short-value-wraps-red.html'],
+    green: ['short-value-wraps-green.html'],
+  },
+  'row-overlap': { red: ['row-overlap-red.html'], green: ['row-overlap-green.html'] },
+  'card-padding-even': {
+    red: ['card-padding-even-red.html'],
+    green: ['card-padding-even-green.html'],
+  },
+  'one-current': { red: ['one-current-red.html'], green: ['one-current-green.html'] },
+  'bar-word-cut': {
+    red: ['bar-word-cut-red.html'],
+    green: ['bar-word-cut-green.html'],
+  },
+  'ghost-filled': { red: ['ghost-filled-red.html'], green: ['barecn-ghost.html'] },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],

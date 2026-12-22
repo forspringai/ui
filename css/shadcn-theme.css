@@ -129,6 +129,41 @@
     border-color: var(--danger);
   }
 
+  /* Ghost is the kit's .ghost (D-280): no fill, the text colour, a field-strength edge that darkens on hover. Basecoat has only a hover
+     rule for it. A kit button that keeps its own look keeps it: the bare "...", a row's menu, the bar's items, a strip's action. */
+  .btn[data-variant="ghost"]:where(:not(.bare, .row-menu, .bar-item, .bar-inner .help-trigger, .strip *)) {
+    background: transparent;
+    color: var(--foreground);
+    border: 1px solid var(--input);
+  }
+
+  .btn[data-variant="ghost"]:where(:not(.bare, .row-menu, .bar-item, .bar-inner .help-trigger, .strip *)):hover {
+    background: transparent;
+    color: var(--foreground);
+    border-color: var(--foreground);
+  }
+
+  /* A strip's action takes the strip's ink, as components.css draws it; a console whose own layers come after the kit's needs it here. */
+  .strip .btn[data-variant="ghost"] {
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+  }
+
+  .strip .btn[data-variant="ghost"]:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+  }
+
+  /* A toast's x has no edge until it is pointed at, as .toast-dismiss.button.ghost. */
+  .btn[data-variant="ghost"].toast-dismiss {
+    border-color: transparent;
+  }
+
+  .btn[data-variant="ghost"].toast-dismiss:hover {
+    border-color: var(--input);
+  }
+
   .btn[data-variant="success"],
   .btn[data-variant="warning"] {
     color: var(--primary-foreground);
@@ -211,5 +246,18 @@
     .btn:is([data-size^="icon"]) {
       min-width: var(--control-touch);
     }
+  }
+}
+
+/* What Basecoat takes from Tailwind's preflight (D-280): a button that names a variant starts with no fill, the text colour and a clear
+   edge, and the variant's rule paints it. The kit fills a bare button with the primary role; it leaves these out (components.css), and
+   without this an outline or a secondary button outside the console's own CSS would show the browser's grey. In the base layer at zero
+   specificity: any rule for the variant wins. */
+@layer base {
+  :where(.btn[data-variant]:not([data-variant="primary"], .bare, .row-menu, .bar-item, .bar-inner .help-trigger, .strip *)) {
+    background: transparent;
+    color: var(--foreground);
+    border: 1px solid transparent;
+    text-decoration: none;
   }
 }
