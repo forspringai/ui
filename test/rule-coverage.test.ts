@@ -143,8 +143,13 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
   },
   'notice-touch': { red: ['notice-touch-red.html'], green: ['notice-touch-green.html'] },
   'stacked-touch': {
-    red: ['stacked-touch-red.html'],
-    green: ['stacked-touch-green.html', 'stacked-touch-negatives.html'],
+    red: ['stacked-touch-red.html', 'stacked-touch-bar-red.html'],
+    green: [
+      'stacked-touch-green.html',
+      'stacked-touch-negatives.html',
+      'stacked-touch-bar-green.html',
+      'stacked-touch-bar-band.html',
+    ],
   },
   'edge-align': {
     red: ['lone-offset-red.html'],

@@ -250,7 +250,9 @@ export declare function noticeTouch(root?: ParentNode): BasicsFinding[];
  * not read). Left out: a pair inside a box (the rows of a card, a list in a panel: the parent draws a border or a fill), a table,
  * row, list, definition list, .segmented, details, tab list, toolbar, group, menu, bar, nav, dialog or popover, a region's own kit
  * ([data-kit]), and a pair that overlaps. The measured gap is the drawn one, so a margin collapse is read as drawn. Reported on
- * the lower block, naming both, the gap and the tokens. Runs in one document: ui-audit runs it in the page and in each frame.
+ * the lower block, naming both, the gap and the tokens. A third fault (D-NEXT): the first drawn box in main (a card, notice, table frame or
+ * control) 0 to 3 px under the app bar, which is no sibling of it; a full-bleed band without a border is allowed, a page whose body does
+ * not scroll (fit mode) is not read. Runs in one document: ui-audit runs it in the page and in each frame.
  */
 export declare function stackedTouch(root?: ParentNode): BasicsFinding[];
 /**
