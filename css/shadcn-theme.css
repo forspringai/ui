@@ -161,10 +161,11 @@
     color: inherit;
   }
 
-  /* The primary on a filled surface (D-292): a console's hover lets the surface through the fill, and the label with it; here it is the
-     kit's own, which components.css turns away from the label there. */
-  :is(.notice, .strip, .alert) .btn:is(:not([data-variant]), [data-variant="primary"]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):hover {
+  /* The primary under the pointer (D-292, D-296): a console's hover lets the page through the fill, and the label's contrast goes with it;
+     here it is the kit's own, which moves away from the label. */
+  .btn:is(:not([data-variant]), [data-variant="primary"]):hover {
     background: var(--_hover);
+    color: var(--primary-foreground);
   }
 
   /* A toast's x has no edge until it is pointed at, as .toast-dismiss.button.ghost. */

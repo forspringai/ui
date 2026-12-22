@@ -6,7 +6,8 @@
 import type { Page } from 'playwright'
 import { describe, expect, test } from 'vitest'
 import { audit } from '../src/audit/audit.ts'
-import { base, browser, options, serveAuditPages } from './helpers/audit-pages.ts'
+import { errorState, errorSummary, html, notice } from '../src/html.ts'
+import { base, browser, options, PRODUCTS, serveAuditPages } from './helpers/audit-pages.ts'
 import { type Seen, seen } from './helpers/surface-contrast.ts'
 
 serveAuditPages()
@@ -197,3 +198,136 @@ test("the audit's contrast rule meets a link in every tone and finds nothing (D-
       .filter((f) => /^\S+ \S+ (contrast|axe) /.test(f)),
   ).toEqual([])
 }, 120_000)
+
+// An ordinary page with the kit's files and no CSS of a product: what its plain elements take, and what a barecn part must not take (D-296).
+async function plain(
+  theme: 'light' | 'dark',
+  width: number,
+  body: string,
+  read: (page: Page) => Promise<void>,
+): Promise<void> {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme })
+  const page = await ctx.newPage()
+  try {
+    const url = `${base}/made/plain.html`
+    const links = ['tokens', 'fonts', 'components', 'shadcn-theme']
+      .map((f) => `<link rel="stylesheet" href="/dist/${f}.css">`)
+      .join('')
+    await page.route(url, (route) =>
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><html lang="en"><head><title>Plain</title>${links}</head><body><main class="wrap"><h1>Imports</h1>${body}</main></body></html>`,
+      }),
+    )
+    await page.goto(url)
+    await read(page)
+  } finally {
+    await ctx.close()
+  }
+}
+
+test('on an ordinary page the primary button and a link are read under the pointer in every product, and the pointer is seen (D-296)', async () => {
+  const body = `<p><a id="link" href="#x">See the rows</a></p><p class="actions"><button id="bare" type="button">Send</button><a id="kit" class="button" href="#x">Send</a><button id="btn" class="btn" type="button">Send</button><a id="btn-link" class="btn" data-variant="primary" href="#x">Send</a></p>`
+  for (const theme of THEMES)
+    await plain(theme, 1280, body, async (page) => {
+      for (const product of PRODUCTS) {
+        await page.evaluate((p) => {
+          document.documentElement.dataset.product = p
+        }, product)
+        const rows = await seen(page, ['link', 'bare', 'kit', 'btn', 'btn-link'])
+        expect(under45(rows), `${product} ${theme}`).toEqual([])
+        expect(unseen(rows), `${product} ${theme}`).toEqual([])
+      }
+    })
+}, 120_000)
+
+test("in barecn's alert the text follows its label with the small gap, and its parts take no rule of the page (D-296)", async () => {
+  const ui = 'barecn' as const
+  const lang = 'en' as const
+  const text = html`<p>Three rows were not read.</p>`
+  const alerts = [
+    ...(['info', 'success', 'warning', 'error'] as const).map((tone) =>
+      notice({ ui, lang, tone, text, action: { label: 'Try again', href: '#x' } }),
+    ),
+    notice({ ui, lang, signal: 'warn', label: 'Late', text }),
+    errorSummary({ ui, lang, errors: [{ field: 'f', message: 'Fill in the name' }] }),
+    errorState({ ui, lang, text, trace: 't1', retry: { href: '#x', safe: true } }),
+  ]
+  const wrapped = [
+    ...alerts.map(String),
+    // where an alert stands must not matter
+    `<div>${alerts[2]}</div>`,
+    `<section>${alerts[2]}</section>`,
+    `<div class="card">${alerts[2]}</div>`,
+  ].join('')
+  for (const width of [390, 1440])
+    for (const theme of THEMES)
+      await plain(theme, width, wrapped, async (page) => {
+        const got = await page.evaluate(() =>
+          [...document.querySelectorAll('.alert')].map((a) => {
+            const label = a.querySelector(':scope > :is(strong, h2)')!
+            const body = a.querySelector(':scope > section')!
+            const foot = a.querySelector(':scope > footer')
+            const l = getComputedStyle(label)
+            return {
+              gap: Math.round(
+                body.getBoundingClientRect().top - label.getBoundingClientRect().bottom,
+              ),
+              under: Number.parseFloat(getComputedStyle(body.lastElementChild!).marginBottom),
+              label: `${l.fontWeight} ${l.fontSize} ${l.fontFamily.split(',')[0]} ${l.marginBottom}`,
+              foot: foot
+                ? `${getComputedStyle(foot).borderTopWidth} ${getComputedStyle(foot).color === getComputedStyle(a).color}`
+                : '0px true',
+            }
+          }),
+        )
+        expect(got).toHaveLength(10)
+        for (const [i, g] of got.entries()) {
+          expect(g.gap, `${width} ${theme} alert ${i}`).toBeGreaterThanOrEqual(0)
+          expect(g.gap, `${width} ${theme} alert ${i}`).toBeLessThanOrEqual(8)
+          expect(g, `${width} ${theme} alert ${i}`).toMatchObject({
+            under: 0,
+            label: '600 15px Archivo 0px',
+            foot: '0px true',
+          })
+        }
+      })
+}, 60_000)
+
+test('an hr is one line in the border role with the flow step on both sides; one inside [data-kit] or with a class of its own is left alone (D-296)', async () => {
+  const p = '<p>Three rows were not read.</p>'
+  const body = `<div id="in-main">${p}<hr id="a">${p}</div>${p}<hr id="b">${p}<div class="card">${p}<hr id="c">${p}</div><div style="display:flex;flex-direction:column">${p}<hr id="d">${p}</div><hr id="own" class="mine"><div data-kit><hr id="kit"><div data-forspring-ui><hr id="island"></div></div>`
+  for (const theme of THEMES)
+    await plain(theme, 1280, body, async (page) => {
+      const got = await page.evaluate(() => {
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--border)'
+        document.body.append(probe)
+        const border = getComputedStyle(probe).color
+        return Object.fromEntries(
+          [...document.querySelectorAll('hr')].map((h) => {
+            const s = getComputedStyle(h)
+            const r = h.getBoundingClientRect()
+            const box = (e: Element | null) => e?.getBoundingClientRect()
+            return [
+              h.id,
+              {
+                line: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor === border} ${s.borderBottomWidth} ${s.borderInlineStartWidth}`,
+                height: r.height,
+                full: Math.abs(r.width - h.parentElement!.clientWidth) < 60,
+                above: Math.round(r.top - (box(h.previousElementSibling)?.bottom ?? r.top)),
+                below: Math.round((box(h.nextElementSibling)?.top ?? r.bottom) - r.bottom),
+              },
+            ]
+          }),
+        )
+      })
+      const line = { line: '1px solid true 0px 0px', height: 1, full: true }
+      for (const id of ['a', 'b', 'c'])
+        expect(got[id], `${theme} ${id}`).toEqual({ ...line, above: 24, below: 24 })
+      // in a flex column margins do not collapse, and the browser's auto margins made the line nothing
+      expect(got.d, theme).toMatchObject(line)
+      expect(got.island, theme).toMatchObject(line)
+      for (const id of ['own', 'kit']) expect(got[id]!.line, `${theme} ${id}`).toContain('inset')
+    })
+}, 60_000)

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { contrast, distance, oklab } from '../src/color.ts'
 import { MODES, model } from '../src/emit.ts'
+import { primaryHover } from './helpers/primary-hover.ts'
 
 const m = model(join(import.meta.dirname, '..', 'tokens'))
 const SURFACES = ['background', 'card', 'muted'] as const
@@ -30,6 +31,11 @@ describe.each(MODES)('%s theme', (mode) => {
     const r = contrast(fg, accent)
     test(`primary-foreground ${fg} on it: ${r.toFixed(2)}:1`, () =>
       expect(r).toBeGreaterThanOrEqual(AA))
+    // under the pointer the fill moves away from its label, never towards it (D-296)
+    const under = primaryHover((role) => (role === 'primary' ? accent : c(role)), mode)
+    const h = contrast(fg, under)
+    test(`primary-foreground ${fg} on it under the pointer, ${under}: ${h.toFixed(2)}:1`, () =>
+      expect(h).toBeGreaterThanOrEqual(AA))
   })
 
   describe.each([
