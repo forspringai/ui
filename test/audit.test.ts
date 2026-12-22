@@ -8420,6 +8420,32 @@ describe('row-overlap (D-275)', () => {
   }, 60_000)
 })
 
+// card-padding-even (D-276): the space above a card's text and below it differ by more than 8px. Always an error.
+describe('card-padding-even (D-276)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const even = (r: AuditResult) => all(r).filter((f) => f.rule === 'card-padding-even')
+
+  test('a last paragraph with a bottom margin inside a card is an error', async () => {
+    const r = await audit(
+      options([fx('card-padding-even-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = even(r)
+    expect(f).toHaveLength(4)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f[0]!.selector).toMatch(/div#empty-state$/)
+  }, 60_000)
+
+  test('an even card, a stretched card, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('card-padding-even-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(even(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
 // D-263, D-264: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the
 // recipe's own files), audited as the recipe tells an app: the rich-app checks, basics as errors, the theme given with --theme, light
 // and dark. The page is served the way the host serves an app: the CSP `base-uri 'none'` (a <base> tag is void), every unknown path

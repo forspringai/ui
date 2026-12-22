@@ -112,6 +112,7 @@ type Rule =
   | 'table-header-cells'
   | 'short-value-wraps'
   | 'row-overlap'
+  | 'card-padding-even'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

@@ -46,6 +46,7 @@ import {
   buttonGap,
   canvasMotion,
   cardFlat,
+  cardPaddingEven,
   cellBaselines,
   cellTwoFacts,
   checkShape,
@@ -2424,6 +2425,8 @@ async function auditPage(
       shortValueWraps,
       // row-overlap (D-275): always an error
       rowOverlap,
+      // card-padding-even (D-276): always an error
+      cardPaddingEven,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

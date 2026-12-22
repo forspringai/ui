@@ -100,6 +100,13 @@
     text-wrap: pretty;
   }
 
+  /* The last child of a card adds no bottom margin: a paragraph's would add to the padding (the text sat 30px from the top and 48px
+     from the bottom of an empty-state card, card-padding-even). In this layer, after the paragraph's rule, so it wins over it on a
+     page that orders the layers with forspring.base last. */
+  .card > :is(p, ul, ol, blockquote, h1, h2, h3, h4):last-child:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-block-end: 0;
+  }
+
   /* Where a line breaks depends on the window, so it is set here, not per page (D-162): a heading balances (no lone word on its last
      line, lines of even length), running text sets pretty. h1 to h3 and p carry theirs above; these are the rest. text-wrap inherits,
      so a classed title or description that is not one of these elements says it itself. Not on tables' cells, buttons, labels,

@@ -81,6 +81,7 @@ export type BasicsRule =
   | 'table-header-cells'
   | 'short-value-wraps'
   | 'row-overlap'
+  | 'card-padding-even'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -4426,6 +4427,102 @@ export function rowOverlap(root: ParentNode = document): BasicsFinding[] {
         'in a row the text of one child stays inside its own box: the text child shrinks (min-width: 0) and breaks a long address or URL (overflow-wrap: anywhere), and the action goes to its own line when both do not fit',
       note: 'use the kit row, ul.list li with a .grow text and the action beside it; do not give the text a fixed width (D-275)',
       rect: { x: r1(q.left), y: r1(q.top), width: r1(q.width), height: r1(q.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * card-padding-even (D-276, tick f12): in a card or panel whose height comes from its content, the space from the top edge to the first
+ * drawn line of text and from the last line to the bottom edge differ by 8 px or less. Always an error. The usual cause is the last
+ * child's bottom margin added to the padding. Skipped: a card whose height is not its content's (a fixed or minimum height, a grid or flex
+ * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back), a card with media or a
+ * child that has its own background at its top or bottom edge (an image, a footer band), and a card with no text. Runs in one document.
+ */
+export function cardPaddingEven(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const out: BasicsFinding[] = []
+  for (const card of root.querySelectorAll('.card, .panel, [data-slot="card"]')) {
+    if (out.length >= 20) break
+    if (!(card instanceof HTMLElement) || !card.checkVisibility({ visibilityProperty: true }))
+      continue
+    const box = card.getBoundingClientRect()
+    // the height must come from the content
+    const before = [card.style.height, card.style.minHeight]
+    card.style.height = 'max-content'
+    card.style.minHeight = '0'
+    const natural = card.getBoundingClientRect().height
+    card.style.height = before[0]!
+    card.style.minHeight = before[1]!
+    if (Math.abs(natural - box.height) > 1) continue
+    // the first and the last drawn line of text, and any box that touches an edge
+    let top = Number.POSITIVE_INFINITY
+    let bottom = Number.NEGATIVE_INFINITY
+    let edge = false
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === Node.TEXT_NODE) {
+        const p = n.parentElement
+        if (!p || !(n.textContent ?? '').trim() || !p.checkVisibility({ visibilityProperty: true }))
+          continue
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        for (const rc of range.getClientRects()) {
+          if (rc.height === 0) continue
+          top = Math.min(top, rc.top)
+          bottom = Math.max(bottom, rc.bottom)
+        }
+        continue
+      }
+      const e = n as Element
+      if (e === card) continue
+      const cs = getComputedStyle(e)
+      if (cs.display === 'none') continue
+      const rc = e.getBoundingClientRect()
+      if (rc.width === 0 || rc.height === 0) continue
+      const drawn =
+        /^(IMG|VIDEO|SVG|PICTURE|CANVAS|IFRAME)$/i.test(e.tagName) ||
+        (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
+        cs.backgroundImage !== 'none'
+      // a drawn box (a mark, a notice, a field, a button) is content too: the card's space is read to the first and last thing drawn
+      const ownBox =
+        drawn ||
+        /^(INPUT|SELECT|TEXTAREA|BUTTON|HR)$/.test(e.tagName) ||
+        ['Top', 'Bottom', 'Left', 'Right'].some(
+          (s) => Number.parseFloat(cs[`border${s}Width` as 'borderTopWidth']) > 0,
+        )
+      if (ownBox) {
+        top = Math.min(top, rc.top)
+        bottom = Math.max(bottom, rc.bottom)
+      }
+      if (drawn && (rc.top - box.top < 2 || box.bottom - rc.bottom < 2)) edge = true
+    }
+    // a box with its own padding or border at an edge (a list of padded rows, a form) spaces itself: not the card's padding
+    for (const key of ['firstElementChild', 'lastElementChild'] as const) {
+      for (let e = card[key]; e; e = e[key]) {
+        const cs = getComputedStyle(e)
+        const side = key === 'firstElementChild' ? 'Top' : 'Bottom'
+        if (
+          cs.display !== 'none' &&
+          (Number.parseFloat(cs[`padding${side}`]) > 0 ||
+            Number.parseFloat(cs[`border${side}Width`]) > 0)
+        )
+          edge = true
+      }
+    }
+    if (edge || !Number.isFinite(top)) continue
+    const above = top - box.top
+    const below = box.bottom - bottom
+    if (Math.abs(above - below) <= 8) continue
+    const id = card.id ? `#${card.id}` : `.${[...card.classList].slice(0, 2).join('.')}`
+    out.push({
+      rule: 'card-padding-even',
+      selector: `${card.tagName.toLowerCase()}${id}`,
+      message: `${card.tagName.toLowerCase()}${id} has ${r1(above)}px above its text and ${r1(below)}px below it`,
+      expected: 'the same space above the first line and below the last line, within 8px',
+      note: 'the last child of a card adds no bottom margin (margin-block-end: 0), or the padding is not doubled by it (D-276)',
+      rect: { x: r1(box.left), y: r1(box.top), width: r1(box.width), height: r1(box.height) },
       error: true,
     })
   }
