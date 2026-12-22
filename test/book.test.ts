@@ -392,6 +392,22 @@ describe('the book as written', () => {
     expect(commands).toBeGreaterThan(5)
   })
 
+  // The pages are public, their source too: no word that only we know (a CSS comment named an old review round).
+  test('no page ships a word of our own work: a review round, a ticket, a decision number, a lane', () => {
+    for (const [name, text] of Object.entries(files))
+      expect(text, name).not.toMatch(
+        /\bproof ?\d|\bbook fix\b|\b[NBS]\d\b[,:)]|\btick [a-z0-9]{3}\b|\bD-\d+|\blead-[a-z]+\b/,
+      )
+  })
+
+  // Page 11 and brand/marketing.md section 2: a list of questions is at most 860 px wide.
+  test('the page to copy holds its questions to the width page 11 names', () => {
+    const width = /spørgsmål er højst (\d+) px bred/.exec(
+      readFileSync(join(bookDir, '11-hjemmesider.md'), 'utf8'),
+    )![1]
+    expect(MARKETING_CSS).toContain(`max-inline-size: ${width}px; }`)
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const [name, text] of Object.entries(files)) {

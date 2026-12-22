@@ -27,7 +27,7 @@ Figuren har produktets farve. Navnet har altid tekstens farve. Forsprings egen f
 ## Fri plads og mindste størrelse
 - Hold en kvart figurhøjde fri på alle sider. Logoets fil har pladsen med.
 - Står logoet i en kolonne med tekst starter figuren hvor teksten starter. Den frie plads står udenfor. CSS'en står på [Slides](09-slides.md#slides-på-en-side).
-- I en e-mail starter billedet hvor teksten starter. Dér har billedet pladsen i sig.
+- I en e-mail starter billedet hvor teksten starter. Dér er den frie plads en del af billedet.
 - Figuren er mindst 16 px høj.
 - Navnet står altid efter figuren.
 - Hent altid logoet fra filerne i `brand/<produkt>/`.
@@ -60,7 +60,8 @@ Hvert produkt har sin mappe i kittet: `dist/brand/<produkt>/`. Forsprings egen e
 - `brand/<produkt>/mark.svg` er figuren alene. Brug den i baren og i et mønster (se [Hvornår figuren står alene](#hvornår-figuren-står-alene)).
 - `brand/<produkt>/favicon.svg` er ikonet i browserens fane.
 - `logo-1200x300.png` er logoet til e-mail og delingsbilleder hvor SVG ikke virker.
-- `favicon-32.png` og `apple-touch-icon-180.png` og `icon-512.png` er ikoner til ældre browsere og telefonens hjemmeskærm. `site.webmanifest` peger på dem.
+- `favicon-32.png` er ikonet i fanen i ældre browsere.
+- `apple-touch-icon-180.png` og `icon-512.png` er ikoner til telefonens hjemmeskærm. `site.webmanifest` peger på de to.
 
 SVG-filerne skifter farve efter brugerens system og følger ikke `data-theme`. Sæt SVG-koden ind på siden hvis temaet kan skifte.
 

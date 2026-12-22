@@ -31,6 +31,8 @@ test("the card's words are the last two lines of a clean run", () => {
   const page = readFileSync(join(root, 'dist/book/12-agenter.html'), 'utf8')
   const card = /<div class="book-hero-audit"[\s\S]*?<\/div>/.exec(page)![0].replace(/<[^>]+>/g, '|')
   for (const line of AUDIT_CLEAN) expect(card).toContain(`|${line}|`)
+  // the lines before them, one per width and theme, are left out, and the card says so
+  expect(card.split('|').filter(Boolean).slice(-3)).toEqual(['…', ...AUDIT_CLEAN])
   expect(card.replace(/\|/g, '')).toContain(`$ ui-audit ${AUDIT_FLAGS.join(' ')} &lt;adresse&gt;`)
 })
 

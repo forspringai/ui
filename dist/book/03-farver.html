@@ -43,7 +43,7 @@
 .book-corner-mark { display: grid; place-items: start; justify-self: stretch; block-size: var(--space-16); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-fakefield { display: flex; align-items: center; block-size: var(--control-height); padding-inline: var(--space-3); border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
 .book-nowrap { white-space: nowrap; }
-/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
+/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot:
    a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
    and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches.
    The frame and the code in it have ONE font: with the browser's own monospace on the frame and Space Mono in the code, a line's
@@ -258,7 +258,7 @@ main.bands { padding-block-end: 0; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .three > .card { margin: 0; }
 .price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); }
+.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
 .quote, .quote blockquote { margin: 0; }
 .quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
 .quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }

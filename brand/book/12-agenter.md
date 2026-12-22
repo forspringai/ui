@@ -65,7 +65,7 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 <h1>Kunder</h1>
 <div class="card">
 <h2>Acme A/S</h2>
-<p>Kunde siden 2021. Tre aktive abonnementer.</p>
+<p>Fast kunde. Fakturaen sendes på mail.</p>
 <div class="actions"><button type="button">Åbn kunden</button></div>
 </div>
 </main>
@@ -111,7 +111,7 @@ main.bands { padding-block-end: 0; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .three > .card { margin: 0; }
 .price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); }
+.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
 .quote, .quote blockquote { margin: 0; }
 .quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
 .quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
@@ -195,7 +195,7 @@ main.bands { padding-block-end: 0; }
 - En flade har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. Inde i en flade står blokkene `--rhythm-flow` fra hinanden. Det er de tal tjekket `block-gap` venter med `--marketing`.
 - Den store h1 står kun i `hero`. En pris har klassen `price` og et citat klassen `quote` (se [Skrift](04-skrift.md#den-store-overskrift)). Mønstrene står på [Komponenter](06-komponenter.md#tre-kort-på-en-række).
 - Siden har én farvet knap. Den står i toppen. Priskortene har ingen knap.
-- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing --widths 390,1440 <adresse>`. Det kræver også et delingsbillede (se [Markedssider](11-hjemmesider.md)) og en række i footeren med links til de seks produkter.
+- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing --widths 390,1440 <adresse>`. Det kræver også `canonical`, `og:url` og et delingsbillede (se [Markedssider](11-hjemmesider.md)) og rækken fra `suiteRow()` i `@forspring/ui/suite` i footeren.
 
 ## Uden en shell
 En agent uden shell kan ikke køre `ui-audit`. Den kan ikke selv se siden heller.
