@@ -18,7 +18,7 @@ import { gzipSync } from 'node:zlib';
 import { consentHeaderGaps } from '../headers.js';
 import { FORSPRING, SUITE } from '../suite.js';
 import { alignmentFindings, boxesInDetails, closedDetails, collectSymbols, hideUnseen, inkBoxes, measureSource, measureWithin, plainBaselineSpread, redlineCrops, redlineReport, setDetails, showUnseen, symbolFindings, } from './alignment.js';
-import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, barWordCut, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cardPaddingEven, cellBaselines, cellTwoFacts, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, emptyWidth, faceByRole, focusRing, ghostFilled, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneCurrent, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, pageOverflowX, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, rowOverlap, sectionGrounds, sectionRhythm, shortValueWraps, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableHeaderCells, tableLastControlVisible, tableScrollNeedless, measure as textMeasure, textRules, textWrap, tightLeading, vagueLinkText, viewportSpacing, } from './basics-measures.js';
+import { accentHeading, altSaysNothing, assetFormat, barGapFindings, barOneLook, barOverlap, barProbe, barWordCut, blockGap, blockGapMarketing, bounceEasing, buttonGap, canvasMotion, cardFlat, cardPaddingEven, cellBaselines, cellTwoFacts, checkShape, chromeTone, contentWidth, controlHeight, controlPadding, controlRadius, controlWrap, dialogFit, dollMinSize, emptyWidth, faceByRole, focusRing, ghostFilled, gradientText, headingColour, hitArea, iconTileStack, kickerAboveHeading, kitLeak, ladderRole, ladderRoleMarketing, lineClip, loneOffset, looksLikeControl, marketingMotion, marketingType, noticeTouch, oneCta, oneCurrent, oneDarkSurface, oneH1, oneLanguage, oneLockup, oneSidedBorder, orphanGlyph, oversizedH1, pageHead, pageOverflowX, productName, radiusConsistency, reducedMotion, rowActionCentre, rowActionSize, rowControlBaseline, rowOverlap, sectionGrounds, sectionRhythm, shortValueWraps, signInLinks, skipLink, skippedHeading, stackedTouch, statusNeedsWord, stretchedImage, suiteRowCheck, tableHeaderCells, tableLastControlVisible, tableScrollNeedless, measure as textMeasure, textRules, textWrap, tightLeading, vagueLinkText, viewportSpacing, widthMismatch, } from './basics-measures.js';
 import { collect, collectLayout, collectPopovers, framesInView, } from './page.js';
 import { conclude, waiverLines } from './policy.js';
 import { collectSlopBlocks, findSlop, SLOP_BLOCK_CONFIG } from './slop.js';
@@ -2079,6 +2079,10 @@ async function auditPage(browser, url, width, theme, sc, opts, axe, measure, red
         // empty-width (D-259), at a window of 1920 px or wider, and page-overflow-x (D-259), at a phone width: page rules, the page only; always errors
         basics.push(...(await inPage(emptyWidth)));
         basics.push(...(await inPage(pageOverflowX)));
+        // width-mismatch (D-294): one page column and the bar above it, so the page only; always an error
+        basics.push(...(await inPage(widthMismatch)));
+        // width-mismatch (D-294): one page column and the bar above it, so the page only; always an error
+        basics.push(...(await inPage(widthMismatch)));
         // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
         basics.push(...(await inPage(dialogFit)));
         found.push(...basicsFindings(opts.commaAdvice

@@ -81,6 +81,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'table-last-control-visible',
   'empty-width',
   'page-overflow-x',
+  'width-mismatch',
   'cell-two-facts',
   'table-header-cells',
   'short-value-wraps',

@@ -1176,7 +1176,6 @@ function pairUp(out: string[]): string[] {
 
 const BOOK_CSS = `
 .book-pair-art .book-stack { max-inline-size: none; }
-.book-pair-art .book-sample { max-inline-size: none; }
 /* Two notices side by side, one when two do not fit: under 17rem a notice's words wrap below its icon. */
 .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - var(--space-3)) / 2)), 1fr)); }
 .book-rolegrid.book-chartgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1396,7 +1395,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-typerow { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
-.book-sample { max-inline-size: 75rem; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); display: grid; gap: var(--space-4); }
+.book-sample { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); display: grid; gap: var(--space-4); }
 /* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
 @media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
@@ -1412,8 +1411,8 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
 .book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
-.book-table { overflow-x: auto; max-inline-size: 75rem; }
-.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
+.book-table { overflow-x: auto; }
+.book-pager { display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
 main .prose code.book-command { white-space: normal; }
 .book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }

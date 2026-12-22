@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>width-mismatch, red: a line, a form's card and a lone product card end before the table, cards as wide as their words, a column that ends before the bar</title>
+<style>
+  main { max-inline-size: 760px; }
+  .step { margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid var(--border); }
+  .capped { max-inline-size: 480px; }
+  .half { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .loose { display: flex; flex-wrap: wrap; gap: 24px; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-inner"><a class="brand" href="#"><span class="word">Acme</span></a><span class="spacer"></span><a href="#">Help</a></div></header>
+<main id="main" class="wrap" style="margin-inline: max(0px, (100% - 920px) / 2) auto">
+  <h1>Members</h1>
+  <p class="lede">People who can open the bakery's orders. This paragraph keeps the reading measure, and its end is no edge.</p>
+  <section>
+    <h2>People</h2>
+    <div class="table-wrap" id="people" role="region" aria-label="People" tabindex="0"><table>
+      <thead><tr><th>Name</th><th>Role</th></tr></thead>
+      <tbody><tr><td>Anna Holm</td><td>owner</td></tr><tr><td>Bo Lind</td><td>admin</td></tr></tbody>
+    </table></div>
+    <p class="step" id="step">People are managed in your account.</p>
+  </section>
+  <section>
+    <h2>Invite</h2>
+    <form class="card capped" id="invite" action="#" method="post"><div class="field"><label for="a">E-mail</label><input id="a" name="a" type="email"></div><button type="submit">Send</button></form>
+  </section>
+  <section>
+    <h2>Products</h2>
+    <div class="half" id="products"><div class="card"><h3>Orders</h3><p>What the van brings.</p></div></div>
+  </section>
+  <section>
+    <h2>Shops</h2>
+    <div class="loose" id="shops">
+      <div class="card"><h3>Acme</h3><p>Harbour.</p></div>
+      <div class="card"><h3>Globex Dairy</h3><p>Behind the station, by the bridge.</p></div>
+      <div class="card"><h3>Initech</h3><p>Market square.</p></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

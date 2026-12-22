@@ -300,7 +300,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   dates, states. Past about one screen of rows, or when a person looks for one row, give it `controls`
   (search, filter chips, the stated order, paging; D-25). Sorting is the server's, never the browser's
   on one page of many. **A page with a table uses the window** (D-250): the frame and `main` grow to
-  2560 px (D-254; 1600 in D-250) when the page holds a `.table-wrap` (a page without one keeps its 760 and 1120), so a table
+  2560 px (D-254; 1600 in D-250) when the page holds a `.table-wrap` (a page without one keeps its frame, 920 or 1120 with a menu), so a table
   scrolls sideways only when the window cannot hold it; the first column, the row's name, stays at the
   start while the rest scrolls and wraps instead of being cut. Its minimum is 12rem, and `min(12rem, 33vw)` in a table of three columns or
   fewer (D-262): on a phone such a table of short values fits its frame and does not scroll; a table of four or more scrolls anyway and keeps 12rem. A column hidden on a phone with `.phone-hide` (`Column.phoneHide`) does not count (D-264): four columns with one of them `.phone-hide` are three on a phone. **One fact per column:** put the status
@@ -322,6 +322,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   **One current item per menu (D-277):** `one-current` (error) reads each `nav`, `role=navigation` or `.menu-group`: at most one item per level has `aria-current` `page` or `true` (a parent and its open child are two levels), and no unmarked item has the current item's background while others differ, unless the pointer or focus is on it. The language switch and the switchers are groups of their own. `aria-current="false"` is not current and gets no current look.
   **A name in the bar is whole or not there, and a tab strip shows there is more (D-279):** `bar-word-cut` (error) names the text of a brand, a bar link or a tab that is drawn narrower than its content (an ellipsis: "Forsp...") and a `.tab-list` wider than its box with no fade. On a phone the one-row bar shows the brand's word whole, or the mark alone with the link's `aria-label` holding the full name; do not give `.brand .word` an ellipsis of your own. A `.tab-list` already fades at the edge that has more tabs (a `mask-image`); a strip you draw yourself needs a fade or a gradient too. A brand with no mark wraps its word to a second line instead of dropping it.
   **A ghost button is not filled (D-280):** `ghost-filled` (error) names a button or a link drawn as one that says ghost (`data-variant="ghost"`, or the kit's `ghost` class) and has the primary colour as its background at rest. In barecn mode load `shadcn-theme.css`: it gives a ghost the kit's look, and the kit's own fill for a bare button leaves out a `.btn` that names a variant. The usual cause is a product rule for `button` in a later layer, or in none.
+  **One edge for a page column (D-294):** the bar, the page and the footer share one frame, and in the column every block that draws its edge (a card, a list, a table, a notice, an `hr`, a card that is a form) ends at the same place. Text keeps its measure and fields their 30rem inside such a block, so put a limit on what is inside and never on the box: `card form` is a full card whose fields stop at 30rem. A line between two things is an `hr` or the edge of a box, never the border of a paragraph, which ends at the measure. `width-mismatch` (error) names a drawn block that ends 4 px or more before another in its column, cards of different widths in one wrapping row, and, at 1280 px and wider, a column that does not end where the bar ends. Text, buttons, tags, open forms, media, two columns side by side, a centred card and a narrow page are not read.
 - **`pagination()`** and **`pageOf()`**: `pageOf()` is the arithmetic both your query and your links
   use; `pagination()` draws "1–25 af 248" with Previous and Next, under a table or under a `list()`.
   No numbered page links: a person looking for one row searches.
@@ -334,7 +335,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
 - **`card()`** for one self-contained thing: a form, a summary, a narrow page's content. A grid of cards
   only for a handful of things that each lead somewhere (a product picker); for many things of one
   kind, a list or a table. Cards have no shadow (brand §6).
-  `.cards` lays out a handful of cards that each lead somewhere (a product picker): auto-fill columns of at least 18rem, one column on a phone.
+  `.cards` lays out a handful of cards that each lead somewhere (a product picker): equal columns of at least 18rem that fill the row (a card alone takes it all), one column on a phone.
   **`productMark()`** puts a product's doll on a tile of its colour above the product's name in such a card; `small` for a row, `off` for a product the org has not switched on (D-123).
 - **Charts** are not in the package yet; draw them by [brand/charts.md](../brand/charts.md): the
   chart by the question, slots in order, a table or summary beside every chart.

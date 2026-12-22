@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>width-mismatch, green: the kit's own menu page, one edge for the card, the list, the divider, the notice, the form's card and the bar</title>
+</head>
+<body class="has-menu">
+<header class="bar"><div class="wrap bar-inner"><a class="brand" href="#"><span class="word">Acme</span></a><span class="spacer"></span><a href="#">Help</a></div></header>
+<div class="wrap app">
+  <nav class="menu menu-side" aria-label="Main menu"><div class="menu-group"><ul><li><a href="#" aria-current="page">Members</a></li><li><a href="#">Alerts</a></li></ul></div></nav>
+  <main id="main">
+    <h1>Members</h1>
+    <p class="lede">People who can open the bakery's orders. This paragraph keeps the reading measure, and its end is no edge.</p>
+    <section>
+      <h2>Products</h2>
+      <div class="cards" id="one"><div class="card"><h3>Orders</h3><p>What the van brings.</p></div></div>
+    </section>
+    <section>
+      <h2>Shops</h2>
+      <div class="cards" id="three">
+        <div class="card"><h3>Acme</h3><p>Harbour.</p></div>
+        <div class="card"><h3>Globex Dairy</h3><p>Behind the station, by the bridge.</p></div>
+        <div class="card"><h3>Initech</h3><p>Market square.</p></div>
+      </div>
+    </section>
+    <section>
+      <h2>People</h2>
+      <ul class="list" id="people"><li><span class="grow"><span class="name">Anna Holm</span></span><button class="small ghost">Remove</button></li><li><span class="grow"><span class="name">Bo Lind</span></span><button class="small ghost">Remove</button></li></ul>
+      <hr id="line">
+      <button class="small">Connect a calendar</button>
+    </section>
+    <section>
+      <h2>Invite</h2>
+      <form class="card form" id="invite" action="#" method="post"><div class="field"><label for="a">E-mail</label><input id="a" name="a" type="email"></div><div class="actions"><button type="submit">Send</button></div></form>
+    </section>
+    <section>
+      <h2>Language</h2>
+      <form class="card form" id="language" action="#" method="post"><div class="form"><div class="field"><label for="b">Language</label><input id="b" name="b"></div><div class="actions"><button type="submit">Save</button></div></div></form>
+    </section>
+    <div class="notice warning" id="hours" role="status"><div class="notice-body"><p>The calendar has no hours.</p></div></div>
+  </main>
+</div>
+</body>
+</html>

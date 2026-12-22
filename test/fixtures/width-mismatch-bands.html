@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>width-mismatch, a page of bands: each band is painted to the window's sides, and what stands in it ends with the bar</title>
+<style>
+  .band { padding-block: 64px; }
+  .alt { background: var(--muted); }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-inner"><a class="brand" href="#"><span class="word">Acme</span></a><span class="spacer"></span><a href="#">Help</a></div></header>
+<main id="main">
+  <section class="band alt"><div class="wrap"><h1>Bread before six</h1><p class="lede">We bake at night and the van leaves at five.</p></div></section>
+  <section class="band"><div class="wrap"><h2>How it works</h2><div class="cards"><div class="card"><h3>Order</h3><p>Before four.</p></div><div class="card"><h3>Bake</h3><p>At night.</p></div></div></div></section>
+  <section class="band alt"><div class="wrap"><h2>Questions</h2><div class="card"><h3>Where do you deliver?</h3><p>In the whole town.</p></div></div></section>
+</main>
+</body>
+</html>
