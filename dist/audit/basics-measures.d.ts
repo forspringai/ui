@@ -292,7 +292,7 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  * every `.table-wrap` and `[data-slot="table-container"]`, scrolled to its far right end (scrollLeft = scrollWidth; a table that does not
  * scroll stays at 0, which is the same state), each interactive element (a, button, summary, input, select, textarea, [role=button]) in the
  * LAST cell of a row must lie inside the container's visible box (its padding box) at the end it is scrolled to (the start side is one scroll back, so it is not read) and inside the padding box of every ancestor
- * between it and the container that clips (overflow other than visible). Hidden elements and those of 1 px or less (a visually hidden
+ * between it and the container that clips (overflow other than visible; a container that does not clip cuts nothing, D-283). Hidden elements and those of 1 px or less (a visually hidden
  * input) are not read; a half pixel of rounding is allowed. Reported on the element with the container and the clipped px, horizontally and
  * vertically. The container's scroll position is put back. Runs in one document, in the page and in each frame, like stacked-touch.
  */
@@ -352,7 +352,9 @@ export declare function chromeTone(root?: ParentNode): BasicsFinding[];
  * text-rules (D-256): seven brand text checks ported from a brand checker (the Forspring Visual Identity V1, how we write), run on the
  * page's real DOM: visible text nodes (getComputedStyle visibility), not source. One function, seven rules, errors but heading-comma and many-commas (review):
  * - `em-dash` (Danish rule "tankestreg"): an em dash anywhere in visible text, or an en dash with a space on both sides; an unspaced
- *   numeric range (10-20 with an en dash) passes.
+ *   numeric range (10-20 with an en dash) passes, and so does a range of two dates or times with a spaced en dash, as Intl writes it
+ *   ("26 Oct - 1 Nov"). In a data cell (td, th scope=row) the words are a person's data: there only a cell that holds nothing but a dash is an error (a
+ *   placeholder for a blank value), D-283.
  * - `exclamation-mark` ("udraabstegn"): an exclamation mark (also the full-width one) in visible text, and in a visible element's
  *   placeholder, alt, title or aria-label, and in the page's meta description. chrome-tone (D-173) also reads product chrome: a button
  *   with a mark gives both findings.

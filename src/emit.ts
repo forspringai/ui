@@ -248,6 +248,9 @@ function tokensCss(m: Model): string {
     // the explicit overrides below only have to set color-scheme and every role follows.
     // --_scheme carries the nearest explicit theme down the tree (a custom property inherits): a token scope that is not the root
     // (a product scoping this file under its own class) re-declares color-scheme, and without it would shadow the theme html chose.
+    // The plain line first (D-283): a build that lowers light-dark() for older browsers (Lightning CSS) turns a literal color-scheme into
+    // the switches its lowered colours read. It cannot read a var(), and without the switches every role is invalid. The var() line wins.
+    'color-scheme: light dark;',
     'color-scheme: var(--_scheme, light dark);',
     ...m.roles.map((r) => `--${r}: ${pair(m.colors[r]!)};`),
     ...geometry(m),
