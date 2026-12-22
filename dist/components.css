@@ -1563,9 +1563,9 @@
     text-align: right;
   }
 
-  /* A date or a time in a table cell or a list row is read at a glance and never breaks (tick u2j, D-NEXT): it was drawn on four lines
+  /* A date or a time is read at a glance and never breaks (tick u2j, D-NEXT): in a table cell it was drawn on four lines
      at 390 px. If the column then does not fit, the table frame scrolls (D-250). */
-  :is(td, th, li) time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  time:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
