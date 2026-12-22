@@ -33,7 +33,10 @@
     "test/book-audit-browser.test.ts",
     "test/book-command-browser.test.ts",
     "test/audit-motion-browser.test.ts",
-    "test/audit-measurements-browser.test.ts"
+    "test/audit-measurements-browser.test.ts",
+    "test/filled-surfaces-browser.test.ts",
+    "test/signal-line-browser.test.ts",
+    "test/table-surfaces-browser.test.ts"
   ],
   "4": [
     "test/audit-words-browser.test.ts",

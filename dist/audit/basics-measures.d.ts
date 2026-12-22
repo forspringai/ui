@@ -313,12 +313,13 @@ export declare function tableLastControlVisible(root?: ParentNode): BasicsFindin
  */
 export declare function emptyWidth(root?: ParentNode): BasicsFinding[];
 /**
- * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
- * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
- * client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
+ * page-overflow-x (D-259, tick 58a; D-292): the page is never wider than the window. Always an error. Read at every width (at a phone's
+ * alone until D-292): `document.scrollingElement.scrollWidth` more than 1 px over the window's client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
  * heading that overflows its box is found), the outermost of those that tie, with how far the page scrolls and where the element ends.
  * An element inside a box that scrolls or clips by itself (overflow-x auto, scroll, hidden or clip on an ancestor below the body, such as a
- * `.table-wrap`) is not read, and neither is anything in a fixed box. Page only, like one-h1: a frame has its own window.
+ * `.table-wrap`) is not read, and neither is anything in a fixed box. A ::before or ::after has no box a script can ask for, so its right
+ * edge is worked out from its used width and place; it is named when that edge is where the page ends. When nothing explains the width, the
+ * page itself is the finding (D-292): a page that scrolls sideways never passes. Page only, like one-h1: a frame has its own window.
  */
 export declare function pageOverflowX(root?: ParentNode): BasicsFinding[];
 /**

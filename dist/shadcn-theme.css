@@ -126,7 +126,7 @@
   }
 
   .btn[data-variant="destructive"]:hover {
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    background: var(--_wash, color-mix(in srgb, var(--danger) 8%, transparent));
     color: var(--danger);
     border-color: var(--danger);
   }
@@ -140,9 +140,15 @@
   }
 
   .btn[data-variant="ghost"]:where(:not(.bare, .row-menu, .bar-item, .bar-inner .help-trigger, .strip *)):hover {
-    background: transparent;
+    background: var(--_wash, transparent);
     color: var(--foreground);
     border-color: var(--foreground);
+  }
+
+  /* Secondary: in the dark theme its fill is nearly the page's, so it has a field's edge there (D-292); in the light theme it has none. On
+     a filled surface it has the surface's edge in both (--_edge, components.css). */
+  .btn[data-variant="secondary"] {
+    border: 1px solid var(--_edge, light-dark(transparent, var(--input)));
   }
 
   /* A strip's action takes the strip's ink, as components.css draws it; a console whose own layers come after the kit's needs it here. */
@@ -153,8 +159,14 @@
   }
 
   .strip .btn[data-variant="ghost"]:hover {
-    background: color-mix(in srgb, currentColor 12%, transparent);
+    background: var(--_wash, color-mix(in srgb, currentColor 12%, transparent));
     color: inherit;
+  }
+
+  /* The primary on a filled surface (D-292): a console's hover lets the surface through the fill, and the label with it; here it is the
+     kit's own, which components.css turns away from the label there. */
+  :is(.notice, .strip, .alert) .btn:is(:not([data-variant]), [data-variant="primary"]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):hover {
+    background: var(--_hover);
   }
 
   /* A toast's x has no edge until it is pointed at, as .toast-dismiss.button.ghost. */
@@ -177,8 +189,9 @@
   }
 
   .btn[data-variant="warning"] {
-    background: var(--warning);
-    border-color: var(--warning);
+    background: var(--_warning-fill, var(--warning));
+    color: var(--_warning-ink, var(--primary-foreground));
+    border-color: var(--_warning-ink, var(--warning));
   }
 
   .btn[data-variant="success"]:hover {
@@ -187,8 +200,8 @@
   }
 
   .btn[data-variant="warning"]:hover {
-    background: color-mix(in srgb, var(--warning) 85%, var(--foreground));
-    border-color: color-mix(in srgb, var(--warning) 85%, var(--foreground));
+    background: var(--_wash-warning, color-mix(in srgb, var(--warning) 85%, var(--foreground)));
+    border-color: var(--_warning-ink, color-mix(in srgb, var(--warning) 85%, var(--foreground)));
   }
 
   .card {
@@ -215,6 +228,11 @@
     background: var(--strip-warn);
     border-color: var(--strip-warn-foreground);
     color: var(--strip-warn-foreground);
+  }
+
+  /* A console's own rule sets an alert's running text in the muted ink, which is 1.1:1 on the amber in the dark theme (D-292). */
+  .alert[data-variant="warning"] > :is(section, div, p) {
+    color: inherit;
   }
 
   .badge {

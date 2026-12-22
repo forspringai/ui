@@ -1,0 +1,62 @@
+/* The alert and the rest of the button rules of a console on barecn, as the products ship them (barecn-console.css and its -links file),
+   reduced to what colours a word, a ground or an edge. test/fixtures/filled-surfaces.html loads it after barecn-console-buttons.css. */
+@layer components.components {
+  #main .alert {
+    position: relative;
+    display: grid;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-style: solid;
+    border-width: 1px;
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+
+  #main .alert:has(> svg, > .signal-mark) {
+    grid-template-columns: auto 1fr;
+  }
+
+  #main .alert > :is(strong, section, footer) {
+    grid-column: 2;
+  }
+
+  #main .alert[data-variant="destructive"] {
+    background-color: var(--card);
+    color: var(--destructive);
+  }
+
+  #main .alert > section {
+    color: var(--muted-foreground);
+  }
+
+  #main .alert[data-variant="destructive"] > section {
+    color: color-mix(in oklab, var(--destructive) 90%, transparent);
+  }
+
+  #main .alert > section :where(a[href]:not(.btn)):hover {
+    color: var(--foreground);
+  }
+
+  @media (hover: hover) {
+    #main :is(.btn:not([data-variant]), .btn[data-variant="primary"]):hover {
+      background-color: color-mix(in oklab, var(--primary) 80%, transparent);
+    }
+
+    #main .btn[data-variant="secondary"]:hover {
+      background-color: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+    }
+
+    #main .btn[data-variant="destructive"]:hover {
+      background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+    }
+  }
+}
+
+/* The links file, in no layer: a link drawn as a button takes its variant's colour. */
+#main a.btn[data-variant="secondary"] {
+  color: var(--secondary-foreground);
+}
+
+#main a.btn[data-variant="destructive"] {
+  color: var(--destructive);
+}

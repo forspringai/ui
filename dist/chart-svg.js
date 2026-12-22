@@ -357,10 +357,24 @@ export function chartSvg(chart, opts) {
     const plotT = top + 6;
     const plotB = bottom - 22;
     const yAt = (v) => plotB - ((v - yMin) / (yMax - yMin || 1)) * (plotB - plotT);
-    // grid and y labels
+    // Grid and y labels. A rule stops on both sides of a value that stands on it (D-292), so each keeps its place in the drawing order here
+    // and is drawn when the values have theirs: the values are written on the marks, a ground behind them would cover a line or a bar.
+    const rules = [];
+    const valueBoxes = [];
+    const rule = (y, stroke) => {
+        rules.push({ at: body.length, y, stroke });
+        body.push('');
+    };
+    const value = (x, y, t, anchor) => {
+        const w = textWidth(t, 11);
+        const from = anchor === 'end' ? x - w : x - w / 2;
+        valueBoxes.push({ left: from - 4, right: from + w + 4, y });
+        body.push(text(x, y, t, { size: 11, fill: ink, anchor }));
+    };
     for (const t of ticks) {
         const y = yAt(t);
-        body.push(`<line x1="${n(plotL)}" y1="${n(y)}" x2="${n(plotR)}" y2="${n(y)}" stroke="${grid}" stroke-width="1"/>`, text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: 'end' }));
+        rule(y, grid);
+        body.push(text(plotL - 8, y + 4, tickLabel(t), { size: 12, fill: muted, anchor: 'end' }));
     }
     // x positions
     const count = rows.length;
@@ -451,9 +465,8 @@ export function chartSvg(chart, opts) {
         body.push(text(x, plotB + 16, shown, { size: 12, fill: muted, anchor }));
     }
     // baseline at zero when the axis crosses it
-    if (yMin < 0 && yMax > 0) {
-        body.push(`<line x1="${n(plotL)}" y1="${n(yAt(0))}" x2="${n(plotR)}" y2="${n(yAt(0))}" stroke="${muted}" stroke-width="1"/>`);
-    }
+    if (yMin < 0 && yMax > 0)
+        rule(yAt(0), muted);
     if (kind === 'bar') {
         const band = (plotR - plotL) / count;
         const groupW = Math.min(band * 0.7, 56 * series.length);
@@ -472,11 +485,7 @@ export function chartSvg(chart, opts) {
                 // the value on the bar when it fits the bar's own width
                 const t = valueText(v, series[si], lang, maxAbs[si]);
                 if (count <= 12 && textWidth(t, 11) <= barW + 2 && (v >= 0 ? top2 - 4 > plotT - 4 : true))
-                    body.push(text(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, {
-                        size: 11,
-                        fill: ink,
-                        anchor: 'middle',
-                    }));
+                    value(x + barW / 2, v >= 0 ? top2 - 4 : top2 + h + 12, t, 'middle');
             });
         });
     }
@@ -523,7 +532,7 @@ export function chartSvg(chart, opts) {
                     !labelYs.some((o) => Math.abs(o - y) < 13));
                 if (ly !== undefined) {
                     labelYs.push(ly);
-                    body.push(text(lx, ly, t, { size: 11, fill: ink, anchor: 'end' }));
+                    value(lx, ly, t, 'end');
                 }
             }
             if (count <= 31) {
@@ -534,6 +543,24 @@ export function chartSvg(chart, opts) {
                 });
             }
         });
+    }
+    for (const r of rules) {
+        // a value's digits are 8 px tall over its baseline: a rule is in them, or touches them, from 10 px over it to 3 px under
+        const cuts = valueBoxes
+            .filter((b) => r.y > b.y - 10 && r.y < b.y + 3)
+            .sort((a, b) => a.left - b.left);
+        let from = plotL;
+        const parts = [];
+        const draw = (to) => {
+            if (to - from >= 1)
+                parts.push(`<line x1="${n(from)}" y1="${n(r.y)}" x2="${n(to)}" y2="${n(r.y)}" stroke="${r.stroke}" stroke-width="1"/>`);
+        };
+        for (const c of cuts) {
+            draw(c.left);
+            from = Math.max(from, c.right);
+        }
+        draw(plotR);
+        body[r.at] = parts.join('');
     }
     return doc(W, H, bg, body, describe(), typeof all.title === 'string' && all.title !== ''
         ? all.title

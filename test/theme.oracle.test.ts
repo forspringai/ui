@@ -31,7 +31,7 @@ The laws, each its own property:
   the card at least 0.025 (light) or 0.035 (dark) OKLab L over the page; a state 3:1 on page, card and soft with a 4.5:1 label; a chart slot
   3:1 on page and card (README.md:816-818 and 877-893).
 - L4 values land: for every valid file, customerTheme puts each colour on its roles (accent on primary, ring and mark with
-  the label that passed; tint on muted, secondary and accent, the tinted page on background; chart-N and its tint at 0.2 on
+  the label that passed; tint on muted, secondary, accent and the table's two grounds (D-292), the tinted page on background; chart-N and its tint at 0.2 on
   the card; each state's hue, label and soft fill at 0.14/0.09 on the card), a missing dark is the dark_derived warning's
   fix, and every other role stays the family's (README.md:816-828 and 842-847).
 - L5 derived dark passes: for every omitted dark, writing the dark_derived warning's fix at its path leaves no error there
@@ -648,7 +648,14 @@ oracleProperty({
       const roles = owed[mode]
       const t = b.tint ? val('brand.tint', b.tint, mode) : undefined
       if (t)
-        Object.assign(roles, { background: tintedPage(t, mode), muted: t, secondary: t, accent: t })
+        Object.assign(roles, {
+          background: tintedPage(t, mode),
+          muted: t,
+          secondary: t,
+          accent: t,
+          'table-head': t,
+          'table-hover': t,
+        })
       const s = surfacesOf(mode, t)
       const a = b.accent ? val('brand.accent', b.accent, mode) : undefined
       if (a)

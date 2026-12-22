@@ -45,8 +45,8 @@ ${SITE_PROFILE_RULES.map((r) => `                            ${r.rule}: ${r.help
                           the colours it gives the roles (its accent and label, light and dark, and their shades).
                           The file must pass validateTheme (with --product's key when given); an error stops the run
   --widths <list>         the window widths to audit, in px, separated by commas (default 1280,380). empty-width (D-259)
-                          reads only a window of 1920 px or wider, so it runs with --widths 1920,2560; page-overflow-x reads a
-                          window of 560 px or narrower, so the default 380 runs it. Each width is a run per theme
+                          reads only a window of 1920 px or wider, so it runs with --widths 1920,2560; page-overflow-x reads
+                          every width. Each width is a run per theme
   --comma-advice          also report heading-comma and many-commas (review: a comma in a heading, a sentence with
                           four commas or more; the design book's advice, off by default, D-256)
   --marketing             a marketing page: accept the marketing type ladder too (eyebrow 13,

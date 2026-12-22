@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>signal() beside running text, in a cell, a notice and a list row (D-292)</title>
+</head>
+<body>
+<main class="wrap">
+  <h1>Status</h1>
+  <p id="text"><span class="beside">The nightly import is</span> <span class="signal"><span class="signal-mark ok" aria-hidden="true"></span>Running</span> and the last one took four minutes.</p>
+  <p id="late"><span class="beside">The invoices are</span> <span class="signal"><span class="signal-mark warn" aria-hidden="true"></span>Late</span> since Monday.</p>
+  <div class="table-wrap" role="region" aria-label="Flows" tabindex="0"><table><thead><tr><th scope="col">Flow</th><th scope="col">State</th></tr></thead><tbody><tr><td>Orders</td><td id="cell"><span class="signal"><span class="signal-mark down" aria-hidden="true"></span>Stopped</span> <a class="beside" href="#run">18 Dec</a></td></tr></tbody></table></div>
+  <div class="notice" role="status"><div class="notice-body" id="notice"><span class="beside">Acme is</span> <span class="signal"><span class="signal-mark off" aria-hidden="true"></span>Not judged</span> yet.</div></div>
+  <ul class="list"><li><div class="grow" id="row"><span class="beside">Globex</span> <span class="signal"><span class="signal-mark ok" aria-hidden="true"></span>Up</span></div></li></ul>
+</main>
+</body>
+</html>

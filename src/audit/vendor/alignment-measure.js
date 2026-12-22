@@ -1,5 +1,5 @@
 /*
- * alignment measure.js, vendored below this header (ui D-66), unchanged but for one line marked LOCAL (ui D-123).
+ * alignment measure.js, vendored below this header (ui D-66), unchanged but for the two places marked LOCAL (ui D-123, D-292).
  * Source: https://github.com/raphaelsalaja/skill/blob/aa9f452b1de4c8fb22168a73c8024787200d94d7/skills/alignment/measure.js
  *
  * MIT License
@@ -241,6 +241,9 @@
       if (nearestSurface(node.parentElement) !== surface) continue;
       const style = getComputedStyle(node.parentElement);
       if (style.textAlign === "center" || style.textAlign === "right") continue;
+      // LOCAL (ui D-292): in an SVG text-anchor is what text-align is in HTML. A chart's axis labels end on one line on purpose, so their
+      // starts differ by a digit.
+      if (node.parentElement.closest("svg") && style.textAnchor !== "start") continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const [first] = range.getClientRects();

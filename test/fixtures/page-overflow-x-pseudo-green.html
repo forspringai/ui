@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>page-overflow-x, green: the same pseudo-elements inside their element, clipped by it, or off the start side (D-292)</title>
+<style>
+  main { padding: 16px; }
+  .ribbon { position: relative; }
+  .ribbon::after { content: ""; position: absolute; inset-block-start: 100%; inset-inline: 0; block-size: 2px; background: var(--border); }
+  #clipped { position: relative; overflow-x: clip; }
+  #clipped::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 800px; block-size: 2px; background: var(--border); }
+  /* parked off the start side: the page does not scroll there */
+  #parked { position: relative; }
+  #parked::before { content: "Note"; position: absolute; inset-inline-start: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Invoices</h1>
+  <p class="ribbon">Acme and Globex have paid this month.</p>
+  <p id="clipped">Two rows were not read.</p>
+  <p id="parked">Nothing is sent to a customer.</p>
+</main>
+</body>
+</html>

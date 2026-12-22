@@ -130,7 +130,7 @@ export function DataTable(props) {
             scope: 'col',
             'data-slot': 'table-head',
             'aria-sort': sorted ? (sorted.dir === 'asc' ? 'ascending' : 'descending') : undefined,
-            className: `whitespace-nowrap bg-muted px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
+            className: `whitespace-nowrap px-4 py-2 align-middle font-semibold ${end(c) ? 'text-end' : 'text-start'}`,
         }, end(c) && asks ? createElement('div', { className: 'flex justify-end' }, inner) : inner);
     };
     const body = loading
@@ -146,7 +146,7 @@ export function DataTable(props) {
                 'data-slot': 'table-cell',
                 className: 'px-4 py-6 text-center text-muted-foreground',
             }, props.empty ?? w.empty))
-            : rows.map((row, i) => createElement('tr', { key: rowKey(row), 'data-slot': 'table-row', className: 'border-t hover:bg-muted' }, columns.map((c) => {
+            : rows.map((row, i) => createElement('tr', { key: rowKey(row), 'data-slot': 'table-row', className: 'border-t' }, columns.map((c) => {
                 const content = c.cell ? c.cell(row, i) : defaultCell(row, c.key);
                 const cls = `px-4 py-2 align-middle ${end(c) ? 'text-end tabular-nums' : 'text-start'}`;
                 return c.rowHeader
@@ -187,7 +187,7 @@ export function DataTable(props) {
             key: 'actions',
             scope: 'col',
             'data-slot': 'table-head',
-            className: 'bg-muted px-4 py-2',
+            className: 'px-4 py-2',
         }, createElement('span', { className: 'visually-hidden' }, w.actions))
         : null)), createElement('tbody', { 'data-slot': 'table-body' }, body))), paging ? createElement(Paging, { paging, lang }) : null);
 }
