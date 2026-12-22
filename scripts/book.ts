@@ -237,9 +237,9 @@ export const SAMPLES: Record<string, () => Html> = {
     ),
   poster: () => {
     const b = lockup(readWordmarks(ROOT), 'forspring').box
-    // The file's left margin, taken back so the figure starts where the words under it start.
+    // The file's left margin stands outside the box, so the figure starts where the words under it start.
     const back = Math.round((CLEAR / b.height) * 1000) / 1000
-    return html`<div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="${`margin-inline-start:calc(var(--space-16) * -${back})`}"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div>`
+    return html`<div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="${`-webkit-mask-position:calc(var(--space-16) * -${back}) 50%;mask-position:calc(var(--space-16) * -${back}) 50%`}"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div>`
   },
   padding: () =>
     html`<div class="book-padbox">${['3', '5', '8'].map((k) => html`<div class="book-padinner" style="${`padding:var(--space-${k})`}"><span>Indhold</span></div><small>${`Luften er space-${k} (${px(kitModel().space[k]!)}).`}</small>`)}</div>`,
@@ -1238,7 +1238,7 @@ main > section > * + *, .book-pair-text > * + * { margin-block-start: var(--rhyt
 main > section > :is(h2, h3, h4) + *, .book-pair-text > :is(h2, h3, h4) + * { margin-block-start: var(--rhythm-field); }
 main small { font-size: var(--text-content-small); line-height: var(--leading-content-small); }
 .book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rhythm-stack); align-content: start; }
-@media (min-width: 1100px) { main > section > ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main > section > ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
+@media (min-width: 1100px) { main > section > ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main > section > ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; max-inline-size: var(--layout-measure); } }
 @media (min-width: 1100px) {
   .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: var(--space-8); align-items: start; }
   .book-pair[data-mode="stack"] { align-items: stretch; }
@@ -1339,7 +1339,7 @@ main .prose code { white-space: nowrap; }
 
 /** How the book places the marketing and slide samples (not part of what a reader copies). */
 const SAMPLE_CSS = `.book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
-.book-sample .slides { align-items: stretch; }
+.book-sample .slides { align-items: stretch; justify-items: stretch; }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }`

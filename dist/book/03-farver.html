@@ -142,7 +142,7 @@ main > section > * + *, .book-pair-text > * + * { margin-block-start: var(--rhyt
 main > section > :is(h2, h3, h4) + *, .book-pair-text > :is(h2, h3, h4) + * { margin-block-start: var(--rhythm-field); }
 main small { font-size: var(--text-content-small); line-height: var(--leading-content-small); }
 .book-pair-art { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rhythm-stack); align-content: start; }
-@media (min-width: 1100px) { main > section > ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main > section > ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; } }
+@media (min-width: 1100px) { main > section > ul.prose:has(> li:nth-child(6)) { column-count: 2; column-gap: var(--space-8); max-inline-size: none; } main > section > ul.prose:has(> li:nth-child(6)) > li { break-inside: avoid; max-inline-size: var(--layout-measure); } }
 @media (min-width: 1100px) {
   .book-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: var(--space-8); align-items: start; }
   .book-pair[data-mode="stack"] { align-items: stretch; }
@@ -276,7 +276,7 @@ main.bands { padding-block-end: 0; }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
 }
 .book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
-.book-sample .slides { align-items: stretch; }
+.book-sample .slides { align-items: stretch; justify-items: stretch; }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }</style></head>
@@ -286,7 +286,7 @@ main.bands { padding-block-end: 0; }
 <p class="prose">Farvekoderne i lys og mørk visning står ved hver rolle under <a href="#farvernes-roller">Farvernes roller</a>.</p></section>
 <section><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="store-farveflader">Store farveflader</h2>
 <p class="prose">Forsider og plakater må have hele fladen i én farve. Hele logoet og teksten står i <code>--primary-foreground</code>: hvid i lys visning og blæk i mørk. Figuren står ikke alene her (se <a href="01-figur.html#hvornår-figuren-står-alene">Én figur og ét navn</a>). Skærme i apps er stadig rolige.</p>
-<p class="prose">Kontrast for logo og tekst på produktets farve (lys visning / mørk visning): Spring 6,5 / 6,3, SiteSpring 5,6 / 5,2, DataSpring 5,6 / 5,7, AppSpring 8,6 / 7,4, FlowSpring 9,7 / 6,5, PulseSpring 6,8 / 5,6. Almindelig tekst skal have mindst 4,5.</p></div><div class="book-pair-art"><div class="book-sample" data-sample="poster"><div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="margin-inline-start:calc(var(--space-16) * -0.157)"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div></div></div></div></section>
+<p class="prose">Kontrast for logo og tekst på produktets farve (lys visning / mørk visning): Spring 6,5 / 6,3, SiteSpring 5,6 / 5,2, DataSpring 5,6 / 5,7, AppSpring 8,6 / 7,4, FlowSpring 9,7 / 6,5, PulseSpring 6,8 / 5,6. Almindelig tekst skal have mindst 4,5.</p></div><div class="book-pair-art"><div class="book-sample" data-sample="poster"><div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="-webkit-mask-position:calc(var(--space-16) * -0.157) 50%;mask-position:calc(var(--space-16) * -0.157) 50%"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div></div></div></div></section>
 <section><h2 id="farvernes-roller">Farvernes roller</h2>
 <p class="prose">Skriv rollens navn i koden og aldrig en hexkode. Så virker siden både lys og mørk. Uden <code>data-theme</code> følger siden brugerens system. <code>data-theme=&quot;dark&quot;</code> på <code>html</code> låser den i mørk visning.</p>
 <p class="prose">Produktets farve kommer fra <code>data-product</code> på <code>html</code>, for eksempel <code>data-product=&quot;sitespring&quot;</code>. Uden <code>data-product</code> er siden Forsprings blå. Det gælder Forsprings egne sider og en side for noget der ikke er et af de seks produkter. Find aldrig selv på en værdi.</p>
