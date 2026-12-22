@@ -77,7 +77,7 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 - Siden har én h1. Kortets titel er en h2.
 - Kortets knap er sidens ene farvede knap fordi siden ikke har andet. Får siden en formular er formularens knap den farvede og kortets knap bliver `ghost`.
 - Footeren står {{rhythm:section}} under `main`. Tjekket `stacked-touch` måler fra kanten af `main` og uden linjen rører de hinanden. På en app er det sidens eneste egne CSS.
-- Skriv ingen farvekoder, ingen tal med px og ingen egne tokens på siden. Brug kittets roller som `var(--primary)`, afstande som `var(--space-4)` og rytmetrin som `var(--rhythm-flow)`.
+- Skriv hverken farvekoder, tal med px eller egne tokens på siden. Brug kittets roller som `var(--primary)`, afstande som `var(--space-4)` og rytmetrin som `var(--rhythm-flow)`.
 - Eksempeldata følger [reglerne for eksempler](08-sprog.md#reglerne): Acme og Globex og tal mærket som eksempel.
 
 ## Markedssiden

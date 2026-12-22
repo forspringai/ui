@@ -930,6 +930,7 @@ named waivers that expire. Wire it in with one script and run it in the console'
 ## The design book: build it and add a page (D-255)
 
 - `pnpm run book` (also the last step of `pnpm run build`) writes `dist/book/`. The source is `brand/book/NN-name.md`, one page per file, numbered with no gap, with `title:` and `lede:` front matter. The rules and the placeholder table are in `brand/book/README.md`.
+- `pnpm run book-audit` (D-270; needs Chromium) audits every page of `dist/book/` at 390, 800, 1280 and 1440 px, light and dark, and compares with `brand/book/audit-baseline.json`: exit 0 equal, 1 not equal, 2 a tool error. A finding above the baseline is fixed in the page, never written into the file; one below it says "shrink the baseline". `--base <origin>` reads the pages from a server that already serves the repo, `--json <file>` writes what was measured. The `browser` check runs it.
 - To add a page: add the file (the next number), write only headings (`##`), paragraphs, lists, tables, bold, code and links, and use a placeholder for every value (`{{color:primary:light}}`, `{{space:4}}`, `{{table:roles}}`, `:::sample button` and `:::`). Link another page as `[text](03-farver.md#roles)`. Run `pnpm run book`: a rule broken in a page fails with `file:line`.
 - A rule value that is not a token (a width, a minimum size) goes in `brand/book/allowed-numbers.json`. A new sample is a name in `SAMPLES` in `scripts/book.ts`, built from the helpers of `src/html.ts`.
 - Commit the rebuilt `dist/book/`; `test/book.test.ts` fails when it is stale.

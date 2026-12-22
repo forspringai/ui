@@ -98,6 +98,7 @@ pnpm test:browser # the browser tests: the design audit, the visual tests and th
 pnpm test:visual:update  # rewrites test/visual/ baselines on purpose (D-32); look at every PNG it changes
 pnpm ci:log --watch  # ui-ci's verdict for HEAD
 pnpm demo         # the demo page, for a look or an agent-browser screenshot and axe run
+pnpm book-audit   # the design audit over every built book page against brand/book/audit-baseline.json (D-270; needs Chromium)
 pnpm audit <url>  # the design audit (dist/audit/cli.js); see README "Run the audit in CI"
 ```
 

@@ -2,6 +2,7 @@
 title: Hvor tingene bestemmes
 lede: Bogen følger beslutningerne. Hvor bogen og en beslutning er uenige gælder beslutningen.
 hero: flow
+menu: Beslutninger
 ---
 ## Kilderne
 - Kittets beslutninger står i `docs/decisions.md` i `forspringai/ui`.

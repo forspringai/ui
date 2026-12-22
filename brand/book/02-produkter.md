@@ -2,6 +2,7 @@
 title: Seks produkter med samme ansigt
 lede: Farven viser hvilket produkt det er.
 hero: products
+menu: Produkter
 ---
 {{table:products}}
 
