@@ -88,6 +88,7 @@ import { approvalPageBody } from './approval-page.ts'
 import { brandGuidePage } from './brand-guide.ts'
 import { brandOnePage } from './brand-onepage.ts'
 import { buttonsPage } from './buttons.ts'
+import { PORTAL_STEPS, portalPage } from './portal.ts'
 import { themePreviewPage } from './theme-preview.ts'
 
 const PRODUCTS = [
@@ -1458,6 +1459,14 @@ ${dialog({ id: 'remove', title: 'Remove the lead?', body: 'This removes the lead
   )
 }
 
+/** dist/demo/pages/portal*.<lang>.html: a portal for people from outside (D-293), from the first page to signed in. portal.<lang>.html
+ *  is the page inside and links the others. Kept off the components page, so its look and the visual baselines stay as they are. */
+function portalPages(out: Record<string, string>) {
+  for (const lang of ['da', 'en'] as const)
+    for (const page of ['portal', ...PORTAL_STEPS] as const)
+      out[`pages/${page}.${lang}.html`] = portalPage(page, lang)
+}
+
 /** dist/demo/pages/<name>.<lang>.html: every standard page, in DataSpring's bar. */
 export function standardPages(): Record<string, string> {
   const out: Record<string, string> = {}
@@ -1521,6 +1530,7 @@ export function standardPages(): Record<string, string> {
   confirmPages(out)
   orgPickerPages(out)
   approvalPages(out)
+  portalPages(out)
   out['pages/lead.en.html'] = leadPage()
   out['theme-preview.html'] = themePreviewPage()
   out['buttons.html'] = buttonsPage()

@@ -157,6 +157,19 @@ export type BarNav = {
         badge?: MenuItem['badge'];
     })[];
 };
+/** The small bar's person and pages: a portal for people from outside the organisation (D-293). */
+export type PortalBar = {
+    /** The signed-in person's name, in words in the bar: there is no menu behind it. */
+    person: string;
+    /** The portal's own sign-out: a POST to `action` with `fields` as hidden inputs (its CSRF token). */
+    signOut: {
+        action: string;
+        fields?: Record<string, string>;
+    };
+    /** The portal's pages, as `nav`'s items (D-46): a row in the bar, folded under "Menu" by shell() at 800px and under. The
+     *  words around them are the package's. */
+    pages?: BarNav['items'];
+};
 /** The bar alone: for shell(), and for a rich app's own frame (the React Bar renders the same). */
 export type BarOptions = {
     lang: Lang;
@@ -226,6 +239,12 @@ export type BarOptions = {
         label?: string;
         current?: boolean;
     };
+    /** The small form of the bar, for a portal that people from outside the organisation sign in to (D-293). `productLabel` is the
+     *  portal's name: it stands alone, with no mark, and is always drawn whole, on as many lines as it needs. Beside it the bar
+     *  holds the pages, the person's name and "Log ud", and nothing else: what is only for people with an account (`org`,
+     *  `products`, `userMenu`, `tasks`, `help`, `nav`, `controls`, `app`) is not drawn, also when it is given. In shell() the page
+     *  carries no Forspring name or icon either; give `favicon` for one of the portal's own. */
+    portal?: PortalBar;
 };
 export type ShellOptions = BarOptions & {
     /** The page's own title; " · <product name>" is added (" · Forspring" on Forspring's own pages). */
@@ -244,6 +263,9 @@ export type ShellOptions = BarOptions & {
     menu?: Menu;
     /** A single card in a narrow column: sign-in and refusals. */
     narrow?: boolean;
+    /** false: no bar, for a page that says in its own card whose it is (the four pages for signing in by mail return it, D-293).
+     *  Like a `portal`'s pages, it then carries no Forspring name or icon. */
+    bar?: false;
     bodyClass?: string;
     footer?: Link[];
     body: Content;
@@ -436,6 +458,11 @@ export type FieldOptions = {
     /** The page's language, for the required or optional word; Danish by default. */
     lang?: Lang;
     autocomplete?: string;
+    /** An input's keyboard on a phone: "numeric" for a code of digits, which is still text (D-293). */
+    inputmode?: 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search' | 'text';
+    /** The focus goes here when the page opens: the field whose error the page was drawn again to say. Not on a first visit,
+     *  where a phone's keyboard would cover what the page says. */
+    autofocus?: boolean;
     placeholder?: string;
     /** input (default), textarea, or select with options. */
     control?: 'input' | 'textarea' | 'select';
@@ -1776,6 +1803,10 @@ export declare const LANG_TABLES_FOR_TEST: {
             roleIn: (r: string, o: string) => string;
             language: string;
             signOut: string;
+            portalSignOut: string;
+            signedInAs: string;
+            pages: string;
+            pagesFold: string;
         };
         en: {
             orgs: string;
@@ -1792,6 +1823,10 @@ export declare const LANG_TABLES_FOR_TEST: {
             roleIn: (r: string, o: string) => string;
             language: string;
             signOut: string;
+            portalSignOut: string;
+            signedInAs: string;
+            pages: string;
+            pagesFold: string;
         };
         es: {
             orgs: string;
@@ -1808,6 +1843,10 @@ export declare const LANG_TABLES_FOR_TEST: {
             roleIn: (r: string, o: string) => string;
             language: string;
             signOut: string;
+            portalSignOut: string;
+            signedInAs: string;
+            pages: string;
+            pagesFold: string;
         };
     };
     readonly LANG_NAMES: Record<Lang, string>;
