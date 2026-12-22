@@ -26,6 +26,8 @@ Figuren har produktets farve. Navnet har altid tekstens farve. Forsprings egen f
 
 ## Fri plads og mindste størrelse
 - Hold en kvart figurhøjde fri på alle sider. Logoets fil har pladsen med.
+- Står logoet i en kolonne med tekst starter figuren hvor teksten starter. Den frie plads står udenfor. CSS'en står på [Slides](09-slides.md#slides-på-en-side).
+- I en e-mail starter billedet hvor teksten starter. Dér har billedet pladsen i sig.
 - Figuren er mindst 16 px høj.
 - Navnet står altid efter figuren.
 - Hent altid logoet fra filerne i `brand/<produkt>/`.

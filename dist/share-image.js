@@ -215,11 +215,12 @@ function clip(text, size, width) {
     return t + '…';
 }
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// A customer's logo is 120 high. A product's lockup is 132: its file has the clear space as its margin (D-284), so its box starts
-// 3 px further out and its doll is 88 px tall.
+// A customer's logo is 120 high and keeps its box. A product's lockup is 132: its file has the clear space as its margin (D-284), so
+// its doll is 88 px tall and its box starts 3 px higher. Sideways the clear space stands outside the column: the doll starts where
+// the headline starts (D-289).
 const LOGO_H = 120;
 const LOCKUP_H = 132;
-const LOCKUP_OUT = 3;
+const LOCKUP_UP = 3;
 const SIZES = {
     '1200x630': {
         w: 1200,
@@ -277,7 +278,7 @@ export function shareImage(o) {
     }
     else {
         const l = LOCKUPS[o.product ?? 'forspring'];
-        brand = `<svg x="${s.pad - LOCKUP_OUT}" y="${s.logoY - LOCKUP_OUT}" width="${Math.round(LOCKUP_H * l.aspect)}" height="${LOCKUP_H}" viewBox="${l.viewBox}" aria-label="${esc(l.name)}">${l.body}</svg>`;
+        brand = `<svg x="${Math.round(s.pad - l.clear * LOCKUP_H)}" y="${s.logoY - LOCKUP_UP}" width="${Math.round(LOCKUP_H * l.aspect)}" height="${LOCKUP_H}" viewBox="${l.viewBox}" aria-label="${esc(l.name)}">${l.body}</svg>`;
     }
     const faces = o.fontBase
         ? `@font-face { font-family: "Archivo Condensed"; src: url("${esc(o.fontBase)}archivo-condensed.woff2") format("woff2"); font-weight: 700 900; } @font-face { font-family: "Space Mono"; src: url("${esc(o.fontBase)}space-mono.woff2") format("woff2"); font-weight: 400; } `

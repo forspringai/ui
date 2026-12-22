@@ -59,6 +59,8 @@ serve the same files from `dist/brand/` (see the package README, "Marks, wordmar
 
 The PNGs are the light variant. On a dark ground use the SVG, which switches by itself.
 `logo-1200x300.png` is left-aligned, so an e-mail starts the logo with its text; where the logo is centred, use `logo.svg`.
+Where `logo.svg` stands in a column with text, the doll starts where the text starts and the clear space goes outside: move the
+file a sixth of its height to the left (`transform`, D-289). `shareImage()` does it. An e-mail keeps the space in the picture.
 **The logo on Stripe stays the file that is there now.** Nobody changes it without looking at the Stripe page first. If it must
 change one day, make a picture from `logo.svg` with equal space on all sides, not the left-aligned one.
 

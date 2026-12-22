@@ -38,8 +38,8 @@
   h2 { font-size: var(--text-marketing-h2); font-weight: 800; line-height: 1.05; }
   h3 { font-size: var(--text-marketing-h3); font-weight: 700; line-height: 1.2; }
   p { margin: 0; font-size: var(--text-marketing-lede); line-height: 1.5; max-width: 34em; }
-  /* The lockup's own box, clear space included, kept at its aspect and on the left edge of the text. */
-  .lockup { display: block; align-self: flex-start; height: 70px; width: auto; aspect-ratio: 1723.3 / 552; }
+  /* The lockup's own box, kept at its aspect. Its clear space, a sixth of the height, stands outside: the doll starts where the text starts. */
+  .lockup { display: block; align-self: flex-start; transform: translateX(calc(100% * -552 / 6 / 1723.3)); height: 70px; width: auto; aspect-ratio: 1723.3 / 552; }
   .lockup .fill { fill: var(--mark); }
   .lockup .coil { stroke: var(--mark); }
   .lockup .word { fill: var(--foreground); }
