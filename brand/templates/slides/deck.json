@@ -1,0 +1,32 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "Tilbud samme dag",
+  "cover": "cover",
+  "order": ["cover", "section", "steps", "flow", "diagram", "table", "roadmap", "quote"],
+  "sections": {
+    "s1": { "description": "Forside", "start": "cover" },
+    "s2": { "description": "Sådan arbejder I i dag", "start": "section" },
+    "s3": { "description": "Pris og plan", "start": "table" }
+  },
+  "faces": {
+    "archivo": {
+      "family": "Archivo",
+      "src": "project/ds/forspring/fonts/archivo.woff2",
+      "files": [{ "src": "project/ds/forspring/fonts/archivo.woff2", "weight": "100 900" }]
+    },
+    "archivo-condensed": {
+      "family": "Archivo Condensed",
+      "src": "project/ds/forspring/fonts/archivo-condensed.woff2",
+      "files": [{ "src": "project/ds/forspring/fonts/archivo-condensed.woff2", "weight": "700 900" }]
+    },
+    "space-mono": {
+      "family": "Space Mono",
+      "src": "project/ds/forspring/fonts/space-mono.woff2",
+      "files": [{ "src": "project/ds/forspring/fonts/space-mono.woff2", "weight": 400 }]
+    }
+  },
+  "designSystems": []
+}

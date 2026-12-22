@@ -32,6 +32,8 @@ const pageCss = `${MARKETING_CSS}\n${SLIDE_CSS}`
 const auditFlags = new Set(
   [...read('src/audit/args.ts').matchAll(/^\s+--([a-z][\w-]*)/gm)].map((m) => m[1]!),
 )
+// The same for `pnpm slides new|check`: the flags in its usage line (page 09, D-271).
+for (const m of read('scripts/slides.ts').matchAll(/\[--([a-z]+) /g)) auditFlags.add(m[1]!)
 const decode = (s: string) =>
   s
     .replace(/<[^>]+>/g, '')

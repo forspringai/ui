@@ -9,7 +9,10 @@ import { model } from '../src/emit.ts'
 
 const root = join(import.meta.dirname, '..')
 const dir = join(root, 'brand', 'templates')
-const files = readdirSync(dir).sort()
+// slides/ is a folder with a test of its own (slides.test.ts).
+const files = readdirSync(dir)
+  .filter((f) => f !== 'slides')
+  .sort()
 const read = (f: string) => readFileSync(join(dir, f), 'utf8')
 // The files a browser or mail client loads; README.md is for people and may link anywhere.
 const loaded = files.filter((f) => /\.(html|svg)$/.test(f))
