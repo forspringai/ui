@@ -21,32 +21,14 @@ cd "$(dirname "$0")/.."
 export CLOUDFLARE_API_TOKEN="${UI_DEMO_DEPLOY_TOKEN:?run it under doppler run --project forspring --config prd_deploy}"
 
 # The old brand guide's addresses lead to the design book (D-290), and a redirect must never lead to nothing: what it leads to is
-# asked first, and only a 200 counts.
+# asked first, and only a 200 counts. The guide's own host is scripts/publish-brand-redirect.sh's work; it says no before the demo goes out.
 book=https://design.forspring.ai/
-answer() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$1" || true; }
-# Every address brand.forspring.ai had (scripts/brand-old-addresses.txt), one by one: names each whose target is no 200.
-old_addresses_answer() {
-  local list path target status ok=0
-  list=$(node scripts/brand-redirects.ts)
-  [ -n "$list" ] || { echo "brand guide: scripts/brand-redirects.ts named no address" >&2; return 1; }
-  while read -r path target; do
-    status=$(answer "$target")
-    if [ "$status" != "200" ]; then
-      echo "brand guide: $path leads to $target, which answered ${status:-nothing}, not 200" >&2
-      ok=1
-    fi
-  done <<<"$list"
-  return $ok
-}
 no_redirect=""
 for url in "$book" "${book}forspring-brand.zip"; do
-  status=$(answer "$url")
+  status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
   [ "$status" = "200" ] || no_redirect="$url answered ${status:-nothing}, not 200"
 done
-if [ "${PUBLISH_BRAND_GUIDE:-}" = "1" ] && ! old_addresses_answer; then
-  echo "brand guide: refused, nothing is published (D-290)" >&2
-  exit 1
-fi
+if [ "${PUBLISH_BRAND_GUIDE:-}" = "1" ]; then bash scripts/publish-brand-redirect.sh --check; fi
 
 version=$(node -p 'require("./package.json").version')
 site=$(mktemp -d)
@@ -107,30 +89,10 @@ printf 'wrangler.jsonc\n' >"$site/.assetsignore"
 (cd "$site" && wrangler deploy --message "ui v${version}")
 echo "published ui v${version}: https://ui.appspring.app/theme-preview, red-lines at https://ui.appspring.app/alignment/"
 
-# The old brand guide's host is published only when asked for: the design book replaces the guide (D-288).
+# The old brand guide's host is published only when asked for: the design book replaces the guide (D-288, D-290). On its own, with no
+# demo and no browser: pnpm publish:brand-redirect.
 if [ "${PUBLISH_BRAND_GUIDE:-}" != "1" ]; then
   echo "brand guide: left out, the design book replaces it; PUBLISH_BRAND_GUIDE=1 publishes its host (D-288)"
   exit 0
 fi
-
-# The brand guide's own host (D-120, Peter 3 Dec 2026: brand.forspring.ai) holds no file any more: its Worker sends every address to
-# the design book (scripts/brand-worker.ts, D-290). The custom domain is attached to this Worker in Cloudflare (4 Dec 2026); the
-# config names no route, so a deploy leaves it as it is and never asks the zone (the deploy token has no zone access, by design).
-guide=$(mktemp -d)
-trap 'kill $server 2>/dev/null || true; rm -rf "$site" "$guide"' EXIT
-cp scripts/brand-worker.ts "$guide/worker.ts"
-cat >"$guide/wrangler.jsonc" <<EOF
-{
-  "name": "forspring-brand",
-  "compatibility_date": "2026-10-01",
-  "main": "worker.ts",
-  "workers_dev": false,
-  "preview_urls": false
-}
-EOF
-(cd "$guide" && wrangler deploy --message "brand guide, ui v${version}")
-if ! old_addresses_answer; then
-  echo "brand guide: https://brand.forspring.ai is out, and the addresses above lead to nothing (D-290)" >&2
-  exit 1
-fi
-echo "published the brand guide's host: every address of https://brand.forspring.ai/ leads to $book"
+bash scripts/publish-brand-redirect.sh

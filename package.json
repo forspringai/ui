@@ -125,7 +125,8 @@
     "test:browser": "node scripts/browser-tests.ts",
     "test:visual:update": "UPDATE_VISUAL=1 vitest run test/visual.test.ts",
     "ci:log": "doppler run --project forspring --config prd_deploy -- node scripts/ci-log.ts",
-    "publish:demo": "bash scripts/publish-demo.sh"
+    "publish:demo": "bash scripts/publish-demo.sh",
+    "publish:brand-redirect": "bash scripts/publish-brand-redirect.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
