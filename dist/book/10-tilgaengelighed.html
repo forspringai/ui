@@ -42,10 +42,34 @@
 .book-twotone { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 900; font-size: var(--text-content-h1-min); line-height: 1; }
 .book-twotone span span:last-child { color: var(--primary); }
 .book-nowrap { white-space: nowrap; }
-.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); }
+/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
+   a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
+   and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches. */
+.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); white-space: pre-wrap; overflow-wrap: anywhere;
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left / var(--space-10) 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / var(--space-10) 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--foreground) 22%, transparent), transparent) left / var(--space-3) 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--foreground) 22%, transparent), transparent) right / var(--space-3) 100% no-repeat scroll,
+    var(--card); }
+.book-pre code { white-space: inherit; overflow-wrap: inherit; }
 main .book-pre { margin-block: var(--space-4) 0; }
 .book-pair-art > .book-pre { margin-block: 0; }
-.book-sample[data-sample="switch"] form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.book-bar { margin-inline: calc(-1 * var(--space-5)); margin-block: calc(-1 * var(--space-5)); overflow: hidden; border-radius: var(--radius-panel); }
+.book-bar .bar { border-bottom: 0; }
+.book-rhythm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: end; }
+.book-rhythm-step { display: grid; gap: var(--space-1); justify-items: start; }
+.book-rhythm-pair { display: grid; inline-size: 100%; }
+.book-rhythm-pair span { display: block; block-size: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--background); }
+.book-rhythm-pair i { display: block; background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.book-rhythm small, .book-ctl small, .book-bps small { color: var(--muted-foreground); }
+.book-rhythm code { overflow-wrap: anywhere; }
+.book-ctl { display: grid; gap: var(--space-3); }
+.book-ctl small + .book-row { margin-block-start: var(--space-3); }
+.book-bps { display: grid; gap: var(--space-3); }
+.book-bp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.book-bp-bar { display: block; block-size: var(--space-3); border-radius: var(--radius-control); background: var(--primary); }
+.book-bp small { font-variant-numeric: tabular-nums; }
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
@@ -64,8 +88,6 @@ main .book-pre { margin-block: var(--space-4) 0; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
 .book-hero-flow i { flex: 0 0 auto; }
 @media (max-width: 700px) {
-  .book-hero-flow { flex-direction: column; align-items: stretch; }
-  .book-hero-flow i { transform: rotate(90deg); text-align: center; }
   .book-product:first-child { grid-column: auto; }
 }
 .book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
@@ -152,6 +174,13 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-flow i { font-style: normal; font-size: var(--text-content-h1); }
+/* On a phone the flow runs down: after the rules above, so its boxes take the full width, all three alike, and stay low. */
+@media (max-width: 700px) {
+  .book-hero-flow { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .book-hero-flow span { flex: none; padding: var(--space-3); }
+  .book-hero-flow i { transform: rotate(90deg); text-align: center; font-size: var(--text-content-h2); line-height: 1; }
+}
+.book-hero-audit code span { white-space: nowrap; }
 .book-spaces, .book-radii { display: grid; gap: var(--space-2); }
 .book-spaces { max-inline-size: 36rem; }
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
@@ -187,6 +216,8 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
 .book-sample { max-inline-size: 75rem; margin-block: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); display: grid; gap: var(--space-4); }
+/* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
+@media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .book-stack > * { margin-block: 0; }
 .book-stack { display: grid; gap: var(--space-3); max-inline-size: var(--layout-measure); }
@@ -214,9 +245,9 @@ main .prose code { white-space: nowrap; }
 <div class="wrap app"><nav class="menu-fold-nav" aria-label="Designbogen"><details class="menu-fold"><summary><span>Menu</span><span class="menu-fold-current">Tilgængelighed</span></summary><div class="menu"><div class="menu-group"><ul><li><a href="index.html"><span class="menu-text">Indhold</span></a></li><li><a href="01-figur.html"><span class="menu-text">Én figur og ét navn</span></a></li><li><a href="02-produkter.html"><span class="menu-text">Seks produkter med samme ansigt</span></a></li><li><a href="03-farver.html"><span class="menu-text">Papir og blæk og én farve ad gangen</span></a></li><li><a href="04-skrift.html"><span class="menu-text">Smalle overskrifter og rolig tekst</span></a></li><li><a href="05-form.html"><span class="menu-text">Afstand og form</span></a></li><li><a href="06-komponenter.html"><span class="menu-text">Komponenter</span></a></li><li><a href="07-grafik.html"><span class="menu-text">Figuren er vores grafik</span></a></li><li><a href="08-sprog.html"><span class="menu-text">Sådan skriver vi</span></a></li><li><a href="09-slides.html"><span class="menu-text">Slides</span></a></li><li><a href="10-tilgaengelighed.html" aria-current="page"><span class="menu-text">Tilgængelighed</span></a></li><li><a href="11-hjemmesider.html"><span class="menu-text">Marketingsider</span></a></li><li><a href="12-agenter.html"><span class="menu-text">Til AI-agenter</span></a></li><li><a href="13-beslutninger.html"><span class="menu-text">Hvor tingene bestemmes</span></a></li></ul></div></div></details></nav><nav class="menu menu-side" aria-label="Designbogen"><div class="menu-group"><ul><li><a href="index.html"><span class="menu-text">Indhold</span></a></li><li><a href="01-figur.html"><span class="menu-text">Én figur og ét navn</span></a></li><li><a href="02-produkter.html"><span class="menu-text">Seks produkter med samme ansigt</span></a></li><li><a href="03-farver.html"><span class="menu-text">Papir og blæk og én farve ad gangen</span></a></li><li><a href="04-skrift.html"><span class="menu-text">Smalle overskrifter og rolig tekst</span></a></li><li><a href="05-form.html"><span class="menu-text">Afstand og form</span></a></li><li><a href="06-komponenter.html"><span class="menu-text">Komponenter</span></a></li><li><a href="07-grafik.html"><span class="menu-text">Figuren er vores grafik</span></a></li><li><a href="08-sprog.html"><span class="menu-text">Sådan skriver vi</span></a></li><li><a href="09-slides.html"><span class="menu-text">Slides</span></a></li><li><a href="10-tilgaengelighed.html" aria-current="page"><span class="menu-text">Tilgængelighed</span></a></li><li><a href="11-hjemmesider.html"><span class="menu-text">Marketingsider</span></a></li><li><a href="12-agenter.html"><span class="menu-text">Til AI-agenter</span></a></li><li><a href="13-beslutninger.html"><span class="menu-text">Hvor tingene bestemmes</span></a></li></ul></div></nav><main id="main"><header class="book-hero book-hero-art"><div><h1>Tilgængelighed</h1><p class="lede prose">WCAG 2.2 AA på alle flader i både lys og mørk visning.</p></div><div class="book-hero-access" aria-hidden="true"><span><b>Aa</b><small>tekst 14,7</small></span><span style="background:var(--primary);color:var(--primary-foreground)"><b>Aa</b><small>handling</small></span><span style="outline:3px solid var(--ring);outline-offset:3px"><b>Tab</b><small>fokus</small></span></div></header><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="kontrast">Kontrast</h2>
 <ul class="prose"><li>Tekst har mindst 4,5 i kontrast. Figurer og andre grafiske dele mindst 3.</li><li>Feltkanten har mindst 3 i kontrast mod sin flade i både lys og mørk visning. Et felt kendes stadig på sin etiket og ikke kun på kanten.</li><li>Links i løbende tekst er understreget.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="contrast"><div class="book-dd"><div class="book-do"><b>Sådan</b><p class="book-say">Fakturaen er sendt til Globex.</p><small>Mindst 4,5 i kontrast mellem tekst og flade.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><p class="book-say book-faint">Fakturaen er sendt til Globex.</p><small>Svag grå tekst: under 3.</small></div></div></div></div></div>
 <div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="status">Status</h2>
-<ul class="prose"><li>Status har altid et ord. Et ikon kan komme med. Aldrig kun farve.</li><li>Intet en person har brug for står kun i en tooltip.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="status"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><span class="tag warning">Forfalden</span></div><small>Et ord og en farve sammen.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-dot" aria-hidden="true"></span></div><small>Kun farve: en der ikke ser rødt, ser ingenting.</small></div></div></div></div></div>
+<ul class="prose"><li>Status har altid et ord. Et ikon kan komme med. Aldrig kun farve.</li><li>Intet en person har brug for står kun i en tooltip.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="status"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><span class="tag warning">Forfalden</span></div><small>Et ord og en farve sammen.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-dot" aria-hidden="true"></span></div><small>Kun farve. Den der ikke ser rødt får intet at vide.</small></div></div></div></div></div>
 <div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="mål-fokus-og-bevægelse">Mål, fokus og bevægelse</h2>
-<ul class="prose"><li>Mål er mindst 24 px.</li><li>På skærme smallere end 560 px er hovedkontroller mindst 44 px høje.</li><li>Fokus er altid synligt og tegnes med <code>--ring</code>.</li><li>Det første link på siden går direkte til indholdet.</li><li>Bevægelse slås fra når brugeren har bedt om det.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="targets"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><button type="submit">Gem</button><button class="ghost" type="submit">Annullér</button></div><small>Mål på mindst 24 px; hovedkontroller er højere.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-tiny">Gem</span><span class="book-tiny">Annullér</span></div><small>Små mål tæt sammen rammes ikke af en tommelfinger.</small></div></div></div></div></div>
+<ul class="prose"><li>Mål er mindst 24 px.</li><li>På skærme smallere end 560 px er hovedkontroller mindst 44 px høje.</li><li>Fokus er altid synligt og tegnes med <code>--ring</code>.</li><li>Det første link på siden går direkte til indholdet.</li><li>Bevægelse slås fra når brugeren har bedt om det.</li></ul></div><div class="book-pair-art"><div class="book-sample" data-sample="targets"><div class="book-dd"><div class="book-do"><b>Sådan</b><div class="book-row"><button type="submit">Gem</button><button class="ghost" type="submit">Annullér</button></div><small>Mål på mindst 24 px; hovedkontroller er højere.</small></div><div class="book-dont" data-example-wrong><b>Ikke sådan</b><div class="book-row"><span class="book-tiny">Gem</span><span class="book-tiny">Annullér</span></div><small>Små mål tæt sammen rammes ikke af en tommelfinger.</small></div></div></div></div></div>
 <h2 id="overskrifter-og-diagrammer">Overskrifter og diagrammer</h2>
 <ul class="prose"><li>Overskrifter står i rækkefølge. Én h1 pr. side.</li><li>Hvert diagram har en tekst eller en tabel ved siden af.</li></ul><nav class="book-pager" aria-label="Sider"><a href="09-slides.html">← Slides</a><a href="11-hjemmesider.html">Marketingsider →</a></nav><small class="book-build"><!--build--></small></main></div>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a></div></footer></body></html>

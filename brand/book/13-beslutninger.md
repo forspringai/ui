@@ -5,7 +5,7 @@ hero: flow
 ---
 ## Kilderne
 - Kittets beslutninger står i `docs/decisions.md` i `forspringai/ui`.
-- Beslutninger for alle produkter står i `docs/decisions.md` i hovedrepoet `forspringai/forspring`.
+- Beslutninger for alle produkter står i `docs/decisions.md` i hovedrepoet. Det er internt.
 - Tokens står i `tokens/`. Det er den eneste kilde til værdier.
 
 :::sample sources

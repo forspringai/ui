@@ -12,6 +12,8 @@ import { chartSvg } from '../src/chart-svg.ts'
 import { contrast } from '../src/color.ts'
 import { type Model, model } from '../src/emit.ts'
 import {
+  actions,
+  bar,
   button,
   type Content,
   card,
@@ -21,6 +23,7 @@ import {
   icon,
   MARK_PATHS,
   MARK_VIEWBOX,
+  mark,
   notice,
   PRODUCT_NAMES,
   type Product,
@@ -34,6 +37,28 @@ import {
 } from '../src/html.ts'
 
 const ROOT = join(import.meta.dirname, '..')
+
+/** The kit's tokens, read once for the samples that draw a value (rhythm, control height, breakpoints). */
+let tokens: Model | undefined
+const kitModel = (): Model => (tokens ??= model(join(ROOT, 'tokens')))
+
+/**
+ * The bar as a page without the kit's helpers writes it: bar()'s own markup, with the figure as the product's mark.svg
+ * file in place of the inline SVG bar() draws (page 01: the file follows the system's theme, as a page without data-theme
+ * does). `base` is where the page serves the kit's brand/ folder. Page 06 shows it and page 12's smallest page carries it.
+ */
+export const barMarkup = (base: string): string => {
+  const inline = String(mark())
+  const out = String(
+    bar({ lang: 'da', product: 'appspring', productLabel: 'AppSpring', home: '/' }),
+  ).replace(
+    inline,
+    `<img class="mark" src="${base}appspring/mark.svg" alt="" width="28" height="28">`,
+  )
+  if (out.includes('<svg'))
+    throw new Error('bar(): the figure is no longer mark(); update barMarkup')
+  return out
+}
 
 /** A rule broken in a page: the message starts with file:line. */
 export class BookProblem extends Error {}
@@ -74,7 +99,7 @@ export const SAMPLES: Record<string, () => Html> = {
     return html`<figure class="book-figure">${raw(set('book-chart-lg', 520, 280) + set('book-chart-sm', 320, 240))}<figcaption>Én serie, første diagramfarve. Tabellen står ved siden af.</figcaption></figure>`
   },
   sources: () =>
-    html`<div class="book-sources"><div><small>Kittets beslutninger</small><code>docs/decisions.md</code></div><div><small>Fælles for alle produkter</small><code>forspringai/forspring</code><code>docs/decisions.md</code></div><div><small>Værdier</small><code>tokens/</code></div><div><small>Bogen</small><code>brand/book/</code></div></div>`,
+    html`<div class="book-sources"><div><small>Kittets beslutninger</small><code>docs/decisions.md</code></div><div><small>Fælles for alle produkter</small><span>Hovedrepoet (internt)</span><code>docs/decisions.md</code></div><div><small>Værdier</small><code>tokens/</code></div><div><small>Bogen</small><code>brand/book/</code></div></div>`,
   icons: () =>
     html`<div class="book-icons">${(['check', 'alert-triangle', 'info', 'search'] as const).map((n, k) => html`<span class="book-icon">${icon(n)}<b>${['Betalt', 'Forfalden', 'Bemærk', 'Søg'][k]}</b></span>`)}</div>`,
   rules: () =>
@@ -150,7 +175,7 @@ export const SAMPLES: Record<string, () => Html> = {
       html`<div class="book-row">${tag('Forfalden', 'warning')}</div>`,
       'Et ord og en farve sammen.',
       html`<div class="book-row"><span class="book-dot" aria-hidden="true"></span></div>`,
-      'Kun farve: en der ikke ser rødt, ser ingenting.',
+      'Kun farve. Den der ikke ser rødt får intet at vide.',
     ),
   contrast: () =>
     tiles(
@@ -176,27 +201,85 @@ export const SAMPLES: Record<string, () => Html> = {
   button: () =>
     html`<div class="book-row">${button({ label: 'Gem ændringer' })}${button({ label: 'Annullér', variant: 'ghost' })}${button({ label: 'Slet kunden', variant: 'danger' })}${button({ label: 'Lille', small: true, variant: 'ghost' })}</div>`,
   field: () =>
-    html`<div class="book-stack">${field({ label: 'Navn', name: 'navn', value: 'Acme A/S', lang: 'da' })}${field({ label: 'E-mail', name: 'mail', type: 'email', hint: 'Vi skriver kun om din konto.', lang: 'da' })}${field({ label: 'Telefon', name: 'telefon', value: '12', error: 'Skriv otte cifre.', lang: 'da' })}</div>`,
+    html`<div class="book-stack">${field({ label: 'Navn', name: 'navn', value: 'Acme A/S', lang: 'da' })}${field({ label: 'Telefon', name: 'telefon', type: 'tel', hint: 'Vi ringer kun om din konto.', lang: 'da' })}${field({ label: 'E-mail', name: 'mail', type: 'email', value: 'faktura@acme', error: 'Der mangler et domæne. Skriv hele adressen.', lang: 'da' })}</div>`,
+  form: () =>
+    html`<form class="form" method="post" action="/kunder">${field({ label: 'Navn', name: 'navn', id: 'kunde-navn', value: 'Acme A/S', lang: 'da' })}${field(
+      {
+        label: 'Kundetype',
+        name: 'type',
+        control: 'select',
+        lang: 'da',
+        options: [
+          { value: 'firma', label: 'Firma', selected: true },
+          { value: 'forening', label: 'Forening' },
+          { value: 'privat', label: 'Privat' },
+        ],
+      },
+    )}<fieldset><legend>Produkter</legend><label><input type="checkbox" name="produkt" value="sitespring" checked> SiteSpring</label><label><input type="checkbox" name="produkt" value="dataspring"> DataSpring</label></fieldset><label class="check"><input type="checkbox" name="kvittering" value="ja"> Send en kvittering på mail</label>${actions(
+      {
+        primary: button({ label: 'Gem kunden' }),
+        secondary: button({ label: 'Annullér', variant: 'ghost', href: '/kunder' }),
+      },
+    )}</form>`,
+  bar: () => html`<div class="book-bar">${raw(barMarkup('../brand/'))}</div>`,
+  rhythm: () => {
+    const m = kitModel()
+    return html`<div class="book-rhythm" aria-hidden="true">${(
+      ['stack', 'flow', 'section'] as const
+    ).map(
+      (k) =>
+        html`<div class="book-rhythm-step"><div class="book-rhythm-pair"><span></span><i style="${`block-size:${m.rhythm[k]}px`}"></i><span></span></div><code>--rhythm-${k}</code><small>${px(m.rhythm[k]!)}</small></div>`,
+    )}</div>`
+  },
+  controls: () => {
+    const m = kitModel()
+    return html`<div class="book-ctl"><div class="book-row">${button({ label: 'Gem', type: 'button' })}${button({ label: 'Annullér', variant: 'ghost', type: 'button' })}</div><small>${`control-height ${px(m.control.height!)}. På en telefon mindst ${px(m.control.touch!)}.`}</small><div class="book-row">${button({ label: 'Ret', variant: 'ghost', small: true, type: 'button' })}${button({ label: 'Slet', variant: 'ghost', small: true, type: 'button' })}</div><small>${`control-height-small ${px(m.control['height-small']!)}. I baren og i en tabels rækker.`}</small></div>`
+  },
+  breakpoints: () => {
+    const m = kitModel()
+    const widest = 1440
+    const rows: [string, string, string][] = [
+      ['Telefon', 'phone', 'til og med'],
+      ['Tablet', 'tablet', 'til og med'],
+      ['Bred', 'wide', 'fra'],
+    ]
+    return html`<div class="book-bps">${rows.map(
+      ([name, k, word]) =>
+        html`<div class="book-bp"><span class="book-bp-bar" style="${`inline-size:${Math.round((m.breakpoint[k]! / widest) * 1000) / 10}%`}" aria-hidden="true"></span><b>${name}</b><small>${word} ${px(m.breakpoint[k]!)}</small></div>`,
+    )}<small>Linjen er hele bredden ved ${px(widest)}.</small></div>`
+  },
   notice: () =>
     html`<div class="book-stack">${notice({ tone: 'info', text: 'Acme har ændret prisen fra første i måneden.', lang: 'da' })}${notice({ tone: 'success', text: 'Fakturaen er sendt til Globex.', lang: 'da' })}${notice({ tone: 'warning', text: 'Abonnementet udløber om otte dage.', lang: 'da' })}${notice({ tone: 'error', text: 'Betalingen blev afvist.', lang: 'da' })}</div>`,
   tag: () =>
-    html`<div class="book-row">${tag('Ny')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Aktiv', 'primary')}</div>`,
+    html`<div class="book-row">${tag('Kunde')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Ny', 'primary')}</div>`,
   card: () =>
     card(
-      html`<h3>Acme A/S</h3><p>Kunde siden 2021. Tre aktive abonnementer.</p><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
+      html`<h2>Acme A/S</h2><p>Kunde siden 2021. Tre aktive abonnementer.</p><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
     ),
-  table: () =>
-    table({
-      label: 'Kunder',
-      columns: [{ label: 'Kunde' }, { label: 'Status' }, { label: 'Beløb (kr.)', num: true }],
-      rows: [
-        ['Acme A/S', tag('Betalt', 'success'), '12.400,00'],
-        ['Globex ApS', tag('Forfalden', 'warning'), '8.950,00'],
-        ['Holm Snedkeri', tag('Ny'), '1.200,00'],
+  table: () => {
+    const open = (who: string) =>
+      button({
+        label: html`Åbn<span class="visually-hidden"> fakturaen til ${who}</span>`,
+        variant: 'ghost',
+        small: true,
+        type: 'button',
+      })
+    return table({
+      label: 'Fakturaer',
+      columns: [
+        { label: 'Kunde' },
+        { label: 'Status', phoneHide: true },
+        { label: 'Beløb', num: true },
+        { label: html`<span class="visually-hidden">Handling</span>` },
       ],
-    }),
+      rows: [
+        ['Acme A/S', tag('Betalt', 'success'), '12.400,00', open('Acme A/S')],
+        ['Globex ApS', tag('Forfalden', 'warning'), '8.950,00', open('Globex ApS')],
+      ],
+    })
+  },
   switch: () =>
-    html`<form method="post" action="/indstillinger"><span>Send faktura på mail</span>${switchButton({ checked: true, label: 'Send faktura på mail', name: 'faktura-mail', value: 'fra' })}</form>`,
+    html`<form class="check" method="post" action="/indstillinger"><span>Send faktura på mail</span>${switchButton({ checked: true, label: 'Send faktura på mail', name: 'faktura-mail', value: 'fra' })}</form>`,
   signal: () =>
     html`<div class="book-row">${signal('I orden', 'ok')}${signal('Vær opmærksom', 'warn')}${signal('Nede', 'down')}${signal('Slukket', 'off')}</div>`,
 }
@@ -204,7 +287,7 @@ export const SAMPLES: Record<string, () => Html> = {
 // --- Placeholders ---------------------------------------------------------------------------------------------
 
 const da = (n: number, digits = 2) => String(Number(n.toFixed(digits))).replace('.', ',')
-const px = (n: number) => `${n} px`
+const px = (n: number) => `${n}\u00a0px`
 // The number of ladder steps in the type table keep their Danish names; the ladder names are the tokens'.
 const LADDER = {
   chrome: 'App, tæt',
@@ -414,7 +497,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   speed: () =>
     html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}</div>`,
   audit: () =>
-    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code>390 px lys · 390 px mørk · 1440 px lys · 1440 px mørk</code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code><span>390 px lys</span> · <span>390 px mørk</span></code><code><span>1440 px lys</span> · <span>1440 px mørk</span></code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span><i>→</i><span>Tokens</span><i>→</i><span>Bogen</span></div>`,
   type: () =>
@@ -491,7 +574,7 @@ export function resolvePlaceholder(spec: string, m: Model): string {
     case 'motion': {
       const s = a ? m.motion.duration[a] : undefined
       need(a === 'fast' || a === 'base' || a === 'slow', `no duration "${a ?? ''}"`)
-      out = `${da(s!)} sekunder`
+      out = `${da(s!)}\u00a0sekunder`
       break
     }
     case 'measure':
@@ -684,6 +767,8 @@ function renderBody(c: Ctx): string {
   const lines = p.src.split('\n')
   const out: string[] = []
   let i = p.bodyFrom
+  let section = p.title
+  const codeNames = new Set<string>()
   const at = (k: number) => lines[k] ?? ''
   while (i < lines.length) {
     const l = at(i)
@@ -701,6 +786,7 @@ function renderBody(c: Ctx): string {
       let id = slugOf(text) || `del-${ln}`
       for (let k = 2; c.ids.has(id); k++) id = `${slugOf(text)}-${k}`
       c.ids.add(id)
+      if (level === 2) section = text
       out.push(`<h${level} id="${id}">${inline(c, ln, m[2]!)}</h${level}>`)
       i++
     } else if (/^```/.test(l)) {
@@ -708,8 +794,12 @@ function renderBody(c: Ctx): string {
       for (i++; i < lines.length && !/^```/.test(at(i)); i++) body.push(at(i))
       if (i >= lines.length) fail(p.file, ln, 'a ``` block is never closed')
       i++
+      // A region a keyboard can reach, named by its section so two code frames on a page are told apart.
+      let name = `Kode: ${section}`
+      for (let k = 2; codeNames.has(name); k++) name = `Kode ${k}: ${section}`
+      codeNames.add(name)
       out.push(
-        `<pre class="book-pre" tabindex="0" aria-label="Kode"><code>${esc(body.join('\n'))}</code></pre>`,
+        `<pre class="book-pre" role="region" tabindex="0" aria-label="${esc(name)}"><code>${esc(body.join('\n'))}</code></pre>`,
       )
     } else if ((m = /^:::(sample|logo) (\S+)$/.exec(l))) {
       if (at(i + 1) !== ':::')
@@ -906,10 +996,34 @@ const BOOK_CSS = `
 .book-twotone { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 900; font-size: var(--text-content-h1-min); line-height: 1; }
 .book-twotone span span:last-child { color: var(--primary); }
 .book-nowrap { white-space: nowrap; }
-.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); }
+/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
+   a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
+   and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches. */
+.book-pre { margin: 0; max-inline-size: 100%; overflow-x: auto; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--text-chrome-meta); line-height: var(--leading-chrome-meta); white-space: pre-wrap; overflow-wrap: anywhere;
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left / var(--space-10) 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / var(--space-10) 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--foreground) 22%, transparent), transparent) left / var(--space-3) 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--foreground) 22%, transparent), transparent) right / var(--space-3) 100% no-repeat scroll,
+    var(--card); }
+.book-pre code { white-space: inherit; overflow-wrap: inherit; }
 main .book-pre { margin-block: var(--space-4) 0; }
 .book-pair-art > .book-pre { margin-block: 0; }
-.book-sample[data-sample="switch"] form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.book-bar { margin-inline: calc(-1 * var(--space-5)); margin-block: calc(-1 * var(--space-5)); overflow: hidden; border-radius: var(--radius-panel); }
+.book-bar .bar { border-bottom: 0; }
+.book-rhythm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: end; }
+.book-rhythm-step { display: grid; gap: var(--space-1); justify-items: start; }
+.book-rhythm-pair { display: grid; inline-size: 100%; }
+.book-rhythm-pair span { display: block; block-size: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--background); }
+.book-rhythm-pair i { display: block; background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.book-rhythm small, .book-ctl small, .book-bps small { color: var(--muted-foreground); }
+.book-rhythm code { overflow-wrap: anywhere; }
+.book-ctl { display: grid; gap: var(--space-3); }
+.book-ctl small + .book-row { margin-block-start: var(--space-3); }
+.book-bps { display: grid; gap: var(--space-3); }
+.book-bp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.book-bp-bar { display: block; block-size: var(--space-3); border-radius: var(--radius-control); background: var(--primary); }
+.book-bp small { font-variant-numeric: tabular-nums; }
 .book-clear small { color: var(--muted-foreground); }
 .book-pair-art:has(.book-logo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .book-pair-art .book-logo { margin: 0; }
@@ -928,8 +1042,6 @@ main .book-pre { margin-block: var(--space-4) 0; }
 .book-spacerow { grid-template-columns: 3rem 7rem 5rem; }
 .book-hero-flow i { flex: 0 0 auto; }
 @media (max-width: 700px) {
-  .book-hero-flow { flex-direction: column; align-items: stretch; }
-  .book-hero-flow i { transform: rotate(90deg); text-align: center; }
   .book-product:first-child { grid-column: auto; }
 }
 .book-box { display: grid; place-items: center; min-block-size: var(--space-12); background: var(--card); border-radius: var(--radius-card); }
@@ -1016,6 +1128,13 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-hero-flow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .book-hero-flow span { flex: 1; text-align: center; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); font-family: var(--font-display); font-size: var(--text-content-h2); }
 .book-hero-flow i { font-style: normal; font-size: var(--text-content-h1); }
+/* On a phone the flow runs down: after the rules above, so its boxes take the full width, all three alike, and stay low. */
+@media (max-width: 700px) {
+  .book-hero-flow { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .book-hero-flow span { flex: none; padding: var(--space-3); }
+  .book-hero-flow i { transform: rotate(90deg); text-align: center; font-size: var(--text-content-h2); line-height: 1; }
+}
+.book-hero-audit code span { white-space: nowrap; }
 .book-spaces, .book-radii { display: grid; gap: var(--space-2); }
 .book-spaces { max-inline-size: 36rem; }
 .book-radii { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
@@ -1051,6 +1170,8 @@ main .book-pairs, main .book-sample, main .book-table, main .book-figure { margi
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
 .book-sample { max-inline-size: 75rem; margin-block: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); display: grid; gap: var(--space-4); }
+/* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
+@media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .book-stack > * { margin-block: 0; }
 .book-stack { display: grid; gap: var(--space-3); max-inline-size: var(--layout-measure); }
