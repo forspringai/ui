@@ -1,6 +1,6 @@
 // node scripts/brand-zip.ts <out.zip>: the brand files in one zip, for the design book's page 01 (D-289). infra/design-worker/build.sh
 // makes it beside the pages from the commit it builds, so the logos in it are the ones the book shows. Every product's brand
-// files, the fonts with their licences, the tokens as CSS and JSON, under forspring-brand/. Written with node:zlib alone (the
+// files, the fonts with their licences, the tokens as CSS (css/) and JSON, under forspring-brand/. Written with node:zlib alone (the
 // builder has no zip and no python), in name order and with one fixed date, so the same files give the same bytes.
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,8 +20,9 @@ const files = (root: string, dir: string, keep: RegExp): string[] =>
 /** What is in the zip: each name in it (without the folder) and the file of the repo it is. */
 export function brandZipFiles(root: string): Record<string, string> {
   const out: Record<string, string> = {
-    'tokens.css': 'dist/tokens.css',
-    'fonts.css': 'dist/fonts.css',
+    // One folder down, as in the package: fonts.css asks for ../fonts/.
+    'css/tokens.css': 'dist/tokens.css',
+    'css/fonts.css': 'dist/fonts.css',
   }
   for (const f of files(root, 'dist/brand', /./)) out[f.replace(/^dist\//, '')] = f
   for (const f of files(root, 'fonts', /\.woff2$|^OFL-.+\.txt$/)) out[f] = f

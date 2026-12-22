@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { expect, test } from 'vitest'
 import { brandZip, brandZipFiles } from '../scripts/brand-zip.ts'
 import { inkBounds } from '../src/ink-bounds.ts'
@@ -41,9 +41,19 @@ test("every product's brand files, every font with its licence, the tokens as CS
   expect(under('tokens/')).toHaveLength(
     readdirSync(join(root, 'tokens')).filter((f) => f.endsWith('.json')).length,
   )
-  expect(under('tokens.css')).toHaveLength(1)
-  expect(under('fonts.css')).toHaveLength(1)
+  expect(under('css/')).toEqual(['forspring-brand/css/fonts.css', 'forspring-brand/css/tokens.css'])
   expect(Object.keys(files).filter((f) => /\.pdf$/i.test(f))).toEqual([])
+})
+
+// dist/fonts.css asks for ../fonts/: at the top of the zip that was outside the folder, and a page that linked it had no font.
+test('every file a stylesheet in the zip asks for is in the zip, seen from its own folder', () => {
+  let asked = 0
+  for (const [name, data] of Object.entries(files).filter(([f]) => f.endsWith('.css')))
+    for (const [, url] of data.toString('utf8').matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+      asked++
+      expect(Object.keys(files), `${name}: ${url}`).toContain(posix.join(posix.dirname(name), url!))
+    }
+  expect(asked).toBe(3)
 })
 
 test('the logo in it has the whole clear space: a quarter of the figure on every side (D-284)', () => {
