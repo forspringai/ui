@@ -1,12 +1,12 @@
 // The design book's code is the kit's (t5r, book fix of 21 Dec 2026, after a fresh agent with only the book could not wire up a
-// page). Page 12's smallest page is test/fixtures/book-skeleton.html byte for byte, and test/audit.test.ts audits that file
+// page). Page 12's smallest page is test/fixtures/book-skeleton.html byte for byte, and test/audit-pages-browser.test.ts audits that file
 // ('the book skeleton'): 0 errors at four widths, light and dark. Page 06's markup for the bar, a form, a card, a table and a switch
 // is what the sample above it draws (the kit's own helpers), so the code a reader copies is the code the book shows working, and
 // the smallest page's bar is page 06's bar.
 // Book fix 3 (three fresh agents built a pricing page, a marketing page and a slides page and got 28 to 36 errors): page 12's
 // marketing page is test/fixtures/book-marketing.html and page 09's slides page is test/fixtures/book-slides.html, byte for byte;
 // their <style> is the footer line plus MARKETING_CSS or SLIDE_CSS, the CSS the book draws its own samples with; page 06's step
-// cards, pricing cards, quote and questions are the markup inside the marketing page. test/audit.test.ts audits both pages with
+// cards, pricing cards, quote and questions are the markup inside the marketing page. test/audit-pages-browser.test.ts audits both pages with
 // --marketing: 0 errors at four widths, light and dark.
 // `UPDATE_SKELETON=1 pnpm exec vitest run test/book-skeleton.test.ts` writes the fixtures again.
 

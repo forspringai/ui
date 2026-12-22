@@ -2,7 +2,7 @@
 // .forspring-ui-allow.json with a real reason turns that one finding into a waived one and the run passes; the run refuses a
 // short or stock reason, a waiver with no owner or no tick, and an option that drops a basics rule; a waiver that matches
 // nothing is stale; one headline counts errors, warnings, for review and waived, and says "0 findings" only when all are 0.
-// The report lists every finding, waived ones greyed with their reason. The same run through Chromium is in audit.test.ts.
+// The report lists every finding, waived ones greyed with their reason. The same run through Chromium is in test/audit-run-browser.test.ts.
 
 import { execFile } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

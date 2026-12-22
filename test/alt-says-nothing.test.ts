@@ -1,6 +1,6 @@
 /*
 alt-says-nothing (D-178) in Node: the rule is a plain DOM function (src/audit/basics-measures.ts), so a tiny fake DOM runs it here.
-The browser run is test/audit.test.ts, "alt-says-nothing", on test/fixtures/alt-says-nothing-red.html and alt-says-nothing-green.html.
+The browser run is test/audit-words-browser.test.ts, "alt-says-nothing", on test/fixtures/alt-says-nothing-red.html and alt-says-nothing-green.html.
 
 Examples: a filename, a camera name, the src's own file name, one generic word (English or Danish, with or without a number) are
 findings that name the alt; a real alt, an alt of several words that holds a generic one, an empty alt, no alt, role=presentation,

@@ -1,7 +1,7 @@
 // The help button and its panel (D-136): "Hjælp" beside the person in the bar, "Hvad skete der?" with one text field, the
 // context it sends shown read-only, an optional screenshot only when the product can take one, the confirmation, a failed
 // send that keeps the text, and "Mine sager". The markup and its words here; the behaviour (the client script) is driven in
-// Chromium in test/audit.test.ts ("the help panel (D-136)").
+// Chromium in test/audit-bar-browser.test.ts ("the help panel (D-136)").
 
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'

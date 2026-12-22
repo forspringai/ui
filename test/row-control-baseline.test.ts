@@ -1,6 +1,6 @@
 /*
 row-control-baseline (D-161), run in Node over a small fake DOM (the idea of test/audit-rules.property.test.ts, with text: the
-rule reads each label's ink, so a text node's box is modelled). The browser test is in test/audit.test.ts; this file lets red and
+rule reads each label's ink, so a text node's box is modelled). The browser test is in test/audit-controls-browser.test.ts; this file lets red and
 green run without Chromium.
 
 Model: a control is a box; its text is one line 20 px high, centred in the box and moved by `dy`; the canvas metrics are an ascent of

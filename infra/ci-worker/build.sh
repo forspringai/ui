@@ -9,8 +9,8 @@
 # tag, so a red build here is a red build in every product's next upgrade.
 #
 # Not here, because the builder has no browser: the design audit (`pnpm run audit`), the audit's own
-# test (test/audit.test.ts, which launches Chromium) and the visual tests. They are the local gate
-# before a merge and a release (.githooks/pre-push, `pnpm test:browser`).
+# tests (test/audit-*-browser.test.ts, which launch Chromium) and the visual tests. They run on GitHub in parallel
+# parts (.github/workflows/browser.yml, D-287).
 #
 # Limits of the builder: 4 vCPU, 8 GB, a 20 minute cap, no browser.
 #
