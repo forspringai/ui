@@ -164,3 +164,7 @@ test('in a box from 200 to 480 px the icon and the first line of the text share 
     await page.close()
   }
 }, 60_000)
+
+test('planted for the red proof: this test must fail', () => {
+  expect('red').toBe('green')
+})
