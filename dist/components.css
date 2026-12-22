@@ -19,7 +19,13 @@
   [data-theme] {
     --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
     --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-    --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
+    /* Two for the filled surfaces (D-292): the primary's hover away from its label in both themes, and the strip's amber moved towards the
+       card, the ground of a button under the pointer on it (towards the amber's own ink its words fell to 3.8:1). */
+    --_hover-ink: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
+    /* The cue at the edge of a scroll box: the ink in both themes. The dark one was the page's ground, too near the card's: nobody saw at
+       390 px that a table went on (D-292). */
+    --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
     /* A control's line box is what its height leaves after the padding and the 1px borders, so the
        text sits in the middle of every control of a size, and a row of them shares a baseline. */
     --_control-line: calc(var(--control-height) - 2 * var(--space-3) - 2px);
@@ -160,7 +166,8 @@
   }
 
   a:hover:where(:not([data-forspring-ui] [data-slot], .btn[data-variant]:not([data-variant="primary"]))):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-    color: var(--_hover);
+    color: var(--_link-hover, var(--_hover));
+    text-decoration-thickness: var(--_link-line, 1px);
   }
 
   /* Focus (D-69): one ring, the same on every control. An outline (it survives forced colours, a
@@ -355,13 +362,13 @@
   th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     font: 600 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
-    background: var(--muted);
+    background: var(--table-head);
     white-space: nowrap;
   }
 
-  /* The row a link pointed at: the muted surface, no edge rule (D-46: no inline-start active bar). */
+  /* The row a link pointed at: the surface of a row under the pointer, no edge rule (D-46: no inline-start active bar). */
   tr:target td:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-    background: var(--muted);
+    background: var(--table-hover);
   }
 
   main:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
@@ -1408,12 +1415,13 @@
 
   /* The word carries the meaning; the mark repeats it in colour and in shape, so red and green are
      told apart without colour: up a dot, late a triangle, down a diamond, not judged a hollow ring. */
-  /* The mark sits on the words' first line (D-69): the row aligns to the top and the mark moves down by
-     half the room the line leaves it, so a signal whose words wrap keeps its mark beside the first. */
+  /* The mark sits on the words' first line (D-69): it aligns to the top and moves down by half the room the
+     line leaves it, so a signal whose words wrap keeps its mark beside the first. The words alone give the
+     row its baseline (D-292): taken from the mark, the first item, the signal stood lower than the text it is in. */
   .signal {
     --_line: calc(var(--text-chrome-body) * var(--leading-chrome-body));
     display: inline-flex;
-    align-items: flex-start;
+    align-items: baseline;
     gap: var(--space-2);
     font: 500 var(--text-chrome-body)/var(--leading-chrome-body) var(--font-sans);
     color: var(--foreground);
@@ -1429,16 +1437,14 @@
   }
 
   .signal > .signal-mark {
+    align-self: flex-start;
     translate: 0 calc((var(--_line) - 100%) / 2);
   }
 
   /* In a table cell the signal shares the cell's baseline with the text and links beside it (D-250): the flex
      row takes its baseline from the words, and the mark sits on it, so a word, a date link and a tag are one line. */
-  :is(td, th) .signal {
-    align-items: baseline;
-  }
-
   :is(td, th) .signal > .signal-mark {
+    align-self: auto;
     translate: none;
   }
 
@@ -1466,7 +1472,9 @@
 
   /* --- Footer --------------------------------------------------------------------------------- */
 
-  footer:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  /* The page's footer, and not the action row of barecn's alert, which is a <footer> too (D-292: the row had a line above it, and its
+     button took the footer link's grey, 1.1:1 on the button's own fill). A link drawn as a barecn button keeps its own look here. */
+  footer:where(:not(.alert > *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     border-top: 1px solid var(--border);
     font: 400 var(--text-chrome-meta)/var(--leading-chrome-meta) var(--font-sans);
     color: var(--muted-foreground);
@@ -1491,11 +1499,11 @@
     padding-block: var(--space-5) var(--space-7);
   }
 
-  footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--muted-foreground);
   }
 
-  footer a:hover:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+  footer a:hover:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
     color: var(--foreground);
   }
 
@@ -1828,7 +1836,7 @@
   :is(button, .button).ghost:hover {
     border-color: var(--foreground);
     color: var(--foreground);
-    background: transparent;
+    background: var(--_wash, transparent);
   }
 
   /* A file input's button is a ghost button, not the browser's grey one (D-65): the field keeps the
@@ -1861,7 +1869,7 @@
   }
 
   :is(button, .button).danger:hover {
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    background: var(--_wash, color-mix(in srgb, var(--danger) 8%, transparent));
     color: var(--danger);
     border-color: var(--danger);
   }
@@ -1881,15 +1889,15 @@
   }
 
   :is(button, .button).warning {
-    background: var(--warning);
-    border-color: var(--warning);
-    color: var(--primary-foreground);
+    background: var(--_warning-fill, var(--warning));
+    border-color: var(--_warning-ink, var(--warning));
+    color: var(--_warning-ink, var(--primary-foreground));
   }
 
   :is(button, .button).warning:hover {
-    background: color-mix(in srgb, var(--warning) 85%, var(--foreground));
-    border-color: color-mix(in srgb, var(--warning) 85%, var(--foreground));
-    color: var(--primary-foreground);
+    background: var(--_wash-warning, color-mix(in srgb, var(--warning) 85%, var(--foreground)));
+    border-color: var(--_warning-ink, color-mix(in srgb, var(--warning) 85%, var(--foreground)));
+    color: var(--_warning-ink, var(--primary-foreground));
   }
 
   /* Critical is the tone, filled (0.30.1, D-44; Peter via brand-22): danger background and edge, label
@@ -1961,7 +1969,7 @@
 
   :is(button, .button).bare:hover {
     border-color: transparent;
-    background: var(--muted);
+    background: var(--_wash, var(--muted));
     color: var(--foreground);
   }
 
@@ -2260,7 +2268,7 @@
   }
 
   [data-slot="table-body"] > tr:hover > th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
-    background: var(--muted);
+    background: var(--table-hover);
   }
 
   [data-slot="table-body"] > tr:last-child > th:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
@@ -2619,7 +2627,7 @@
 
   .strip-action:hover {
     color: inherit;
-    background: color-mix(in srgb, currentColor 12%, transparent);
+    background: var(--_wash);
   }
 
   /* The ring in the strip's ink: the accent ring is not drawn for the amber. */
@@ -2700,7 +2708,7 @@
   }
 
   .notice.warning > .button:hover {
-    background: color-mix(in srgb, var(--strip-warn-foreground) 15%, var(--strip-warn));
+    background: var(--_wash);
     border-color: var(--strip-warn-foreground);
     color: var(--strip-warn-foreground);
   }
@@ -2776,6 +2784,60 @@
      that means destructive; info is the neutral ghost button. */
   .notice > .button {
     flex: none;
+  }
+
+  /* Links and buttons on a filled surface (D-292). The surface sets their colours, once, for all of them: a notice, a strip and barecn's
+     alert. The roles are set on the control and not on the surface, so a product's own rule that names a role (color: var(--foreground)
+     on a console's ghost link) gets the surface's colour too, and a box with a ground of its own inside the surface (a dialog, a menu, a
+     card, a table) keeps the page's.
+     Under the pointer a link takes the text's ink and a thicker line, and the primary moves away from its label. A class-less link or button
+     of an app inside [data-kit] takes none of it, as it takes none of the kit's look (D-112). */
+  :is(.notice, .strip, .alert) :is(a, button):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  :is(.notice, .strip, .alert) :is(.button, .btn, a[class], button[class]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
+    --_link-hover: var(--foreground);
+    --_link-line: 2px;
+    --_hover: var(--_hover-ink);
+  }
+
+  /* A button with no fill: its edge is all that says button, so it is 3:1 on the tint, and under the pointer it stands on the card. */
+  :is(.notice, .strip, .alert[data-variant="success"]) :is(a, button):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  :is(.notice, .strip, .alert[data-variant="success"]) :is(.button, .btn, a[class], button[class]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
+    --input: var(--muted-foreground);
+    --_edge: var(--input);
+    --_wash: var(--card);
+  }
+
+  /* The amber at full strength: one ink for the words, the edge and the ring, whatever the button's kind; a button's own ground is the
+     amber. A fill of its own (primary, success, critical) carries its label and stays. The words that name a colour of their own (a strong,
+     a heading, code) take the ink too: a strong was 1.6:1 in the dark theme. */
+  :is(.notice.warning, .strip.warning, .alert[data-variant="warning"]) :is(a, button, b, strong, h1, h2, h3, h4, h5, h6, label, dt, dd, code):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  :is(.notice.warning, .strip.warning, .alert[data-variant="warning"]) :is(.button, .btn, a[class], button[class], .meta, .error-ref):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
+    --foreground: var(--strip-warn-foreground);
+    --body-foreground: var(--strip-warn-foreground);
+    --card-foreground: var(--strip-warn-foreground);
+    --muted-foreground: var(--strip-warn-foreground);
+    --secondary-foreground: var(--strip-warn-foreground);
+    --accent-foreground: var(--strip-warn-foreground);
+    --destructive: var(--strip-warn-foreground);
+    --border: var(--strip-warn-foreground);
+    --input: var(--strip-warn-foreground);
+    --ring: var(--strip-warn-foreground);
+    --background: var(--strip-warn);
+    --card: var(--strip-warn);
+    --muted: var(--_strip-wash);
+    --secondary: var(--_strip-wash);
+    --accent: var(--_strip-wash);
+    --_link: var(--strip-warn-foreground);
+    --_edge: var(--strip-warn-foreground);
+    --_wash: var(--_strip-wash);
+    --_warning-fill: transparent;
+    --_warning-ink: var(--strip-warn-foreground);
+    --_wash-warning: var(--_strip-wash);
+  }
+
+  /* The red outline is unreadable on the amber; .critical, the red fill, keeps the role. */
+  :is(.notice.warning, .strip.warning, .alert[data-variant="warning"]) :is(.danger, .btn[data-variant="destructive"]):where(:not(:is(.notice, .strip, .alert) :is(dialog, [popover], .card, .table-wrap, ul.list) *)) {
+    --danger: var(--strip-warn-foreground);
   }
 
   /* A failed submit's summary (D-30): the error notice with a real heading, at the notice title's
@@ -4921,7 +4983,7 @@
     }
 
     /* A footer's links get a 24px target where fingers are used (.go has one everywhere, D-79). */
-    footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
       display: inline-flex;
       align-items: center;
       min-height: var(--space-6);
@@ -5119,7 +5181,7 @@
      closer than the floor takes the taps it overlaps (the later in the document wins), so the buttons of a row still pick their own
      centres. position: relative is at zero specificity: a button a rule makes absolute or sticky keeps that and anchors the area too. */
   @media (pointer: coarse), (max-width: 560px) {
-    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip, .back, footer a) {
+    :where(:is(button, .button):is(.small, .ghost, .icon-only, .bare), button:is(.switch, .gsi, .tooltip-trigger), .chip, .back, footer a:not(.btn, .alert *)) {
       position: relative;
     }
 
@@ -5127,7 +5189,7 @@
     button:is(.switch, .gsi, .tooltip-trigger)::after,
     .chip::after,
     .back::after,
-    footer a:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
+    footer a:where(:not(.btn, .alert *)):where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *)::after {
       content: "";
       position: absolute;
       inset-block: min(0%, calc((100% - var(--control-touch)) / 2));
@@ -5150,7 +5212,7 @@
   }
 
   :is(button, .button).row-menu:hover {
-    background: var(--muted);
+    background: var(--_wash, var(--muted));
     border-color: transparent;
     color: var(--foreground);
   }
@@ -5988,7 +6050,7 @@
 
   .strip .btn:hover {
     color: inherit;
-    background: color-mix(in srgb, currentColor 12%, transparent);
+    background: var(--_wash);
   }
 
   /* --- Spring's chat (D-272) --------------------------------------------------------------------------------------------

@@ -16,22 +16,6 @@
   ],
   "entries": [
     {
-      "page": "07-grafik",
-      "rule": "alignment-shared-edge",
-      "theme": "light",
-      "width": 1280,
-      "count": 2,
-      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
-    },
-    {
-      "page": "07-grafik",
-      "rule": "alignment-shared-edge",
-      "theme": "dark",
-      "width": 1280,
-      "count": 2,
-      "reason": "chartSvg(), a kit helper: the y axis labels are right-aligned, so their left edges differ by a digit's width and the rule reads a missed shared edge. A kit change (the chart or the rule), not the book's."
-    },
-    {
       "page": "10-tilgaengelighed",
       "rule": "axe",
       "theme": "light",

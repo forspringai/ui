@@ -233,7 +233,7 @@ test('motion: fast is what the transitions used, slow sits in the marketing band
   expect(out['theme.css']).toContain('--ease-out: cubic-bezier(0.22, 1, 0.36, 1);')
 })
 
-test('shadows: ink in light and the ground in dark at 25%, as --_shadow, and never for a card (D-27)', () => {
+test('shadows: ink in light and the ground in dark at 25%, and never for a card (D-27)', () => {
   const m = model(dir)
   expect(Object.keys(m.shadow)).toEqual(['raised', 'overlay'])
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')

@@ -19,6 +19,10 @@
 <body>
 <!-- shared-edge, an error: the third line starts 3px right of the edge the other two share. -->
 <div class="card" id="edge"><p>One line</p><p>Another line</p><p style="padding-left: 3px">Off by three</p></div>
+<!-- shared-edge in an SVG (D-292): the axis labels of a chart end on one line (text-anchor: end), so their starts differ by a digit: not a fault. -->
+<div class="card" id="svg-end"><svg width="60" height="80" role="img" aria-label="Axis"><text x="40" y="20" font-family="Arial" font-size="12" text-anchor="end">50</text><text x="40" y="40" font-family="Arial" font-size="12" text-anchor="end">40</text><text x="37" y="60" font-family="Arial" font-size="12" text-anchor="end">30</text></svg></div>
+<!-- shared-edge in an SVG, an error: the third label starts 3px right of the edge the other two share. -->
+<div class="card" id="svg-start"><svg width="90" height="80" role="img" aria-label="Names"><text x="4" y="20" font-family="Arial" font-size="12">Acme</text><text x="4" y="40" font-family="Arial" font-size="12">Globex</text><text x="7" y="60" font-family="Arial" font-size="12">Others</text></svg></div>
 <!-- shared-edge, under 2px: reported, not an error. -->
 <div class="card" id="edge-small"><p>One line</p><p>Another line</p><p style="padding-left: 1px">Off by one</p></div>
 <!-- shared-baseline, an error: plain text of two sizes, each centred, so their baselines differ. -->

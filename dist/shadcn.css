@@ -25,7 +25,7 @@
   [data-theme] {
     --_control-line: calc(var(--control-height) - 2 * var(--space-3) - 2px);
     --_control-line-small: calc(var(--control-height-small) - 2 * var(--space-1) - 2px);
-    --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
+    --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
   }
 
   /* --- Controls: one box per size (D-14) ------------------------------------------------------ */
@@ -253,7 +253,7 @@
   }
 
   [data-slot="table-row"]:hover > :is(th, td):first-child {
-    background-color: var(--muted);
+    background-color: var(--table-hover);
   }
 
   /* A product's header that sticks at the top puts its own z-index on every cell (sticky top-0 z-10), and the first cell took 1 from the
@@ -336,5 +336,15 @@
      Here, below the utilities, a product's header class on every th (bg-soft, bg-muted) wins on the first cell as on the others (D-261). */
   :where([data-slot="table-header"] :is(th, td):first-child) {
     background-color: var(--card);
+  }
+
+  /* The DataTable's own header and the row under the pointer, on the table's two roles (D-292). Here and not as utility classes: a product's
+     Tailwind does not scan node_modules, so a class only this block uses may never be generated (D-252). A product's class still wins. */
+  :where([data-slot="data-table"] [data-slot="table-head"]) {
+    background-color: var(--table-head);
+  }
+
+  :where([data-slot="data-table"] [data-slot="table-body"] > [data-slot="table-row"]:not(:has(> [colspan])):hover) {
+    background-color: var(--table-hover);
   }
 }

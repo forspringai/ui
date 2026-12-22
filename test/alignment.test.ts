@@ -49,7 +49,7 @@ test('ink-centre (vertical only), padding-over-gap and even-gaps are for review;
   ])
 })
 
-test('the measurer is vendored under its MIT licence, at aa9f452, with only its LOCAL line changed', () => {
+test('the measurer is vendored under its MIT licence, at aa9f452, with only its LOCAL places changed', () => {
   const src = measureSource()
   expect(src).toContain('Copyright (c) 2026 Raphael Salaja')
   expect(src).toContain(
@@ -57,8 +57,15 @@ test('the measurer is vendored under its MIT licence, at aa9f452, with only its 
   )
   expect(src.trimEnd().endsWith('})(window.__alignmentOptions);')).toBe(true)
   expect(src).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|import\(/)
-  // D-123: the one local change, the sample count of an SVG path in screen px with a cap; nothing else is marked LOCAL
-  expect(src.match(/LOCAL \(ui D-\d+\)/g)).toHaveLength(2) // the header's mention and the line's comment
+  // D-123: the sample count of an SVG path in screen px with a cap; D-292: an SVG text that does not start at its x is not read as a start
+  // edge, as a right-aligned HTML text is not. Nothing else is marked LOCAL.
+  expect(src.match(/\/\/ LOCAL \(ui D-\d+\)/g)).toEqual([
+    '// LOCAL (ui D-123)',
+    '// LOCAL (ui D-292)',
+  ])
+  expect(src).toContain(
+    'if (node.parentElement.closest("svg") && style.textAnchor !== "start") continue;',
+  )
   expect(src).toContain(
     'const count = Math.min(512, Math.max(8, Math.round(length * (Math.hypot(matrix.a, matrix.b) || 1) * 4)));',
   )
