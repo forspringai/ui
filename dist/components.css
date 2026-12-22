@@ -1147,7 +1147,7 @@
 
   /* --- Menu: a product's own sections, beside the page (D-13) -------------------------------- */
 
-  /* With a menu the frame widens so the content keeps its measure beside it. The sidebar shows on a
+  /* With a menu the frame widens so the page keeps its width beside it. The sidebar shows on a
      wide screen; on a narrow one the same menu folds under "Menu" (a details element, no script). */
   .has-menu .wrap {
     max-width: 1120px;
@@ -1161,21 +1161,19 @@
     align-items: start;
   }
 
+  /* main takes what the menu leaves of the frame, so the page ends where the bar and the footer end (D-294). It had a cap of its
+     own, 760px, a reading measure from before paragraphs had one (D-134): the page ended 56px before the bar, and 320px with the
+     pages in the bar. `none` and not unset, so main.narrow's cap does not leave a card short beside a menu. */
   .app > main {
     min-width: 0;
-    max-width: 760px;
+    max-width: none;
   }
 
-  /* A page with a table uses the window (D-250): the frame and main grow to the table page's measure
-     (2560px, D-254; was 1600px in D-250) instead of the reading measure, so a table scrolls sideways only
-     when the window really cannot hold it. The frame's own side padding stays as the gutter. A page without
-     a table keeps 1120 and 760. */
+  /* A page with a table uses the window (D-250): the frame grows to 2560px (D-254; was 1600px in D-250), and main with it, so a
+     table scrolls sideways only when the window really cannot hold it. The frame's own side padding stays as the gutter. A page
+     without a table keeps 1120. */
   .has-menu:has(.table-wrap) .wrap {
     max-width: 2560px;
-  }
-
-  .app:has(> main .table-wrap) > main {
-    max-width: min(100%, 2560px);
   }
 
   /* The sidebar is a pane beside main (D-41): the card surface, a border and the card radius on the
@@ -1663,10 +1661,11 @@
   /* A handful of cards that each lead somewhere (a product picker, D-119): columns of at least 18rem, one column when the
      container is narrower (min() with 100%, so a phone gets one and no sideways scroll). The gap is the flow step, the
      space between a page's blocks, as the blocks in main (--rhythm-flow; the section step is for a page's sections). The
-     cards sit in the grid, so the flow margin of a card's own container never lands between them. */
+     cards sit in the grid, so the flow margin of a card's own container never lands between them. auto-fit, not auto-fill: cards
+     that do not fill one row share the whole width, so the group ends at the column's edge (D-294); auto-fill kept the empty columns. */
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
     gap: var(--rhythm-flow);
   }
 
@@ -2104,6 +2103,12 @@
 
   .form p {
     margin: 0;
+  }
+
+  /* A card that is a form is a card first: it ends at the column's edge like the cards around it, and the 30rem hold its fields (D-294). */
+  .card.form {
+    max-width: none;
+    grid-template-columns: minmax(0, 30rem);
   }
 
   /* A field's parts on the rhythm (D-41): the label field above its control, a hint or an error

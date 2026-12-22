@@ -3796,6 +3796,210 @@ export function emptyWidth(root = document) {
     return out;
 }
 /**
+ * width-mismatch (D-294, ticks lys, ghi and tbo): the blocks of one page column end at one edge, and the column ends where the bar ends.
+ * Always an error. Read in `main`, down through wrappers that draw nothing; a wrapper narrower than its parent is a column of its own.
+ * Only a block that DRAWS its edge is read (a card, a list, a table, a notice, a divider): the end of a paragraph, a button, a heading
+ * or an open form is no edge an eye sees, so the reading measure (D-134) and `.form`'s fields never count. Three cases: (1) a drawn
+ * block starts on the column's edge and ends 4 px or more before another drawn block that starts there too; a group of cards is read
+ * as the row it makes; (2) the cards of one wrapping row have different widths; (3) in a window of 1280 px or wider, under ui's bar,
+ * the column's drawn blocks end 4 px or more from the bar's content edge. Left out: a block that does not start on the column's edge
+ * (centred, inset, or a band to the window's sides), columns side by side, a box no taller than a control (a tag, a button), media, dialogs, menus and controls, a
+ * box that scrolls sideways, and a narrow column centred under the bar (a sign-in card).
+ */
+export function widthMismatch(root = document) {
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const path = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== document.documentElement && parts.length < 3; n = n.parentElement) {
+            let seg = n.tagName.toLowerCase();
+            if (n.id) {
+                parts.unshift(`${seg}#${n.id}`);
+                break;
+            }
+            const classes = [...n.classList].slice(0, 2);
+            if (classes.length)
+                seg += '.' + classes.join('.');
+            parts.unshift(seg);
+        }
+        return parts.join(' > ');
+    };
+    const TOL = 4;
+    const WIDE = 1280;
+    const CONTROL = 44;
+    const vw = window.innerWidth;
+    const NOT_A_BLOCK = 'script, style, template, [hidden], dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [role="tablist"], [role="toolbar"], nav, button, input, select, textarea, label, fieldset, img, svg, picture, video, canvas, iframe, object, figure, progress, meter, [data-ui-audit-specimen]';
+    const clear = (c) => /^transparent$|rgba\([^)]*,\s*0\)$|\/\s*0\)$/.test(c);
+    const shown = (el) => {
+        if (el.matches(NOT_A_BLOCK) || !el.checkVisibility({ visibilityProperty: true }))
+            return false;
+        const cs = getComputedStyle(el);
+        if (/^(inline|contents|none)/.test(cs.display) || cs.float !== 'none')
+            return false;
+        if (/absolute|fixed/.test(cs.position))
+            return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 1 && r.height > 0;
+    };
+    /** Does this element draw where it ends: a border, a line above or below it, or a ground of its own? */
+    const draws = (el) => {
+        if (el.matches('hr, table'))
+            return true;
+        const cs = getComputedStyle(el);
+        const side = (s) => parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
+            !/none|hidden/.test(cs.getPropertyValue(`border-${s}-style`)) &&
+            !clear(cs.getPropertyValue(`border-${s}-color`));
+        let ground = 'transparent';
+        for (let n = el.parentElement; n && clear(ground); n = n.parentElement)
+            ground = getComputedStyle(n).backgroundColor;
+        const filled = !clear(cs.backgroundColor) && cs.backgroundColor !== ground;
+        // a box no taller than a control is a tag, a badge or a button: as wide as its words
+        if (side('right') || filled)
+            return el.getBoundingClientRect().height > CONTROL;
+        return side('top') || side('bottom');
+    };
+    const scrolls = (el) => /auto|scroll/.test(getComputedStyle(el).overflowX);
+    const content = (el) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return {
+            left: r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+            right: r.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth),
+        };
+    };
+    const columns = [];
+    const groups = [];
+    const read = (box, column) => {
+        const kids = [...box.children].filter(shown);
+        const rects = kids.map((k) => k.getBoundingClientRect());
+        const beside = rects.some((a, i) => rects.some((b, j) => j > i &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
+                0.5 * Math.min(a.height, b.height) &&
+            (b.left >= a.right - 1 || a.left >= b.right - 1)));
+        if (beside) {
+            // a row: a group of cards is one block, as wide as the row they make; anything else side by side is two columns
+            if (scrolls(box) || !kids.every(draws))
+                return;
+            const cs = getComputedStyle(box);
+            const widths = rects.map((r) => r.width);
+            if (kids.length > 2 &&
+                /flex/.test(cs.display) &&
+                cs.flexWrap !== 'nowrap' &&
+                Math.max(...widths) - Math.min(...widths) >= TOL) {
+                groups.push(kids);
+                return;
+            }
+            column.blocks.push({
+                el: box,
+                left: Math.min(...rects.map((r) => r.left)),
+                right: Math.max(...rects.map((r) => r.right)),
+                cards: kids.length,
+            });
+            return;
+        }
+        const own = content(box);
+        kids.forEach((k, i) => {
+            const r = rects[i];
+            // a band painted from one side of the window to the other has no edge in the page: what stands in it is a column of its own
+            const band = r.left <= 1 && r.right >= document.documentElement.clientWidth - 1;
+            if (!band && draws(k))
+                column.blocks.push({ el: k, left: r.left, right: r.right, cards: 0 });
+            else if (k.children.length === 0)
+                return;
+            else if (!band && r.width >= own.right - own.left - TOL)
+                read(k, column);
+            else {
+                const inner = { el: k, ...content(k), blocks: [] };
+                columns.push(inner);
+                read(k, inner);
+            }
+        });
+    };
+    for (const main of root.querySelectorAll('main, [role="main"]')) {
+        if (main.parentElement?.closest('main, [role="main"]') || !main.checkVisibility())
+            continue;
+        const column = { el: main, ...content(main), blocks: [] };
+        columns.push(column);
+        read(main, column);
+    }
+    const out = [];
+    const name = (b) => b.cards
+        ? `the row of ${b.cards} cards in ${path(b.el)}`
+        : `<${b.el.tagName.toLowerCase()}> ${path(b.el)}`;
+    const box = (left, top, right, height) => ({
+        x: r1(left),
+        y: r1(top),
+        width: r1(right - left),
+        height: r1(height),
+    });
+    let widest;
+    for (const c of columns) {
+        const blocks = c.blocks.filter((b) => Math.abs(b.left - c.left) < TOL);
+        if (blocks.length === 0)
+            continue;
+        const end = Math.max(...blocks.map((b) => b.right));
+        if (!widest || end - c.left > widest.end - widest.column.left)
+            widest = { column: c, end };
+        const full = blocks.find((b) => b.right === end);
+        const short = new Map();
+        for (const b of blocks) {
+            if (end - b.right < TOL)
+                continue;
+            const at = Math.round(b.right);
+            short.set(at, [...(short.get(at) ?? []), b]);
+        }
+        for (const same of short.values()) {
+            const b = same[0];
+            const r = b.el.getBoundingClientRect();
+            const more = same.length - 1;
+            out.push({
+                rule: 'width-mismatch',
+                selector: path(b.el),
+                message: `${name(b)} ends ${r1(end - b.right)} px before ${name(full)}, in one column (${r1(b.right - b.left)} and ${r1(end - full.left)} px wide)${more ? `; ${more} more block${more === 1 ? '' : 's'} end${more === 1 ? 's' : ''} there too` : ''}`,
+                expected: 'every block that draws its edge (a card, a list, a table, a notice, a divider) takes the width of its column, and a group of cards fills it',
+                note: 'text keeps its measure and a form its own inside such a block: put the limit on what is inside, not on the box; a line belongs to a box or an hr, not to a paragraph (D-294)',
+                rect: box(b.right, r.top, end, r.height),
+                error: true,
+            });
+        }
+    }
+    for (const cards of groups) {
+        const widths = cards.map((c) => c.getBoundingClientRect().width);
+        const least = Math.min(...widths);
+        const most = Math.max(...widths);
+        const odd = cards[widths.indexOf(least)];
+        const r = odd.getBoundingClientRect();
+        out.push({
+            rule: 'width-mismatch',
+            selector: path(odd),
+            message: `the ${cards.length} cards of ${path(odd.parentElement)} are ${r1(least)} to ${r1(most)} px wide`,
+            expected: 'cards in one group have one width: lay them out in a grid of equal columns (.cards)',
+            note: 'a wrapping flex row gives each card the width of its words, and the last row what is left (D-294)',
+            rect: box(r.left, r.top, r.right, r.height),
+            error: true,
+        });
+    }
+    const bar = root.querySelector('.bar .bar-inner');
+    if (bar && widest && vw >= WIDE && bar.checkVisibility()) {
+        const b = content(bar);
+        const { column, end } = widest;
+        const off = b.right - end;
+        const centred = off > 0 && Math.abs(column.left - b.left - off) < TOL;
+        if (Math.abs(off) >= TOL && !centred) {
+            const r = column.el.getBoundingClientRect();
+            out.push({
+                rule: 'width-mismatch',
+                selector: path(column.el),
+                message: `the page's column (${path(column.el)}) ends ${r1(Math.abs(off))} px ${off > 0 ? 'before' : 'after'} the bar above it (${r1(end)} and ${r1(b.right)} px)`,
+                expected: 'the page and its bar share one frame: the column ends where the last thing in the bar ends',
+                note: "drop the column's own max-width, or give the bar the same one: main fills what the menu leaves of .wrap (D-294)",
+                rect: box(Math.min(end, b.right), r.top, Math.max(end, b.right), Math.min(r.height, 400)),
+                error: true,
+            });
+        }
+    }
+    return out.slice(0, 20);
+}
+/**
  * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
  * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
  * client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
