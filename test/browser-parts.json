@@ -20,7 +20,6 @@
     "test/barecn-ghost-browser.test.ts",
     "test/dataspring-faults-browser.test.ts",
     "test/dialog-backdrop-browser.test.ts",
-    "test/brand-pdf-browser.test.ts",
     "test/dialog-form-browser.test.ts",
     "test/notice-flow-browser.test.ts",
     "test/react-menu-browser.test.ts",

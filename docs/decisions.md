@@ -5378,6 +5378,21 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/book.test.ts (the heads, the 404 page), test/book-share.test.ts (the images), test/design-worker-site.test.ts (runs build.sh and finds every address of the heads and the 404 page in the site), test/build-no-browser.test.ts, test/design-worker.test.ts (the switch, both ways), test/brand-zip.test.ts, test/book-command.test.ts and test/book-command-browser.test.ts (the card on page 12 and the real program).
 - **Number:** D-289.
 
+## D-290: every address of the old brand guide leads to the design book (no version bump, after 0.127.0; lead-ui and lead-brand 22 Dec)
+
+- **Why:** one guide. brand.forspring.ai still showed the old one, with files older than the kit's. A host that holds no file can never show an old one.
+- **brand.forspring.ai** (scripts/brand-worker.ts): a 301 for every address. A file goes to the same path on design.forspring.ai: `/brand/<product>/<file>`, `/forspring-brand.zip`, `/tokens.css`, `/fonts.css`, `/components.css` and `/fonts/*.woff2`. So an old address of a logo gives the new file, and a page that links a stylesheet does not get HTML. The guide's pages, its PDF and anything else go to the book's front page. http still goes to https first; HSTS stays.
+- **A redirect lives a day:** `cache-control: public, max-age=86400`. Without a lifetime a browser may keep a 301 for good, also when the book must be taken away.
+- **The PDF goes:** it says things that are no longer true. `scripts/brand-pdf.ts`, which printed it, and its test are removed.
+- **The demo host:** nothing of the old guide is copied there. `/brand` and the addresses the guide, its zip and its PDF had under `/dist/demo/brand/` lead to the book (302, as that host's other redirects, which a browser does not keep). The stylesheets and fonts the guide used there are the demo's own and stay.
+- **Its own script:** `pnpm publish:brand-redirect` (scripts/publish-brand-redirect.sh) deploys the Worker `forspring-brand` and nothing else, with no browser and no build. `pnpm publish:demo` with `PUBLISH_BRAND_GUIDE=1` calls it, so there is one copy; its refusal comes before the demo goes out.
+- **Never to nothing:** `scripts/brand-old-addresses.txt` is every address the host answered on 22 Dec, 77 of them. The script asks each one's target for a 200 before the deploy. After it, it asks each address on the host itself: a 301, the right place, a day's lifetime, and a 200 there. An address that differs is asked again for at most 90 seconds, the time a new version needs to reach every server, and is then named with exit 1.
+- **The way back:** before the deploy the script prints the version that is live and the one command that brings it back. When it cannot read that version it deploys nothing.
+- **The demo without the book:** a release must not wait for the book, so the demo goes out, but without its redirects when the book or its zip does not answer, and the script says so.
+- **Still built:** the guide's pages stay in dist/demo/brand/: the audit's tests read both, and the kit's component test covers their classes.
+- **Tests:** test/brand-worker.test.ts, test/design-worker-site.test.ts (each old address that is a file leads to that very file in the site build.sh makes, each page and the PDF to the front page), test/publish-demo.test.ts and test/publish-brand-redirect.test.ts (what each deploy gets, every refusal and the check after, with stand-ins for `wrangler` and `curl`).
+- **Number:** D-290.
+
 ## D-291: the design book's Worker attaches its own address (no version bump, after 0.127.0; lead-ui and lead-brand 22 Dec)
 
 - **What:** `infra/design-worker/wrangler.jsonc` names one address, design.forspring.ai, as a custom domain. The Worker's build on main attaches it; Cloudflare makes the DNS record and the certificate. This replaces "NO route, attached once by hand", the way of the brand guide's Worker (D-123).
