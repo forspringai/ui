@@ -427,15 +427,18 @@ describe('the book skeleton (t5r)', () => {
 // a price set in Archivo Condensed is a face-by-role error.
 describe('the book marketing page and slides page (t5r, book fix 3)', () => {
   const MARKETING = readFileSync(join(root, 'test/fixtures/book-marketing.html'), 'utf8')
-  const PRICE =
-    '.price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans);'
+  // The page's own CSS after the kit's, as a page that sets the price itself has it.
+  const CONDENSED =
+    '<style>.price { font: 800 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-display); }</style>\n</head>'
+  // An app that draws its own parts (data-kit) and wears the kit's names in it, with and without the kit's file.
+  const KIT = MARKETING.replace('<body>', '<body data-kit>')
+  const MARKETING_LINK = '<link rel="stylesheet" href="/kit/dist/marketing.css">\n'
   const VARIANTS: Record<string, string> = {
     marketing: MARKETING,
     slides: readFileSync(join(root, 'test/fixtures/book-slides.html'), 'utf8'),
-    condensed: MARKETING.replace(
-      PRICE,
-      PRICE.replace('600', '800').replace('--font-sans', '--font-display'),
-    ),
+    condensed: MARKETING.replace('</head>', CONDENSED),
+    kit: KIT,
+    kitwithout: KIT.replace(MARKETING_LINK, ''),
   }
   let kitServer: Server
   let kit: string
@@ -495,5 +498,80 @@ describe('the book marketing page and slides page (t5r, book fix 3)', () => {
     const condensed = await run('condensed', { product: 'sitespring', marketing: true })
     expect(condensed.length).toBeGreaterThan(0)
     expect(condensed.every((l) => /^face-by-role error .*p\.price @/.test(l))).toBe(true)
+  }, 360_000)
+
+  // D-295: the audit reads the kit's classes from the page's stylesheets, so marketing.css's are the kit's where it is loaded. The
+  // kit-leak findings are components.css's own (.card in an app's kit), the same with and without the file.
+  test("kit-class names marketing.css's classes in an app's own kit where the page loads the file, and none where it does not", async () => {
+    const read = async (variant: string) => {
+      const r = await audit(
+        options([`${kit}/${variant}.html`], {
+          product: 'sitespring',
+          marketing: true,
+          widths: [1280],
+          themes: ['light'],
+        }),
+        browser,
+      )
+      const found = all(r)
+      return {
+        leaks: found.filter((f) => f.rule === 'kit-leak').map((f) => f.value),
+        classes: ['band', 'hero', 'three-cards', 'price', 'quote', 'faq'].filter((c) =>
+          found.some(
+            (f) => f.rule === 'kit-class' && f.value?.startsWith(`uses ui's class .${c} `),
+          ),
+        ),
+      }
+    }
+    expect(VARIANTS.kitwithout).not.toBe(KIT)
+    const [loaded, without] = [await read('kit'), await read('kitwithout')]
+    expect(loaded.classes).toEqual(['band', 'hero', 'three-cards', 'price', 'quote', 'faq'])
+    expect(without.classes).toEqual([])
+    expect(loaded.leaks).toEqual(without.leaks)
+  }, 120_000)
+
+  // The reader of 22 Dec: "1.495 kr. om måneden" broke in one card and moved its text under the others'. Measured in the page to copy,
+  // where one of the three prices takes two lines.
+  test('three cards stay level: the prices and the texts under them start on one line in all three, and a muted last band meets the footer', async () => {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await p.goto(`${kit}/marketing.html`)
+    await p.evaluate(() => document.fonts.ready)
+    const m = await p.evaluate(() => {
+      const cards = [...document.querySelectorAll('div.three-cards > .card')]
+      const top = (i: number) => cards.map((c) => c.children[i]!.getBoundingClientRect().top)
+      const price = cards.map((c) => {
+        // the words' own height: the box fills its row in every card
+        const words = document.createRange()
+        words.selectNodeContents(c.children[1]!)
+        return words.getBoundingClientRect().height
+      })
+      const band = document.querySelector('.band:last-child')!.getBoundingClientRect()
+      const footer = document.querySelector('body > footer')!.getBoundingClientRect()
+      return { price, tops: [top(0), top(1), top(2)], gap: footer.top - band.bottom }
+    })
+    await p.close()
+    expect(Math.max(...m.price)).toBeGreaterThan(Math.min(...m.price))
+    for (const tops of m.tops) expect(new Set(tops).size).toBe(1)
+    expect(m.gap).toBe(0)
+  }, 60_000)
+
+  // The site profile adds what a page on SiteSpring must have in its head and its footer. One finding is about the classes, and it is
+  // older than they are: on a phone a band has .wrap's 16 px at its sides and section-rhythm asks for 24 (D-295, "Open").
+  test("the site profile finds the head tags, the footer's suite row and a band's 16 px sides on a phone, and nothing else", async () => {
+    const found = await run('marketing', {
+      product: 'sitespring',
+      marketing: true,
+      profile: 'site',
+    })
+    const [sides, rest] = [
+      found.filter((l) => l.startsWith('section-rhythm ')),
+      found.filter((l) => !l.startsWith('section-rhythm ')),
+    ]
+    expect(sides).toHaveLength(10)
+    for (const l of sides) expect(l).toMatch(/@390 .* has 16px left and 16px right padding/)
+    expect([...new Set(rest.map((l) => l.split(' ')[0]))].sort()).toEqual([
+      'page-head',
+      'suite-row',
+    ])
   }, 360_000)
 })

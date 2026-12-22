@@ -36,8 +36,8 @@ export type OverrideResult = {
 };
 /** `src` with every comment turned into spaces (newlines kept, so offsets and lines stay). */
 export declare function stripComments(src: string): string;
-/** Every class components.css names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
-export declare function loadUiClasses(file?: string): Set<string>;
+/** Every class a stylesheet of ui names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
+export declare function loadUiClasses(sheet?: 'components.css' | 'marketing.css'): Set<string>;
 /** Every finding in one file's text (`file` is how it is reported). */
 export declare function scanCss(file: string, css: string, ui: ReadonlySet<string>): OverrideFinding[];
 type ValuedDecl = {

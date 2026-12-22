@@ -8,12 +8,10 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   BookProblem,
-  MARKETING_CSS,
   proseProblems,
   renderBook,
   resolvePlaceholder,
   SAMPLES,
-  SLIDE_CSS,
 } from '../scripts/book.ts'
 import { BRAND_ZIP } from '../scripts/brand-zip.ts'
 import { model } from '../src/emit.ts'
@@ -347,7 +345,7 @@ describe('the book as written', () => {
     expect(files['book/09-slides.html']).toContain('1920\u00a0×\u00a01080\u00a0px')
     expect(files['book/03-farver.html']).toMatch(/SiteSpring \d,\d\u00a0\/\u00a0\d,\d/)
     expect(files['book/12-agenter.html']).toContain(
-      '<span class="book-nowrap">var(--leading-marketing-h1)</span>',
+      '<span class="book-nowrap">var(--rhythm-section)</span>',
     )
   })
 
@@ -405,7 +403,9 @@ describe('the book as written', () => {
     const width = /spørgsmål er højst (\d+) px bred/.exec(
       readFileSync(join(bookDir, '11-hjemmesider.md'), 'utf8'),
     )![1]
-    expect(MARKETING_CSS).toContain(`max-inline-size: ${width}px; }`)
+    expect(readFileSync(join(root, 'css/marketing.css'), 'utf8')).toMatch(
+      new RegExp(`\\.faq \\{[^}]*max-inline-size: ${width}px;`),
+    )
   })
 
   test('every sample is drawn, every page has its stylesheets', () => {
@@ -414,20 +414,9 @@ describe('the book as written', () => {
       const up = name === 'book/404.html' ? '/' : '../'
       expect(text).toContain(`href="${up}tokens.css"`)
       expect(text).toContain(`href="${up}components.css"`)
+      expect(text).toContain(`href="${up}marketing.css"`)
     }
   })
-})
-
-// A CSS variable does not work inside @media, so the number is written there: it is one of the kit's breakpoints (page 05).
-test('every @media in the CSS the book gives a reader stands at a breakpoint of the kit', () => {
-  for (const css of [MARKETING_CSS, SLIDE_CSS]) {
-    const widths = [...css.matchAll(/@media \((?:max|min)-width: (\d+)px\)/g)].map((x) =>
-      Number(x[1]),
-    )
-    expect(widths.length).toBeGreaterThan(0)
-    for (const w of widths) expect(Object.values(m.breakpoint)).toContain(w)
-    expect(css.match(/@media/g)).toHaveLength(widths.length)
-  }
 })
 
 const URL_OK =

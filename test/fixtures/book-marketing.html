@@ -8,30 +8,7 @@
 <link rel="stylesheet" href="/kit/dist/tokens.css">
 <link rel="stylesheet" href="/kit/dist/fonts.css">
 <link rel="stylesheet" href="/kit/dist/components.css">
-<style>
-body > footer { margin-block-start: var(--rhythm-section); }
-main.bands { padding-block-end: 0; }
-.band { padding-block: var(--space-16); }
-.band:first-child { padding-block-start: 0; }
-.band.alt { background: var(--muted); }
-.band > .wrap > * { margin-block: 0; }
-.band > .wrap > * + * { margin-block-start: var(--rhythm-flow); }
-.hero h1 { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); }
-.hero .lede { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.band h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.three h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.three > .card { margin: 0; }
-.price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
-.quote, .quote blockquote { margin: 0; }
-.quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
-.quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-@media (max-width: 560px) {
-  .band { padding-block: var(--space-10); }
-  .three { grid-template-columns: minmax(0, 1fr); }
-}
-</style>
+<link rel="stylesheet" href="/kit/dist/marketing.css">
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>
@@ -59,7 +36,7 @@ main.bands { padding-block-end: 0; }
 <section class="band alt" aria-labelledby="trin">
 <div class="wrap">
 <h2 id="trin">Tre trin</h2>
-<ol class="three">
+<ol class="three-cards">
 <li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li>
 <li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li>
 <li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li>
@@ -69,7 +46,7 @@ main.bands { padding-block-end: 0; }
 <section class="band" aria-labelledby="priser">
 <div class="wrap">
 <h2 id="priser">Priser</h2>
-<div class="three">
+<div class="three-cards">
 <div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div>
 <div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div>
 <div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div>
@@ -92,6 +69,13 @@ main.bands { padding-block-end: 0; }
 <details class="explain"><summary>Hvor lang tid tager det?</summary><p>Det afhænger af siden. Vi siger det før vi går i gang.</p></details>
 <details class="explain"><summary>Kan vi selv rette teksten?</summary><p>Ja. I retter teksten selv når siden er i luften.</p></details>
 </div>
+</div>
+</section>
+<section class="band alt" aria-labelledby="start">
+<div class="wrap">
+<h2 id="start">Skal vi bygge jeres side?</h2>
+<p>Vi begynder med et møde. Dér hører vi hvad siden skal kunne.</p>
+<a class="button" href="/kontakt">Book et møde</a>
 </div>
 </section>
 </main>

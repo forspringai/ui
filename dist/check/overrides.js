@@ -2,7 +2,8 @@
 // in the package moves the product without a line of the product's changing (the AppSpring shell had 97 of 431 rules naming a
 // ui class; on 30 Nov removing one of them broke a dry run). This reads a product's .css files and finds the rules that
 // reach into, or restyle, a ui component. No browser, no dependency: a small tokenizer, and the list of ui's classes is
-// read from the package's own components.css at run time, never kept by hand.
+// read from the package's own components.css at run time, never kept by hand. The classes of marketing.css (.price, .quote,
+// .hero) count only when one of the files read loads that file: elsewhere they are the product's own words (D-295).
 //
 // Three rules (the names the allowlist uses):
 //   reach-in  a ui class in a NON-last compound of a selector: the rule styles something inside a ui component
@@ -227,13 +228,12 @@ function classesOf(compound) {
     return out;
 }
 // --- ui's classes ---------------------------------------------------------------------------------------
-/** Every class components.css names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
-export function loadUiClasses(file) {
+/** Every class a stylesheet of ui names, read from the package's own copy (next to dist/check, or css/ in the source tree). */
+export function loadUiClasses(sheet = 'components.css') {
     const here = import.meta.dirname ?? dirname(new URL(import.meta.url).pathname);
-    const path = file ??
-        [join(here, '..', 'components.css'), join(here, '..', '..', 'css', 'components.css')].find((p) => existsSync(p));
+    const path = [join(here, '..', sheet), join(here, '..', '..', 'css', sheet)].find((p) => existsSync(p));
     if (!path)
-        throw new Error('forspring-ui-check: components.css not found next to the check');
+        throw new Error(`forspring-ui-check: ${sheet} not found next to the check`);
     const classes = new Set();
     const src = stripComments(readFileSync(path, 'utf8'));
     const all = (sel) => {
@@ -445,16 +445,22 @@ export function readOverridesAllow(path) {
 /** A selector with its whitespace collapsed: how an entry's selector is compared with a finding's. */
 export const squash = (s) => s.replace(/\s+/g, ' ').trim();
 const zero = () => ({ 'reach-in': 0, restyle: 0, important: 0 });
+/** ui's marketing.css as a product loads it: the import, or the link to a copy of the package's dist/. A file of its own with that name is not it. */
+const LOADS_MARKETING = /(?:@forspring\/ui|\bdist)\/marketing\.css/;
 /** Scans `roots` (paths relative to `cwd`; a directory is walked for .css) and applies the allowlist. */
 export function checkOverrides(roots, o) {
-    const ui = o.uiClasses ?? loadUiClasses();
     const allowPath = resolve(o.cwd, o.allow ?? '.forspring-ui-allow.json');
     const { entries, problems } = readOverridesAllow(allowPath);
     const all = [];
     const { files, missing } = collect(roots, o.cwd, cssFiles);
-    for (const f of files) {
+    const texts = files.map((f) => ({ f, text: readFileSync(f, 'utf8') }));
+    const ui = o.uiClasses ??
+        new Set([
+            ...loadUiClasses(),
+            ...(texts.some((x) => LOADS_MARKETING.test(x.text)) ? loadUiClasses('marketing.css') : []),
+        ]);
+    for (const { f, text } of texts) {
         const rel = display(o.cwd, f);
-        const text = readFileSync(f, 'utf8');
         if (f.endsWith('.css'))
             all.push(...scanCss(rel, text, ui));
         else if (text.includes('<style'))

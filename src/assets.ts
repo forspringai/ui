@@ -36,6 +36,8 @@ export function assets(root: string): Record<string, string> {
       readFileSync(join(root, 'css', 'lang-switch.css'), 'utf8') +
       '}\n',
     'lang-switch.css': css('lang-switch.css'),
+    // A marketing page's and web slides' classes (D-295), a file of their own: their names are a product's own words too.
+    'marketing.css': css('marketing.css'),
     // A rich React app's shadcn components on the family's geometry (D-33), after theme.css.
     'shadcn.css': css('shadcn.css'),
     // One theme for shadcn/ui and Basecoat/barecn (colour map for Tailwind v4 + the geometry on both libraries' parts), after theme.css.

@@ -45,6 +45,8 @@ From README sections 6 and 10, with the spacing they need.
 - **At most one dark surface on a light page** (`data-theme="dark"` on that section), so it stands out.
 - **The hero:** eyebrow, h1, lede, the one call to action. No carousel, no video that starts by itself.
 - **Cards** are the card surface with a 1 px `border` and `radius.card`; no drop shadows, no gradients.
+- **The classes are the kit's,** in `marketing.css`, loaded last (ui D-295): `.band`, `.hero`, `.three-cards`, `.price`, `.quote` and
+  `.faq` draw this section's rules. A page writes no CSS for them; docs/usage.md has a line for each.
 - **Motion and performance** follow README section 10: Lighthouse 100, nothing third-party on load, motion
   that tells the story or goes, a static end frame under reduced motion.
 

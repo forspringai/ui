@@ -17,7 +17,7 @@ Apps bruger rækken App, tæt til tabeller, knapper og etiketter og rækken App,
 - En sides h1 er indholdets h1 på {{type:content-h1-min}} til {{type:content-h1}}. Kittet sætter den selv. Skriv ingen størrelse på en h1 i en app.
 - Den store h1 på {{type:marketing-h1}} står kun to steder: i toppen af en markedsside (klassen `hero`) og på titelsliden (klassen `slide`). Den er Archivo Condensed 900 og går fra `--text-marketing-h1-min` på en telefon til `--text-marketing-h1` med `clamp()`.
 - På en markedsside er afsnittenes overskrift en h2 på `marketing-h2` i Condensed 800. Kortenes titel er en h3 på `marketing-h3` i Condensed 700.
-- CSS'en står i [Markedssiden](12-agenter.md#markedssiden) og på [Slides](09-slides.md#slides-på-en-side).
+- Klasserne ligger i kittets fil `marketing.css` (se [Klasser til en markedsside](06-komponenter.md#klasser-til-en-markedsside)).
 - En side med `hero` eller slides tjekkes med `ui-audit --marketing`. Uden `--marketing` er markedssidens størrelser en fejl. Det er med vilje: en app har aldrig en hero.
 
 :::sample hero

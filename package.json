@@ -80,6 +80,7 @@
     "./theme.css": "./dist/theme.css",
     "./fonts.css": "./dist/fonts.css",
     "./components.css": "./dist/components.css",
+    "./marketing.css": "./dist/marketing.css",
     "./shadcn.css": "./dist/shadcn.css",
     "./shadcn-theme.css": "./dist/shadcn-theme.css",
     "./google-button.css": "./dist/google-button.css",
