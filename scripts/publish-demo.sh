@@ -20,12 +20,31 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export CLOUDFLARE_API_TOKEN="${UI_DEMO_DEPLOY_TOKEN:?run it under doppler run --project forspring --config prd_deploy}"
 
-# The old brand guide's addresses lead to the design book (D-290), and a redirect must never lead to nothing: the book's address is
+# The old brand guide's addresses lead to the design book (D-290), and a redirect must never lead to nothing: what it leads to is
 # asked first, and only a 200 counts.
 book=https://design.forspring.ai/
-book_status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$book") || true
-if [ "${PUBLISH_BRAND_GUIDE:-}" = "1" ] && [ "$book_status" != "200" ]; then
-  echo "brand guide: refused, $book answered ${book_status:-nothing}, not 200, and the guide's host would lead there; nothing is published (D-290)" >&2
+answer() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$1" || true; }
+# Every address brand.forspring.ai had (scripts/brand-old-addresses.txt), one by one: names each whose target is no 200.
+old_addresses_answer() {
+  local list path target status ok=0
+  list=$(node scripts/brand-redirects.ts)
+  [ -n "$list" ] || { echo "brand guide: scripts/brand-redirects.ts named no address" >&2; return 1; }
+  while read -r path target; do
+    status=$(answer "$target")
+    if [ "$status" != "200" ]; then
+      echo "brand guide: $path leads to $target, which answered ${status:-nothing}, not 200" >&2
+      ok=1
+    fi
+  done <<<"$list"
+  return $ok
+}
+no_redirect=""
+for url in "$book" "${book}forspring-brand.zip"; do
+  status=$(answer "$url")
+  [ "$status" = "200" ] || no_redirect="$url answered ${status:-nothing}, not 200"
+done
+if [ "${PUBLISH_BRAND_GUIDE:-}" = "1" ] && ! old_addresses_answer; then
+  echo "brand guide: refused, nothing is published (D-290)" >&2
   exit 1
 fi
 
@@ -33,8 +52,8 @@ version=$(node -p 'require("./package.json").version')
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
 cp -R dist fonts "$site/"
-# The design book has its own address and its own deploy (D-288), and the old brand guide's pages lead to it (D-290): neither is
-# copied. test/publish-demo.test.ts holds this.
+# The design book has its own address and its own deploy (D-288), and the old brand guide leads to it (D-290): neither is copied.
+# test/publish-demo.test.ts holds this.
 rm -rf "${site:?}/dist/book" "${site:?}/dist/demo/brand"
 echo "design book: left out, its address is $book (D-288)"
 # The alignment red-line report (D-66) at /alignment: the audit's 2x crops of every alignment finding on the
@@ -50,34 +69,20 @@ node dist/audit/cli.js "$demo/" "$demo/theme-preview.html" "$demo/buttons.html" 
   "$demo/pages/connect.en.html" "$demo/pages/org-picker.en.html" "$demo/pages/refused-role_too_low.en.html" \
   --budget-js 20kb --redlines "$site/alignment" >/dev/null || echo "alignment: the audit found errors; they are in the report"
 kill $server 2>/dev/null || true
-# The brand guide's pack (D-120): every product's brand files, the fonts with their licences, the tokens (CSS and DTCG JSON).
-pack=$(mktemp -d)
-guide=$(mktemp -d)
-trap 'kill $server 2>/dev/null || true; rm -rf "$site" "$pack" "$guide"' EXIT
-mkdir -p "$pack/forspring-brand/fonts" "$pack/forspring-brand/tokens"
-cp -R dist/brand "$pack/forspring-brand/brand"
-cp fonts/*.woff2 fonts/OFL-*.txt "$pack/forspring-brand/fonts/"
-cp dist/tokens.css dist/fonts.css "$pack/forspring-brand/"
-cp tokens/*.json "$pack/forspring-brand/tokens/"
-# The one-page summary (demo/brand-onepage.ts), printed with the package's fonts; it and the zip stay at their old addresses.
-node scripts/brand-pdf.ts dist/demo/brand/one-page.html "$pack/forspring-brand/forspring-brand.pdf"
-mkdir -p "$site/dist/demo/brand"
-cp "$pack/forspring-brand/forspring-brand.pdf" "$site/dist/demo/brand/forspring-brand.pdf"
-(cd "$pack" && python3 -m zipfile -c forspring-brand.zip forspring-brand)
-cp "$pack/forspring-brand.zip" "$site/dist/demo/brand/forspring-brand.zip"
 cat >"$site/_redirects" <<'EOF'
 / /dist/demo/theme-preview 302
 /theme-preview /dist/demo/theme-preview 302
 /components /dist/demo/ 302
 /buttons /dist/demo/buttons 302
 EOF
-if [ "$book_status" = "200" ]; then
+if [ -z "$no_redirect" ]; then
   for path in /brand /brand/ /dist/demo/brand /dist/demo/brand/ /dist/demo/brand/index /dist/demo/brand/index.html \
-    /dist/demo/brand/one-page /dist/demo/brand/one-page.html; do
+    /dist/demo/brand/one-page /dist/demo/brand/one-page.html /dist/demo/brand/forspring-brand.pdf; do
     echo "$path $book 302" >>"$site/_redirects"
   done
+  echo "/dist/demo/brand/forspring-brand.zip ${book}forspring-brand.zip 302" >>"$site/_redirects"
 else
-  echo "/brand: no redirect, $book answered ${book_status:-nothing}, not 200 (D-290)"
+  echo "/brand: no redirect, $no_redirect (D-290)"
 fi
 # The demo frames its own pages (same origin) and loads only its own files, plus a theme's https: or data: logo.
 cat >"$site/_headers" <<'EOF'
@@ -106,28 +111,24 @@ if [ "${PUBLISH_BRAND_GUIDE:-}" != "1" ]; then
   exit 0
 fi
 
-# The brand guide's own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). Its pages lead to the design book (scripts/brand-worker.ts,
-# D-290), so none is copied; the files people link to are at the addresses they had. The custom domain adds that one hostname's record in the
-# forspring.ai zone; nothing else in the zone, and not forspring.ai's own site or Worker, is touched.
-cp "$pack/forspring-brand.zip" "$pack/forspring-brand/forspring-brand.pdf" "$guide/"
-cp dist/tokens.css dist/fonts.css dist/components.css "$guide/"
-cp -R dist/brand "$guide/brand"
-mkdir -p "$guide/fonts" && cp fonts/*.woff2 "$guide/fonts/"
-cp "$site/_headers" "$guide/_headers"
-# The Worker (D-123) runs first: http -> https, the guide's pages -> the book, and HSTS on brand.forspring.ai. The custom domain brand.forspring.ai is attached
-# to this Worker in Cloudflare (4 Dec 2026); the config names no route, so a deploy leaves it as it is and never asks the zone
-# (the deploy token has no zone access, by design).
+# The brand guide's own host (D-120, Peter 3 Dec 2026: brand.forspring.ai) holds no file any more: its Worker sends every address to
+# the design book (scripts/brand-worker.ts, D-290). The custom domain is attached to this Worker in Cloudflare (4 Dec 2026); the
+# config names no route, so a deploy leaves it as it is and never asks the zone (the deploy token has no zone access, by design).
+guide=$(mktemp -d)
+trap 'kill $server 2>/dev/null || true; rm -rf "$site" "$guide"' EXIT
 cp scripts/brand-worker.ts "$guide/worker.ts"
 cat >"$guide/wrangler.jsonc" <<EOF
 {
   "name": "forspring-brand",
   "compatibility_date": "2026-10-01",
   "main": "worker.ts",
-  "assets": { "directory": ".", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true },
   "workers_dev": false,
   "preview_urls": false
 }
 EOF
-printf 'wrangler.jsonc\nworker.ts\n' >"$guide/.assetsignore"
 (cd "$guide" && wrangler deploy --message "brand guide, ui v${version}")
-echo "published the brand guide's host: https://brand.forspring.ai/ leads to $book, its files stay"
+if ! old_addresses_answer; then
+  echo "brand guide: https://brand.forspring.ai is out, and the addresses above lead to nothing (D-290)" >&2
+  exit 1
+fi
+echo "published the brand guide's host: every address of https://brand.forspring.ai/ leads to $book"

@@ -1,10 +1,7 @@
-// dist/demo/brand/one-page.html, printed by the publish step to forspring-brand.pdf: the brand guide on one A4 sheet, for
-// someone who prints it or attaches it to a brief. Like the guide it is drawn from the package's own sources, so it cannot
-// drift: the dolls from src/html.ts, every colour from the tokens, the brand idea and the four traits from brand/voice.md
-// (through the guide's publicText, so no internal reference reaches it). The full rules stay on the guide; this sheet points
-// there.
-//
-// One sheet, always: the page is 210 x 297 mm with nothing that scrolls, and a browser test prints it and counts the pages.
+// dist/demo/brand/one-page.html: the old brand guide on one A4 sheet. It is built and tested, and no longer printed or published
+// (D-290). Like the guide it is drawn from the package's own sources, so it cannot drift: the dolls from src/html.ts, every colour
+// from the tokens, the brand idea and the four traits from brand/voice.md (through the guide's publicText, so no internal
+// reference reaches it). The page is 210 x 297 mm with nothing that scrolls.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

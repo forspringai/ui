@@ -5366,12 +5366,13 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/book.test.ts (the heads, the 404 page), test/book-share.test.ts (the images), test/design-worker-site.test.ts (runs build.sh and finds every address of the heads and the 404 page in the site), test/build-no-browser.test.ts, test/design-worker.test.ts (the switch, both ways), test/brand-zip.test.ts, test/book-command.test.ts and test/book-command-browser.test.ts (the card on page 12 and the real program).
 - **Number:** D-289.
 
-## D-290: the old brand guide's addresses lead to the design book, and its files stay (no version bump; lead-ui 22 Dec)
+## D-290: every address of the old brand guide leads to the design book (no version bump; lead-ui and lead-brand 22 Dec)
 
-- **Why:** one guide. brand.forspring.ai still showed the old one, and people have links to its logos, its zip and its PDF, so the host cannot just be sent away.
-- **brand.forspring.ai:** `/`, `/index` and `/one-page`, with and without `.html`, answer 301 to https://design.forspring.ai/ (scripts/brand-worker.ts). Every other path is the file it was: the zip, the PDF, `/brand/**`, the fonts and the CSS. http still goes to https first. The guide's two pages are no longer copied to the host.
-- **The demo host:** `/brand` and the addresses the guide's pages had under `/dist/demo/brand/` lead to the book (302, as that host's other redirects). The pages are not copied; the zip and the PDF are.
-- **Never to nothing:** scripts/publish-demo.sh asks https://design.forspring.ai/ first, and only a 200 counts. With `PUBLISH_BRAND_GUIDE=1` anything else is a refusal before the first deploy. Without it the demo goes out, as a release must not wait for the book, but without those redirects, and the script says so.
-- **Still built:** the guide's pages stay in dist/demo/brand/. The PDF is printed from one of them, and the audit's tests read both.
-- **Tests:** test/brand-worker.test.ts (every path), test/publish-demo.test.ts (the files and redirects of each deploy, and the refusal, with a stand-in `curl`).
+- **Why:** one guide. brand.forspring.ai still showed the old one, with files older than the kit's. A host that holds no file can never show an old one.
+- **brand.forspring.ai** (scripts/brand-worker.ts): a 301 for every address. `/brand/<product>/<file>` and `/forspring-brand.zip` go to the same path on design.forspring.ai, so an old address of a logo gives the new file. Everything else, the guide's pages and its PDF too, goes to the book's front page. http still goes to https first; HSTS stays.
+- **The PDF goes:** it says things that are no longer true. `scripts/brand-pdf.ts`, which printed it, and its test are removed.
+- **The demo host:** nothing of the old guide is copied there. `/brand` and the addresses the guide, its zip and its PDF had under `/dist/demo/brand/` lead to the book (302, as that host's other redirects).
+- **Never to nothing:** `scripts/brand-old-addresses.txt` is every address the host answered on 22 Dec, 77 of them. With `PUBLISH_BRAND_GUIDE=1`, scripts/publish-demo.sh asks each one's target for a 200 before the first deploy and again after the last; one that does not answer is named and ends the run. Without it the demo goes out, as a release must not wait for the book, but without those redirects when the book or its zip does not answer, and the script says so.
+- **Still built:** the guide's pages stay in dist/demo/brand/: the audit's tests read both, and the kit's component test covers their classes.
+- **Tests:** test/brand-worker.test.ts, test/design-worker-site.test.ts (each old address leads to a file of the site build.sh makes), test/publish-demo.test.ts (the files and redirects of each deploy, the refusals, with a stand-in `curl`).
 - **Number:** D-290.

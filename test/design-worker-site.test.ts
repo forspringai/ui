@@ -16,6 +16,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { sharedPages } from '../scripts/book.ts'
+import { oldAddresses } from '../scripts/brand-redirects.ts'
+import { target } from '../scripts/brand-worker.ts'
 import { BRAND_ZIP } from '../scripts/brand-zip.ts'
 import { unzip } from './helpers/unzip.ts'
 
@@ -91,6 +93,14 @@ test('page 01 links the zip of the brand files, which is in the site and holds t
   expect(zip['forspring-brand/brand/forspring/logo.svg']).toEqual(
     readFileSync(join(site, 'brand/forspring/logo.svg')),
   )
+})
+
+// What brand.forspring.ai answered on 22 Dec 2026, one by one: where each address leads now is a page or a file of this site (D-290).
+test.each(oldAddresses())('the old address %s leads to something the site has', (path) => {
+  const url = new URL(target(path))
+  expect(url.origin).toBe('https://design.forspring.ai')
+  expect(served(url.pathname), url.pathname).toBeDefined()
+  if (path.startsWith('/brand/') || path.endsWith('.zip')) expect(url.pathname).toBe(path)
 })
 
 // Last: it makes the site again, without the step that makes the zip.
