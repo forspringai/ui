@@ -3,12 +3,25 @@
 // ('the book skeleton'): 0 errors at four widths, light and dark. Page 06's markup for the bar, a form, a card, a table and a switch
 // is what the sample above it draws (the kit's own helpers), so the code a reader copies is the code the book shows working, and
 // the smallest page's bar is page 06's bar.
-// `UPDATE_SKELETON=1 pnpm exec vitest run test/book-skeleton.test.ts` writes the fixture again.
+// Book fix 3 (three fresh agents built a pricing page, a marketing page and a slides page and got 28 to 36 errors): page 12's
+// marketing page is test/fixtures/book-marketing.html and page 09's slides page is test/fixtures/book-slides.html, byte for byte;
+// their <style> is the footer line plus MARKETING_CSS or SLIDE_CSS, the CSS the book draws its own samples with; page 06's step
+// cards, pricing cards, quote and questions are the markup inside the marketing page. test/audit.test.ts audits both pages with
+// --marketing: 0 errors at four widths, light and dark.
+// `UPDATE_SKELETON=1 pnpm exec vitest run test/book-skeleton.test.ts` writes the fixtures again.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { barMarkup, SAMPLES } from '../scripts/book.ts'
+import {
+  barMarkup,
+  FOOTER_CSS,
+  MARKETING_CSS,
+  MARKETING_NAV,
+  SAMPLES,
+  SLIDE_CSS,
+  slidesMarkup,
+} from '../scripts/book.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
@@ -68,18 +81,103 @@ describe("page 06's markup is what its sample draws", () => {
   const blocks = fences('06-komponenter.md')
 
   test('every code block on page 06 sits under its sample, and each component the book promises has one', () => {
-    expect(blocks.map((b) => b.sample)).toEqual(['bar', 'form', 'card', 'table', 'switch'])
+    expect(blocks.map((b) => b.sample)).toEqual([
+      'bar',
+      'form',
+      'card',
+      'table',
+      'switch',
+      'steps',
+      'pricing',
+      'quote',
+      'faq',
+    ])
   })
 
-  test.each(['form', 'card', 'table', 'switch'])('%s', (sample) => {
-    const code = blocks.find((b) => b.sample === sample)?.code
-    expect(code, `06-komponenter.md has no ${sample} code block`).toBeDefined()
-    expect(flat(code!)).toBe(String(SAMPLES[sample]!()))
-  })
+  test.each(['form', 'card', 'table', 'switch', 'steps', 'pricing', 'quote', 'faq'])(
+    '%s',
+    (sample) => {
+      const code = blocks.find((b) => b.sample === sample)?.code
+      expect(code, `06-komponenter.md has no ${sample} code block`).toBeDefined()
+      expect(flat(code!)).toBe(String(SAMPLES[sample]!()))
+    },
+  )
 
   test("bar: the sample is barMarkup() served from the book's brand/, the code the same served from /kit/", () => {
     const code = blocks.find((b) => b.sample === 'bar')!.code
     expect(flat(code)).toBe(barMarkup(KIT_BRAND))
     expect(String(SAMPLES.bar!())).toContain(barMarkup('../brand/'))
+  })
+})
+
+/** A whole page from the book: its fence is the fixture byte for byte (UPDATE_SKELETON writes the fixture). */
+const wholePage = (page: string, index: number, fixture: string) => {
+  const code = fences(page)[index]?.code
+  expect(code, `${page} has no html block ${index}`).toBeDefined()
+  if (process.env.UPDATE_SKELETON) writeFileSync(join(root, fixture), code!)
+  expect(read(fixture)).toBe(code!)
+  return code!
+}
+const styleOf = (page: string) => /<style>\n([\s\S]*?)\n<\/style>/.exec(page)?.[1]
+
+describe("page 12's marketing page", () => {
+  const FIXTURE = 'test/fixtures/book-marketing.html'
+
+  test('is test/fixtures/book-marketing.html, byte for byte', () => {
+    wholePage('12-agenter.md', 1, FIXTURE)
+  })
+
+  test("its own CSS is the footer line and MARKETING_CSS, the CSS the book's samples are drawn with", () => {
+    expect(styleOf(read(FIXTURE))).toBe(`${FOOTER_CSS}\n${MARKETING_CSS}`)
+    expect(read('dist/book/06-komponenter.html')).toContain(MARKETING_CSS)
+  })
+
+  test("has the kit's bar with the site's pages, the same links in the footer, one h1 in the hero, one coloured button, no theme lock", () => {
+    const page = read(FIXTURE)
+    expect(page).toMatch(/<html lang="da" data-product="sitespring">/)
+    expect(page).not.toContain('data-theme')
+    expect([...page.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1])).toEqual([
+      '/kit/dist/tokens.css',
+      '/kit/dist/fonts.css',
+      '/kit/dist/components.css',
+    ])
+    const header = /<header[\s\S]*?<\/header>/.exec(page)?.[0]
+    expect(flat(header!)).toBe(barMarkup(KIT_BRAND, { product: 'sitespring', nav: MARKETING_NAV }))
+    const footer = /<footer>[\s\S]*?<\/footer>/.exec(page)![0]
+    for (const n of MARKETING_NAV) expect(footer).toContain(`<a href="${n.href}">${n.label}</a>`)
+    expect(page.match(/<h1\b/g)).toHaveLength(1)
+    expect(page).toMatch(/<section class="band hero"[^>]*>\n<div class="wrap">\n<h1 /)
+    expect(page.match(/class="button"/g)).toHaveLength(1)
+    expect(page).toContain('<main id="main" class="bands">')
+  })
+
+  test.each(['steps', 'pricing', 'quote', 'faq'])(
+    "page 06's %s is the markup inside the marketing page",
+    (sample) => {
+      expect(flat(read(FIXTURE))).toContain(String(SAMPLES[sample]!()))
+    },
+  )
+})
+
+describe("page 09's slides page", () => {
+  const FIXTURE = 'test/fixtures/book-slides.html'
+
+  test('is test/fixtures/book-slides.html, byte for byte', () => {
+    wholePage('09-slides.md', 0, FIXTURE)
+  })
+
+  test('its own CSS is the footer line and SLIDE_CSS; its slides are the sample above it, served from /kit/', () => {
+    const page = read(FIXTURE)
+    expect(styleOf(page)).toBe(`${FOOTER_CSS}\n${SLIDE_CSS}`)
+    expect(flat(page)).toContain(slidesMarkup(KIT_BRAND))
+    expect(String(SAMPLES.slides!())).toContain(slidesMarkup('../brand/'))
+    expect(read('dist/book/09-slides.html')).toContain(SLIDE_CSS)
+  })
+
+  test('the logo stands once, on the title slide; no slide carries the mark alone', () => {
+    const page = read(FIXTURE)
+    expect(page.match(/logo\.svg/g)).toHaveLength(1)
+    expect(page).not.toContain('mark.svg')
+    expect(page.match(/<h1\b/g)).toHaveLength(1)
   })
 })
