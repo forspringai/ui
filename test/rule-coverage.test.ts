@@ -3,7 +3,7 @@
 // A rule tick that adds a BasicsRule must add its row to RULE_FIXTURES, its fixtures to test/fixtures/ and its usage.md line,
 // or this test fails.
 // A file that holds both the fault and its fixed shape (ui-basics.html, kit-leak.html ...) may stand in red and in green; the
-// browser test in test/audit.test.ts says which elements are which.
+// browser tests in test/audit-*-browser.test.ts say which elements are which.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { BasicsRule } from '../src/audit/basics-measures.js'

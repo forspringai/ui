@@ -4,7 +4,7 @@
 // SiteSpring (the ink mark and a coloured accent), and compares each with its baseline in
 // test/visual/<shot>-<product>-<width>-<theme>.png.
 //
-// The demo is served the way test/audit.test.ts serves it, and Chromium resolves no host but
+// The demo is served the way test/helpers/audit-pages.ts serves it, and Chromium resolves no host but
 // 127.0.0.1, so nothing leaves the machine. The baselines are made on the dev host with the pinned
 // Playwright Chromium (test/visual/meta.json); on another Chromium or OS the pixels differ, so the
 // test skips there and says why.

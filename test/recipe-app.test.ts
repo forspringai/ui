@@ -1,7 +1,7 @@
 // docs/recipe-app.md is true (tick 7jj, epic 4bf, D-263). Every file the recipe shows is a file of test/fixtures/recipe-app/,
 // the app the recipe builds, byte for byte. Its theme passes validateTheme. Its page, drawn by the blocks of dist/ (the page
 // imports '@forspring/ui/blocks', which is this package's own export map), is test/fixtures/recipe-app.html, and
-// test/audit.test.ts audits that file ('the app recipe (7jj)'). `UPDATE_RECIPE=1 pnpm exec vitest run test/recipe-app.test.ts`
+// test/audit-pages-browser.test.ts audits that file ('the app recipe (7jj)'). `UPDATE_RECIPE=1 pnpm exec vitest run test/recipe-app.test.ts`
 // writes the fixture again.
 //
 // The fixture has no Tailwind build: the demo's stand-ins (demo/blocks*.ts) give the utilities the blocks write, as on the blocks'

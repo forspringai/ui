@@ -93,7 +93,7 @@ export const MARKETING_NAV = [
  * The page's own CSS for a marketing page (hero, bands, three cards in a row, a price, a quote), as page 12's marketing page
  * carries it in its <style> and the book draws its samples with it. The kit has no class for these yet (book fix 3): a reader
  * copies this block as it is. Every value is a kit token; the one px number is the phone breakpoint of a media query (page 05).
- * test/fixtures/book-marketing.html holds it and test/audit.test.ts audits that page with --marketing: 0 errors at four widths.
+ * test/fixtures/book-marketing.html holds it and test/audit-pages-browser.test.ts audits that page with --marketing: 0 errors at four widths.
  */
 export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
 .band { padding-block: var(--space-16); }

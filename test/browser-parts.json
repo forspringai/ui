@@ -1,0 +1,47 @@
+{
+  "1": [
+    "test/audit-layout-browser.test.ts",
+    "test/audit-demo-products-browser.test.ts",
+    "test/audit-pages-browser.test.ts",
+    "test/audit-run-browser.test.ts",
+    "test/visual.test.ts",
+    "test/theme-preview-browser.test.ts",
+    "test/buttons-browser.test.ts"
+  ],
+  "2": [
+    "test/audit-type-browser.test.ts",
+    "test/audit-touch-browser.test.ts",
+    "test/audit-controls-browser.test.ts",
+    "test/audit-demo-browser.test.ts",
+    "test/micro-browser.test.ts",
+    "test/slides-browser.test.ts",
+    "test/bar-one-row-phone-browser.test.ts",
+    "test/control-radius-browser.test.ts",
+    "test/barecn-ghost-browser.test.ts",
+    "test/dataspring-faults-browser.test.ts",
+    "test/dialog-backdrop-browser.test.ts",
+    "test/brand-pdf-browser.test.ts",
+    "test/dialog-form-browser.test.ts",
+    "test/notice-flow-browser.test.ts",
+    "test/react-menu-browser.test.ts",
+    "test/share-image-browser.test.ts",
+    "test/react-button-browser.test.ts",
+    "test/switch-field-browser.test.ts"
+  ],
+  "3": [
+    "test/audit-forms-browser.test.ts",
+    "test/audit-site-browser.test.ts",
+    "test/book-audit-browser.test.ts",
+    "test/audit-motion-browser.test.ts",
+    "test/audit-measurements-browser.test.ts"
+  ],
+  "4": [
+    "test/audit-words-browser.test.ts",
+    "test/audit-bar-browser.test.ts",
+    "test/audit-brand-browser.test.ts",
+    "test/react-dialog-browser.test.ts",
+    "test/audit-tables-browser.test.ts",
+    "test/fit-page-browser.test.ts",
+    "test/before-done-browser.test.ts"
+  ]
+}

@@ -167,11 +167,11 @@ The hook is the Stop hook that audits the pages an agent touched before the agen
 - `pages`: paths starting with `/`; only the first 5 are audited in one run. QUESTION: which five pages, most-edited first?
 - `profile`: `app` (the kit's own screens).
 - `product`: `dataspring`. The palette then accepts only DataSpring's accent, as `ui-audit --product dataspring`. The kit tests
-  the DataSpring bar and the refusal pages with this product (test/audit.test.ts, 'the standard pages pass').
+  the DataSpring bar and the refusal pages with this product (test/audit-demo-browser.test.ts, 'the standard pages pass').
 - `cookieEnv`: if dataspring's pages are signed in, the file holds only the NAME of an environment variable (A-Z, 0-9, `_`),
   never the value (D-10); the hook reads the value from the environment. QUESTION: which variable name? If no page needs a
   session, leave the key out.
-- `allowOrigins`: only if the UI calls an API on another port or host (test/audit.test.ts's SPA case: without it the API call
+- `allowOrigins`: only if the UI calls an API on another port or host (test/audit-run-browser.test.ts's SPA case: without it the API call
   is a third-party error). Each is an origin like `http://127.0.0.1:8787`, no path. QUESTION: does it? If not, leave the key out.
 - `waitFor`: only if dataspring is a single-page app that draws after load: a CSS selector the audit waits for before measuring,
   such as `main h1`. QUESTION: is it, and which selector? If not, leave the key out.

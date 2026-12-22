@@ -1,5 +1,5 @@
 // @forspring/ui/basics-measures (D-110): the UI basics checks as plain DOM functions a product bundles into its own frame
-// (AppSpring's region check). Their behaviour is tested in the browser (test/audit.test.ts, "UI basics"); here, the export.
+// (AppSpring's region check). Their behaviour is tested in the browser (test/audit-layout-browser.test.ts, "UI basics"); here, the export.
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 

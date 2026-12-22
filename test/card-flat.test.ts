@@ -1,7 +1,7 @@
 /*
 card-flat (D-158) in Node: the rule is a plain DOM function (src/audit/basics-measures.ts), so a small fake DOM runs it here, with
 the same shape as test/audit-rules.property.test.ts (a tree of elements, a rect and a computed style each; no layout engine). The
-browser run is test/audit.test.ts, "card-flat", on test/fixtures/card-flat-red.html and card-flat-green.html (it runs on GitHub).
+browser run is test/audit-layout-browser.test.ts, "card-flat", on test/fixtures/card-flat-red.html and card-flat-green.html (it runs on GitHub).
 
 Examples: the red shapes (a card with `0 8px 24px`, a card with a linear-gradient) find, the green twin (the same cards flat, a
 popover with the overlay shadow) does not; a focus ring on a focused element, a switch and a scroll cue are not read; an inset 1 px
