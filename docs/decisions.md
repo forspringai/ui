@@ -5362,7 +5362,7 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Test:** test/publish-demo.test.ts runs the script whole in a temporary folder with stand-ins for `wrangler`, `node`, `curl` and `python3`, and reads which files each deploy got. No network, no token, no browser. Red on the script before.
 - **Number:** D-288.
 
-## D-289: the design book is ready for its own address: a page for a wrong address, and a description and a share image per page (no version bump; lead-ui 22 Dec)
+## D-289: the design book is ready for its own address: a page for a wrong address, and a description and a share image per page (0.127.0; lead-ui 22 Dec)
 
 - **Why:** the book's Worker asks for a 404 page and there was none, so a wrong address gave an empty answer. The pages had no description and no share image, which page 11 asks of every public page.
 - **The page for a wrong address:** `dist/book/404.html`, drawn by scripts/book.ts in the book's frame: one sentence and a link to the contents. The assets server answers with it at any depth, so all its paths start at the site's root, where a page of the book has relative ones. It is in no menu and not in the order. `pnpm book-audit` audits it like a page; its server and `pnpm demo` answer the root's CSS from dist/.
