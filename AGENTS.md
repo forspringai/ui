@@ -103,8 +103,9 @@ pnpm book-audit   # the design audit over every built book page against brand/bo
 pnpm audit <url>  # the design audit (dist/audit/cli.js); see README "Run the audit in CI"
 ```
 
-Node 22.18 or later (the build runs TypeScript directly). The build's brand PNGs and the audit tests need Chromium:
-`pnpm exec playwright install chromium` once per machine.
+Node 22.18 or later (the build runs TypeScript directly). `pnpm build` starts NO browser (D-269): it reads the
+committed brand PNGs from dist/brand/. `BRAND_PNG=1 pnpm build` renders them in Chromium (only on a box that may run
+one, worker-trial-3, never ralph). The audit tests need Chromium: `pnpm exec playwright install chromium` once per machine.
 
 ## CI (ui D-31)
 

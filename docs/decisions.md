@@ -5164,6 +5164,14 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **SiteSpring can drop** the four waivers above (and their CSS) after the next tag: `data-fit` on its `<main id="main" class="wrap">` while the workspace shows (and not under its 46rem / 40rem fallback), `.fit-fill` on `#review-workspace`, `.ws-layout`, `.ws-main` and `.ws-side`, `.fit-scroll` on `.ws-scroll`, and `pageHeader({ compact: true })`. Its own grid, frame and fallback rules stay its own.
 - **Number:** D-268. D-266 is #334 (ui-ci dependency gate, on main); D-267 is taken by the open PRs #335 (klc) and #337 (cp9).
 
+## D-269: `pnpm build` starts no browser: the brand PNGs are read from dist/brand/ unless `BRAND_PNG=1` (no version bump; t49 order 21 Dec 2026, tick 65f)
+
+- **Rule:** `scripts/build.ts` rendered the brand PNGs (hub D-101) through `renderPngs()` in Chromium on every build, so a plain `pnpm build` on ralph or any agent box started a browser (guard BR1: no browser on ralph). Now the PNGs are rendered only with `BRAND_PNG=1`; otherwise the five per product are read from the committed `dist/brand/<product>/`, so `dist/` stays byte-identical and `test/build.test.ts` stays green. A missing committed PNG fails the build with `dist/<file> is missing ... Run BRAND_PNG=1 pnpm build on worker-trial-3`.
+- **CI:** `infra/ci-worker/build.sh` runs no build (it typechecks and tests; `test/build.test.ts` builds in memory without PNGs), so it needs no variable and is unchanged. A changed logo, wordmark or token colour needs `BRAND_PNG=1 pnpm build` on a box that may run a browser (worker-trial-3), and the new PNGs committed.
+- **Tests:** test/build-no-browser.test.ts (browser-free, in test:ci): the build runs in a copy of the repo under a loader hook that replaces `playwright` with a spy; a plain build records zero launches and leaves `icon-512.png` byte-identical; with one PNG deleted it fails naming `BRAND_PNG=1`. Red on the old build.ts (the spy records the launch). The `BRAND_PNG=1` path is proved on worker-trial-3 by a build whose `git diff --stat` is empty.
+- **Docs:** AGENTS.md (the Node line), the header of build.ts and of brand-png.ts.
+- **Number:** D-269, the next free after D-268 (open PR 338; PRs 335 and 337 both name D-267).
+
 ## D-270: the design audit runs over every built book page against a committed baseline that may only shrink (no version bump; tick 3gp, lead-ui and lead-brand 17 Dec)
 
 - **Rule:** `scripts/book-audit.ts` (`pnpm book-audit`) serves the repo on a loopback port, audits every page of `dist/book/` at 390, 800, 1280 and 1440 px, light and dark, counts errors and warnings per page, rule, theme and width (an element at a time; a review note is not counted), and compares with `brand/book/audit-baseline.json`. A new rule or a higher count fails. A LOWER count fails too ("shrink the baseline"), so the file always says what the book measures.
