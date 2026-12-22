@@ -17,12 +17,12 @@ Den lille etiket øverst på en slide er emnet, for eksempel Kundeservice eller 
 
 ## Slides på en side
 - En slide på en side har ingen fast størrelse. Den er mindst 16:9 af sin bredde. Har den mere tekst bliver den højere. Den skærer aldrig tekst af og ruller aldrig sidelæns.
-- Titlen og det store tal står på `marketing-h1`. Udsagn og kolonnernes overskrift står på `marketing-h2`. Teksten står på `marketing-lede`. Emne og kilde står på `content-small`.
+- Titlen og det store tal står på `marketing-h1`. Slidens h2 står på `marketing-h2`. Kolonnernes h3 står på `marketing-h3`. Teksten står på `marketing-lede`. Emne og kilde står på `content-small`.
 - Det store tal er `strong class="slide-number"` i Condensed 900. Et tal i et `p` står i Archivo (se [Tal og priser](04-skrift.md#tal-og-priser)).
 - Logoet er filen `logo.svg` på titelsliden. Figuren starter hvor titlen starter. De andre slides har hverken logo eller figur.
 - Kittet har ikke slide-klasserne endnu. Kopiér siden herunder og byg videre. CSS-blokken i `style` er sidens egen.
 - Tallet i `@media` er brudpunktet for en telefon (se [Brudpunkter](05-form.md#brudpunkter)). Dér virker en CSS-variabel ikke.
-- Tjek siden med `ui-audit --marketing <adresse>`. Den giver 0 fejl ved 390 og 1440 px i lys og mørk visning.
+- Tjek siden med `ui-audit --marketing --widths 390,1440 <adresse>`. Den giver 0 fejl ved 390 og 1440 px i lys og mørk visning.
 
 ```html
 <!doctype html>
@@ -83,7 +83,7 @@ pnpm slides check ~/oplaeg/acme
 - Mappen har det format Slides i Claude bruger. En PDF laves derfra.
 
 ## Slides i et oplæg
-Et oplæg har otte slags slides i 1920 × 1080 px. Hver slide har én klasse på sin `section`. Reglerne ligger i `brand/templates/slides/deck.css`.
+Et oplæg har otte slags slides i 1920 × 1080 px. Hver slide har én klasse på sin `section`. Reglerne ligger i [`brand/templates/slides/deck.css`](https://github.com/forspringai/ui/blob/main/brand/templates/slides/deck.css).
 
 | Klasse | Brug den til |
 | --- | --- |

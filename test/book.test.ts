@@ -357,6 +357,25 @@ describe('the book as written', () => {
     expect(poster).not.toContain('mark')
   })
 
+  // On a phone the notes about the smallest page stood between "Kopiér den og byg videre" and the code (the read of 22 Dec).
+  test('a whole page to copy stands right after the words that lead to it, before the notes', () => {
+    let pages = 0
+    for (const name of ['book/09-slides.html', 'book/12-agenter.html'])
+      for (const section of files[name]!.split('<section>').slice(1)) {
+        if (!section.includes('<code>&lt;!doctype html')) continue
+        pages++
+        expect(section, name).not.toContain('book-pair')
+        const [before, after] = section.split('<pre class="book-pre"')
+        expect(before!.trimEnd(), name).toMatch(/<\/(p|ul)>$/)
+        if (name.includes('12')) {
+          expect(before).toMatch(/Kopiér den og byg videre\./)
+          expect(before).not.toContain('<li>')
+          expect(after).toContain('<li>')
+        }
+      }
+    expect(pages).toBe(3)
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const [name, text] of Object.entries(files)) {

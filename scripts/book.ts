@@ -320,7 +320,7 @@ export const SAMPLES: Record<string, () => Html> = {
     tiles(
       html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser', variant: 'ghost' })}</div>`,
       'Én farvet handling pr. side.',
-      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Hent guiden' })}</div>`,
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser' })}</div>`,
       'To farvede knapper kæmper om samme blik.',
     ),
   audit: () =>
@@ -606,7 +606,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
           const f = faceOf(ladder, step)
           // Drawn at the size it names, on a phone too: the -min step beside it is the one a phone uses. The words are short enough
           // for the widest step to stand on one line at 390.
-          return html`<li class="book-typerow"><code>${ladder}-${step}</code><small>${px(size)} · ${FONT_NAME[f.font]} ${f.weight}${f.upper ? ' · store bogstaver' : ''} · linjehøjde ${da(m.leading[ladder]![step]!)}</small><span class="book-typesample"${raw(f.upper ? ' data-eyebrow' : '')} style="${`font-size:${size}px;line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase;color:var(--muted-foreground)' : ''}`}">Vi svarer</span></li>`
+          return html`<li class="book-typerow"><code>${ladder}-${step}</code><small>${[`${FONT_NAME[f.font]} ${f.weight}`, ...(f.upper ? ['store bogstaver'] : []), `linjehøjde ${da(m.leading[ladder]![step]!)}`].reduce<Html>((line, part) => html`${line} <span class="book-nowrap">· ${part}</span>`, html`${px(size)}`)}</small><span class="book-typesample"${raw(f.upper ? ' data-eyebrow' : '')} style="${`font-size:${size}px;line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase;color:var(--muted-foreground)' : ''}`}">Vi svarer</span></li>`
         })}</ul></section>`,
     )}</div>`,
 }
@@ -615,6 +615,10 @@ const TABLES: Record<string, (m: Model) => Html> = {
 const ARROW = raw(
   '<svg class="book-arrow" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 )
+
+/** What page 12's card shows: the check as the book tells a reader to run it, and the last two lines a clean run prints. */
+export const AUDIT_FLAGS = ['--widths', '390,1440', '--format', 'text']
+export const AUDIT_CLEAN = ['0 findings', 'ok: no errors']
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
@@ -656,7 +660,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   speed: () =>
     html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}<small>Vores mål i Lighthouse</small></div>`,
   audit: () =>
-    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code><span>390 px lys</span> · <span>390 px mørk</span></code><code><span>1440 px lys</span> · <span>1440 px mørk</span></code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit <span>${AUDIT_FLAGS.slice(0, 2).join(' ')}</span> <span>${AUDIT_FLAGS.slice(2).join(' ')}</span> <span>&lt;adresse&gt;</span></code>${AUDIT_CLEAN.map((line) => html`<code><b>${line}</b></code>`)}</div>`,
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span>${ARROW}<span>Tokens</span>${ARROW}<span>Bogen</span></div>`,
   type: () =>
@@ -1109,7 +1113,10 @@ const WIDE_SAMPLES = ['slides', 'steps', 'pricing']
  */
 const MARKETING_HEADS: Record<string, string> = { steps: 'Tre trin', pricing: 'Priser' }
 
-/** Code longer than this stands under its text at the page's width: beside it the text's column would be empty for a screen or more. */
+/**
+ * Code longer than this, and a whole page to copy, takes the page's width, in its own place among the text: beside it the text's column would be empty for a
+ * screen or more. The words before the code lead to it ("Kopiér den og byg videre") and the notes about it come after.
+ */
 const LONG_CODE = 40
 
 /**
@@ -1130,11 +1137,14 @@ function pairUp(out: string[]): string[] {
       x.startsWith('<div class="book-table"><div class="book-radii"') ||
       x.startsWith('<div class="book-table"><div class="book-spaces"')
     const art = sec.filter(isArt)
-    const longCode = art.some((x) => x.startsWith('<pre') && x.split('\n').length > LONG_CODE)
+    const longCode = art.some(
+      (x) =>
+        x.startsWith('<pre') &&
+        (x.split('\n').length > LONG_CODE || x.includes('<code>&lt;!doctype html')),
+    )
     // A sample of a whole page width (slides, three cards in a row) takes the page's width: in a pair's column it would be a third.
-    if (longCode)
-      res.push(`<section>${[...sec.filter((x) => !isArt(x)), ...art].join('\n')}</section>`)
-    else if (
+    if (
+      longCode ||
       !art.length ||
       art.some((x) => WIDE_SAMPLES.some((w) => x.includes(`data-sample="${w}"`)))
     )

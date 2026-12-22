@@ -46,6 +46,6 @@ Apps bruger rækken App, tæt til tabeller, knapper og etiketter og rækken App,
 
 ## Det tjekket måler
 - `font-size`: hver tekst har en størrelse fra skalaen. Uden `--marketing` kun App og indhold. Med `--marketing` også markedssidens trin.
-- `face-by-role`: en overskrift i Archivo Condensed har vægt 700 til 900. Et `p`, et punkt, en tabelcelle, en etiket eller en knap i Condensed er en fejl. Det samme er tekst på to linjer. Space Mono kun i kode og i overlinjen.
+- `face-by-role`: en overskrift i Archivo Condensed har vægt 700 til 900. Et `p`, et punkt, en tabelcelle, en etiket eller en knap i Condensed er en fejl. Det samme er tekst på to linjer som ikke er en overskrift. Space Mono kun i kode og i overlinjen.
 - `tight-leading`: løbende tekst på to linjer eller flere har en linjehøjde på mindst 1,3 gange størrelsen. Overskrifter er undtaget. Brug altid et `--leading-*` token.
 - `marketing-type` (kun med `--marketing`): en overskrift på markedssidens trin er Condensed med vægt 900 (h1), 800 (h2) og 700 (h3).

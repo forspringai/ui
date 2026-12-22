@@ -28,7 +28,7 @@ Produktets farve kommer fra `data-product` på `html`, for eksempel `data-produc
 {{table:roles}}
 
 ## Status
-Fire toner. En neutral besked er grå med ordet Bemærk. I koden hedder den `notice({ tone: 'info' })`. Farverollen `--info` er noget andet: den er blå og hører ikke til beskederne. Udført er grøn. Advarsel er mørk gul i lys visning og klar gul i mørk. Fejl er rød. Status har altid et ord. En besked har også et ikon. Aldrig kun farve.
+Fire toner. En neutral besked har ingen farve og ordet Bemærk. I koden hedder den `notice({ tone: 'info' })`. Farverollen `--info` er noget andet: den er blå og hører ikke til beskederne. Udført er grøn. Advarsel er mørk gul i lys visning og klar gul i mørk. Fejl er rød. Status har altid et ord. En besked har også et ikon. Aldrig kun farve.
 
 :::sample notice
 :::
@@ -38,6 +38,6 @@ Advarsel er den ene tone med fyldt flade. De andre er lette toner.
 En tilstand har samme farve alle steder på siden. Grøn er en god afslutning. Gul er noget en person skal se på. Rød er noget der er gået galt. Mærket er gråt når ingen af de tre passer. I en række af trin viser et flueben en god afslutning og et kryds en dårlig. Ordet står der altid.
 
 ## Diagramfarver
-Otte farver. Brug dem i rækkefølge fra venstre. En serie kendes også på lysstyrke og aldrig kun på farve.
+Otte farver. Brug dem i rækkefølge fra venstre. En serie kendes også på sin etiket, sin streg eller sit mærke og aldrig kun på farve.
 
 {{table:chart}}

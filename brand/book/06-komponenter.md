@@ -22,7 +22,7 @@ Hver side i en app starter med kittets bar over `main`. Baren har produktets fig
 ```
 
 ## Knapper
-Kun én farvet knap på hver side. Det er sidens hovedhandling. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. Alle andre knapper er `ghost`. Teksten siger hvad der sker.
+Kun én farvet knap på hver side. Det er sidens hovedhandling. Har siden en formular er formularens knap den farvede. Ellers er det kortets eller sidens vigtigste knap. Alle andre knapper er `ghost`. En knap der sletter er rød og hedder `danger`. Teksten siger hvad der sker.
 
 :::sample button
 :::
@@ -99,7 +99,7 @@ Mærke og tekst står i én `div` mellem titlen og knapperne. Så er der {{rhyth
 
 ## Tabeller
 - En tabel er til rækker man sammenligner på tværs af kolonner.
-- Tal og beløb står til højre med klassen `num`. Beløb skrives på dansk: 12.400,00. Datoer skrives 1. december 2026.
+- Tal og beløb står til højre med klassen `num`. Beløb skrives på dansk: 12.400,00. Datoer skrives 1. december 2026. Beløbene i eksemplet er eksempeltal.
 - Tabellen står i en ramme med `role="region"` og et navn. Rammen kan rulle.
 - På en telefon beholder tabellen sine overskrifter. Tre korte kolonner passer i rammen. Skjul en kolonne på en telefon med klassen `phone-hide` på overskriften og cellerne. En bredere tabel ruller vandret og første kolonne bliver stående. Fem kolonner ruller altid på en telefon.
 - En handling på en række er en lille `ghost`-knap i sidste kolonne. Skjulte ord i `visually-hidden` gør knappens navn entydigt. Kolonnens overskrift er også skjult.
@@ -220,4 +220,4 @@ En besked har altid en tone, et ikon og en tekst. Tonen er aldrig kun farve.
 - {{motion:slow}} på en markedsside.
 - Ingen bevægelse når brugeren har slået det fra.
 
-Alle komponenter og regler for hvornår man bruger hvilken står i kittets `docs/usage.md`. Demoen viser dem alle.
+Alle komponenter og regler for hvornår man bruger hvilken står i [`docs/usage.md`](https://github.com/forspringai/ui/blob/main/docs/usage.md) i kittets repo. Filen følger ikke med når kittet installeres.

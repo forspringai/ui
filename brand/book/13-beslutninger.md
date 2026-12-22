@@ -4,7 +4,7 @@ lede: Her står hvor tingene bestemmes. Hvor bogen og en beslutning er uenige g�
 hero: flow
 ---
 ## Kilderne
-- Kittets beslutninger står i `docs/decisions.md` i `forspringai/ui`.
+- Kittets beslutninger står i [`docs/decisions.md`](https://github.com/forspringai/ui/blob/main/docs/decisions.md) i kittets repo.
 - Tokens står i `tokens/`. Det er den eneste kilde til værdier.
 
 :::sample sources

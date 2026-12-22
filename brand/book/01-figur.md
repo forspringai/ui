@@ -4,7 +4,7 @@ lede: Figuren er en kugle med en fjeder i midten. Den ser altid ens ud. Kun farv
 hero: logo
 ---
 ## Produkternes logoer
-Figuren har produktets farve. Navnet har altid tekstens farve.
+Figuren har produktets farve. Navnet har altid tekstens farve. Forsprings egen figur har også tekstens farve.
 
 :::logo spring
 :::
