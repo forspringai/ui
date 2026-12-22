@@ -77,7 +77,7 @@ Hvert felt har en etiket over sig. Skriv kun en hjælpetekst under når den hjæ
 ```
 
 ## Kort
-Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3. Det er den her.
+Et kort er én ting for sig: et resumé eller en formular. Kortet har kant hele vejen rundt og ingen skygge. Knapperne står på en række for sig i `actions`. Kortets knap er `ghost` med mindre den er sidens hovedhandling. Siden har én h1. Står kortet direkte under den er kortets titel en h2. Står kortet under en h2 er titlen en h3 som her.
 
 :::sample card
 :::

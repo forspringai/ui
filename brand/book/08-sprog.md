@@ -3,7 +3,7 @@ title: Sådan skriver vi
 lede: Vi skriver til en ejer som ikke arbejder med teknik. Pointen står først. Sætningerne er korte.
 hero: language
 ---
-## Før og efter
+## To måder at sige det på
 Skriv det der sker for læseren. Lov ikke mere end vi kan vise.
 
 | Ikke | Men |

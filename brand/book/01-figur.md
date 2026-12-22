@@ -46,7 +46,7 @@ Figuren har produktets farve. Navnet har altid tekstens farve.
 
 ## Hvornår figuren står alene
 Figuren står alene tre steder:
-- Ved siden af navnet når navnet er tekst. Det gør [Baren](06-komponenter.md#baren).
+- Ved siden af navnet når navnet er tekst. Sådan er [baren](06-komponenter.md#baren).
 - Som ikon i browserens fane og på telefonens hjemmeskærm.
 - Gentaget som mønster på bagsider og emballage (se [Mønster](07-grafik.md#mønster-til-bagsider-og-emballage)).
 

@@ -1119,7 +1119,7 @@ const BOOK_CSS = `
 .book-padinner { border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
 .book-padinner span { display: block; background: var(--card); }
 .book-padbox small { color: var(--muted-foreground); }
-.book-tight { gap: 1px; }
+.book-row.book-tight { gap: 1px; }
 .book-tiny { padding: 0 var(--space-1); font-size: 11px; border: 1px solid var(--border); }
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
@@ -1261,6 +1261,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-hero-slide { padding: 0; border: 0; background: none; }
 .book-hero-pattern { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); justify-items: center; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .book-hero-access, .book-hero-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-3); }
+.book-hero-speed { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .book-hero-speed > small { grid-column: 1 / -1; color: var(--muted-foreground); }
 @media (max-width: 700px) { .book-hero-speed { grid-template-columns: repeat(2, 1fr); } }
 .book-hero-access span, .book-hero-speed span { display: grid; place-items: center; align-content: center; gap: var(--space-1); aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
