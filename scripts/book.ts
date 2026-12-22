@@ -1471,7 +1471,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   // What the Worker answers a wrong address with (not_found_handling: 404-page). No page of the book: not in the menu or the order.
   files['book/404.html'] = wrap(
     'Siden findes ikke',
-    html`<header class="book-hero"><div><h1>Siden findes ikke</h1><p class="lede prose">Adressen passer ikke til en side i bogen.</p></div></header>${actions({ primary: button({ label: 'Gå til indholdet', href: '/' }) })}`,
+    html`<header class="book-hero"><div><h1>Siden findes ikke</h1><p class="lede prose">Adressen passer ikke til en side i bogen.</p>${actions({ primary: button({ label: 'Gå til indholdet', href: '/' }) })}</div></header>`,
     { paths: SITE_ROOT },
   )
   return files
