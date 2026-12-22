@@ -4179,7 +4179,19 @@ export function rowOverlap(root: ParentNode = document): BasicsFinding[] {
       }
     }
     visit(el)
-    return rects.filter((q) => q.width > 1 && q.height > 1).map(asBox)
+    const boxes = rects.filter((q) => q.width > 1 && q.height > 1).map(asBox)
+    // a child that clips its own text (an ellipsis line) draws nothing outside its box
+    const cs = getComputedStyle(el)
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') return boxes
+    const own = asBox(el.getBoundingClientRect())
+    return boxes
+      .map((b) => ({
+        l: Math.max(b.l, own.l),
+        t: Math.max(b.t, own.t),
+        r: Math.min(b.r, own.r),
+        b: Math.min(b.b, own.b),
+      }))
+      .filter((b) => b.r - b.l > 1 && b.b - b.t > 1)
   }
   const out: BasicsFinding[] = []
   const rows = root.querySelectorAll('*')
@@ -4215,7 +4227,9 @@ export function rowOverlap(root: ParentNode = document): BasicsFinding[] {
           for (const x of b.box) {
             const w = Math.min(t.r, x.r) - Math.max(t.l, x.l)
             const h = Math.min(t.b, x.b) - Math.max(t.t, x.t)
-            if (w > 1 && h > 1) {
+            // two text lines: their boxes (the font's ascent and descent) touch a little when the lines are tight; the glyphs overlap only past a third of the shorter line
+            const need = CONTROL.test(b.el.tagName) ? 1 : Math.min(t.b - t.t, x.b - x.t) / 3
+            if (w > 1 && h > need) {
               hit = { a: a.el, b: b.el, w, h }
               break
             }
