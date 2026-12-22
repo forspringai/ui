@@ -3770,172 +3770,6 @@ export function tableLastControlVisible(root: ParentNode = document): BasicsFind
 }
 
 /**
- * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
- * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
- * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
- * `.table-wrap` or `[data-slot=table-container]` frame), a list of rows (a `ul` or `ol` with 3 or more items, most of them rows: a flex or
- * grid item, or one holding a control, tag or signal), a card grid (3 or more `.card` or `[data-slot=card]` children of one box) and a
- * form of rows (4 or more fields). Paragraphs, headings and a list of plain sentences are reading text: their measure is capped for reading
- * (about 65ch) on purpose and is never read. A block narrower than 50 percent of the window is a finding, unless something other than its
- * own ancestors fills the space to its right (a chart or a second column beside it, found by looking at points to its right). Blocks
- * in one column are one finding, naming the first and counting the rest. Reported with the element and its measured width. Page only,
- * like one-h1.
- */
-export function emptyWidth(root: ParentNode = document): BasicsFinding[] {
-  const r1 = (n: number) => Math.round(n * 10) / 10
-  const path = (el: Element): string => {
-    const parts: string[] = []
-    for (
-      let n: Element | null = el;
-      n && n !== document.documentElement && parts.length < 3;
-      n = n.parentElement
-    ) {
-      let seg = n.tagName.toLowerCase()
-      if (n.id) {
-        parts.unshift(`${seg}#${n.id}`)
-        break
-      }
-      const classes = [...n.classList].slice(0, 2)
-      if (classes.length) seg += '.' + classes.join('.')
-      parts.unshift(seg)
-    }
-    return parts.join(' > ')
-  }
-  const WIDE = 1920
-  const SHARE = 0.5
-  const out: BasicsFinding[] = []
-  const win = typeof window === 'undefined' ? null : window
-  if (!win || !(win.innerWidth >= WIDE)) return out
-  const vw = win.innerWidth
-  const mains = [...root.querySelectorAll('main, [role="main"]')].filter(
-    (m) => !m.parentElement?.closest('main, [role="main"]'),
-  )
-  if (!mains.length) return out
-  const seen = new Set<Element>()
-  const blocks: { el: Element; kind: string }[] = []
-  const add = (el: Element, kind: string) => {
-    if (seen.has(el)) return
-    if (!el.checkVisibility({ visibilityProperty: true })) return
-    // a dialog, a popover, a fixed box or the kit's page chrome is not the page's column
-    if (el.closest('dialog, [role="dialog"], [popover], nav, aside, header, footer')) return
-    if (el.closest('[data-ui-audit-specimen]')) return
-    for (let n: Element | null = el; n; n = n.parentElement)
-      if (getComputedStyle(n).position === 'fixed') return
-    seen.add(el)
-    blocks.push({ el, kind })
-  }
-  // a row of a list: a block, list item, flex or grid box that spans its list (an inline chip or a legend entry that flows is not a row), holding
-  // more than text
-  const isRow = (li: Element, list: Element): boolean => {
-    const d = getComputedStyle(li).display
-    if (/^inline/.test(d)) return false
-    if (li.getBoundingClientRect().width < list.getBoundingClientRect().width * 0.8) return false
-    if (/flex|grid/.test(d)) return true
-    return li.querySelector('button, input, select, textarea, form, .tag, .signal, .badge') !== null
-  }
-  // a box the kit makes narrow on purpose: a card on a narrow page (sign-in, org picker, a refusal), a dialog, a menu, a combobox
-  const narrowByDesign = (el: Element): boolean =>
-    el.closest(
-      '.card.std-page, main.narrow, .narrow, .multi-combobox, [role="listbox"], [role="menu"]',
-    ) !== null
-  for (const main of mains) {
-    for (const t of main.querySelectorAll('table')) {
-      if (t.parentElement?.closest('table')) continue
-      const rows = t.querySelectorAll('tbody tr, :scope > tr')
-      if (rows.length < 3 || (rows[0]?.children.length ?? 0) < 2) continue
-      add(t.closest('.table-wrap, [data-slot="table-container"]') ?? t, 'table')
-    }
-    for (const l of main.querySelectorAll('ul, ol')) {
-      if (l.parentElement?.closest('ul, ol, table')) continue
-      const items = [...l.children].filter((c) => c.tagName === 'LI')
-      if (items.length < 3) continue
-      if (items.filter((i) => isRow(i, l)).length * 2 < items.length) continue
-      if (narrowByDesign(l)) continue
-      add(l, 'list of rows')
-    }
-    const grids = new Map<Element, number>()
-    for (const c of main.querySelectorAll('.card, [data-slot="card"]'))
-      if (c.parentElement) grids.set(c.parentElement, (grids.get(c.parentElement) ?? 0) + 1)
-    for (const [box, n] of grids) if (n >= 3) add(box, 'card grid')
-    for (const f of main.querySelectorAll('form')) {
-      if (f.matches('[role="search"], .table-search, .table-select')) continue
-      const fields = [...f.querySelectorAll('input, select, textarea')].filter(
-        (e) =>
-          !e.matches('[type="hidden"], [type="submit"], [type="button"], [type="reset"]') &&
-          e.checkVisibility(),
-      )
-      // a form in a card or on a narrow page is a card's form, narrow on purpose; a form of rows is one whose fields span it
-      if (narrowByDesign(f) || f.closest('.card')) continue
-      const fw = f.getBoundingClientRect().width
-      if (
-        fields.length >= 4 &&
-        fields.filter((e) => e.getBoundingClientRect().width >= fw * 0.6).length >= 3
-      )
-        add(f, 'form of rows')
-    }
-  }
-  // blocks that share a row with others (a board's columns, two panes) are read as the row they make: the box that holds them. The kit's
-  // own chrome beside a column (a menu, an aside) is not one of them
-  const FRAME_CHROME = 'nav, aside, header, footer, script, style, template, .menu-side'
-  const rowOf = (el: Element): Element => {
-    for (let n: Element = el; n.parentElement && !mains.includes(n); n = n.parentElement) {
-      const nr = n.getBoundingClientRect()
-      const beside = [...n.parentElement.children].some((c) => {
-        if (c === n || c.matches(FRAME_CHROME) || !c.checkVisibility()) return false
-        const pos = getComputedStyle(c).position
-        if (pos === 'absolute' || pos === 'fixed') return false
-        const cr = c.getBoundingClientRect()
-        const shared = Math.min(nr.bottom, cr.bottom) - Math.max(nr.top, cr.top)
-        return (
-          cr.width > 0 &&
-          shared > 0.5 * Math.min(nr.height, cr.height) &&
-          (cr.right <= nr.left + 1 || cr.left >= nr.right - 1)
-        )
-      })
-      if (beside && n.parentElement !== document.body) return n.parentElement
-    }
-    return el
-  }
-  const columns = new Map<string, { el: Element; kind: string; w: number; more: number }>()
-  for (const { el: block, kind } of blocks) {
-    const el = rowOf(block)
-    const r = el.getBoundingClientRect()
-    if (r.width <= 0 || r.height <= 0) continue
-    if (r.width >= vw * SHARE) continue
-    // something else beside it, not one of its own ancestors: the space is used
-    let used = false
-    const free = vw - r.right
-    if (free > 16) {
-      for (const g of [0.1, 0.35, 0.6, 0.9])
-        for (const f of [0.25, 0.5, 0.75]) {
-          const hit = document.elementFromPoint(r.right + free * g, r.top + r.height * f)
-          if (hit && hit !== document.documentElement && hit !== document.body && !hit.contains(el))
-            used = true
-        }
-    }
-    if (used) continue
-    const key = `${Math.round(r.left)}:${Math.round(r.width)}`
-    const prev = columns.get(key)
-    if (prev) prev.more++
-    else columns.set(key, { el, kind, w: r.width, more: 0 })
-  }
-  for (const { el, kind, w, more } of columns.values()) {
-    if (out.length >= 20) break
-    const r = el.getBoundingClientRect()
-    out.push({
-      rule: 'empty-width',
-      selector: path(el),
-      message: `${kind} ${path(el)} is ${r1(w)} px wide in a ${vw} px window, ${r1((w / vw) * 100)} percent: its column leaves ${r1(vw - r.right)} px blank to its right${more ? ` (${more} more block${more === 1 ? '' : 's'} in the same column)` : ''}`,
-      expected: `a table, list of rows, card grid or form of rows uses at least ${SHARE * 100} percent of a window of ${WIDE} px or more; only reading text keeps a measure of about 65ch`,
-      note: 'a page frame capped for reading (920 or 760 px) holds rows in a strip with the window blank beside it: lift the cap for a page with rows, as D-250 and D-254 do for a table, or lay the rows out in more columns (D-259)',
-      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
-      error: true,
-    })
-  }
-  return out
-}
-
-/**
  * width-mismatch (D-294, ticks lys, ghi and tbo): the blocks of one page column end at one edge, and the column ends where the bar ends.
  * Always an error. Read in `main`, down through wrappers that draw nothing; a wrapper narrower than its parent is a column of its own.
  * Only a block that DRAWS its edge is read (a card, a list, a table, a notice, a divider): the end of a paragraph, a button, a heading
@@ -4143,6 +3977,172 @@ export function widthMismatch(root: ParentNode = document): BasicsFinding[] {
     }
   }
   return out.slice(0, 20)
+}
+
+/**
+ * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
+ * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
+ * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
+ * `.table-wrap` or `[data-slot=table-container]` frame), a list of rows (a `ul` or `ol` with 3 or more items, most of them rows: a flex or
+ * grid item, or one holding a control, tag or signal), a card grid (3 or more `.card` or `[data-slot=card]` children of one box) and a
+ * form of rows (4 or more fields). Paragraphs, headings and a list of plain sentences are reading text: their measure is capped for reading
+ * (about 65ch) on purpose and is never read. A block narrower than 50 percent of the window is a finding, unless something other than its
+ * own ancestors fills the space to its right (a chart or a second column beside it, found by looking at points to its right). Blocks
+ * in one column are one finding, naming the first and counting the rest. Reported with the element and its measured width. Page only,
+ * like one-h1.
+ */
+export function emptyWidth(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const WIDE = 1920
+  const SHARE = 0.5
+  const out: BasicsFinding[] = []
+  const win = typeof window === 'undefined' ? null : window
+  if (!win || !(win.innerWidth >= WIDE)) return out
+  const vw = win.innerWidth
+  const mains = [...root.querySelectorAll('main, [role="main"]')].filter(
+    (m) => !m.parentElement?.closest('main, [role="main"]'),
+  )
+  if (!mains.length) return out
+  const seen = new Set<Element>()
+  const blocks: { el: Element; kind: string }[] = []
+  const add = (el: Element, kind: string) => {
+    if (seen.has(el)) return
+    if (!el.checkVisibility({ visibilityProperty: true })) return
+    // a dialog, a popover, a fixed box or the kit's page chrome is not the page's column
+    if (el.closest('dialog, [role="dialog"], [popover], nav, aside, header, footer')) return
+    if (el.closest('[data-ui-audit-specimen]')) return
+    for (let n: Element | null = el; n; n = n.parentElement)
+      if (getComputedStyle(n).position === 'fixed') return
+    seen.add(el)
+    blocks.push({ el, kind })
+  }
+  // a row of a list: a block, list item, flex or grid box that spans its list (an inline chip or a legend entry that flows is not a row), holding
+  // more than text
+  const isRow = (li: Element, list: Element): boolean => {
+    const d = getComputedStyle(li).display
+    if (/^inline/.test(d)) return false
+    if (li.getBoundingClientRect().width < list.getBoundingClientRect().width * 0.8) return false
+    if (/flex|grid/.test(d)) return true
+    return li.querySelector('button, input, select, textarea, form, .tag, .signal, .badge') !== null
+  }
+  // a box the kit makes narrow on purpose: a card on a narrow page (sign-in, org picker, a refusal), a dialog, a menu, a combobox
+  const narrowByDesign = (el: Element): boolean =>
+    el.closest(
+      '.card.std-page, main.narrow, .narrow, .multi-combobox, [role="listbox"], [role="menu"]',
+    ) !== null
+  for (const main of mains) {
+    for (const t of main.querySelectorAll('table')) {
+      if (t.parentElement?.closest('table')) continue
+      const rows = t.querySelectorAll('tbody tr, :scope > tr')
+      if (rows.length < 3 || (rows[0]?.children.length ?? 0) < 2) continue
+      add(t.closest('.table-wrap, [data-slot="table-container"]') ?? t, 'table')
+    }
+    for (const l of main.querySelectorAll('ul, ol')) {
+      if (l.parentElement?.closest('ul, ol, table')) continue
+      const items = [...l.children].filter((c) => c.tagName === 'LI')
+      if (items.length < 3) continue
+      if (items.filter((i) => isRow(i, l)).length * 2 < items.length) continue
+      if (narrowByDesign(l)) continue
+      add(l, 'list of rows')
+    }
+    const grids = new Map<Element, number>()
+    for (const c of main.querySelectorAll('.card, [data-slot="card"]'))
+      if (c.parentElement) grids.set(c.parentElement, (grids.get(c.parentElement) ?? 0) + 1)
+    for (const [box, n] of grids) if (n >= 3) add(box, 'card grid')
+    for (const f of main.querySelectorAll('form')) {
+      if (f.matches('[role="search"], .table-search, .table-select')) continue
+      const fields = [...f.querySelectorAll('input, select, textarea')].filter(
+        (e) =>
+          !e.matches('[type="hidden"], [type="submit"], [type="button"], [type="reset"]') &&
+          e.checkVisibility(),
+      )
+      // a form in a card or on a narrow page is a card's form, narrow on purpose; a form of rows is one whose fields span it
+      if (narrowByDesign(f) || f.closest('.card')) continue
+      const fw = f.getBoundingClientRect().width
+      if (
+        fields.length >= 4 &&
+        fields.filter((e) => e.getBoundingClientRect().width >= fw * 0.6).length >= 3
+      )
+        add(f, 'form of rows')
+    }
+  }
+  // blocks that share a row with others (a board's columns, two panes) are read as the row they make: the box that holds them. The kit's
+  // own chrome beside a column (a menu, an aside) is not one of them
+  const FRAME_CHROME = 'nav, aside, header, footer, script, style, template, .menu-side'
+  const rowOf = (el: Element): Element => {
+    for (let n: Element = el; n.parentElement && !mains.includes(n); n = n.parentElement) {
+      const nr = n.getBoundingClientRect()
+      const beside = [...n.parentElement.children].some((c) => {
+        if (c === n || c.matches(FRAME_CHROME) || !c.checkVisibility()) return false
+        const pos = getComputedStyle(c).position
+        if (pos === 'absolute' || pos === 'fixed') return false
+        const cr = c.getBoundingClientRect()
+        const shared = Math.min(nr.bottom, cr.bottom) - Math.max(nr.top, cr.top)
+        return (
+          cr.width > 0 &&
+          shared > 0.5 * Math.min(nr.height, cr.height) &&
+          (cr.right <= nr.left + 1 || cr.left >= nr.right - 1)
+        )
+      })
+      if (beside && n.parentElement !== document.body) return n.parentElement
+    }
+    return el
+  }
+  const columns = new Map<string, { el: Element; kind: string; w: number; more: number }>()
+  for (const { el: block, kind } of blocks) {
+    const el = rowOf(block)
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    if (r.width >= vw * SHARE) continue
+    // something else beside it, not one of its own ancestors: the space is used
+    let used = false
+    const free = vw - r.right
+    if (free > 16) {
+      for (const g of [0.1, 0.35, 0.6, 0.9])
+        for (const f of [0.25, 0.5, 0.75]) {
+          const hit = document.elementFromPoint(r.right + free * g, r.top + r.height * f)
+          if (hit && hit !== document.documentElement && hit !== document.body && !hit.contains(el))
+            used = true
+        }
+    }
+    if (used) continue
+    const key = `${Math.round(r.left)}:${Math.round(r.width)}`
+    const prev = columns.get(key)
+    if (prev) prev.more++
+    else columns.set(key, { el, kind, w: r.width, more: 0 })
+  }
+  for (const { el, kind, w, more } of columns.values()) {
+    if (out.length >= 20) break
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'empty-width',
+      selector: path(el),
+      message: `${kind} ${path(el)} is ${r1(w)} px wide in a ${vw} px window, ${r1((w / vw) * 100)} percent: its column leaves ${r1(vw - r.right)} px blank to its right${more ? ` (${more} more block${more === 1 ? '' : 's'} in the same column)` : ''}`,
+      expected: `a table, list of rows, card grid or form of rows uses at least ${SHARE * 100} percent of a window of ${WIDE} px or more; only reading text keeps a measure of about 65ch`,
+      note: 'a page frame capped for reading (920 or 760 px) holds rows in a strip with the window blank beside it: lift the cap for a page with rows, as D-250 and D-254 do for a table, or lay the rows out in more columns (D-259)',
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
 }
 
 /**

@@ -300,6 +300,18 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  */
 export declare function tableLastControlVisible(root?: ParentNode): BasicsFinding[];
 /**
+ * width-mismatch (D-294, ticks lys, ghi and tbo): the blocks of one page column end at one edge, and the column ends where the bar ends.
+ * Always an error. Read in `main`, down through wrappers that draw nothing; a wrapper narrower than its parent is a column of its own.
+ * Only a block that DRAWS its edge is read (a card, a list, a table, a notice, a divider): the end of a paragraph, a button, a heading
+ * or an open form is no edge an eye sees, so the reading measure (D-134) and `.form`'s fields never count. Three cases: (1) a drawn
+ * block starts on the column's edge and ends 4 px or more before another drawn block that starts there too; a group of cards is read
+ * as the row it makes; (2) the cards of one wrapping row have different widths; (3) in a window of 1280 px or wider, under ui's bar,
+ * the column's drawn blocks end 4 px or more from the bar's content edge. Left out: a block that does not start on the column's edge
+ * (centred, inset, or a band to the window's sides), columns side by side, a box no taller than a control (a tag, a button), media, dialogs, menus and controls, a
+ * box that scrolls sideways, and a narrow column centred under the bar (a sign-in card).
+ */
+export declare function widthMismatch(root?: ParentNode): BasicsFinding[];
+/**
  * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
  * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
  * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
@@ -312,18 +324,6 @@ export declare function tableLastControlVisible(root?: ParentNode): BasicsFindin
  * like one-h1.
  */
 export declare function emptyWidth(root?: ParentNode): BasicsFinding[];
-/**
- * width-mismatch (D-294, ticks lys, ghi and tbo): the blocks of one page column end at one edge, and the column ends where the bar ends.
- * Always an error. Read in `main`, down through wrappers that draw nothing; a wrapper narrower than its parent is a column of its own.
- * Only a block that DRAWS its edge is read (a card, a list, a table, a notice, a divider): the end of a paragraph, a button, a heading
- * or an open form is no edge an eye sees, so the reading measure (D-134) and `.form`'s fields never count. Three cases: (1) a drawn
- * block starts on the column's edge and ends 4 px or more before another drawn block that starts there too; a group of cards is read
- * as the row it makes; (2) the cards of one wrapping row have different widths; (3) in a window of 1280 px or wider, under ui's bar,
- * the column's drawn blocks end 4 px or more from the bar's content edge. Left out: a block that does not start on the column's edge
- * (centred, inset, or a band to the window's sides), columns side by side, a box no taller than a control (a tag, a button), media, dialogs, menus and controls, a
- * box that scrolls sideways, and a narrow column centred under the bar (a sign-in card).
- */
-export declare function widthMismatch(root?: ParentNode): BasicsFinding[];
 /**
  * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
  * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
