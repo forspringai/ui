@@ -4,7 +4,7 @@ lede: Figuren er en kugle med en fjeder i midten. Den ser altid ens ud. Kun farv
 hero: logo
 ---
 ## Produkternes logoer
-Figuren har produktets farve. Navnet har altid tekstens farve.
+Figuren har produktets farve. Navnet har altid tekstens farve. Forsprings egen figur har også tekstens farve.
 
 :::logo spring
 :::
@@ -53,7 +53,7 @@ Figuren står alene tre steder:
 Alle andre steder bruger du hele logoet. Det gælder også en forside og en plakat.
 
 ## Filerne
-Hvert produkt har sin mappe i kittet: `dist/brand/<produkt>/`. Forsprings egen er `dist/brand/forspring/`. Brug filen som den er.
+Hvert produkt har sin mappe i kittet: `dist/brand/<produkt>/`. Forsprings egen er `dist/brand/forspring/`. Brug filen som den er. Du kan også hente [alle logoer, skrifter og farver i én fil](forspring-brand.zip) (kit v{{version}}).
 - `brand/<produkt>/logo.svg` er figur og navn i én fil. Brug den hvor siden ikke har en bar: på titelsliden og i et dokument og på en forside eller en plakat. En side har den højst én gang.
 - `brand/<produkt>/mark.svg` er figuren alene. Brug den i baren og i et mønster (se [Hvornår figuren står alene](#hvornår-figuren-står-alene)).
 - `brand/<produkt>/favicon.svg` er ikonet i browserens fane.

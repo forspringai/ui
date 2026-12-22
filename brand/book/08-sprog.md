@@ -33,6 +33,7 @@ Skriv det der sker for læseren. Lov ikke mere end vi kan vise.
 - En engelsk side følger de samme regler: pointen først, korte sætninger og næsten ingen kommaer. Undgå hype, udråbstegn, lange tankestreger og emojis.
 - En side har ét sprog. Sæt `lang="en"` på `html`.
 - Det der skifter er sproget. En markedsside skriver you til virksomheden. Beløb og datoer skrives på engelsk: USD 1,550 og 1 December 2026.
+- Eksempler er mærket på engelsk. Eksempeltal hedder example figure. Et eksempel på et citat hedder example quote.
 - Knapper og kittets egne ord findes på begge sprog. Brug kittets engelske ord og skriv dem ikke om.
 
-Den lange vejledning med eksempler og ordliste står i `brand/voice.md`.
+Den lange vejledning med eksempler og ordliste står i [`brand/voice.md`](https://github.com/forspringai/ui/blob/main/brand/voice.md) i kittets repo. Den følger ikke med når kittet installeres.

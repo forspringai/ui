@@ -8,11 +8,14 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   BookProblem,
+  MARKETING_CSS,
   proseProblems,
   renderBook,
   resolvePlaceholder,
   SAMPLES,
+  SLIDE_CSS,
 } from '../scripts/book.ts'
+import { BRAND_ZIP } from '../scripts/brand-zip.ts'
 import { model } from '../src/emit.ts'
 import { VERSION } from '../src/html.ts'
 
@@ -228,6 +231,8 @@ describe('the book as written', () => {
       for (const [, href] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
         // an absolute path is an example app's own address in a sample (the bar's "/", a form's "/kunder"), not a page of the book
         if (/^(https?:|mailto:|\/)/.test(href!)) continue
+        // the brand files in one zip, which infra/design-worker/build.sh makes beside the pages (test/design-worker-site.test.ts)
+        if (href === BRAND_ZIP) continue
         const [file, hash = ''] = href!.split('#')
         const target = file ? files[`book/${file}`] : text
         expect(target, `${name}: ${href}`).toBeDefined()
@@ -352,6 +357,25 @@ describe('the book as written', () => {
     expect(poster).not.toContain('mark')
   })
 
+  // On a phone the notes about the smallest page stood between "Kopiér den og byg videre" and the code (the read of 22 Dec).
+  test('a whole page to copy stands right after the words that lead to it, before the notes', () => {
+    let pages = 0
+    for (const name of ['book/09-slides.html', 'book/12-agenter.html'])
+      for (const section of files[name]!.split('<section>').slice(1)) {
+        if (!section.includes('<code>&lt;!doctype html')) continue
+        pages++
+        expect(section, name).not.toContain('book-pair')
+        const [before, after] = section.split('<pre class="book-pre"')
+        expect(before!.trimEnd(), name).toMatch(/<\/(p|ul)>$/)
+        if (name.includes('12')) {
+          expect(before).toMatch(/Kopiér den og byg videre\./)
+          expect(before).not.toContain('<li>')
+          expect(after).toContain('<li>')
+        }
+      }
+    expect(pages).toBe(3)
+  })
+
   test('every sample is drawn, every page has its stylesheets', () => {
     expect(files['book/06-komponenter.html']).toContain('data-sample="button"')
     for (const [name, text] of Object.entries(files)) {
@@ -360,6 +384,18 @@ describe('the book as written', () => {
       expect(text).toContain(`href="${up}components.css"`)
     }
   })
+})
+
+// A CSS variable does not work inside @media, so the number is written there: it is one of the kit's breakpoints (page 05).
+test('every @media in the CSS the book gives a reader stands at a breakpoint of the kit', () => {
+  for (const css of [MARKETING_CSS, SLIDE_CSS]) {
+    const widths = [...css.matchAll(/@media \((?:max|min)-width: (\d+)px\)/g)].map((x) =>
+      Number(x[1]),
+    )
+    expect(widths.length).toBeGreaterThan(0)
+    for (const w of widths) expect(Object.values(m.breakpoint)).toContain(w)
+    expect(css.match(/@media/g)).toHaveLength(widths.length)
+  }
 })
 
 const URL_OK =

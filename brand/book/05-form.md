@@ -37,6 +37,7 @@ Afstanden mellem to blokke er et rytmetrin. En stak blokke har én afstand.
 - Telefon til og med {{breakpoint:phone}}: én kolonne. I CSS skrives det `@media (max-width: 560px)`.
 - Tablet til og med {{breakpoint:tablet}}: sidemenuen foldes sammen.
 - Bred fra {{breakpoint:wide}}: siden har sin fulde bredde. Indholdet bliver ikke bredere.
+- Skriv tallet i `@media`. En CSS-variabel virker ikke dér. Brug kun tallene her. Alle andre steder skriver du en variabel og aldrig et tal.
 
 :::sample breakpoints
 :::

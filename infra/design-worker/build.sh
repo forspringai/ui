@@ -29,6 +29,15 @@ cp -R dist/brand "$site/brand"
 cp fonts/*.woff2 "$site/fonts/"
 # The pages' share images (og:image, D-289), drawn beforehand and committed: the builder has no browser.
 cp brand/book/share/*.png "$site/share/"
+# Every logo, font and token of this commit in one file: page 01 links it.
+node scripts/brand-zip.ts "$site/forspring-brand.zip"
+# A file a page links beside the pages must be in the site: a link to nothing stops the build.
+for f in $(grep -ohE 'href="[^":/#]+"' "$site"/*.html | sed 's/^href="//; s/"$//' | sort -u); do
+  if [ ! -f "$site/$f" ]; then
+    echo "design-worker: a page links $f, which is not in the site" >&2
+    exit 1
+  fi
+done
 # Every page says "Kit v<version>" (scripts/book.ts); <!--build--> right after it becomes the short sha. A reader sees no branch name.
 for f in "$site"/*.html; do
   sed -i "s|<!--build-->| · ${short}|g" "$f"

@@ -36,6 +36,7 @@ import {
   VERSION,
 } from '../src/html.ts'
 import { renderShareImages, type Shared } from './book-share.ts'
+import { BRAND_ZIP } from './brand-zip.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -126,22 +127,50 @@ export const FOOTER_CSS = 'body > footer { margin-block-start: var(--rhythm-sect
 export const SLIDE_CSS = `.slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .slide > * { margin: 0; }
-.slide h1, .slide-figure { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
+.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
 .slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
 .slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
+.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-11); inline-size: auto; }
+/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
+.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
 }`
 
-/** The five slide types as page 09 shows them; `base` is where the page serves the kit's brand/ folder. */
+/**
+ * The five slide types of page 09: the type's name, which is the book's word and never stands on a slide, and the slide. The small
+ * label on a slide is its topic: an agent that had only the book wrote "Titel" and "Tal" on the slides of a real page.
+ */
+const SLIDES = (base: string): { type: string; slide: Html }[] => [
+  {
+    type: 'Titel',
+    slide: html`<p class="slide-topic">Kundeservice</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="${`${base}forspring/logo.svg`}" alt="Forspring" height="44">`,
+  },
+  {
+    type: 'Udsagn',
+    slide: html`<p class="slide-topic">Svartid</p><h2>Vi svarer jeres kunder når I ikke kan nå det.</h2><p>Tilbuddet er skrevet når I er tilbage på kontoret.</p>`,
+  },
+  {
+    type: 'To kolonner',
+    slide: html`<p class="slide-topic">Plan</p><h2>Start småt eller bredt</h2><div class="slide-cols"><div><h3>Start småt</h3><p>Én opgave i én afdeling.</p></div><div><h3>Start bredt</h3><p>Tre opgaver på én gang.</p></div></div>`,
+  },
+  {
+    type: 'Tal',
+    slide: html`<p class="slide-topic">Status</p><strong class="slide-number">41</strong><p>henvendelser i april</p><p class="slide-source">Kilde: Acme A/S, 2026 (eksempeltal)</p>`,
+  },
+  {
+    type: 'Afslutning',
+    slide: html`<p class="slide-topic">Opstart</p><h2>Skal vi begynde i januar?</h2><p>Book et møde.</p>`,
+  },
+]
+
+/** The slides as a page has them (page 09's page to copy); `base` is where the page serves the kit's brand/ folder. */
 export const slidesMarkup = (base: string): string =>
   String(
-    html`<ul class="slides"><li class="slide"><p class="slide-type">Titel</p><h1>Oplæg til jeres bestyrelse</h1><img class="slide-logo" src="${`${base}forspring/logo.svg`}" alt="Forspring" height="44"></li><li class="slide"><p class="slide-type">Udsagn</p><h2>Vi svarer jeres kunder når I ikke kan nå det.</h2><p>Tilbuddet er skrevet når I er tilbage på kontoret.</p></li><li class="slide"><p class="slide-type">To kolonner</p><h2>Start småt eller bredt</h2><div class="slide-cols"><div><h3>Start småt</h3><p>Én opgave i én afdeling.</p></div><div><h3>Start bredt</h3><p>Tre opgaver på én gang.</p></div></div></li><li class="slide"><p class="slide-type">Tal</p><strong class="slide-figure">41</strong><p>henvendelser i april</p><p class="slide-source">Kilde: Acme A/S, 2026 (eksempeltal)</p></li><li class="slide"><p class="slide-type">Afslutning</p><h2>Skal vi begynde i januar?</h2><p>Book et møde.</p></li></ul>`,
+    html`<ul class="slides">${SLIDES(base).map(({ slide }) => html`<li class="slide">${slide}</li>`)}</ul>`,
   )
 
 /** A rule broken in a page: the message starts with file:line. */
@@ -157,8 +186,9 @@ const tiles = (doHtml: Html, doNote: string, dontHtml: Html, dontNote: string): 
 
 export const SAMPLES: Record<string, () => Html> = {
   // The slide and hero samples hold an h1 of their own: a specimen on a book page that has its own h1 (one-h1 skips it).
+  // Each stands under the name of its type, outside the slide.
   slides: () =>
-    html`<div data-ui-audit-specimen data-lockup-sample>${raw(slidesMarkup('../brand/'))}</div>`,
+    html`<div data-ui-audit-specimen data-lockup-sample><ul class="slides">${SLIDES('../brand/').map(({ type, slide }) => html`<li class="book-slide-type"><small>${type}</small><div class="slide">${slide}</div></li>`)}</ul></div>`,
   hero: () =>
     html`<div class="hero" data-ui-audit-specimen><h1>Hjemmesider der svarer jeres kunder</h1><p class="lede">I får en side der er hurtig og let at læse.</p><a class="button" href="/kontakt">Book et møde</a></div>`,
   steps: () =>
@@ -290,7 +320,7 @@ export const SAMPLES: Record<string, () => Html> = {
     tiles(
       html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser', variant: 'ghost' })}</div>`,
       'Én farvet handling pr. side.',
-      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Hent guiden' })}</div>`,
+      html`<div class="book-row">${button({ label: 'Book et møde' })}${button({ label: 'Se priser' })}</div>`,
       'To farvede knapper kæmper om samme blik.',
     ),
   audit: () =>
@@ -353,10 +383,12 @@ export const SAMPLES: Record<string, () => Html> = {
   notice: () =>
     html`<div class="book-stack">${notice({ tone: 'info', text: 'Acme har ændret prisen fra første i måneden.', lang: 'da' })}${notice({ tone: 'success', text: 'Fakturaen er sendt til Globex.', lang: 'da' })}${notice({ tone: 'warning', text: 'Abonnementet udløber om otte dage.', lang: 'da' })}${notice({ tone: 'error', text: 'Betalingen blev afvist.', lang: 'da' })}</div>`,
   tag: () =>
-    html`<div class="book-row">${tag('Kunde')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Ny', 'primary')}</div>`,
+    html`<div class="book-row">${tag('Kunde')}${tag('Sendt')}${tag('Betalt', 'success')}${tag('Forfalden', 'warning')}${tag('Afvist', 'danger')}${tag('Ny', 'primary')}</div>`,
+  // The tag and the text in one div: a card spaces two paragraphs 16 px and a row of buttons 24 px, two steps in one stack, which
+  // block-gap reports.
   card: () =>
     card(
-      html`<h3>Acme A/S</h3><p>Kunde siden 2021. Tre aktive abonnementer.</p><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
+      html`<h3>Acme A/S</h3><div><p>${tag('Betalt', 'success')}</p><p>Kunde siden 2021. Tre aktive abonnementer.</p></div><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
     ),
   table: () => {
     const open = (who: string) =>
@@ -574,7 +606,7 @@ const TABLES: Record<string, (m: Model) => Html> = {
           const f = faceOf(ladder, step)
           // Drawn at the size it names, on a phone too: the -min step beside it is the one a phone uses. The words are short enough
           // for the widest step to stand on one line at 390.
-          return html`<li class="book-typerow"><code>${ladder}-${step}</code><small>${px(size)} · ${FONT_NAME[f.font]} ${f.weight}${f.upper ? ' · store bogstaver' : ''} · linjehøjde ${da(m.leading[ladder]![step]!)}</small><span class="book-typesample"${raw(f.upper ? ' data-eyebrow' : '')} style="${`font-size:${size}px;line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase;color:var(--muted-foreground)' : ''}`}">Vi svarer</span></li>`
+          return html`<li class="book-typerow"><code>${ladder}-${step}</code><small>${[`${FONT_NAME[f.font]} ${f.weight}`, ...(f.upper ? ['store bogstaver'] : []), `linjehøjde ${da(m.leading[ladder]![step]!)}`].reduce<Html>((line, part) => html`${line} <span class="book-nowrap">· ${part}</span>`, html`${px(size)}`)}</small><span class="book-typesample"${raw(f.upper ? ' data-eyebrow' : '')} style="${`font-size:${size}px;line-height:${m.leading[ladder]![step]};font-family:var(--font-${f.font});font-weight:${f.weight}${f.upper ? ';text-transform:uppercase;color:var(--muted-foreground)' : ''}`}">Vi svarer</span></li>`
         })}</ul></section>`,
     )}</div>`,
 }
@@ -583,6 +615,10 @@ const TABLES: Record<string, (m: Model) => Html> = {
 const ARROW = raw(
   '<svg class="book-arrow" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 )
+
+/** What page 12's card shows: the check as the book tells a reader to run it, and the last two lines a clean run prints. */
+export const AUDIT_FLAGS = ['--widths', '390,1440', '--format', 'text']
+export const AUDIT_CLEAN = ['0 findings', 'ok: no errors']
 
 /** The picture on a page's first screen (front matter hero:). Drawn from the tokens, never typed. */
 const HEROES: Record<string, (m: Model) => Html> = {
@@ -609,7 +645,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   language: () =>
     html`<div class="book-hero-language"><p><small>En knap</small>Book et møde</p><p><small>En fejl</small>Vi kunne ikke gemme. Prøv igen om lidt.</p></div>`,
   slide: () =>
-    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><small>Titel</small><strong>Oplæg til jeres bestyrelse</strong><img src="../brand/forspring/logo.svg" alt="Forspring" height="44"></div></div>`,
+    html`<div class="book-hero-slide"><div class="book-slide book-slide-lead"><small>Kundeservice</small><strong>Oplæg til jeres bestyrelse</strong><img src="../brand/forspring/logo.svg" alt="Forspring" height="44"></div></div>`,
   pattern: () =>
     html`<div class="book-hero-pattern" aria-hidden="true">${Array.from({ length: 12 }, () => html`<img src="../brand/forspring/mark.svg" alt="" width="48" height="48">`)}</div>`,
   // The number on a tile is the contrast of that tile's own words on its own surface, in both themes.
@@ -624,7 +660,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   speed: () =>
     html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}<small>Vores mål i Lighthouse</small></div>`,
   audit: () =>
-    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit &lt;adresse&gt;</code><code><span>390 px lys</span> · <span>390 px mørk</span></code><code><span>1440 px lys</span> · <span>1440 px mørk</span></code><code><b>0</b> fejl · <b>0</b> advarsler</code></div>`,
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit <span>${AUDIT_FLAGS.slice(0, 2).join(' ')}</span> <span>${AUDIT_FLAGS.slice(2).join(' ')}</span> <span>&lt;adresse&gt;</span></code>${AUDIT_CLEAN.map((line) => html`<code><b>${line}</b></code>`)}</div>`,
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span>${ARROW}<span>Tokens</span>${ARROW}<span>Bogen</span></div>`,
   type: () =>
@@ -866,6 +902,8 @@ function inline(c: Ctx, line: number, raw0: string): string {
   t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => {
     const u = href.replace(/&amp;/g, '&')
     if (/^https:\/\//.test(u)) return `<a href="${esc(u)}">${label}</a>`
+    // The one file beside the pages: infra/design-worker/build.sh makes it, and stops when a page links one that is not there.
+    if (u === BRAND_ZIP) return `<a href="${u}">${label}</a>`
     const m = /^(\d\d-[^#]+)\.md(?:#(.+))?$/.exec(u)
     const hash = /^#(.+)$/.exec(u)
     if (hash) {
@@ -1075,7 +1113,10 @@ const WIDE_SAMPLES = ['slides', 'steps', 'pricing']
  */
 const MARKETING_HEADS: Record<string, string> = { steps: 'Tre trin', pricing: 'Priser' }
 
-/** Code longer than this stands under its text at the page's width: beside it the text's column would be empty for a screen or more. */
+/**
+ * Code longer than this, and a whole page to copy, takes the page's width, in its own place among the text: beside it the text's column would be empty for a
+ * screen or more. The words before the code lead to it ("Kopiér den og byg videre") and the notes about it come after.
+ */
 const LONG_CODE = 40
 
 /**
@@ -1096,11 +1137,14 @@ function pairUp(out: string[]): string[] {
       x.startsWith('<div class="book-table"><div class="book-radii"') ||
       x.startsWith('<div class="book-table"><div class="book-spaces"')
     const art = sec.filter(isArt)
-    const longCode = art.some((x) => x.startsWith('<pre') && x.split('\n').length > LONG_CODE)
+    const longCode = art.some(
+      (x) =>
+        x.startsWith('<pre') &&
+        (x.split('\n').length > LONG_CODE || x.includes('<code>&lt;!doctype html')),
+    )
     // A sample of a whole page width (slides, three cards in a row) takes the page's width: in a pair's column it would be a third.
-    if (longCode)
-      res.push(`<section>${[...sec.filter((x) => !isArt(x)), ...art].join('\n')}</section>`)
-    else if (
+    if (
+      longCode ||
       !art.length ||
       art.some((x) => WIDE_SAMPLES.some((w) => x.includes(`data-sample="${w}"`)))
     )
@@ -1146,7 +1190,8 @@ const BOOK_CSS = `
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 44px; inline-size: auto; }
+/* As .slide-logo: the file's free space on the left, a sixth of its height, stands outside the line the title starts on. */
+.book-slide-lead img { block-size: 44px; inline-size: auto; transform: translateX(calc(44px / -6)); }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -1363,6 +1408,8 @@ main .prose code { white-space: nowrap; }
 /** How the book places the marketing and slide samples (not part of what a reader copies). */
 const SAMPLE_CSS = `.book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
 .book-sample .slides { align-items: stretch; justify-items: stretch; }
+.book-slide-type { display: grid; grid-template-rows: auto 1fr; gap: var(--space-2); align-items: stretch; justify-items: stretch; }
+.book-slide-type > small { color: var(--muted-foreground); }
 .book-sample .band { padding-block: 0; }
 .book-sample .band > * { margin-block: 0; }
 .book-sample .band > * + *, .book-sample .hero > * + * { margin-block-start: var(--rhythm-flow); }`

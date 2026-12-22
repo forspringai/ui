@@ -8,7 +8,7 @@ hero: audit
 2. Hent kittet og start fra en af siderne nedenfor. Brug kun rollerne.
 3. Tag logoet fra filerne. Tegn det aldrig.
 4. Skriv teksten efter reglerne i denne bog.
-5. Kør tjekket og ret alt: `ui-audit <adresse>`. En markedsside og en side med slides: `ui-audit --marketing <adresse>`. Har du ingen shell så læs [Uden en shell](#uden-en-shell).
+5. Kør tjekket og ret alt: `ui-audit --widths 390,1440 <adresse>`. En markedsside og en side med slides: `ui-audit --marketing --widths 390,1440 <adresse>`. Har du ingen shell så læs [Uden en shell](#uden-en-shell).
 6. Se siden ved 390 og 1440 px i lys og mørk visning.
 7. Gå reglerne igennem som tjekket ikke kan se: én pointe pr. slide, pointen først, ingen hype, figuren aldrig tegnet om og én farvet knap pr. side.
 
@@ -18,17 +18,19 @@ hero: audit
 Spørg et menneske om ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 
 ## Hent kittet
-- Installér kittet fra et tag: `pnpm add github:forspringai/ui#v{{version}}`. Det er det tag bogen er bygget med. Nyere tags står på [kittets side med tags](https://github.com/forspringai/ui/tags).
+- Installér det nyeste tag, for eksempel `pnpm add github:forspringai/ui#v{{version}}`. Alle tags står på [kittets side med tags](https://github.com/forspringai/ui/tags).
+- Bogen følger main. Er noget her ikke i dit tag endnu, kommer det med i det næste.
 - Kittet ligger nu i `node_modules/@forspring/ui/`. Mappen `dist/` findes altid. Den har de tre CSS-filer og logoerne i `dist/brand/`. Skrifterne ligger ved siden af i `fonts/`.
 - Kopiér `dist/` og `fonts/` side om side til samme mappe på siden, for eksempel `/kit/dist/` og `/kit/fonts/`.
 - Link filerne i denne rækkefølge: `/kit/dist/tokens.css`, `/kit/dist/fonts.css` og `/kit/dist/components.css`. Alle stier i bogens kode passer til den kopi. Logoerne ligger i `/kit/dist/brand/<produkt>/`.
 - `fonts.css` henter skrifterne i `../fonts/` set fra sin egen mappe. Står `fonts/` ikke ved siden af `dist/` får siden ingen skrift.
 - Bogens egne sider ligger i `dist/book/` og linker `../tokens.css`. Det er bogens sti inde i kittet og ikke din side.
-- Tjekket følger med kittet. Kør det med `pnpm exec ui-audit <adresse>`. Første gang skal maskinen have Chromium: `pnpm exec playwright install chromium`.
-- En app med React og Vite følger opskriften i kittets `docs/recipe-app.md`.
+- Tjekket følger med kittet. Første gang skal projektet have Playwright og maskinen Chromium: `pnpm add -D playwright` og så `pnpm exec playwright install chromium`.
+- Kør tjekket med `pnpm exec ui-audit --widths 390,1440 <adresse>`. Sæt `--format text` på hvis et menneske skal læse svaret.
+- En app med React og Vite følger opskriften i [`docs/recipe-app.md`](https://github.com/forspringai/ui/blob/main/docs/recipe-app.md) i kittets repo. Den følger ikke med når kittet installeres.
 
 ## Vælg siden
-En app tjekkes med `ui-audit <adresse>`. En markedsside og en side med slides tjekkes med `ui-audit --marketing <adresse>`.
+En app tjekkes med `ui-audit --widths 390,1440 <adresse>`. En markedsside og en side med slides tjekkes med `ui-audit --marketing --widths 390,1440 <adresse>`.
 
 | Opgave | Start fra |
 | --- | --- |
@@ -193,7 +195,7 @@ main.bands { padding-block-end: 0; }
 - En flade har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. Inde i en flade står blokkene `--rhythm-flow` fra hinanden. Det er de tal tjekket `block-gap` venter med `--marketing`.
 - Den store h1 står kun i `hero`. En pris har klassen `price` og et citat klassen `quote` (se [Skrift](04-skrift.md#den-store-overskrift)). Mønstrene står på [Komponenter](06-komponenter.md#tre-kort-på-en-række).
 - Siden har én farvet knap. Den står i toppen. Priskortene har ingen knap.
-- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing`. Det kræver også delingsbillede og produkternes række i footeren (se [Markedssider](11-hjemmesider.md)).
+- Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing --widths 390,1440 <adresse>`. Det kræver også et delingsbillede (se [Markedssider](11-hjemmesider.md)) og en række i footeren med links til de seks produkter.
 
 ## Uden en shell
 En agent uden shell kan ikke køre `ui-audit`. Den kan ikke selv se siden heller.
@@ -219,4 +221,4 @@ Det her måler tjekket. Du kan selv overholde det når du skriver koden:
 - Slå aldrig en regel fra og skriv aldrig selv en undtagelse. Et menneske afgør det.
 
 ## Regler og filer
-Regelfilen er kittets `docs/usage.md`. Den nævner hver regel tjekket kender ved navn. Afsnittet „Before you call a page done“ siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel `block-gap` eller `stacked-touch`. Det tjekket ikke kan se står i punkt 7 ovenfor.
+Regelfilen er [`docs/usage.md`](https://github.com/forspringai/ui/blob/main/docs/usage.md) i kittets repo. Den følger ikke med når kittet installeres. Den forklarer de fleste regler ved navn. Afsnittet „Before you call a page done“ siger hvornår en side er færdig. Tjekket skriver reglens navn ved hver melding, for eksempel `block-gap` eller `stacked-touch`. Det tjekket ikke kan se står i punkt 7 ovenfor.
