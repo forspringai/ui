@@ -70,7 +70,7 @@ body > footer { margin-block-start: var(--rhythm-section); }
 ```
 
 ## Oplæg til skærm
-Et oplæg fra Forspring starter altid fra skabelonen `brand/templates/slides/`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates/slides) og følger ikke med når kittet installeres. Et nyt oplæg er to kommandoer i repoet.
+Et oplæg fra Forspring starter altid fra skabelonen `brand/templates/slides/`. Den ligger i [kittets repo](https://github.com/forspringai/ui/tree/main/brand/templates/slides) og følger ikke med når kittet installeres. Et nyt oplæg er to kommandoer. Hent en kopi af repoet og kør `pnpm install` først. Tjekket skal også bruge Chromium: `pnpm exec playwright install chromium`.
 
 ```sh
 pnpm slides new ~/oplaeg/acme --title "Tilbud samme dag"

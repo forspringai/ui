@@ -89,7 +89,7 @@ Mærke og tekst står i én `div` mellem titlen og knapperne. Så er der {{rhyth
   <h3>Acme A/S</h3>
   <div>
     <p><span class="tag success">Betalt</span></p>
-    <p>Kunde siden 2021. Tre aktive abonnementer.</p>
+    <p>Fast kunde. Fakturaen sendes på mail.</p>
   </div>
   <div class="actions">
     <button class="ghost" type="button">Åbn kunden</button>

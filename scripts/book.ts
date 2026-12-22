@@ -92,7 +92,8 @@ export const MARKETING_NAV = [
 /**
  * The page's own CSS for a marketing page (hero, bands, three cards in a row, a price, a quote), as page 12's marketing page
  * carries it in its <style> and the book draws its samples with it. The kit has no class for these yet (book fix 3): a reader
- * copies this block as it is. Every value is a kit token; the one px number is the phone breakpoint of a media query (page 05).
+ * copies this block as it is. Every value is a kit token but two px numbers: the phone breakpoint of a media query (page 05) and the width of a list of
+ * questions (page 11), which has no token.
  * test/fixtures/book-marketing.html holds it and test/audit-pages-browser.test.ts audits that page with --marketing: 0 errors at four widths.
  */
 export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
@@ -108,7 +109,7 @@ export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
 .three > .card { margin: 0; }
 .price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); }
+.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
 .quote, .quote blockquote { margin: 0; }
 .quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
 .quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
@@ -388,7 +389,7 @@ export const SAMPLES: Record<string, () => Html> = {
   // block-gap reports.
   card: () =>
     card(
-      html`<h3>Acme A/S</h3><div><p>${tag('Betalt', 'success')}</p><p>Kunde siden 2021. Tre aktive abonnementer.</p></div><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
+      html`<h3>Acme A/S</h3><div><p>${tag('Betalt', 'success')}</p><p>Fast kunde. Fakturaen sendes på mail.</p></div><div class="actions">${button({ label: 'Åbn kunden', variant: 'ghost', type: 'button' })}</div>`,
     ),
   table: () => {
     const open = (who: string) =>
@@ -616,7 +617,7 @@ const ARROW = raw(
   '<svg class="book-arrow" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 )
 
-/** What page 12's card shows: the check as the book tells a reader to run it, and the last two lines a clean run prints. */
+/** What page 12's card shows: the check as the book tells a reader to run it, "…" for its line per width and theme, and the last two lines a clean run prints. */
 export const AUDIT_FLAGS = ['--widths', '390,1440', '--format', 'text']
 export const AUDIT_CLEAN = ['0 findings', 'ok: no errors']
 
@@ -660,7 +661,7 @@ const HEROES: Record<string, (m: Model) => Html> = {
   speed: () =>
     html`<div class="book-hero-speed" aria-hidden="true">${['Ydeevne', 'Tilgængelighed', 'God praksis', 'SEO'].map((l) => html`<span><b>100</b><small>${l}</small></span>`)}<small>Vores mål i Lighthouse</small></div>`,
   audit: () =>
-    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit <span>${AUDIT_FLAGS.slice(0, 2).join(' ')}</span> <span>${AUDIT_FLAGS.slice(2).join(' ')}</span> <span>&lt;adresse&gt;</span></code>${AUDIT_CLEAN.map((line) => html`<code><b>${line}</b></code>`)}</div>`,
+    html`<div class="book-hero-audit" aria-hidden="true"><code>$ ui-audit <span>${AUDIT_FLAGS.slice(0, 2).join(' ')}</span> <span>${AUDIT_FLAGS.slice(2).join(' ')}</span> <span>&lt;adresse&gt;</span></code><code>…</code>${AUDIT_CLEAN.map((line) => html`<code><b>${line}</b></code>`)}</div>`,
   flow: () =>
     html`<div class="book-hero-flow" aria-hidden="true"><span>Beslutning</span>${ARROW}<span>Tokens</span>${ARROW}<span>Bogen</span></div>`,
   type: () =>
@@ -1217,7 +1218,7 @@ const BOOK_CSS = `
 .book-corner-mark { display: grid; place-items: start; justify-self: stretch; block-size: var(--space-16); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .book-fakefield { display: flex; align-items: center; block-size: var(--control-height); padding-inline: var(--space-3); border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
 .book-nowrap { white-space: nowrap; }
-/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot (N1, proof 7):
+/* Code wraps inside its frame at every width, so every character of a line is on the screen and in a screenshot:
    a break is only where the line meets the frame's padding, never a cut. Were a line ever wider than the frame it would scroll,
    and the edge shadows (the kit's .table-wrap cue) would show it; the frame is a named region a keyboard reaches.
    The frame and the code in it have ONE font: with the browser's own monospace on the frame and Space Mono in the code, a line's
