@@ -90,6 +90,7 @@ import {
   rowActionCentre,
   rowActionSize,
   rowControlBaseline,
+  rowOverlap,
   sectionGrounds,
   sectionRhythm,
   signInLinks,
@@ -2415,6 +2416,8 @@ async function auditPage(
       tableLastControlVisible,
       // cell-two-facts (D-260): always an error
       cellTwoFacts,
+      // row-overlap (D-NEXT): always an error
+      rowOverlap,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

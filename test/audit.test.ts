@@ -8328,6 +8328,36 @@ describe('cell-two-facts (D-260)', () => {
   }, 60_000)
 })
 
+// row-overlap (D-NEXT): the drawn text of one child covers a sibling in a row. Always an error.
+describe('row-overlap (D-NEXT)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const over = (r: AuditResult) => all(r).filter((f) => f.rule === 'row-overlap')
+
+  test('a long address and a long URL drawn past a fixed text box over the button beside them are errors at 1280 and 380', async () => {
+    const r = await audit(
+      options([fx('row-overlap-red')], { widths: [1280, 380], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const w of [1280, 380]) {
+      const f = over(r).filter((x) => x.width === w)
+      expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual([
+        'div#flex-row',
+        'div#grid-row',
+      ])
+    }
+  }, 60_000)
+
+  test('the kit row with the same address, a badge on an avatar and an open menu have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('row-overlap-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(over(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
 // D-263, D-264: the page docs/recipe-app.md builds (test/fixtures/recipe-app.html, written by test/recipe-app.test.ts from the
 // recipe's own files), audited as the recipe tells an app: the rich-app checks, basics as errors, the theme given with --theme, light
 // and dark. The page is served the way the host serves an app: the CSP `base-uri 'none'` (a <base> tag is void), every unknown path

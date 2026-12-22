@@ -109,6 +109,7 @@ type Rule =
   | 'empty-width'
   | 'page-overflow-x'
   | 'cell-two-facts'
+  | 'row-overlap'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
