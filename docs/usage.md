@@ -1026,8 +1026,12 @@ product's `.claude/settings.json` (merge the `hooks` and `permissions` keys if i
   `forspring-ui-check.state` in the git common dir, per `session_id`, reset by `stop_hook_active` false or a clean run).
 - The log: one JSON line per run in `forspring-ui-check.log` in `git rev-parse --git-common-dir` (shared by every worktree,
   never committed; `UI_CHECK_LOG` overrides): time, repo, host, session, mode, pages, audited, counts, rules, ms, outcome
-  (`clean`, `findings`, `skip-budget`, `could-not-run`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
+  (`clean`, `findings`, `skip-budget`, `could-not-run`, `stale-build`, `no-page`, `refused-host`, `invalid-input`), blocked, retry,
   waiversApplied. A cookie value never reaches the log or the report.
+- **An old build is never a pass (D-285):** `built` in the page list file names the folder that a build writes and `start` serves (this
+  repo: `dist/demo`). When a changed file is newer than everything in it, or the folder is missing, `run` ends with `stale-build` and says
+  `<folder>/ is older than your change (<file>): build, then finish again. This is not a pass.` No page is opened. Without `start` the
+  check serves `dist/` and holds it to the same rule. With `start` and no `built` it runs and says that it cannot see an old build.
 - `run` refuses on a host whose short name is in `UI_CHECK_REFUSE_HOSTS` (comma list, default `ralph`): `before-done: not on
   <host>; run this agent on a worker box` (the host that matched). The audit is heavy, so it runs on the worker box, not through a wrapper.
 - The pages and how to get a server for them are in `.forspring-ui-check.json` in the repo root: base, start, ready, pages,

@@ -20,6 +20,7 @@ const GET_TIMEOUT_MS = 2000;
 export const CHECK_KEYS = [
     'base',
     'start',
+    'built',
     'ready',
     'pages',
     'profile',
@@ -105,6 +106,12 @@ export function readCheckConfig(repoRoot, today = new Date()) {
     }
     if (raw.start !== undefined && !isText(raw.start))
         return bad('start', 'must be a shell command');
+    if (raw.built !== undefined) {
+        if (!isText(raw.built) || /^\/|(^|[\\/])\.\.([\\/]|$)/.test(raw.built))
+            return bad('built', 'must be a folder inside the repo, such as dist');
+        if (raw.start === undefined)
+            return bad('built', 'goes with "start": without it the check serves dist/ itself');
+    }
     const ready = raw.ready ?? '/';
     if (!isPath(ready))
         return bad('ready', 'must be a path starting with "/"');
@@ -165,6 +172,8 @@ export function readCheckConfig(repoRoot, today = new Date()) {
     };
     if (typeof raw.start === 'string')
         config.start = raw.start;
+    if (typeof raw.built === 'string')
+        config.built = raw.built;
     if (typeof raw.cookieEnv === 'string')
         config.cookieEnv = raw.cookieEnv;
     if (typeof raw.waitFor === 'string')
@@ -283,14 +292,43 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function urlsFor(config, base) {
     return (config.pages.length ? config.pages : [config.ready]).map((p) => joinUrl(base, p));
 }
+/** The built folder is missing, or older than a changed file: the pages in it are not the change's (D-285). */
+function staleBuild(root, built, changed) {
+    const dir = join(root, built);
+    const name = built.replace(/\/+$/, '');
+    if (!existsSync(dir) || !statSync(dir).isDirectory())
+        return {
+            stale: true,
+            problem: `before-done: ${name}/ does not exist: build, then finish again. This is not a pass.`,
+        };
+    const at = newestInTree(dir);
+    const newer = changed.filter((p) => newestMtime(root, [p]) > at);
+    if (newer.length === 0)
+        return undefined;
+    const more = newer.length > 1 ? ` and ${newer.length - 1} more` : '';
+    return {
+        stale: true,
+        problem: `before-done: ${name}/ is older than your change (${newer[0]}${more}): build, then finish again. This is not a pass.`,
+    };
+}
 /**
  * Finds the pages' server, first hit wins: the file's `start` on a free port of its own (D-191), a server already answering
  * on base (only when there is no start), the repo's dist/ served here. `stop()` ends what this started.
  */
 export async function resolvePages(config, repoRoot, opts = {}) {
     const bad = (code) => code !== undefined && code >= 400 && !config.allowStatus.includes(code);
-    if (config.start)
-        return startServer(config, repoRoot, opts);
+    if (config.start) {
+        // Read before the server starts: a page served from an old build is never audited, so it is never called clean (D-285).
+        const old = config.built
+            ? staleBuild(repoRoot, config.built, opts.changedPaths ?? [])
+            : undefined;
+        if (old)
+            return old;
+        const started = await startServer(config, repoRoot, opts);
+        if (!('problem' in started) && !config.built)
+            started.note = `${CHECK_FILE} names no "built" folder: if "start" serves a build, an old build cannot be seen here`;
+        return started;
+    }
     const readyUrl = joinUrl(config.base, config.ready);
     const code = await status(readyUrl);
     if (code !== undefined) {
@@ -300,6 +338,9 @@ export async function resolvePages(config, repoRoot, opts = {}) {
     }
     const dist = join(repoRoot, 'dist');
     if (existsSync(dist) && statSync(dist).isDirectory()) {
+        const old = staleBuild(repoRoot, 'dist', opts.changedPaths ?? []);
+        if (old)
+            return old;
         const server = await serveDist(dist);
         const base = `http://127.0.0.1:${server.port}`;
         const answer = await status(joinUrl(base, config.ready));
@@ -307,11 +348,7 @@ export async function resolvePages(config, repoRoot, opts = {}) {
             await server.stop();
             return { problem: refused(joinUrl(base, config.ready), answer) };
         }
-        const out = { base, urls: urlsFor(config, base), stop: server.stop };
-        const pending = newestMtime(repoRoot, opts.changedPaths ?? []);
-        if (pending > 0 && pending > newestInTree(dist))
-            out.note = 'dist/ is older than your change: build first, or this audits old output';
-        return out;
+        return { base, urls: urlsFor(config, base), stop: server.stop };
     }
     return {
         problem: `before-done: no page to audit (no ${CHECK_FILE}, no server on ${config.base}, no dist/). Add the file or start the server, then finish again.`,

@@ -203,6 +203,7 @@ export type Outcome =
   | 'findings'
   | 'skip-budget'
   | 'could-not-run'
+  | 'stale-build'
   | 'no-page'
   | 'refused-host'
   | 'invalid-input'
@@ -499,7 +500,7 @@ async function runAudit(root: string, files: string[], hook: HookInfo): Promise<
   const resolved = await resolvePages(config, root, { changedPaths: files })
   if ('problem' in resolved) {
     say(resolved.problem)
-    return conclude('no-page', { pages: picked.pages.length })
+    return conclude(resolved.stale ? 'stale-build' : 'no-page', { pages: picked.pages.length })
   }
   try {
     const origin = resolved.base.replace(/\/+$/, '')
