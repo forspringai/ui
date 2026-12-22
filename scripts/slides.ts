@@ -279,8 +279,9 @@ function measure(): { faults: Fault[]; notes: string[] } {
     if (/^(td|th|tr)$/.test(el.localName)) continue
     let b: Box & { width: number; height: number } = el.getBoundingClientRect()
     if (!b.width || !b.height) continue
-    // A lockup file carries its clear space (a quarter of the doll's height, brand/README.md): that part may hang out.
-    const clear = /\/logos\/[a-z-]+\.svg$/.test(el.getAttribute('src') ?? '') ? b.height * 0.157 : 0
+    // A lockup file carries its clear space (a quarter of the doll's height, brand/README.md): that part may hang out. The
+    // file is the doll and a quarter above and below it, so the space is a sixth of the file's height.
+    const clear = /\/logos\/[a-z-]+\.svg$/.test(el.getAttribute('src') ?? '') ? b.height / 6 : 0
     if (clear)
       b = {
         left: b.left + clear,

@@ -3,6 +3,7 @@
 // for every product, shell() links the favicon and the web manifest (D-28), and the retired blue is gone.
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
@@ -10,18 +11,21 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import * as tokens from '../dist/tokens.js'
-import { CLEAR, DOLL_HEIGHT, lockup, PNGS, readWordmarks } from '../src/brand.ts'
+import { PNGS } from '../src/brand.ts'
 import { model } from '../src/emit.ts'
 import {
   bar,
   DEFAULT_BRAND_BASE,
   faviconFor,
   faviconLinks,
+  MARK_PATHS,
+  MARK_VIEWBOX,
   PRODUCT_NAMES,
   type Product,
   shell,
   VERSION,
 } from '../src/html.ts'
+import { inkBounds } from '../src/ink-bounds.ts'
 import { Bar } from '../src/react.ts'
 
 const root = join(import.meta.dirname, '..')
@@ -35,6 +39,16 @@ const FILES = [
   ...PNGS.map((p) => p.file),
 ].sort()
 const ink = m.colors.foreground!
+
+/** What a brand SVG leaves free around its ink, in its own units: left, top, right, bottom. */
+function margins(svg: string): [number, number, number, number] {
+  const [x, y, w, h] = svg
+    .match(/viewBox="([^"]+)"/)![1]!
+    .split(' ')
+    .map(Number) as [number, number, number, number]
+  const b = inkBounds(svg)
+  return [b.left - x, b.top - y, x + w - b.right, y + h - b.bottom]
+}
 
 describe.each(PRODUCTS)('the bar in %s', (p) => {
   const own = p === 'forspring'
@@ -232,11 +246,37 @@ describe.each(PRODUCTS)('brand/%s/', (p) => {
     }
   })
 
-  test("the lockup keeps a quarter of the doll's height clear on every side", () => {
-    const l = lockup(readWordmarks(root), p)
-    expect(CLEAR).toBe(DOLL_HEIGHT / 4)
-    expect(l.box.x).toBe(-160 - CLEAR)
-    expect(l.box.y).toBeLessThanOrEqual(-160 - CLEAR)
+  // Measured from the drawn paths, never against a constant of src/brand.ts: the constant was the fault (D-284).
+  test("logo.svg has a quarter of the doll's height free on every side", () => {
+    const doll = inkBounds(MARK_PATHS)
+    const quarter = (doll.bottom - doll.top) / 4
+    const free = margins(readFileSync(join(dir, 'logo.svg'), 'utf8'))
+    for (const side of free)
+      expect(Math.abs(side - quarter), `${free} for ${quarter}`).toBeLessThan(0.5)
+  })
+
+  test('favicon.svg holds the whole doll, in the middle, with a small margin', () => {
+    const doll = inkBounds(MARK_PATHS)
+    const height = doll.bottom - doll.top
+    const [left, top, right, bottom] = margins(readFileSync(join(dir, 'favicon.svg'), 'utf8'))
+    expect(Math.abs(left - right)).toBeLessThan(0.5)
+    expect(Math.abs(top - bottom)).toBeLessThan(0.5)
+    for (const side of [left, top, right, bottom]) expect(side).toBeGreaterThan(0)
+    expect(Math.min(left, top)).toBeLessThan(height / 32)
+  })
+
+  test('mark.svg and the bar keep their box and their paths', () => {
+    const svg = readFileSync(join(dir, 'mark.svg'), 'utf8')
+    expect(svg).toContain('viewBox="-184 -160 368 368" width="368" height="368"')
+    expect(svg.endsWith(`</style>${MARK_PATHS}</svg>\n`)).toBe(true)
+    expect(String(bar({ lang: 'da', product: p, productLabel: 'x' }))).toContain(
+      `<svg class="mark" viewBox="${MARK_VIEWBOX}" width="28" height="28" aria-hidden="true" focusable="false">${MARK_PATHS}</svg>`,
+    )
+    expect(
+      createHash('sha256')
+        .update(MARK_VIEWBOX + MARK_PATHS)
+        .digest('hex'),
+    ).toBe('53413ef8a884539cd8e808a52978a03006e36f0972a561548774e55793a2c08a')
   })
 
   test('the PNGs have their sizes and the token colours', () => {

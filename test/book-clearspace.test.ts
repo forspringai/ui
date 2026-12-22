@@ -1,13 +1,13 @@
 // The clear-space drawing on page 01 (scripts/book.ts, the clearspace sample): the dotted line is the logo's ink and the
 // dashed line a quarter of the figure's height outside it, on all four sides. Both are read back from the drawing's own
-// styles and compared with the box of the paths in the logo file (scripts/ink-bounds.ts).
+// styles and compared with the box of the paths in the logo file (src/ink-bounds.ts).
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { SAMPLES } from '../scripts/book.ts'
-import { type Bounds, inkBounds } from '../scripts/ink-bounds.ts'
-import { MARK_PATHS, PRODUCT_NAMES } from '../src/html.ts'
+import { MARK_PATHS } from '../src/html.ts'
+import { type Bounds, inkBounds } from '../src/ink-bounds.ts'
 
 const root = join(import.meta.dirname, '..')
 const SIDES = ['left', 'top', 'right', 'bottom'] as const
@@ -95,14 +95,11 @@ describe('the clear-space drawing', () => {
     ).toBeLessThan(0.5)
   })
 
-  // The texts say so (page 01, brand/README.md section 2, brand/marketing.md section 4). When the files carry the whole
-  // quarter this fails: then those texts change too.
-  test.each(Object.keys(PRODUCT_NAMES))('%s: the file has a smaller margin than the rule', (p) => {
-    const text = logo(p)
-    const [x, y, w, h] = viewBox(text)
-    const b = inkBounds(text)
-    const margins = [b.left - x, b.top - y, x + w - b.right, y + h - b.bottom]
-    expect(Math.max(...margins), margins.join(' ')).toBeLessThan(quarter)
-    expect(Math.min(...margins)).toBeGreaterThan(0)
+  // The texts say so (page 01, brand/README.md section 2, brand/marketing.md section 4). test/brand.test.ts holds it for
+  // every product's file.
+  test("the dashed frame is the file's own edge", () => {
+    const [x, y, w, h] = viewBox(svg)
+    const edge = { left: x, top: y, right: x + w, bottom: y + h }
+    for (const side of SIDES) expect(dashed[side], side).toBeCloseTo(edge[side], 0)
   })
 })

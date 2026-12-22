@@ -46,7 +46,7 @@ html,body{margin:0;background:#fff}
 .op-wide{grid-column:1/-1}
 .op-lockups{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-bottom:3mm}
 .op-lockup{display:grid;place-items:center;height:18mm;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--background)}
-.op-lockup img{height:9mm;width:auto}
+.op-lockup img{height:9.9mm;width:auto}
 .op-rules{margin:0;padding-left:4mm}
 .op-rules li{margin:0 0 1mm}
 .op-products{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:2mm}

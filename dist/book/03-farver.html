@@ -18,7 +18,7 @@
 .book-poster strong { font-family: var(--font-display); font-size: var(--text-content-h1-min); line-height: var(--leading-content-h1); color: var(--primary-foreground); }
 .book-poster code { color: inherit; }
 /* The whole logo in one colour: the file as a mask over --primary-foreground. */
-.book-poster-logo { block-size: var(--space-16); inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
+.book-poster-logo { block-size: 70px; inline-size: 100%; background: var(--primary-foreground); -webkit-mask: url(../brand/forspring/logo.svg) left / contain no-repeat; mask: url(../brand/forspring/logo.svg) left / contain no-repeat; }
 .book-padbox { display: grid; gap: var(--space-3); }
 .book-padinner { border: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: var(--radius-card); }
 .book-padinner span { display: block; background: var(--card); }
@@ -28,10 +28,10 @@
 /* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
-.book-slide-lead img { block-size: 40px; inline-size: auto; }
+.book-slide-lead img { block-size: 44px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
 .book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.book-clearbox img { position: absolute; max-inline-size: none; }
+.book-clearbox img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
 .book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
 .book-outline .coil { fill: none; stroke: var(--foreground); }
@@ -95,7 +95,7 @@
 .book-hero-fields span { aspect-ratio: 1 / 2; border-radius: var(--radius-card); }
 .book-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); }
 .book-product { display: grid; gap: var(--rhythm-stack); align-content: start; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
-.book-product img { display: block; max-inline-size: 100%; block-size: 40px; inline-size: auto; }
+.book-product img { display: block; max-inline-size: 100%; block-size: 44px; inline-size: auto; }
 .book-productcol { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) 0; }
 .book-productcol .book-rolefield { grid-column: 1 / -1; }
 .book-product small { color: var(--muted-foreground); }
@@ -233,7 +233,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-slide-lead strong { font-family: var(--font-display); font-size: var(--text-content-h1); line-height: 1.05; }
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
-.book-logo img { display: block; block-size: 40px; inline-size: auto; max-inline-size: none; }
+.book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
 .book-table { overflow-x: auto; max-inline-size: 75rem; }
 .book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
@@ -271,7 +271,7 @@ main.bands { padding-block-end: 0; }
 .slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
 .slide .slide-type, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
 .slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-.slide-logo { block-size: var(--space-10); inline-size: auto; }
+.slide-logo { block-size: var(--space-11); inline-size: auto; }
 @media (max-width: 560px) {
   .slide { padding: var(--space-6); }
   .slide-cols { grid-template-columns: minmax(0, 1fr); }
@@ -287,7 +287,7 @@ main.bands { padding-block-end: 0; }
 <p class="prose">Farvekoderne i lys og mørk visning står ved hver rolle under <a href="#farvernes-roller">Farvernes roller</a>.</p></section>
 <section><div class="book-pair" data-mode="side"><div class="book-pair-text"><h2 id="store-farveflader">Store farveflader</h2>
 <p class="prose">Forsider og plakater må have hele fladen i én farve. Hele logoet og teksten står i <code>--primary-foreground</code>: hvid i lys visning og blæk i mørk. Figuren står ikke alene her (se <a href="01-figur.html#hvornår-figuren-står-alene">Én figur og ét navn</a>). Skærme i apps er stadig rolige.</p>
-<p class="prose">Kontrast for logo og tekst på produktets farve (lys visning / mørk visning): Spring 6,5 / 6,3, SiteSpring 5,6 / 5,2, DataSpring 5,6 / 5,7, AppSpring 8,6 / 7,4, FlowSpring 9,7 / 6,5, PulseSpring 6,8 / 5,6. Almindelig tekst skal have mindst 4,5.</p></div><div class="book-pair-art"><div class="book-sample" data-sample="poster"><div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="-webkit-mask-position:calc(var(--space-16) * -0.157) 50%;mask-position:calc(var(--space-16) * -0.157) 50%"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div></div></div></div></section>
+<p class="prose">Kontrast for logo og tekst på produktets farve (lys visning / mørk visning): Spring 6,5 / 6,3, SiteSpring 5,6 / 5,2, DataSpring 5,6 / 5,7, AppSpring 8,6 / 7,4, FlowSpring 9,7 / 6,5, PulseSpring 6,8 / 5,6. Almindelig tekst skal have mindst 4,5.</p></div><div class="book-pair-art"><div class="book-sample" data-sample="poster"><div class="book-poster" data-lockup-sample><span class="book-poster-logo" role="img" aria-label="Forspring" style="-webkit-mask-position:-11.7px 50%;mask-position:-11.7px 50%"></span><strong>Hele fladen i én farve</strong><small>Logo og tekst i <code>--primary-foreground</code></small></div></div></div></div></section>
 <section><h2 id="farvernes-roller">Farvernes roller</h2>
 <p class="prose">Skriv rollens navn i koden og aldrig en hexkode. Så virker siden både lys og mørk. Uden <code>data-theme</code> følger siden brugerens system. <code>data-theme=&quot;dark&quot;</code> på <code>html</code> låser den i mørk visning.</p>
 <p class="prose">Produktets farve kommer fra <code>data-product</code> på <code>html</code>, for eksempel <code>data-product=&quot;sitespring&quot;</code>. Uden <code>data-product</code> er siden Forsprings blå. Det gælder Forsprings egne sider og en side for noget der ikke er et af de seks produkter. Find aldrig selv på en værdi.</p>
