@@ -8,7 +8,9 @@
 // print. A tool error (no registry, rate limit, output that is not an audit) FAILS CLOSED (exit 2): a build that could
 // not ask must not say "no new advisories".
 //
-// Fixing an advisory = upgrade the package and delete its baseline line. Adding a line needs a reason a reviewer accepts.
+// Fixing an advisory = upgrade the package and delete its baseline line. Adding a line needs a reason a reviewer accepts
+// and an `expires` date (YYYY-MM-DD, D-267): a baseline entry past its date counts as NEW again, so no alert stays
+// accepted without somebody looking at it again.
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -16,11 +18,18 @@ import { join } from 'node:path'
 
 export type Severity = 'critical' | 'high' | 'moderate' | 'low' | 'info'
 export type Finding = { id: string; package: string; severity: Severity; title: string }
-export type BaselineEntry = { id: string; package: string; severity: Severity; reason: string }
+export type BaselineEntry = {
+  id: string
+  package: string
+  severity: Severity
+  reason: string
+  expires: string
+}
 export type Comparison = {
   newBlocking: Finding[]
   newOther: Finding[]
   baselined: Finding[]
+  expired: Finding[]
   stale: BaselineEntry[]
 }
 
@@ -62,21 +71,30 @@ export function parseAudit(text: string): Finding[] {
 
 const blocks = (s: Severity): boolean => s === 'critical' || s === 'high'
 
-/** The pure comparison: a finding is baselined when its id, package AND severity are in the baseline. */
-export function compare(found: Finding[], baseline: BaselineEntry[]): Comparison {
+/**
+ * The pure comparison: a finding is baselined when its id, package AND severity are in the baseline and the entry has
+ * not expired. `today` is a YYYY-MM-DD string given by the caller (no clock in here); an entry is valid through its
+ * `expires` day, and past it the finding is NEW (blocking, whatever its severity).
+ */
+export function compare(found: Finding[], baseline: BaselineEntry[], today: string): Comparison {
   const key = (x: { id: string; package: string; severity: string }) =>
     `${x.id}\0${x.package}\0${x.severity}`
-  const known = new Set(baseline.map(key))
+  const known = new Set(baseline.filter((b) => b.expires >= today).map(key))
+  const lapsed = new Set(baseline.filter((b) => b.expires < today).map(key))
   const seen = new Set(found.map(key))
   const out: Comparison = {
     newBlocking: [],
     newOther: [],
     baselined: [],
+    expired: [],
     stale: baseline.filter((b) => !seen.has(key(b))),
   }
   for (const f of found) {
     if (known.has(key(f))) out.baselined.push(f)
-    else if (blocks(f.severity)) out.newBlocking.push(f)
+    else if (lapsed.has(key(f))) {
+      out.expired.push(f)
+      out.newBlocking.push(f)
+    } else if (blocks(f.severity)) out.newBlocking.push(f)
     else out.newOther.push(f)
   }
   return out
@@ -89,7 +107,12 @@ export function parseBaseline(text: string): BaselineEntry[] {
   for (const b of doc.advisories) {
     if (!b.id || !b.package || !SEVERITIES.includes(b.severity) || !b.reason) {
       throw new AuditToolError(
-        `a baseline entry needs id, package, severity and reason: ${JSON.stringify(b)}`,
+        `a baseline entry needs id, package, severity, reason and expires: ${JSON.stringify(b)}`,
+      )
+    }
+    if (typeof b.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.expires)) {
+      throw new AuditToolError(
+        `a baseline entry needs "expires" as YYYY-MM-DD: ${JSON.stringify(b)}`,
       )
     }
   }
@@ -100,7 +123,14 @@ const line = (f: Finding) => `${f.severity} ${f.package} ${f.id} ${f.title}`
 
 export function report(c: Comparison, baselineSize: number): string {
   const out: string[] = []
-  for (const f of c.newBlocking) out.push(`NEW ${line(f)}`)
+  const lapsed = new Set(c.expired)
+  for (const f of c.newBlocking) {
+    out.push(
+      lapsed.has(f)
+        ? `NEW (baseline entry EXPIRED, fix it or renew with a reason) ${line(f)}`
+        : `NEW ${line(f)}`,
+    )
+  }
   for (const f of c.newOther) out.push(`new (report only): ${line(f)}`)
   for (const f of c.baselined) out.push(`baselined (report only): ${line(f)}`)
   for (const b of c.stale) {
@@ -132,7 +162,7 @@ function main(): number {
     const baseline = parseBaseline(
       readFileSync(join(import.meta.dirname, '../security/audit-baseline.json'), 'utf8'),
     )
-    const c = compare(parseAudit(text), baseline)
+    const c = compare(parseAudit(text), baseline, new Date().toISOString().slice(0, 10))
     console.log(report(c, baseline.length))
     return c.newBlocking.length > 0 ? 1 : 0
   } catch (e) {

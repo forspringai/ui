@@ -5143,6 +5143,13 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **Tests:** test/dep-audit.test.ts: a made-up critical or high not in the baseline fails (red), the baselined set passes (green), five tool-error shapes and the script itself exit 2, and the SBOM names every package of the lock (checked against the lock's `snapshots:` keys).
 - **Number:** D-266, the next free after D-265 on origin/main.
 
+## D-267: the audit baseline expires: an entry past its `expires` date is NEW again; vitest 5.1.2 / vite 8.4.5 clears the one baselined critical, the baseline is empty (no version bump; tick klc)
+
+- **Rule:** every entry of `security/audit-baseline.json` carries `expires` (YYYY-MM-DD, valid through that day). `compare(found, baseline, today)` takes today as an argument (no clock inside; the script passes the UTC date). A finding whose entry has expired is NEW and blocking whatever its severity, and prints `NEW (baseline entry EXPIRED, fix it or renew with a reason)`. A baseline entry without a valid `expires` is a tool error (exit 2). Renewing needs a new date and a reason a reviewer accepts.
+- **The bump:** vitest 5.0.3 to 5.1.2 (devDependency, same major) and the vite it resolves, 8.3.4 to 8.4.5 (GHSA-p4f5-76q4-ffq7 is fixed from 8.3.7). vite is only a peer of vitest, so pnpm kept the old one in the lock: its two lock entries were removed and `pnpm install --fix-lockfile` resolved the newest. `pnpm audit --json` shows no advisory at all after it. The D-266 baseline entry is deleted: the baseline is empty (`baseline 0`).
+- **Tests:** test/dep-audit.test.ts uses a synthetic entry and an injected `2027-01-01`: green on the last valid day, red one day later (critical and moderate), expired-and-gone is only stale, a missing or malformed `expires` is refused.
+- **Number:** D-267, the next free after D-266.
+
 ## D-270: the design audit runs over every built book page against a committed baseline that may only shrink (no version bump; tick 3gp, lead-ui and lead-brand 17 Dec)
 
 - **Rule:** `scripts/book-audit.ts` (`pnpm book-audit`) serves the repo on a loopback port, audits every page of `dist/book/` at 390, 800, 1280 and 1440 px, light and dark, counts errors and warnings per page, rule, theme and width (an element at a time; a review note is not counted), and compares with `brand/book/audit-baseline.json`. A new rule or a higher count fails. A LOWER count fails too ("shrink the baseline"), so the file always says what the book measures.
