@@ -76,6 +76,7 @@ import {
   marketingType,
   noticeTouch,
   oneCta,
+  oneCurrent,
   oneDarkSurface,
   oneH1,
   oneLanguage,
@@ -2427,6 +2428,8 @@ async function auditPage(
       rowOverlap,
       // card-padding-even (D-276): always an error
       cardPaddingEven,
+      // one-current (D-277): always an error
+      oneCurrent,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

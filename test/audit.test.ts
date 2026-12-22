@@ -45,6 +45,7 @@ import {
 } from '../src/audit/audit.ts'
 import {
   type BasicsFinding,
+  oneCurrent,
   pageOverflowX,
   tableScrollNeedless,
 } from '../src/audit/basics-measures.ts'
@@ -8443,6 +8444,45 @@ describe('card-padding-even (D-276)', () => {
       browser,
     )
     expect(even(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+})
+
+// one-current (D-277): one item of a menu is marked as the page. Always an error.
+describe('one-current (D-277)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const one = (r: AuditResult) => all(r).filter((f) => f.rule === 'one-current')
+
+  test('two items marked in one nav, and one item that only looks current, are an error each', async () => {
+    const r = await audit(
+      options([fx('one-current-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    for (const width of [1280, 380])
+      for (const theme of ['light', 'dark']) {
+        const f = one(r).filter((x) => x.width === width && x.theme === theme)
+        expect(f.map((x) => x.selector.split(' > ').pop()).sort()).toEqual(['a', 'a'])
+        expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+      }
+  }, 60_000)
+
+  test('one marked item, aria-current=false, a parent and child on two levels, the language switch and the product switcher have no finding, light and dark', async () => {
+    const r = await audit(
+      options([fx('one-current-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
+      browser,
+    )
+    expect(one(r).map((f) => `${f.width} ${f.selector}: ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('a hovered item that shares the current look is not named', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    try {
+      await page.goto(fx('one-current-green'))
+      await page.hover('#hover-me')
+      expect(await page.evaluate(oneCurrent as () => BasicsFinding[])).toEqual([])
+    } finally {
+      await page.close()
+    }
   }, 60_000)
 })
 

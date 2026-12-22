@@ -113,6 +113,7 @@ type Rule =
   | 'short-value-wraps'
   | 'row-overlap'
   | 'card-padding-even'
+  | 'one-current'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'

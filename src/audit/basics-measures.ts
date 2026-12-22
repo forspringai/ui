@@ -82,6 +82,7 @@ export type BasicsRule =
   | 'short-value-wraps'
   | 'row-overlap'
   | 'card-padding-even'
+  | 'one-current'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -4525,6 +4526,94 @@ export function cardPaddingEven(root: ParentNode = document): BasicsFinding[] {
       rect: { x: r1(box.left), y: r1(box.top), width: r1(box.width), height: r1(box.height) },
       error: true,
     })
+  }
+  return out
+}
+
+/**
+ * one-current (D-277, tick 5mk): in one navigation (a `nav`, a `role=navigation`, or a kit `.menu-group` outside any nav) at most one
+ * item is marked as the page (`aria-current` page or true) on one level; a parent and its open child may both be marked, they sit on
+ * different levels (counted by the lists between the item and its navigation). A second case: an item without that mark whose computed
+ * background equals a marked item's, while some other item has a different one, and the pointer and the focus are not on it (a hovered
+ * item may share the look). The language switch and the switchers (`.switcher`, `.user-lang`, `[data-lang-switch]`) are groups of their
+ * own. Always an error. Runs in one document, in the page and in each frame.
+ */
+export function oneCurrent(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const own = '.switcher, .user-lang, [data-lang-switch], [data-product-switcher]'
+  const unitOf = (el: Element): Element | null =>
+    el.closest(own) ?? el.closest('nav, [role="navigation"]') ?? el.closest('.menu-group')
+  const marked = (el: Element) => /^(page|true)$/.test(el.getAttribute('aria-current') ?? '')
+  const groups = new Map<Element, Element[]>()
+  for (const el of root.querySelectorAll('a, button, [role="menuitem"], [role="link"]')) {
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const u = unitOf(el)
+    if (!u) continue
+    groups.set(u, [...(groups.get(u) ?? []), el])
+  }
+  const level = (el: Element, u: Element) => {
+    let n = 0
+    for (let p = el.parentElement; p && p !== u; p = p.parentElement)
+      if (/^(UL|OL)$/.test(p.tagName) || p.getAttribute('role') === 'group') n++
+    return n
+  }
+  const out: BasicsFinding[] = []
+  const add = (el: Element, message: string) => {
+    const r = el.getBoundingClientRect()
+    out.push({
+      rule: 'one-current',
+      selector: path(el),
+      message,
+      expected: 'exactly one item of a menu is marked and looks like the page the person is on',
+      note: 'a person finds the open page by the one marked item; mark one item with aria-current (a parent and its open child sit on two levels), and give no other item the current background (D-277)',
+      rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  const bg = (el: Element) => getComputedStyle(el).backgroundColor
+  const clear = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c)
+  for (const [u, items] of groups) {
+    const current = items.filter(marked)
+    const byLevel = new Map<number, Element[]>()
+    for (const c of current) byLevel.set(level(c, u), [...(byLevel.get(level(c, u)) ?? []), c])
+    for (const same of byLevel.values())
+      if (same.length > 1)
+        add(
+          same[1]!,
+          `${same.length} items of ${path(u)} are marked as the current page (${same
+            .map((s) => `"${(s.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)}"`)
+            .join(', ')})`,
+        )
+    if (current.length === 0) continue
+    const lit = new Set(current.map(bg).filter((c) => !clear(c)))
+    if (lit.size === 0) continue
+    for (const el of items) {
+      if (marked(el) || !lit.has(bg(el))) continue
+      if (items.every((o) => bg(o) === bg(el))) continue
+      if (el.matches(':hover, :focus, :focus-within, :focus-visible, :active')) continue
+      add(
+        el,
+        `"${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)}" in ${path(u)} has the current page's background but is not marked`,
+      )
+    }
   }
   return out
 }

@@ -191,6 +191,7 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['card-padding-even-red.html'],
     green: ['card-padding-even-green.html'],
   },
+  'one-current': { red: ['one-current-red.html'], green: ['one-current-green.html'] },
   'em-dash': { red: ['text-em-dash-red.html'], green: ['text-em-dash-green.html'] },
   'exclamation-mark': {
     red: ['text-exclamation-mark-red.html'],

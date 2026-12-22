@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/shadcn.css">
+<title>one-current, green: one item marked as the page, a parent and its child on two levels, switchers of their own</title>
+</head>
+<body>
+<div class="wrap">
+<main id="box">
+  <h1>Waiting</h1>
+  <nav class="menu" id="one" aria-label="Acme menu">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="page">Waiting</a></li>
+      <li><a href="#" aria-current="false">Orders</a></li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+  </nav>
+  <nav class="menu" id="two-levels" aria-label="Globex menu">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="true">Reports</a>
+        <ul><li><a href="#" aria-current="page">Monthly</a></li><li><a href="#">Yearly</a></li></ul>
+      </li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+  </nav>
+  <nav class="menu" id="switchers" aria-label="Acme tools">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="page">Waiting</a></li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+    <p class="user-lang" id="lang"><a href="#" aria-current="true" hreflang="en">English</a> <a href="#" hreflang="da">Dansk</a></p>
+    <div class="switcher product-switcher" id="products"><ul><li><a href="#" aria-current="page">AppSpring</a></li><li><a href="#">FlowSpring</a></li></ul></div>
+  </nav>
+  <nav class="menu" id="hovered" aria-label="Hover menu">
+    <div class="menu-group"><ul>
+      <li><a href="#" aria-current="page">Waiting</a></li>
+      <li><a href="#" id="hover-me">Orders</a></li>
+      <li><a href="#">Invoices</a></li>
+    </ul></div>
+  </nav>
+</main>
+</div>
+</body>
+</html>
