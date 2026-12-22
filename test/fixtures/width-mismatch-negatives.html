@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/dist/tokens.css">
+<link rel="stylesheet" href="/dist/fonts.css">
+<link rel="stylesheet" href="/dist/components.css">
+<title>width-mismatch, the cases that are right: reading text, chips, an open form, a figure, two columns, a centred card, a band</title>
+<style>
+  .two { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .centred { max-inline-size: 400px; margin-inline: auto; }
+  .reply { margin-inline-start: 48px; max-inline-size: 500px; }
+  .lanes { display: flex; gap: 16px; overflow-x: auto; }
+  .lanes > .card { flex: 0 0 240px; }
+  .band { margin-inline: calc((100% - 100vw) / 2); padding-inline: 24px; background: var(--muted); }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-inner"><a class="brand" href="#"><span class="word">Acme</span></a><span class="spacer"></span><a href="#">Help</a></div></header>
+<main id="main" class="wrap">
+  <h1>Orders</h1>
+  <p class="lede">A lede keeps the reading measure. It ends at half the column, and that is how a long line stays readable.</p>
+  <div class="card" id="full"><h2>Today</h2><p>The text in a wide card keeps its measure too, so the right of the card is empty and meant so.</p></div>
+  <div class="prose" id="prose"><p>A rendered document with a quote and a rule, all at the measure of its own block.</p><hr><blockquote>We bake at four.</blockquote></div>
+  <div class="chips" id="chips"><span class="tag">New</span><span class="tag">Paid</span><span class="tag">Sent on Monday</span></div>
+  <span class="tag" style="display: table" id="label">One label</span>
+  <form class="form" id="form" action="#" method="post"><div class="field"><label for="a">Name</label><input id="a" name="a"></div><div class="actions"><button type="submit">Save</button></div></form>
+  <figure id="figure" style="margin: 0; inline-size: 320px; border: 1px solid var(--border)"><svg viewBox="0 0 320 120" width="320" height="120" role="img" aria-label="Orders per day"><rect x="10" y="40" width="40" height="80" fill="var(--chart-1)"/></svg><figcaption>Orders per day.</figcaption></figure>
+  <div class="two" id="two"><div class="card"><h3>Van</h3><p>Leaves at five.</p></div><div><h3>Notes</h3><p>Two columns side by side.</p></div></div>
+  <div class="two" id="unequal"><div class="card"><h3>Shop</h3><p>Harbour.</p></div><div class="card"><h3>Hours</h3><p>From six in the morning.</p></div></div>
+  <div class="card centred" id="centred"><h3>Sign in</h3><p>A centred card stands alone.</p></div>
+  <div class="card reply" id="reply"><h3>Bo Lind</h3><p>An answer is inset from what it answers.</p></div>
+  <div class="lanes" id="lanes" tabindex="0" role="region" aria-label="Lanes"><div class="card"><h3>New</h3></div><div class="card"><h3>Baking</h3></div></div>
+  <div class="band" id="band"><h2>A band</h2><p>It reaches the window's sides.</p></div>
+</main>
+</body>
+</html>

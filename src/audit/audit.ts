@@ -114,6 +114,7 @@ import {
   tightLeading,
   vagueLinkText,
   viewportSpacing,
+  widthMismatch,
 } from './basics-measures.js'
 import {
   type Box,
@@ -2512,6 +2513,10 @@ async function auditPage(
     // empty-width (D-259), at a window of 1920 px or wider, and page-overflow-x (D-259), at a phone width: page rules, the page only; always errors
     basics.push(...(await inPage(emptyWidth)))
     basics.push(...(await inPage(pageOverflowX)))
+    // width-mismatch (D-294): one page column and the bar above it, so the page only; always an error
+    basics.push(...(await inPage(widthMismatch)))
+    // width-mismatch (D-294): one page column and the bar above it, so the page only; always an error
+    basics.push(...(await inPage(widthMismatch)))
     // dialog-fit (D-235): an open dialog is measured against the top window, so the page only; always an error
     basics.push(...(await inPage(dialogFit)))
     found.push(

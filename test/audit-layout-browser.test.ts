@@ -932,6 +932,93 @@ describe('edge-align and row-align (D-249)', () => {
   }, 60_000)
 })
 
+// width-mismatch (D-294): the blocks of one page column end at one edge, and the column ends where the bar ends. Always an error.
+describe('width-mismatch (D-294)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'width-mismatch')
+
+  test('a line, a form card and a lone card that end before the table, cards as wide as their words, and a column that ends before the bar are errors with the px', async () => {
+    const r = await audit(
+      options([fx('width-mismatch-red')], { widths: [1280], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector)).toEqual([
+      'p#step',
+      'form#invite',
+      'div#products > div.card',
+      'div#shops > div.card',
+      'main#main',
+    ])
+    expect(f[0]?.value).toBe(
+      '<p> p#step ends 272 px before <div> div#people, in one column (448 and 720 px wide)',
+    )
+    expect(f[3]?.value).toMatch(/^the 3 cards of div#shops are \d+(\.\d)? to \d+(\.\d)? px wide$/)
+    expect(f[4]?.value).toBe(
+      "the page's column (main#main) ends 160 px before the bar above it (920 and 1080 px)",
+    )
+  }, 60_000)
+
+  test("the kit's own menu page has one edge: a card alone, three cards, a list, a divider, two form cards, a notice and the bar", async () => {
+    const r = await audit(
+      options([fx('width-mismatch-green')], {
+        widths: [380, 1280, 1920, 2560],
+        themes: ['light' as const],
+      }),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('reading text, chips, an open form, a figure, two columns, a centred card, an inset answer, lanes, bands and a narrow page are not findings', async () => {
+    const r = await audit(
+      options(
+        [fx('width-mismatch-negatives'), fx('width-mismatch-narrow'), fx('width-mismatch-bands')],
+        {
+          widths: [380, 1280, 1920],
+          themes: ['light' as const],
+        },
+      ),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('the edges of the kit page, measured: every block and the bar end at one x, and the fields of a form card keep 480', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(fx('width-mismatch-green'))
+      const ends = await page.evaluate(() => {
+        const end = (s: string) =>
+          Math.round(document.querySelector(s)?.getBoundingClientRect().right ?? -1)
+        return {
+          blocks: [
+            'main',
+            '#one > .card',
+            '#three > .card:nth-child(2)',
+            '#people',
+            '#line',
+            '#invite',
+            '#language',
+            '#hours',
+            '.bar-inner > :last-child',
+          ].map(end),
+          fields: ['#a', '#b'].map((s) =>
+            Math.round(document.querySelector(s)?.getBoundingClientRect().width ?? -1),
+          ),
+          text: Math.round(document.querySelector('.lede')?.getBoundingClientRect().width ?? -1),
+        }
+      })
+      expect(ends).toEqual({ blocks: Array(9).fill(1260), fields: [480, 480], text: 448 })
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+})
+
 // empty-width and page-overflow-x (D-259): rows use the window at 1920 and above, and a page never scrolls sideways at a phone width. Always errors.
 describe('empty-width and page-overflow-x (D-259)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
