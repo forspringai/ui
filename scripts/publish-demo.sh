@@ -20,13 +20,23 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export CLOUDFLARE_API_TOKEN="${UI_DEMO_DEPLOY_TOKEN:?run it under doppler run --project forspring --config prd_deploy}"
 
+# The old brand guide's addresses lead to the design book (D-290), and a redirect must never lead to nothing: the book's address is
+# asked first, and only a 200 counts.
+book=https://design.forspring.ai/
+book_status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$book") || true
+if [ "${PUBLISH_BRAND_GUIDE:-}" = "1" ] && [ "$book_status" != "200" ]; then
+  echo "brand guide: refused, $book answered ${book_status:-nothing}, not 200, and the guide's host would lead there; nothing is published (D-290)" >&2
+  exit 1
+fi
+
 version=$(node -p 'require("./package.json").version')
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
 cp -R dist fonts "$site/"
-# The design book is not public yet (D-288); test/publish-demo.test.ts holds this.
-rm -rf "${site:?}/dist/book"
-echo "design book: left out, it is not public yet (D-288)"
+# The design book has its own address and its own deploy (D-288), and the old brand guide's pages lead to it (D-290): neither is
+# copied. test/publish-demo.test.ts holds this.
+rm -rf "${site:?}/dist/book" "${site:?}/dist/demo/brand"
+echo "design book: left out, its address is $book (D-288)"
 # The alignment red-line report (D-66) at /alignment: the audit's 2x crops of every alignment finding on the
 # demo's pages, drawn from this commit's dist/ by the local demo server. Errors show in the report; CI has
 # already failed a release that has any.
@@ -49,19 +59,26 @@ cp -R dist/brand "$pack/forspring-brand/brand"
 cp fonts/*.woff2 fonts/OFL-*.txt "$pack/forspring-brand/fonts/"
 cp dist/tokens.css dist/fonts.css "$pack/forspring-brand/"
 cp tokens/*.json "$pack/forspring-brand/tokens/"
-# The one-page summary (demo/brand-onepage.ts), printed with the package's fonts; beside the guide and in the pack.
+# The one-page summary (demo/brand-onepage.ts), printed with the package's fonts; it and the zip stay at their old addresses.
 node scripts/brand-pdf.ts dist/demo/brand/one-page.html "$pack/forspring-brand/forspring-brand.pdf"
+mkdir -p "$site/dist/demo/brand"
 cp "$pack/forspring-brand/forspring-brand.pdf" "$site/dist/demo/brand/forspring-brand.pdf"
 (cd "$pack" && python3 -m zipfile -c forspring-brand.zip forspring-brand)
 cp "$pack/forspring-brand.zip" "$site/dist/demo/brand/forspring-brand.zip"
 cat >"$site/_redirects" <<'EOF'
 / /dist/demo/theme-preview 302
-/brand /dist/demo/brand/ 302
-/brand/ /dist/demo/brand/ 302
 /theme-preview /dist/demo/theme-preview 302
 /components /dist/demo/ 302
 /buttons /dist/demo/buttons 302
 EOF
+if [ "$book_status" = "200" ]; then
+  for path in /brand /brand/ /dist/demo/brand /dist/demo/brand/ /dist/demo/brand/index /dist/demo/brand/index.html \
+    /dist/demo/brand/one-page /dist/demo/brand/one-page.html; do
+    echo "$path $book 302" >>"$site/_redirects"
+  done
+else
+  echo "/brand: no redirect, $book answered ${book_status:-nothing}, not 200 (D-290)"
+fi
 # The demo frames its own pages (same origin) and loads only its own files, plus a theme's https: or data: logo.
 cat >"$site/_headers" <<'EOF'
 /*
@@ -83,21 +100,21 @@ printf 'wrangler.jsonc\n' >"$site/.assetsignore"
 (cd "$site" && wrangler deploy --message "ui v${version}")
 echo "published ui v${version}: https://ui.appspring.app/theme-preview, red-lines at https://ui.appspring.app/alignment/"
 
-# The old brand guide goes out only when asked for: the design book replaces it (D-288).
+# The old brand guide's host is published only when asked for: the design book replaces the guide (D-288).
 if [ "${PUBLISH_BRAND_GUIDE:-}" != "1" ]; then
-  echo "brand guide: left out, the design book replaces it; PUBLISH_BRAND_GUIDE=1 publishes it (D-288)"
+  echo "brand guide: left out, the design book replaces it; PUBLISH_BRAND_GUIDE=1 publishes its host (D-288)"
   exit 0
 fi
 
-# The brand guide on its own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). The page links only relative paths, so its
-# folder is the site root here, with the files it links beside it. The custom domain adds that one hostname's record in the
+# The brand guide's own host (D-120, Peter 3 Dec 2026: brand.forspring.ai). Its pages lead to the design book (scripts/brand-worker.ts,
+# D-290), so none is copied; the files people link to are at the addresses they had. The custom domain adds that one hostname's record in the
 # forspring.ai zone; nothing else in the zone, and not forspring.ai's own site or Worker, is touched.
-cp dist/demo/brand/index.html dist/demo/brand/one-page.html "$pack/forspring-brand.zip" "$pack/forspring-brand/forspring-brand.pdf" "$guide/"
+cp "$pack/forspring-brand.zip" "$pack/forspring-brand/forspring-brand.pdf" "$guide/"
 cp dist/tokens.css dist/fonts.css dist/components.css "$guide/"
 cp -R dist/brand "$guide/brand"
 mkdir -p "$guide/fonts" && cp fonts/*.woff2 "$guide/fonts/"
 cp "$site/_headers" "$guide/_headers"
-# The Worker (D-123) runs first: http -> https, and HSTS on brand.forspring.ai. The custom domain brand.forspring.ai is attached
+# The Worker (D-123) runs first: http -> https, the guide's pages -> the book, and HSTS on brand.forspring.ai. The custom domain brand.forspring.ai is attached
 # to this Worker in Cloudflare (4 Dec 2026); the config names no route, so a deploy leaves it as it is and never asks the zone
 # (the deploy token has no zone access, by design).
 cp scripts/brand-worker.ts "$guide/worker.ts"
@@ -113,4 +130,4 @@ cat >"$guide/wrangler.jsonc" <<EOF
 EOF
 printf 'wrangler.jsonc\nworker.ts\n' >"$guide/.assetsignore"
 (cd "$guide" && wrangler deploy --message "brand guide, ui v${version}")
-echo "published the brand guide: https://brand.forspring.ai/ (and https://ui.appspring.app/brand)"
+echo "published the brand guide's host: https://brand.forspring.ai/ leads to $book, its files stay"
