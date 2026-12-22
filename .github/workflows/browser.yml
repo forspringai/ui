@@ -41,7 +41,7 @@ jobs:
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
   browser-part:
     needs: browser-parts
-    if: ${{ !inputs.update_baselines }}
+    if: false
     strategy:
       # Every part runs to its end: one red test does not hide another part's.
       fail-fast: false

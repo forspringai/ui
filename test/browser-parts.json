@@ -41,6 +41,7 @@
     "test/react-dialog-browser.test.ts",
     "test/fit-page-browser.test.ts",
     "test/before-done-browser.test.ts",
-    "test/theme-preview-browser.test.ts"
+    "test/theme-preview-browser.test.ts",
+    "test/buttons-browser.test.ts"
   ]
 }
