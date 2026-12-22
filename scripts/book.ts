@@ -35,6 +35,7 @@ import {
   tag,
   VERSION,
 } from '../src/html.ts'
+import { inkBounds } from './ink-bounds.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -213,10 +214,24 @@ export const SAMPLES: Record<string, () => Html> = {
     )}</div>`
   },
   clearspace: () => {
-    // logo.svg carries its clear space as its margin (src/brand.ts lockup()): the file's edge is a quarter doll height out.
-    const b = lockup(readWordmarks(ROOT), 'forspring').box
-    const pct = (n: number, of: number) => `${Math.round((n / of) * 10000) / 100}%`
-    return html`<div class="book-clear" data-lockup-sample><div class="book-clearbox"><span class="book-clearinner" style="${`inset:${pct(CLEAR, b.height)} ${pct(CLEAR, b.width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" height="72"></div><small>Den stiplede ramme er filens kant. Den prikkede linje er logoets kant. Afstanden er en kvart figurhøjde. Filen har den fri plads med.</small></div>`
+    // Both lines come from the paths of logo.svg, not from its margin: src/brand.ts counts the figure without its jaw, so
+    // the file's margin is smaller than the rule. The file is drawn inside the frame at the place its ink asks for.
+    const svg = brandSvgs(kitModel(), readWordmarks(ROOT))['brand/forspring/logo.svg']!
+    const ink = inkBounds(svg)
+    const figure = inkBounds(MARK_PATHS)
+    const quarter = (figure.bottom - figure.top) / 4
+    const [x, y, w, h] = svg
+      .match(/viewBox="([^"]+)"/)![1]!
+      .split(' ')
+      .map(Number) as [number, number, number, number]
+    const width = ink.right - ink.left + 2 * quarter
+    const height = ink.bottom - ink.top + 2 * quarter
+    const r2 = (n: number) => Math.round(n * 100) / 100
+    const pct = (n: number, of: number) => `${r2((n / of) * 100)}%`
+    // The quarter is 14 px, a whole number, so the four distances round to the same pixels.
+    const box = `inline-size:${r2((14 / quarter) * width)}px;aspect-ratio:${r2(width)}/${r2(height)}`
+    const at = `left:${pct(x - ink.left + quarter, width)};top:${pct(y - ink.top + quarter, height)};width:${pct(w, width)};height:${pct(h, height)}`
+    return html`<div class="book-clear" data-lockup-sample><div class="book-clearbox" style="${box}"><span class="book-clearinner" style="${`inset:${pct(quarter, height)} ${pct(quarter, width)}`}" aria-hidden="true"></span><img src="../brand/forspring/logo.svg" alt="Forspring" style="${at}"></div><small>Den prikkede linje er logoets kant. Den stiplede ramme ligger en kvart figurhøjde uden for den på alle sider. Filens egen kant ligger tættere på, så læg plads til.</small></div>`
   },
   fields: () =>
     tiles(
@@ -1126,8 +1141,8 @@ const BOOK_CSS = `
 .book-slide-lead { justify-items: start; }
 .book-slide-lead img { block-size: 40px; inline-size: auto; }
 .book-clear { display: grid; gap: var(--space-3); }
-.book-clearbox { position: relative; display: inline-grid; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.book-clearbox img { position: relative; display: block; max-inline-size: 100%; block-size: auto; }
+.book-clearbox { position: relative; justify-self: start; max-inline-size: 100%; outline: 1px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.book-clearbox img { position: absolute; max-inline-size: none; }
 .book-clearinner { position: absolute; background: var(--card); outline: 1px dotted var(--muted-foreground); }
 .book-outline .fill { fill: none; stroke: var(--foreground); stroke-width: 10; }
 .book-outline .coil { fill: none; stroke: var(--foreground); }

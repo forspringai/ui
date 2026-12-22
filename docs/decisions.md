@@ -5222,4 +5222,5 @@ Context: epic doz. The server-drawn consoles (FlowSpring, SiteSpring, PulseSprin
 - **A code frame has one font.** `pre` had the browser's own monospace and `code` Space Mono; both set the line's height, and a layout after the first made every line up to 1 px taller. Page 12 grew 231 px at 390 after it had loaded, which is why full-page pictures of 06, 09 and 12 ended before the footer.
 - **Long code** (over 40 lines) stands under its text at the page's width, not beside an empty column.
 - **The type samples** are drawn at the size they name at every width; the `-min` steps are the ones a phone uses.
+- **The clear-space drawing on page 01 shows the true rule.** The dotted line is the logo's ink and the dashed line a quarter of the figure's height (92 of 368 units) outside it, both computed from the paths (scripts/ink-bounds.ts). The logo files are unchanged: `src/brand.ts` counts the figure without its jaw, so their margin is about 78 units at the top and the sides and 54 at the bottom. The texts now say to add space.
 - **Number:** D-282; D-273 to D-281 are kept for kit train 2, which stacks on the same branch.

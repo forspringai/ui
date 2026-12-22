@@ -32,7 +32,7 @@ the doll, in each product's colour, with the wordmark always in ink (hub D-101).
 - **Spring's doll is the blue**, its Slack avatar. **BrainSpring uses Spring's blue doll**; it is part of
   Spring and has no colour or token of its own (hub D-116, amending D-101 item 3).
 - **Clear space is a quarter of the doll's height** on every side; nothing else enters it.
-  `logo.svg` and `logo-1200x300.png` carry it as their margin.
+  The logo files have a smaller margin, so add space until it is a quarter of the doll's height on every side.
 - **The doll stands alone in three places only:** as the bar's mark or an icon beside the name in text, as the favicon and app
   icon, and as a repeated pattern on backs and packaging. Everywhere else, a poster and a cover too, use the whole logo; never the
   doll alone in a corner (D-282).
@@ -54,7 +54,7 @@ serve the same files from `dist/brand/` (see the package README, "Marks, wordmar
 | `favicon-32.png`, `favicon-16.png` | The doll, transparent | Browsers without SVG icons |
 | `apple-touch-icon-180.png` | The doll on paper `#FCFCFA` | iOS home screen |
 | `icon-512.png` | The doll, 512 × 512, on paper | Stripe icon, social avatars, app stores |
-| `logo.svg` | Doll plus wordmark, the wordmark as outlined paths (renders without the font), light and dark, with its clear space | Headers, email, documents |
+| `logo.svg` | Doll plus wordmark, the wordmark as outlined paths (renders without the font), light and dark, with a margin smaller than the clear space | Headers, email, documents |
 | `logo-1200x300.png` | The lockup, light, 1200 × 300, transparent, centred | Stripe logo, places that take only a PNG |
 
 The PNGs are the light variant. On a dark ground use the SVG, which switches by itself.
