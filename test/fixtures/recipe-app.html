@@ -13,8 +13,10 @@
 <style>@layer base{*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0 solid var(--border)}a{color:inherit;text-decoration:inherit}button{color:inherit;font:inherit;background:transparent;border:0 solid var(--border);padding:0;cursor:pointer}}@layer utilities{
 .block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}
 .flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.min-w-0{min-width:0}.w-fit{width:fit-content}
-.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}
+.contents{display:contents}.flex-\[1_1_12rem\]{flex:1 1 12rem}
+.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-center{justify-content:center}
 .gap-1{gap:var(--space-1)}.gap-2{gap:var(--space-2)}.gap-3{gap:var(--space-3)}.gap-4{gap:var(--space-4)}.mt-2{margin-top:var(--space-2)}
+.gap-x-4{column-gap:var(--space-4)}.gap-y-2{row-gap:var(--space-2)}
 .px-0{padding-inline:0}.px-2{padding-inline:var(--space-2)}.px-3{padding-inline:var(--space-3)}.px-4{padding-inline:var(--space-4)}.px-6{padding-inline:var(--space-6)}
 .whitespace-nowrap{white-space:nowrap}.font-medium{font-weight:500}.no-underline{text-decoration:none}.underline-offset-4{text-underline-offset:4px}
 .outline-none{outline:none}.transition-all{transition-property:all}
@@ -164,6 +166,25 @@
 .rounded-\[var\(--radius-card\)\]{border-radius:var(--radius-card)}
 .\[\&\>\*\]\:m-0>*{margin:0}
 .empty\:-mt-4:empty{margin-top:calc(-1 * var(--space-4))}
+.group\/message{}
+.group\/bubble{}
+.group\/marker{}
+.min-h-4{min-height:var(--space-4)}
+.max-w-\[80\%\]{max-width:80%}
+.border-none{border-style:none}
+.data-\[align\=end\]\:flex-row-reverse[data-align="end"]{flex-direction:row-reverse}
+.data-\[align\=end\]\:self-end[data-align="end"]{align-self:flex-end}
+.data-\[variant\=ghost\]\:max-w-full[data-variant="ghost"]{max-width:100%}
+.\*\:data-\[slot\=bubble-content\]\:bg-muted>[data-slot="bubble-content"]{background:var(--muted)}
+.\*\:data-\[slot\=bubble-content\]\:rounded-none>[data-slot="bubble-content"]{border-radius:0}
+.\*\:data-\[slot\=bubble-content\]\:bg-transparent>[data-slot="bubble-content"]{background:transparent}
+.\*\:data-\[slot\=bubble-content\]\:p-0>[data-slot="bubble-content"]{padding:0}
+.group\/message:has([data-variant="ghost"]) .group-has-data-\[variant\=ghost\]\/message\:px-0{padding-inline:0}
+.group\/message[data-align="end"] .group-data-\[align\=end\]\/message\:\*\:data-slot\:self-end>[data-slot]{align-self:flex-end}
+.group\/message[data-align="end"] .group-data-\[align\=end\]\/message\:justify-end{justify-content:flex-end}
+.group\/bubble[data-align="end"] .group-data-\[align\=end\]\/bubble\:self-end{align-self:flex-end}
+.group\/marker[data-variant="separator"] .group-data-\[variant\=separator\]\/marker\:flex-none{flex:none}
+.group\/marker[data-variant="separator"] .group-data-\[variant\=separator\]\/marker\:text-center{text-align:center}
 @media (min-width:561px){.min-\[561px\]\:flex-row{flex-direction:row}.min-\[561px\]\:gap-6{gap:var(--space-6)}.min-\[561px\]\:w-40{width:10rem}.min-\[561px\]\:shrink-0{flex-shrink:0}
 .min-\[561px\]\:overflow-x-auto{overflow-x:auto}.min-\[561px\]\:min-w-\[16rem\]{min-width:16rem}}
 @media (max-width:560px){.max-\[560px\]\:p-4{padding:var(--space-4)}}

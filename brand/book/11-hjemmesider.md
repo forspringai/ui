@@ -6,11 +6,13 @@ hero: speed
 ## Hastighed og indhold
 - Lighthouse 100 i alle fire kategorier.
 - Færdig statisk HTML. Skrifter fra egen server. Intet fra tredjepart ved indlæsning.
-- Hver side har sit eget delingsbillede på 1200 × 630 px med sidens h1.
+- Hver side har sit eget delingsbillede på 1200 × 630 px med sidens h1.
 - Hver side har sin egen beskrivelse på højst 160 tegn.
-- Indholdet er cirka 1200 px bredt. Lang tekst er højst 860 px bred.
+- Indholdet er højst cirka 1200 px bredt. Lang tekst er højst 860 px bred. Kittets `.wrap` holder begge.
 - Afsnittene skifter mellem `background` og `muted`. Højst én mørk flade pr. side.
-- Typeskalaen og regler for billeder står i `brand/marketing.md`.
+- Start fra [Markedssiden](12-agenter.md#markedssiden). Den har bar, hero, trin, priser, citat, spørgsmål og footer og giver 0 fejl i tjekket med `--marketing`.
+- Typeskalaen står på [Skrift](04-skrift.md#den-store-overskrift). Den lange vejledning om billeder står i `brand/marketing.md` i kittets repo. Den følger ikke med når kittet installeres.
+- En engelsk side følger de samme regler (se [Engelske sider](08-sprog.md#engelske-sider)).
 
 ## Én handling
 - Én handling pr. side. Knappen har samme ord overalt.

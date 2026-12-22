@@ -117,11 +117,13 @@ From hub D-101 and README sections 2 and 3.
 
 ## 7. Decks
 
-[deck.html](templates/deck.html): 16:9 slides at 1920 × 1080 that print to PDF one slide per page.
+Every new deck starts from [templates/slides/](templates/README.md#slides) (ui D-271): 1920 × 1080, eight named layouts, a
+footer and speaker notes on every slide, and a render check. [deck.html](templates/deck.html) is the earlier one-file sheet
+with five kinds of slide that prints to PDF.
 
-- **Five kinds of slide:** title (with the lockup), statement, two columns, numbers, closing.
-- **The marketing ladder only,** roles only: no hex in a slide.
-- **One idea per slide,** a heading that says it, and at most about 30 words of body.
+- **The template's type steps only** (`--deck-*`; the marketing ladder in deck.html), roles only: no hex in a slide.
+- **One idea per slide,** a heading that says it, and at most about 30 words of body (50 on the template's table and
+  roadmap slides).
 - **Numbers carry their source** on the slide (publisher, year), as everything else we publish does.
 - **Light theme** for print; a deck shown on a screen may use the dark theme for one statement slide.
 

@@ -12,7 +12,8 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 | File | For | Size |
 |---|---|---|
 | [email.html](email.html) | Announcements and transactional mail from a product or Forspring | 600 px wide |
-| [deck.html](deck.html) | Talks and sales decks: title, statement, two columns, numbers, closing | 1920 × 1080 slides |
+| [slides/](slides/) | Every new deck: eight named layouts, footer, notes, a render check | 1920 × 1080 slides |
+| [deck.html](deck.html) | The earlier one-file print sheet: title, statement, two columns, numbers, closing. A new deck starts from slides/ | 1920 × 1080 slides |
 | [social-1200x630.svg](social-1200x630.svg) | A page's share image (`og:image`), a link post | 1200 × 630 |
 | [social-1080x1080.svg](social-1080x1080.svg) | A square social post | 1080 × 1080 |
 
@@ -31,6 +32,95 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 - **Keep it light.** The logo PNG has an ink wordmark on a transparent ground, so the template asks clients
   not to recolour it. Test in the clients the product's customers use before a send.
 - **A receipt** has no unsubscribe line; everything else keeps it.
+
+## slides/
+
+For decks **from Forspring**: sales, partners, our own meetings (ui D-271). Every one starts here. A customer's own
+internal deck is out of scope: it must not carry our logo. From a checkout of this repo, after `pnpm install`:
+
+```sh
+pnpm slides new <folder> --title "Tilbud samme dag"    # writes <folder>/project/, one slide per layout
+pnpm slides check <folder>                             # a PNG per slide and report.json in <folder>/check
+```
+
+`new` writes all a deck needs: `deck.json`, `deck.css` with the token values, `slides/<id>.html`, fonts and logos. Don't
+copy the files in slides/ by hand: they lack those. Then keep the slides you need, copy one for a second of its kind,
+delete the rest, and make `deck.json` match.
+
+### The layouts
+
+One class on the `<section>`. Every slide but `deck-quote` begins with `.head`: `.eyebrow`, then the heading.
+
+| Class | For | Required | May have | Fits |
+|---|---|---|---|---|
+| `deck-cover` | The cover, always with `dark` | `h1` | `.lede` | A title of two lines |
+| `deck-section` | The start of a part; the last slide | `h1` | `.lede` | A title of two lines |
+| `deck-steps` | Steps left, cards right | `.cols` with two `.vstack`; `.step` (`.n`, `.t`, a `p`); `.card` (`.tag`, a `p`) | `.key` on one step | 3 steps; 2 cards, or 3 of one line |
+| `deck-flow` | A row of steps | `.flow` with `.step`, an `x-shape` `.arrow` between two | `.key`, `.soon` (not built yet), `.note` | 3 or 4 steps |
+| `deck-diagram` | How things connect | `.diagram` (1664 × 560) with `.box`, placed by `left`, `top`, `width`, `height`; `x-connector` `.line` | `.key`, `.ext` (somebody else's system), `.zone`, `.lbl` | About 6 boxes |
+| `deck-table` | Facts to compare | `table.facts`, first row `th` | `.num` on a number column's head and cells, `.tight`, `.note` | 4 columns; 6 rows, with `.tight` 10 |
+| `deck-roadmap` | Periods in order | `.track` with `.phase` (`.when`, `h3`, a `p`) | `.now` on the period in progress | 2 to 4 periods; they share the width |
+| `deck-quote` | A quote | `.quote`, `.by` | | 25 words |
+
+More than fits: make two slides. On the `<section>` too: `alt` (the soft ground, never two in a row), `big` (larger text;
+steps and flow with few words) and `product-<key>` (a slide about one product: its accent on `.key`). In place of cards:
+`.cols3` for three beside each other, `ul.points` for a list.
+
+### The words
+
+- **At most 30 words of body on a slide, 50 on `deck-table` and `deck-roadmap`.** The heading, the eyebrow, the footer and
+  the small labels (`.n`, `.tag`, `.when`) don't count. The rest is for the notes.
+- **The state of a period** ends its `.when`, `Januar · i gang`:
+
+  | Danish | English | |
+  |---|---|---|
+  | færdig | done | |
+  | i gang | in progress | with `.now`, one period |
+  | næste | next | |
+  | senere | later | |
+
+  A `.soon` step says `på vej` (`coming`) the same way.
+- **A figure has its source in a `.note`:** `Kilde: udgiver, årstal`. An invented one says so:
+  `Kilde: Acme A/S, 2026 (eksempeltal)`, in English `Source: Acme A/S, 2026 (example figures)`.
+- **A unit in a `.num` column** stands in the head (`Andel i %`) or on every row, never on some: then the digits line up.
+- **The next step is the last slide,** a `deck-section`: the question as `h1`, who does what and when as `.lede`. A slide
+  has no button.
+
+  ```html
+  <div class="head"><p class="eyebrow">Næste skridt</p><h1>Skal vi begynde i januar?</h1>
+  <p class="lede">Vi ringer til jer fredag den 8. januar.</p></div>
+  ```
+- **Language:** `lang="da"` stands on every `<section>`. An English deck has `lang="en"` on all of them, one English slide
+  on that one, and an English quote on a Danish slide on its `<p>`.
+
+### Footer, notes and deck.json
+
+- **The footer** is on every slide: `.foot` with the logo, the deck's name and `.pn`, the page number, which counts by
+  itself. The name is typed in each `.foot`. `--title` fills it in on the slides `new` writes, and in `deck.json`; it does
+  not write the cover's `h1`. Change the name later: change it in every file.
+- **The logo** is `<product>.svg` on a `product-<key>` slide and `forspring.svg` on every other; on a `dark` slide the same
+  name with `-dark`.
+- **Speaker notes** are plain text in one `<aside>`, last in the section, a line per thing: `Sig:` what to say,
+  `Spørgsmål:` … `Svar:` a likely question and the honest answer, `Kilde:` where a figure comes from, `Tid:` how long. In
+  English `Say:`, `Question:` … `Answer:`, `Source:`, `Time:`. Anyone who can open the deck can read them.
+- **deck.json:** `order` lists the slide ids (a slide's `id` is its file name), `cover` is the first. `sections` has an
+  entry per part of the talk, under any key: `description` is what the part says, `start` the id of its first slide. The
+  first part starts at the cover.
+
+  ```json
+  "s1": { "description": "Hvad vi bygger", "start": "cover" },
+  "s2": { "description": "Pris og plan", "start": "table" }
+  ```
+
+### The check
+
+- **It exits 1** when text leaves its box, the margin or the slide, or lies on other text; when a file is missing or
+  anything outside the deck is asked for; when a font is not loaded; when a table head is not aligned with its column; or
+  when the footer is missing or has the wrong logo. It does not count words. It needs Chromium.
+- **Open every picture too:** it can't see a poor slide.
+- **In the Slides artifact:** the folder is that format; publish the files under `project/` at the same paths. The check
+  draws straight `x-connector` lines and the `x-shape` arrows, and names what it can't draw.
+- **Type sizes** are the `--deck-*` steps at the top of `deck.css`, 24 to 128 px. Use no other.
 
 ## deck.html
 
@@ -64,4 +154,5 @@ Figures are placeholders on purpose: every number needs a source (voice.md secti
 `test/templates.test.ts` checks every template on each run: every hex colour is a token value, nothing loads
 from another origin, no em dashes (here and in marketing.md), the email is at most 600 px wide, every type
 size is on a ladder, and the lockups are the generated paths from `brand/<product>/logo.svg`. If the tokens or
-the wordmarks change, the test says which template to update.
+the wordmarks change, the test says which template to update. slides/ has its own: `test/slides.test.ts` and, in
+Chromium, `test/slides-browser.test.ts`.

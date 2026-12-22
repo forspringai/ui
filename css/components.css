@@ -350,6 +350,14 @@
     padding-block: var(--page-top-gap, var(--space-6)) var(--space-16);
   }
 
+  /* Spring's chat (D-272): a section in a message's column (an approval()) takes the column's gap, not a section's rhythm, and so does
+     the body of barecn's alert (a class-less section) in the chat's error. Here, in the
+     base layer, because the rhythm rule above is here too and a page may order this layer after the components layer. */
+  .spring-chat-content > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *),
+  .spring-chat-error > section:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-top: 0;
+  }
+
   /* Not guarded by the data-kit guard (D-112): this respects the user's motion setting and must reach a kit's elements too.
      The same rule as the motion tokens (tokens/motion.json): under reduced motion tokens.css sets
      every --motion-duration-* to 0s, and this turns off anything that moves without them too. */
@@ -5884,5 +5892,409 @@
   .strip .btn:hover {
     color: inherit;
     background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  /* --- Spring's chat (D-272) --------------------------------------------------------------------------------------------
+     springChat() in @forspring/ui/html draws a server page's chat with these classes; the React SpringChatPanel draws the same
+     look with shadcn's chat parts (Message, Bubble, Marker) and uses .spring-chat-shimmer from here. Both carry shadcn's
+     data-slot names. A card: the title, the log (scrolls inside itself, a cue at a side with more), the composer, the error. */
+  .spring-chat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .spring-chat-title {
+    margin: 0;
+  }
+
+  .spring-chat-scroller {
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  /* More above or below shows as .table-wrap does at its sides: a soft shadow at the head and the foot that goes when the log is
+     scrolled to that end. The list is solid, so its text is read on the card, never on the cue. */
+  .spring-chat-log {
+    max-block-size: 28rem;
+    min-inline-size: 0;
+    overflow-y: auto;
+    padding: var(--space-2);
+    background:
+      linear-gradient(to bottom, var(--card) 30%, transparent) top / 100% var(--space-10) no-repeat
+      local,
+      linear-gradient(to top, var(--card) 30%, transparent) bottom / 100% var(--space-10) no-repeat
+      local,
+      radial-gradient(
+        farthest-side at 50% 0,
+        color-mix(in srgb, var(--foreground) 24%, transparent),
+        transparent
+      )
+      top / 100% var(--space-3) no-repeat scroll,
+      radial-gradient(
+        farthest-side at 50% 100%,
+        color-mix(in srgb, var(--foreground) 24%, transparent),
+        transparent
+      )
+      bottom / 100% var(--space-3) no-repeat scroll,
+      var(--card);
+  }
+
+  .spring-chat-log:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .spring-chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--card);
+  }
+
+  .spring-chat-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  /* Who and when: inset as the bubble's text, none beside Spring's ghost bubble; yours at the end. */
+  .spring-chat-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: var(--space-3);
+    color: var(--muted-foreground);
+  }
+
+  .spring-chat-item[data-align="end"] > .spring-chat-header {
+    justify-content: flex-end;
+  }
+
+  .spring-chat-sender {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .spring-chat-message {
+    display: flex;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .spring-chat-message[data-align="end"] {
+    flex-direction: row-reverse;
+  }
+
+  .spring-chat-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+
+  .spring-chat-message[data-align="end"] .spring-chat-content > [data-slot] {
+    align-self: flex-end;
+  }
+
+  /* The column's gap is the one space between its parts: an approval() or a card under the bubble brings no margin of its own. */
+  .spring-chat-content > * {
+    margin-block: 0;
+  }
+
+  .spring-chat-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    inline-size: fit-content;
+    max-inline-size: 80%;
+    min-inline-size: 0;
+  }
+
+  .spring-chat-bubble[data-variant="ghost"] {
+    max-inline-size: 100%;
+  }
+
+  .spring-chat-bubble-content {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-card);
+    overflow-wrap: break-word;
+  }
+
+  .spring-chat-bubble[data-variant="muted"] > .spring-chat-bubble-content {
+    background: var(--muted);
+  }
+
+  .spring-chat-bubble[data-variant="ghost"] > .spring-chat-bubble-content {
+    padding: 0;
+    background: transparent;
+  }
+
+  .spring-chat-footer {
+    margin: 0;
+    padding-inline: var(--space-3);
+    color: var(--muted-foreground);
+  }
+
+  .spring-chat-item:has(.spring-chat-bubble[data-variant="ghost"])
+    :is(.spring-chat-header, .spring-chat-footer) {
+    padding-inline: 0;
+  }
+
+  .spring-chat-message[data-align="end"] .spring-chat-footer {
+    text-align: end;
+  }
+
+  /* A line that is not a message: Spring is working. */
+  .spring-chat-marker {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-4);
+    min-inline-size: 0;
+    color: var(--muted-foreground);
+  }
+
+  .spring-chat-marker-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  /* Live status words: a lighter band moves across them, through a mask, so the text colour (and the contrast the audit reads)
+     stays the muted ink. Under reduced motion the animation is off and the mask rests on its solid part: plain words. */
+  .spring-chat-shimmer {
+    mask-image: linear-gradient(
+      90deg,
+      var(--foreground) 35%,
+      color-mix(in srgb, var(--foreground) 45%, transparent) 50%,
+      var(--foreground) 65%
+    );
+    mask-size: 300% 100%;
+    mask-position: 0 0;
+    animation: spring-chat-shimmer var(--motion-duration-pulse) linear infinite;
+  }
+
+  @keyframes spring-chat-shimmer {
+    from {
+      mask-position: 100% 0;
+    }
+
+    to {
+      mask-position: 0 0;
+    }
+  }
+
+  .spring-chat-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+    background: var(--card);
+    text-align: center;
+  }
+
+  .spring-chat-empty > * {
+    margin: 0;
+  }
+
+  .spring-chat-empty > p {
+    color: var(--muted-foreground);
+  }
+
+  .spring-chat-composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .spring-chat-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .spring-chat-field > textarea {
+    inline-size: 100%;
+    resize: vertical;
+  }
+
+  .spring-chat-hint {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .spring-chat-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .spring-chat-error > form {
+    margin: 0;
+  }
+
+  /* barecn's alert puts Try again in a footer: it is the alert's row of actions, not a page footer (no rule above it, the alert's type). */
+  .spring-chat-error > footer {
+    border-top: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  @media (max-width: 560px) {
+    .spring-chat-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .spring-chat-actions > :is(button, .btn, .button-progress),
+    .spring-chat-actions > .button-progress > button {
+      inline-size: 100%;
+    }
+  }
+
+  /* --- pageHeader({ compact }) and PageHeader compact: the header on one line (D-268) ---------- */
+
+  /* For a page that needs its height (a fit page, below): the back link, the title with its status and the actions share one
+     line on one baseline, the back link first and the actions at the end. The row box steps aside (display: contents), so the
+     three wrap as one line: on a phone the back link and the title keep the line and the actions, a row, go under them, never
+     stacked full width. Still one h1, at the h1's small step (as a card's and a dialog page's); the actions keep their size
+     (44 px, and the hit area on a phone). The stack step to what follows. The PageHeader block draws the same with its
+     utilities; its back link's margin and its h1 (in an island, so the kit's base h1 reaches it) are set here. */
+  .page-header[data-compact] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--rhythm-stack);
+  }
+
+  .page-header[data-compact] > .back,
+  [data-slot="page-header"][data-compact] > .back {
+    flex: none;
+    margin: 0;
+  }
+
+  .page-header[data-compact] > .page-header-row {
+    display: contents;
+  }
+
+  .page-header[data-compact] .page-header-title {
+    flex: 1 1 12rem;
+  }
+
+  .page-header[data-compact] .page-header-heading > h1,
+  [data-slot="page-header"][data-compact] h1:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin: 0;
+    font-size: var(--text-content-h1-min);
+  }
+
+  @media (max-width: 560px) {
+    .page-header[data-compact] .page-header-actions {
+      flex-direction: row;
+      align-items: center;
+      inline-size: auto;
+    }
+  }
+
+  /* --- Fit mode: a page that fills the window and does not scroll (D-268) ---------------------- */
+
+  /* data-fit on the page frame (<main class="wrap">) for a workspace page (a preview beside its comments, a board, a calendar, a
+     chat): the page is the window's height (100dvh) and does not scroll, as wide as the window. ONE region in it scrolls
+     (.fit-scroll), and each box between the frame and that region is a .fit-fill: it takes what is left of its column. html, body,
+     every box between body and the frame (a React app's root), the frame and each .fit-fill are `contain: paint`, NOT
+     `overflow: hidden`: they clip to their box but are no scroll container, so nothing can scroll them, not even a script in a
+     framed page that calls scrollIntoView() or focus() (it can scroll an overflow: hidden box). The line-clip audit reads only
+     boxes that clip by overflow or a line clamp, so it reads none of this chain. In the frame and in a .fit-fill the blocks stand
+     the stack step apart by a gap (in a column their margins would not collapse). Without data-fit the same markup is an
+     ordinary page that scrolls: a page that needs a least size drops the attribute under it (matchMedia). */
+  :root:has(main.wrap[data-fit]),
+  body:has(main.wrap[data-fit]) {
+    block-size: 100dvh;
+    min-block-size: 0;
+    max-block-size: 100dvh;
+    contain: paint;
+  }
+
+  body:has(main.wrap[data-fit]),
+  body :has(main.wrap[data-fit]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body :has(main.wrap[data-fit]),
+  main.wrap[data-fit],
+  main.wrap[data-fit] .fit-fill {
+    flex: 1 1 0;
+    min-block-size: 0;
+    min-inline-size: 0;
+    contain: paint;
+  }
+
+  main.wrap[data-fit],
+  main.wrap[data-fit] .fit-fill {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rhythm-stack);
+  }
+
+  main.wrap[data-fit] {
+    padding-block: var(--page-top-gap) var(--space-4);
+  }
+
+  /* The page is as wide as the window, and the bar's and the footer's frames with it, so the brand stays over the page's edge
+     (as a table page's frame, D-250). */
+  body:has(main.wrap[data-fit]) .wrap {
+    max-width: none;
+  }
+
+  main.wrap[data-fit] > *,
+  main.wrap[data-fit] .fit-fill > * {
+    margin-block: 0;
+  }
+
+  /* The region is drawn on the card (it sits in a card or a side panel): more below shows as a shadow at its foot that goes when it
+     is scrolled to the end, as .sheet-body's; its children are solid, so the contrast check reads their text on the card. */
+  main.wrap[data-fit] .fit-scroll {
+    flex: 1 1 0;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(to top, var(--card) 30%, transparent) bottom / 100% var(--space-10) no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, var(--_shadow), transparent) bottom / 100% var(--space-3) no-repeat scroll,
+      var(--card);
+  }
+
+  main.wrap[data-fit] .fit-scroll > * {
+    background: var(--card);
+  }
+
+  /* The region's focus ring is drawn inside it: its column clips at its edge. */
+  main.wrap[data-fit] .fit-scroll:focus-visible {
+    outline-offset: -2px;
   }
 }

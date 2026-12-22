@@ -1,5 +1,5 @@
 import { ICON_NAMES, type IconName } from './icons/lucide.ts';
-import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT } from './page-scripts.ts';
+import { BUTTON_SCRIPT, MULTI_COMBOBOX_SCRIPT, SPRING_CHAT_SCRIPT } from './page-scripts.ts';
 import { getUi, setUi, type UiMode } from './ui-mode.ts';
 export { BODY_CLASS, BODY_CLASSES } from './body-classes.ts';
 export { consentHeaderGaps, consentHeaders, NO_FRAMES } from './headers.ts';
@@ -513,11 +513,14 @@ export type PageHeaderOptions = {
     secondary?: ButtonOptions[];
     /** The markup system for this call (D-246): the buttons and the status tag follow it; unset, setUi()'s default. */
     ui?: UiMode;
+    /** One line (D-268): the back link, the title and the actions side by side, the h1 at its small step, the actions a row on a
+     *  phone too. For a page that needs its height, such as a fit page (`data-fit`). */
+    compact?: boolean;
 };
 /**
  * The top of a page the server draws (D-246; the HTML twin of the PageHeader block): one h1 with an optional status tag and
  * lede, the `.back` link above, the actions on the right from 561 px and stacked full width at 560 px and under. The primary
- * action comes first. Place it first in main.
+ * action comes first. Place it first in main. `compact` puts it on one line (D-268).
  */
 export declare function pageHeader(o: PageHeaderOptions): Html;
 export type NoticeOptions = {
@@ -1596,6 +1599,63 @@ export declare const buttonScript: (nonce?: string) => Html;
 export { MULTI_COMBOBOX_SCRIPT };
 /** MULTI_COMBOBOX_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a multiCombobox(). */
 export declare const multiComboboxScript: (nonce?: string) => Html;
+/** One message in springChat(): the same shape as the React SpringChatPanel's ChatMessage, with Content for nodes. */
+export type SpringChatMessage = {
+    /** Unique in the chat; the item's id is `<chat id>-m-<id>`. */
+    id: string;
+    from: 'you' | 'spring';
+    /** What was said; text is escaped as everywhere. */
+    text: Content;
+    /** When, in the page's words ("3 h ago"), or a When. */
+    at?: When;
+    /** One quiet line under the text ("Version 14 to 15"). */
+    note?: Content;
+    /** Under the text: a card of changed files, a link. */
+    extra?: Content;
+    /** The message asks for a yes or no: approval() drawn under it, in the log. */
+    approval?: ApprovalOptions;
+};
+export type SpringChatOptions = {
+    lang: Lang;
+    /** The section's id, unique on the page; the title's, the log's and the composer's ids derive from it. */
+    id: string;
+    /** The heading; the kit's words ("Write with Spring") when left out. */
+    title?: Content;
+    /** The heading level of the title; 2 by default. */
+    level?: 2 | 3 | 4;
+    messages: SpringChatMessage[];
+    /** The composer is a POST form to here, the text in the field `message`, with your hidden fields (the CSRF token). */
+    send: {
+        action: string;
+        fields?: Record<string, string>;
+    };
+    /** Spring is working on the last message: a line in the log, Send is busy, Enter does not send. */
+    pending?: boolean;
+    /** Something went wrong: the words, an alert under the composer. */
+    error?: Content;
+    /** The error's Try again, a POST form with your hidden fields. Leave it out when trying again is not safe. */
+    retry?: {
+        action: string;
+        fields?: Record<string, string>;
+    };
+    maxLength?: number;
+    /** The markup system for this call: 'barecn' draws the field, Send and the alert with barecn's classes (`.textarea`, `.btn`,
+     *  `.alert`); the chat's own parts are the `.spring-chat-*` classes in both. Unset, setUi()'s default. */
+    ui?: UiMode;
+};
+/**
+ * Spring's chat for a server-drawn page (D-272): the twin of the React SpringChatPanel with no React. A live log (`role="log"`,
+ * aria-live polite, a named scroll region reached by keyboard, an ol of messages), yours in a muted bubble at the end and
+ * Spring's across the row, a working line (a spinner and the words in a shimmer that stands still under reduced motion), an
+ * approval() inline under the message that asks, the composer (a POST form: a labelled textarea, its hint and Send) and the
+ * error with Try again. springChatScript() makes Enter send and Shift+Enter a new line and shows the newest message; without
+ * it the form still sends with the button. The look is the kit's `.spring-chat-*` classes (components.css); `ui: 'barecn'`
+ * draws the field, the buttons and the alert in barecn's markup, for a console on barecn.
+ */
+export declare function springChat(o: SpringChatOptions): Html;
+export { SPRING_CHAT_SCRIPT };
+/** SPRING_CHAT_SCRIPT in a <script> tag, with the page's CSP nonce when it has one: once per page with a springChat(). */
+export declare const springChatScript: (nonce?: string) => Html;
 /**
  * 2. A value that just changed (changedValue()). A table cell or a stat gets a tint that fades out
  * over the pulse duration; under reduced motion the tint is static and clears after the same time
@@ -1815,5 +1875,19 @@ export declare const LANG_TABLES_FOR_TEST: {
         d: string;
         h: string;
         min: string;
+    }>;
+    readonly SPRING_CHAT: Record<"da" | "en" | "es", {
+        title: string;
+        you: string;
+        log: string;
+        label: string;
+        hint: string;
+        send: string;
+        sending: string;
+        working: string;
+        errorTitle: string;
+        retry: string;
+        emptyTitle: string;
+        emptyText: string;
     }>;
 };

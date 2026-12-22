@@ -8582,8 +8582,9 @@ describe('the app recipe (7jj)', () => {
 // The design book's smallest page (brand/book/12-agenter.md, test/fixtures/book-skeleton.html; test/book-skeleton.test.ts holds them
 // equal), served as the book tells a reader to: the kit's dist/ and fonts/ copied side by side under /kit/. A fresh agent that had
 // only the book wrote a page whose footer touched main (stacked-touch, 4 errors); the skeleton is the page a reader starts from,
-// so it has no error and no warning at a phone, a tablet, a laptop and a wide window. The page names its theme on <html>, so each
-// theme is audited on the page with that data-theme, as a person's choice would set it. The red case is the fresh agent's shape: main
+// so it has no error and no warning at a phone, a tablet, a laptop and a wide window. The page sets no data-theme (book fix 2: it
+// follows the reader's system), so each theme is the browser's colour scheme, and the bar's mark.svg follows the same scheme; a page
+// that did set one gets it replaced by the theme under audit. The red case is the fresh agent's shape: main
 // ends in a row of actions and nothing spaces the footer; the skeleton's footer rule is what makes the same page green.
 describe('the book skeleton (t5r)', () => {
   const PAGE = readFileSync(join(root, 'test/fixtures/book-skeleton.html'), 'utf8')
@@ -8666,4 +8667,85 @@ describe('the book skeleton (t5r)', () => {
     expect(red.every((l) => /^stacked-touch error body > footer @/.test(l))).toBe(true)
     expect(await run('green')).toEqual([])
   }, 240_000)
+})
+
+// The design book's marketing page and slides page (book fix 3, t5r): page 12's marketing page (test/fixtures/book-marketing.html:
+// the kit's bar with the site's pages, a hero, three step cards, three pricing cards, a quote, questions as folds, the footer) and
+// page 09's slides page (test/fixtures/book-slides.html: the five slide types). Three fresh agents built a pricing page, a marketing
+// page and a slides page from the book alone and got 28, 36 and 28 errors: a 72 px h1 audited as an app page, a price, a number and
+// a quote in Archivo Condensed, a quote at 1.2 line height, the first band's padding under the bar. Both pages are marketing pages, so
+// they are audited with --marketing (page 12 says so): 0 errors and 0 warnings at four widths, light and dark. The red cases are the
+// agents' two type faults: the same marketing page audited as an app page (no --marketing) has its 72 px h1 as a font-size error, and
+// a price set in Archivo Condensed is a face-by-role error.
+describe('the book marketing page and slides page (t5r, book fix 3)', () => {
+  const MARKETING = readFileSync(join(root, 'test/fixtures/book-marketing.html'), 'utf8')
+  const PRICE =
+    '.price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans);'
+  const VARIANTS: Record<string, string> = {
+    marketing: MARKETING,
+    slides: readFileSync(join(root, 'test/fixtures/book-slides.html'), 'utf8'),
+    condensed: MARKETING.replace(
+      PRICE,
+      PRICE.replace('600', '800').replace('--font-sans', '--font-display'),
+    ),
+  }
+  let kitServer: Server
+  let kit: string
+
+  beforeAll(async () => {
+    kitServer = createServer((req, res) => {
+      const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+      const m = /^\/kit\/((?:dist|fonts)\/.+)$/.exec(path)
+      if (m) {
+        const file = normalize(join(root, m[1]!))
+        if (!file.startsWith(root)) return void res.writeHead(403).end()
+        try {
+          if (!statSync(file).isFile()) throw new Error('not a file')
+        } catch {
+          return void res.writeHead(404).end()
+        }
+        res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+        return void createReadStream(file).pipe(res)
+      }
+      const v = /^\/([a-z]+)\.html$/.exec(path)
+      if (!v || !Object.hasOwn(VARIANTS, v[1]!)) return void res.writeHead(404).end()
+      res.writeHead(200, { 'content-type': TYPES['.html']! })
+      res.end(VARIANTS[v[1]!]!)
+    })
+    await new Promise<void>((ok) => kitServer.listen(0, '127.0.0.1', ok))
+    kit = `http://127.0.0.1:${(kitServer.address() as AddressInfo).port}`
+  })
+  afterAll(async () => {
+    await new Promise((ok) => kitServer?.close(ok))
+  })
+
+  const WIDTHS = [390, 800, 1280, 1440]
+  const run = async (variant: string, o: Partial<AuditOptions>) => {
+    const r = await audit(
+      options([`${kit}/${variant}.html`], { basicsError: true, widths: WIDTHS, ...o }),
+      browser,
+    )
+    expect(r.pages.map((p) => `${p.width} ${p.theme}`).sort()).toEqual(
+      WIDTHS.flatMap((w) => [`${w} dark`, `${w} light`]).sort(),
+    )
+    return all(r)
+      .filter((f) => f.severity !== 'review')
+      .map((f) => `${f.rule} ${f.severity} ${f.selector} @${f.width} ${f.theme}: ${f.value ?? ''}`)
+  }
+
+  test('the marketing page: no error and no warning with --marketing at 390, 800, 1280 and 1440 px, light and dark', async () => {
+    expect(await run('marketing', { product: 'sitespring', marketing: true })).toEqual([])
+  }, 240_000)
+
+  test('the slides page: no error and no warning with --marketing at the same widths, light and dark', async () => {
+    expect(await run('slides', { marketing: true })).toEqual([])
+  }, 240_000)
+
+  test('the red cases: the hero h1 audited as an app page is a font-size error; a price in Archivo Condensed is a face-by-role error', async () => {
+    const app = await run('marketing', { product: 'sitespring' })
+    expect(app.filter((l) => /^font-size error h1#top @1440 /.test(l))).toHaveLength(2)
+    const condensed = await run('condensed', { product: 'sitespring', marketing: true })
+    expect(condensed.length).toBeGreaterThan(0)
+    expect(condensed.every((l) => /^face-by-role error .*p\.price @/.test(l))).toBe(true)
+  }, 360_000)
 })

@@ -43,6 +43,7 @@ import {
   notice,
   type Org,
   orDivider,
+  pageHeader,
   pageOf,
   productMark,
   progress,
@@ -1108,6 +1109,18 @@ ${BAR_PHONE_DEMO}
 <section id="table-wide"><h2>Tabel i fuld bredde</h2>
 <p>En side med en tabel bruger vinduets bredde: rammen og siden vokser til 2560 px, og tabellen ruller kun sidelæns, når vinduet ikke kan rumme den. Den første kolonne, rækkens navn, står fast i starten og skæres aldrig. I en celle står signalets prik og ord, teksten og linket på én grundlinje. Ét faktum pr. kolonne: tilstanden og tidspunktet har hver sin kolonne, eller står på én linje.</p>
 ${TABLE_WIDE}
+</section>
+
+<section id="page-header-compact"><h2>Kompakt sidehoved</h2>
+<p>En side, der skal bruge sin højde, står i vinduet og ruller ikke (<code>data-fit</code> på sidens ramme); kun ét område i den ruller. Dens sidehoved er kompakt: tilbagelinket, titlen og handlingerne står på én linje, på telefonen kommer handlingerne på linjen under. Stadig én h1, og knapperne beholder deres 44 px.</p>
+<div data-ui-audit-specimen>${pageHeader({
+  title: 'Gennemsyn: Acme Energi',
+  back: { label: 'Acme Energi', href: '#' },
+  status: { label: 'Kladde', tone: 'warning' },
+  primary: { label: 'Inviter en læser', type: 'button' },
+  secondary: [{ label: 'Udgiv', type: 'button' }],
+  compact: true,
+})}</div>
 </section>
 ${connectScript()}
 ${dialogScript()}

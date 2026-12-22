@@ -325,6 +325,8 @@ export function controlPadding(root = document) {
  * padding box, so a 2-line clamp with 10 px of bottom padding shows the top half of line 3 under the divider (a Salg card's
  * title, 2 Dec). Read from the text's own line boxes: a line that crosses the clip edge with 15 to 85 % of it inside is one.
  * The `clip` rule (D-42) stays for text cut with no ellipsis or clamp; this is the deliberate cut landing mid-line.
+ * Not read, by design: a box that clips with `contain: paint` (the fit page's chain, D-268) and no overflow or clamp. It is no
+ * scroll container and holds no cut text: what is long scrolls in the page's one region, so the chain stays out of this rule.
  */
 export function lineClip(root = document) {
     const r1 = (n) => Math.round(n * 10) / 10;

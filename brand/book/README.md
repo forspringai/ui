@@ -8,7 +8,7 @@ Designbogens første udgave er grundlaget; teksten her følger dens ord. Kit-fil
 2. **Ingen kundenavne, personnavne, e-mailadresser eller private adresser.** Repoet er offentligt. Eksempler hedder Acme og Globex. En test fejler på navnelisten.
 3. **Ingen genererede billeder.** Bogen viser ikke AI-billeder af steder eller ting.
 4. Seks produkter: Spring, SiteSpring, DataSpring, AppSpring, FlowSpring og PulseSpring. Forspring er kontoen.
-5. En side pr. fil. Rækkefølgen er filnavnets tal. Front matter har `title` og `lede`.
+5. En side pr. fil. Rækkefølgen er filnavnets tal. Front matter har `title` og `lede`. `hero` vælger billedet i toppen og `menu` er et kort navn til menuen når titlen fylder mere end én linje der.
 6. **Bogen følger sine egne regler.** Næsten ingen kommaer, Space Mono kun til kode og ingen numre foran overskrifter (side 04 og 08).
 
 ## Pladsholdere (bygningen sætter dem ind)
@@ -27,12 +27,12 @@ Designbogens første udgave er grundlaget; teksten her følger dens ord. Kit-fil
 | `{{measure}}` | bredeste tekstlinje |
 | `{{version}}` | kittets version, fx i et install-tag |
 | `{{table:roles}}` `{{table:accents}}` `{{table:chart}}` `{{table:space}}` `{{table:radius}}` `{{table:type}}` `{{table:products}}` | tabeller lavet af tokenfilerne |
-| `:::sample <navn>` til `:::` | levende eksempel fra kittets egne hjælpere, fx `button`, `field`, `notice`, `tag`, `card`, `table`, `switch`, `signal` (alle står i `SAMPLES` i `scripts/book.ts`) |
+| `:::sample <navn>` til `:::` | levende eksempel fra kittets egne hjælpere, fx `button`, `field`, `form`, `notice`, `tag`, `card`, `table`, `switch`, `signal`, `bar`, `rhythm`, `controls`, `breakpoints` (alle står i `SAMPLES` i `scripts/book.ts`) |
 | `:::logo <produkt>` | logo og figur fra `brand/<produkt>/` |
 Kun disse markdown-former bruges: overskrifter, afsnit, punktlister, nummererede lister, tabeller, fed, kode, kodeblokke og links. En tabelkolonne med `---:` i stregrækken er en talkolonne og står til højre.
 
 ## Kodeblokke
-En kodeblok (tre backticks) er et eksempel på kode og tjekkes ikke for værdier. Markup til `card`, `table` og `switch` på side 06 skal være den samme som eksemplet ved siden af, og den mindste side på side 12 er filen `test/fixtures/book-skeleton.html`. Testene holder dem ens.
+En kodeblok (tre backticks) er et eksempel på kode og tjekkes ikke for værdier. Markup til `bar`, `form`, `card`, `table`, `switch`, `steps`, `pricing`, `quote` og `faq` på side 06 er den samme som eksemplet over den. Den mindste side på side 12 er filen `test/fixtures/book-skeleton.html` og dens bar er den samme som på side 06. Markedssiden på side 12 er `test/fixtures/book-marketing.html` og siden med slides på side 09 er `test/fixtures/book-slides.html`. Deres CSS er `MARKETING_CSS` og `SLIDE_CSS` i `scripts/book.ts` som også tegner bogens eksempler. Testene holder dem ens og tjekket giver begge sider 0 fejl med `--marketing`. En kodeblok ombrydes i sin ramme så ingen linje bliver skåret af.
 
 ## Tal der ikke er tokens
 Regelværdier uden token (fx mindste figurhøjde 16, mål 24, mindste tekst 11, bredder 390 og 1440, slidestørrelse 1920 gange 1080, delingsbillede 1200 gange 630, indholdsbredde 1200) står i en lille tilladt liste i bygningens konfiguration (`brand/book/allowed-numbers.json`). Alt andet med px, sekunder eller hexkode i prosaen fejler.

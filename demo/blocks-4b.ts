@@ -6,6 +6,7 @@ import { createElement as h, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { type BoardLane, BoardLanes } from '../src/blocks/board-lanes.ts'
 import { type ChatMessage, SpringChatPanel } from '../src/blocks/spring-chat-panel.ts'
+import { type Html, type SpringChatMessage, springChat } from '../src/html.ts'
 
 /** A class name as a CSS selector (the escape Tailwind uses). */
 const e = (c: string) => c.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)
@@ -36,6 +37,62 @@ ${[
 ]
   .map(([c, rule]) => `.${e(c!)}${rule}`)
   .join('\n')}
+${
+  // shadcn's chat parts (D-272): Tailwind's group, data and child variants, written out as Tailwind v4 reads them. A group class
+  // only names an ancestor; `@` stands for the class's own selector.
+  [
+    ['group/message', '{}'],
+    ['group/bubble', '{}'],
+    ['group/marker', '{}'],
+    ['min-h-4', '@{min-height:var(--space-4)}'],
+    ['max-w-[80%]', '@{max-width:80%}'],
+    ['border-none', '@{border-style:none}'],
+    ['data-[align=end]:flex-row-reverse', '@[data-align="end"]{flex-direction:row-reverse}'],
+    ['data-[align=end]:self-end', '@[data-align="end"]{align-self:flex-end}'],
+    ['data-[variant=ghost]:max-w-full', '@[data-variant="ghost"]{max-width:100%}'],
+    [
+      '*:data-[slot=bubble-content]:bg-muted',
+      '@>[data-slot="bubble-content"]{background:var(--muted)}',
+    ],
+    [
+      '*:data-[slot=bubble-content]:rounded-none',
+      '@>[data-slot="bubble-content"]{border-radius:0}',
+    ],
+    [
+      '*:data-[slot=bubble-content]:bg-transparent',
+      '@>[data-slot="bubble-content"]{background:transparent}',
+    ],
+    ['*:data-[slot=bubble-content]:p-0', '@>[data-slot="bubble-content"]{padding:0}'],
+    [
+      'group-has-data-[variant=ghost]/message:px-0',
+      '.group\\/message:has([data-variant="ghost"]) @{padding-inline:0}',
+    ],
+    [
+      'group-data-[align=end]/message:*:data-slot:self-end',
+      '.group\\/message[data-align="end"] @>[data-slot]{align-self:flex-end}',
+    ],
+    [
+      'group-data-[align=end]/message:justify-end',
+      '.group\\/message[data-align="end"] @{justify-content:flex-end}',
+    ],
+    [
+      'group-data-[align=end]/bubble:self-end',
+      '.group\\/bubble[data-align="end"] @{align-self:flex-end}',
+    ],
+    [
+      'group-data-[variant=separator]/marker:flex-none',
+      '.group\\/marker[data-variant="separator"] @{flex:none}',
+    ],
+    [
+      'group-data-[variant=separator]/marker:text-center',
+      '.group\\/marker[data-variant="separator"] @{text-align:center}',
+    ],
+  ]
+    .map(([c, rule]) =>
+      rule!.includes('@') ? rule!.replace('@', `.${e(c!)}`) : `.${e(c!)}${rule}`,
+    )
+    .join('\n')
+}
 @media (min-width:561px){.${e('min-[561px]:flex-row')}{flex-direction:row}.${e('min-[561px]:gap-6')}{gap:var(--space-6)}.${e('min-[561px]:w-40')}{width:10rem}.${e('min-[561px]:shrink-0')}{flex-shrink:0}
 .${e('min-[561px]:overflow-x-auto')}{overflow-x:auto}.${e('min-[561px]:min-w-[16rem]')}{min-width:16rem}}
 @media (max-width:560px){.${e('max-[560px]:p-4')}{padding:var(--space-4)}}
@@ -180,6 +237,126 @@ export function sections_chat(): string {
           onRetry: none,
         }),
       ),
+    ),
+  ].join('\n')
+}
+
+// --- springChat(): the same chat for a server-drawn page, in barecn's markup (D-272) ------------------------------------------
+
+/** A stand-in for the barecn console's alert, textarea and button edge (SiteSpring's barecn-console CSS, which the kit does not ship), in a layer
+ *  before the kit's, as a console orders them; shadcn-theme.css gives `.alert`, `.btn` and `.textarea` the kit's geometry. */
+export const BARECN_STANDIN = `
+.alert{display:grid;grid-template-columns:auto 1fr;align-items:start;padding:var(--space-3) var(--space-4);border:1px solid var(--border);background:var(--card);color:var(--foreground)}
+.alert>svg{grid-row:1 / span 3;margin-block-start:var(--space-1)}.alert>:is(strong,section,footer){grid-column:2}.alert>section>p{margin:0}
+.alert[data-variant="destructive"]{border-color:var(--destructive);color:var(--destructive)}
+.alert>footer{margin-block-start:var(--space-2)}
+.btn{border-width:1px;border-style:solid;border-color:transparent}
+.textarea{display:block;box-sizing:border-box;width:100%;min-height:calc(var(--space-8) * 4);padding:var(--space-3);border:1px solid var(--input);background:transparent;color:var(--foreground)}
+`
+
+const chatColumn = (...children: Html[]) =>
+  `<div style="display:grid;gap:var(--space-6);max-width:32rem;margin-block-start:var(--space-4)">${children.join('')}</div>`
+
+// A server page has no [data-kit] app around it: in this React demo frame the server sections are a data-forspring-ui island,
+// so the kit's element rules reach them as they reach a console page.
+const serverSection = (title: string, text: string, ...body: Html[]) =>
+  `<section class="card" data-forspring-ui style="margin-block-start:var(--space-6)"><h2>${title}</h2><p style="margin-block-start:var(--space-4)">${text}</p>${chatColumn(...body)}</section>`
+
+const send = { action: '#send', fields: { csrf: 'demo' } }
+
+const SERVER: SpringChatMessage[] = [
+  {
+    id: 's1',
+    from: 'you',
+    at: '3 h ago',
+    text: 'Move the opening hours up under the heading and shorten the heading.',
+  },
+  {
+    id: 's2',
+    from: 'spring',
+    at: '3 h ago',
+    text: 'I changed the heading to "Orders this week" and moved the opening hours under it.',
+    note: 'Version 14 to 15',
+  },
+  {
+    id: 's3',
+    from: 'spring',
+    at: '12 min ago',
+    text: 'I can send the reminder to 14 customers. It needs your yes first.',
+    approval: {
+      lang: 'en',
+      id: 'bc-approval',
+      agent: 'Spring',
+      headingLevel: 3,
+      title: 'Send reminder to 14 customers',
+      changes: { items: ['14 customers, overdue invoice, first notice'] },
+      approve: { label: 'Send reminder', action: '#approve', fields: { csrf: 'demo' } },
+      reject: { label: 'Do not send', action: '#reject', fields: { csrf: 'demo' } },
+    },
+  },
+]
+
+/** springChat() drawn in barecn's markup: a conversation with an approval, working and an error, empty and Danish. */
+export function sections_chat_barecn(): string {
+  return [
+    serverSection(
+      'springChat(), barecn: a conversation',
+      'The same chat with no React, for a server-drawn console: a POST form, an approval inline. springChatScript() makes Enter send.',
+      springChat({
+        lang: 'en',
+        id: 'bc-chat',
+        level: 3,
+        ui: 'barecn',
+        messages: SERVER,
+        send,
+      }),
+    ),
+    serverSection(
+      'springChat(), barecn: Spring is working, and an error',
+      'Send is busy and says so, and Enter does not send; the error has Try again as a POST form.',
+      springChat({
+        lang: 'en',
+        id: 'bc-working',
+        level: 3,
+        ui: 'barecn',
+        messages: [{ id: 'p1', from: 'you', at: 'now', text: 'Add a column for the supplier.' }],
+        send,
+        pending: true,
+      }),
+      springChat({
+        lang: 'en',
+        id: 'bc-error',
+        level: 3,
+        ui: 'barecn',
+        messages: [{ id: 'e1', from: 'you', at: 'now', text: LONG_WORD }],
+        send,
+        error: 'Spring did not answer in time. Your message was not lost.',
+        retry: { action: '#retry', fields: { csrf: 'demo' } },
+      }),
+    ),
+    serverSection(
+      'springChat(), barecn: empty, and in Danish',
+      'An empty log says what to do; the words follow the page language.',
+      springChat({ lang: 'en', id: 'bc-empty', level: 3, ui: 'barecn', messages: [], send }),
+      springChat({
+        lang: 'da',
+        id: 'bc-da',
+        level: 3,
+        ui: 'barecn',
+        messages: [
+          { id: 'd1', from: 'you', at: 'for 3 t. siden', text: 'Gør overskriften kortere.' },
+          {
+            id: 'd2',
+            from: 'spring',
+            at: 'for 3 t. siden',
+            text: 'Overskriften er nu "Ordrer i denne uge".',
+            note: 'Version 14 til 15',
+          },
+        ],
+        send,
+        error: 'Spring svarede ikke i tide.',
+        retry: { action: '#retry', fields: { csrf: 'demo' } },
+      }),
     ),
   ].join('\n')
 }

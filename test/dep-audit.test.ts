@@ -27,34 +27,48 @@ const advisory = (id: string, pkg: string, severity: string) => ({
 const audit = (...a: ReturnType<typeof advisory>[]) =>
   JSON.stringify({ advisories: Object.fromEntries(a.map((x, i) => [String(i), x])) })
 
+// The compare tests own their baseline and their "today": the committed baseline shrinks as advisories are fixed
+// (it is empty once nothing is accepted), and no test reads the real clock.
+const TODAY = '2027-01-01'
+const entry: BaselineEntry = {
+  id: 'GHSA-made-up-9000',
+  package: 'some-dev-tool',
+  severity: 'critical',
+  reason: 'a made-up accepted advisory for the test, reachable only in a dev dependency',
+  expires: '2027-01-08',
+}
+
 describe('dep-audit compare', () => {
   test('green: exactly the baselined set passes and is only reported', () => {
-    const b = baseline[0] as BaselineEntry
-    const c = compare(parseAudit(audit(advisory(b.id, b.package, b.severity))), baseline)
+    const c = compare(
+      parseAudit(audit(advisory(entry.id, entry.package, entry.severity))),
+      [entry],
+      TODAY,
+    )
     expect(c.newBlocking).toEqual([])
     expect(c.baselined).toHaveLength(1)
-    expect(report(c, baseline.length)).toContain(
-      `audit: 0 new critical/high, baseline ${baseline.length}`,
-    )
+    expect(report(c, 1)).toContain('audit: 0 new critical/high, baseline 1')
   })
 
   test('red: a made-up critical or high advisory not in the baseline fails', () => {
     for (const severity of ['critical', 'high']) {
       const c = compare(
         parseAudit(audit(advisory('GHSA-made-up-0001', 'left-pad', severity))),
-        baseline,
+        [entry],
+        TODAY,
       )
       expect(c.newBlocking.map((f) => f.id)).toEqual(['GHSA-made-up-0001'])
-      expect(report(c, baseline.length)).toContain(
-        `audit: 1 new critical/high, baseline ${baseline.length}`,
-      )
+      expect(report(c, 1)).toContain('audit: 1 new critical/high, baseline 1')
     }
   })
 
   test('a baselined id that came back at a higher severity is new', () => {
-    const b = baseline[0] as BaselineEntry
-    const lower: BaselineEntry = { ...b, severity: 'moderate' }
-    const c = compare(parseAudit(audit(advisory(b.id, b.package, 'critical'))), [lower])
+    const lower: BaselineEntry = { ...entry, severity: 'moderate' }
+    const c = compare(
+      parseAudit(audit(advisory(entry.id, entry.package, 'critical'))),
+      [lower],
+      TODAY,
+    )
     expect(c.newBlocking).toHaveLength(1)
   })
 
@@ -67,18 +81,59 @@ describe('dep-audit compare', () => {
         ),
       ),
       [],
+      TODAY,
     )
     expect(c.newBlocking).toEqual([])
     expect(c.newOther).toHaveLength(2)
   })
 
   test('a baseline entry that is no longer found is reported as stale', () => {
-    expect(compare([], baseline).stale).toHaveLength(baseline.length)
+    expect(compare([], [entry], TODAY).stale).toHaveLength(1)
   })
 
-  test('the committed baseline is well formed and every entry has a reason', () => {
-    expect(baseline.length).toBeGreaterThan(0)
-    for (const b of baseline) expect(b.reason.length).toBeGreaterThan(20)
+  test('green: an entry is still valid on its last day (expires is inclusive)', () => {
+    const found = parseAudit(audit(advisory(entry.id, entry.package, entry.severity)))
+    const c = compare(found, [entry], entry.expires)
+    expect(c.newBlocking).toEqual([])
+    expect(c.expired).toEqual([])
+  })
+
+  test('red: an entry past its date is NEW again, whatever its severity, with a clear line', () => {
+    for (const severity of ['critical', 'moderate'] as const) {
+      const old: BaselineEntry = { ...entry, severity }
+      const found = parseAudit(audit(advisory(entry.id, entry.package, severity)))
+      const c = compare(found, [old], '2027-01-09')
+      expect(c.baselined).toEqual([])
+      expect(c.newBlocking.map((f) => f.id)).toEqual([entry.id])
+      expect(c.expired).toHaveLength(1)
+      const text = report(c, 1)
+      expect(text).toContain(`NEW (baseline entry EXPIRED, fix it or renew with a reason)`)
+      expect(text).toContain('audit: 1 new critical/high, baseline 1')
+    }
+  })
+
+  test('an expired entry whose advisory is gone is only stale, not a failure', () => {
+    const c = compare([], [entry], '2027-02-01')
+    expect(c.newBlocking).toEqual([])
+    expect(c.stale).toHaveLength(1)
+  })
+
+  test('the committed baseline is well formed: a reason and a YYYY-MM-DD expires on every entry', () => {
+    for (const b of baseline) {
+      expect(b.reason.length).toBeGreaterThan(20)
+      expect(b.expires).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+  })
+
+  test('a baseline entry without a valid expires is refused when read', () => {
+    const { expires: _e, ...bare } = entry
+    for (const bad of [
+      bare,
+      { ...entry, expires: '8 Jan 2027' },
+      { ...entry, expires: 20270108 },
+    ]) {
+      expect(() => parseBaseline(JSON.stringify({ advisories: [bad] }))).toThrow(AuditToolError)
+    }
   })
 })
 
@@ -107,7 +162,7 @@ describe('dep-audit fails closed on a tool error', () => {
     expect(r.stderr).toContain('failing closed')
   })
 
-  test('the script exits 1 on a new critical and 0 on the baselined set', () => {
+  test('the script exits 1 on a new critical and 0 when nothing is new', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dep-audit-'))
     const run = (text: string) => {
       const input = join(dir, 'a.json')
@@ -116,8 +171,7 @@ describe('dep-audit fails closed on a tool error', () => {
         encoding: 'utf8',
       })
     }
-    const b = baseline[0] as BaselineEntry
-    const green = run(audit(advisory(b.id, b.package, b.severity)))
+    const green = run(audit())
     expect(green.status).toBe(0)
     expect(green.stdout).toContain('audit: 0 new critical/high')
     const red = run(audit(advisory('GHSA-made-up-0001', 'left-pad', 'critical')))
