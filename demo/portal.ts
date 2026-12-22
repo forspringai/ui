@@ -54,15 +54,16 @@ function step(name: PortalStep, lang: PortalLang, n: PortalNames, href: Href): M
   const who = { lang, name: n.name, organisation: n.organisation, contact: n.contact }
   const form = { action: '#', fields: { csrf: 'demo' } }
   const askHref = href('portal-ask')
+  const sent = { ...who, ...form, email: n.email, askHref, mailsPerHour: 5 }
   switch (name) {
     case 'portal-ask':
       return mailSignInPage({ ...who, ...form })
     case 'portal-ask-again':
       return mailSignInPage({ ...who, ...form, email: n.email.split('@')[0], invalid: true })
     case 'portal-sent':
-      return mailSentPage({ ...who, ...form, email: n.email, askHref })
+      return mailSentPage(sent)
     case 'portal-wrong-code':
-      return mailSentPage({ ...who, ...form, email: n.email, askHref, wrongCode: true })
+      return mailSentPage({ ...sent, wrongCode: true })
     case 'portal-link':
       return mailLinkPage({ ...who, ...form, email: n.email })
     case 'portal-refused':

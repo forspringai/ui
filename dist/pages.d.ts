@@ -183,6 +183,10 @@ export type MailSentPageOptions = MailSignInOptions & MailSignInForm & {
     askHref: string;
     /** The code did not work, for whatever reason: wrong, too old, tried too often, or there never was a mail. */
     wrongCode?: boolean | undefined;
+    /** How many mails one address can get in an hour, a whole number from 1; anything else is left out. The page then always ends
+     *  "no mail?" with it, so a person who asked too often knows why none comes. Give it on every answer or on none: it is the
+     *  rule for everybody, and a page that shows it only sometimes tells that somebody asked for this address. */
+    mailsPerHour?: number | undefined;
 };
 /** 2. Sent: the field for the code from the mail (`code`), what to do when no mail comes, and a way to ask again. The same page
  *  for every address, known or not. */
@@ -240,6 +244,7 @@ export declare const PAGES_WORDS_FOR_TEST: {
             codeHint: string;
             codeWrong: string;
             sentNone: string;
+            sentLimit: (n: number) => string;
             askAgain: string;
             linkText: (email?: Html) => Html;
             linkNote: string;
@@ -286,6 +291,7 @@ export declare const PAGES_WORDS_FOR_TEST: {
             codeHint: string;
             codeWrong: string;
             sentNone: string;
+            sentLimit: (n: number) => string;
             askAgain: string;
             linkText: (email?: Html) => Html;
             linkNote: string;
@@ -332,6 +338,7 @@ export declare const PAGES_WORDS_FOR_TEST: {
             codeHint: string;
             codeWrong: string;
             sentNone: string;
+            sentLimit: (n: number) => string;
             askAgain: string;
             linkText: (email?: Html) => Html;
             linkNote: string;

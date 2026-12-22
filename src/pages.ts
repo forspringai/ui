@@ -77,6 +77,7 @@ const T = {
     codeHint: 'Seks tal',
     codeWrong: 'Koden virker ikke. Tjek de seks tal, eller tryk på linket i mailen i stedet.',
     sentNone: 'Kom der ingen mail? Vent et minut, kig i spam, og tjek, at adressen er rigtig.',
+    sentLimit: (n: number) => `Du kan højst få ${n} ${n === 1 ? 'mail' : 'mails'} i timen.`,
     askAgain: 'Bed om en ny mail',
     linkText: (email?: Html) =>
       email ? html`Du logger ind som ${email}.` : html`Tryk på knappen for at logge ind.`,
@@ -133,6 +134,7 @@ const T = {
     codeWrong:
       'The code does not work. Check the six digits, or press the link in the email instead.',
     sentNone: 'No email? Wait a minute, look in spam, and check that the address is right.',
+    sentLimit: (n: number) => `You can get at most ${n} ${n === 1 ? 'email' : 'emails'} an hour.`,
     askAgain: 'Ask for a new email',
     linkText: (email?: Html) =>
       email ? html`You are signing in as ${email}.` : html`Press the button to sign in.`,
@@ -189,6 +191,8 @@ const T = {
     codeWrong: 'El código no funciona. Revisa los seis números, o presiona el enlace del correo.',
     sentNone:
       '¿No llegó ningún correo? Espera un minuto, busca en spam y revisa que la dirección sea correcta.',
+    sentLimit: (n: number) =>
+      `Puedes recibir como máximo ${n} ${n === 1 ? 'correo' : 'correos'} por hora.`,
     askAgain: 'Pedir otro correo',
     linkText: (email?: Html) =>
       email
@@ -608,6 +612,10 @@ export type MailSentPageOptions = MailSignInOptions &
     askHref: string
     /** The code did not work, for whatever reason: wrong, too old, tried too often, or there never was a mail. */
     wrongCode?: boolean | undefined
+    /** How many mails one address can get in an hour, a whole number from 1; anything else is left out. The page then always ends
+     *  "no mail?" with it, so a person who asked too often knows why none comes. Give it on every answer or on none: it is the
+     *  rule for everybody, and a page that shows it only sometimes tells that somebody asked for this address. */
+    mailsPerHour?: number | undefined
   }
 
 /** 2. Sent: the field for the code from the mail (`code`), what to do when no mail comes, and a way to ask again. The same page
@@ -629,6 +637,11 @@ export function mailSentPage(o: MailSentPageOptions): MailSignInPage {
   })
   const form = mailForm(o, html`${code}${button({ label: t.signIn, wide: true })}`)
   const email = o.email ? html`<b>${o.email}</b>` : undefined
+  const limit = o.mailsPerHour
+  const none =
+    limit !== undefined && Number.isInteger(limit) && limit >= 1
+      ? `${t.sentNone} ${t.sentLimit(limit)}`
+      : t.sentNone
   const again = actions({
     secondary: button({ label: t.askAgain, href: o.askHref, variant: 'ghost', wide: true }),
   })
@@ -636,7 +649,7 @@ export function mailSentPage(o: MailSentPageOptions): MailSignInPage {
     o,
     o.wrongCode ? 422 : 200,
     t.sentTitle,
-    html`<p>${t.sentText(o.organisation, email)}</p>${form}<p>${t.sentNone}</p>${again}${contactLine(o)}`,
+    html`<p>${t.sentText(o.organisation, email)}</p>${form}<p>${none}</p>${again}${contactLine(o)}`,
   )
 }
 

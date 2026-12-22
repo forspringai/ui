@@ -48,6 +48,7 @@ const T = {
         codeHint: 'Seks tal',
         codeWrong: 'Koden virker ikke. Tjek de seks tal, eller tryk på linket i mailen i stedet.',
         sentNone: 'Kom der ingen mail? Vent et minut, kig i spam, og tjek, at adressen er rigtig.',
+        sentLimit: (n) => `Du kan højst få ${n} ${n === 1 ? 'mail' : 'mails'} i timen.`,
         askAgain: 'Bed om en ny mail',
         linkText: (email) => email ? html `Du logger ind som ${email}.` : html `Tryk på knappen for at logge ind.`,
         linkNote: 'Er det ikke dig, så luk siden. Linket bliver først brugt, når du trykker.',
@@ -96,6 +97,7 @@ const T = {
         codeHint: 'Six digits',
         codeWrong: 'The code does not work. Check the six digits, or press the link in the email instead.',
         sentNone: 'No email? Wait a minute, look in spam, and check that the address is right.',
+        sentLimit: (n) => `You can get at most ${n} ${n === 1 ? 'email' : 'emails'} an hour.`,
         askAgain: 'Ask for a new email',
         linkText: (email) => email ? html `You are signing in as ${email}.` : html `Press the button to sign in.`,
         linkNote: 'If this is not you, close the page. The link is only used when you press.',
@@ -144,6 +146,7 @@ const T = {
         codeHint: 'Seis números',
         codeWrong: 'El código no funciona. Revisa los seis números, o presiona el enlace del correo.',
         sentNone: '¿No llegó ningún correo? Espera un minuto, busca en spam y revisa que la dirección sea correcta.',
+        sentLimit: (n) => `Puedes recibir como máximo ${n} ${n === 1 ? 'correo' : 'correos'} por hora.`,
         askAgain: 'Pedir otro correo',
         linkText: (email) => email
             ? html `Vas a iniciar sesión como ${email}.`
@@ -384,10 +387,14 @@ export function mailSentPage(o) {
     });
     const form = mailForm(o, html `${code}${button({ label: t.signIn, wide: true })}`);
     const email = o.email ? html `<b>${o.email}</b>` : undefined;
+    const limit = o.mailsPerHour;
+    const none = limit !== undefined && Number.isInteger(limit) && limit >= 1
+        ? `${t.sentNone} ${t.sentLimit(limit)}`
+        : t.sentNone;
     const again = actions({
         secondary: button({ label: t.askAgain, href: o.askHref, variant: 'ghost', wide: true }),
     });
-    return mailPage(o, o.wrongCode ? 422 : 200, t.sentTitle, html `<p>${t.sentText(o.organisation, email)}</p>${form}<p>${t.sentNone}</p>${again}${contactLine(o)}`);
+    return mailPage(o, o.wrongCode ? 422 : 200, t.sentTitle, html `<p>${t.sentText(o.organisation, email)}</p>${form}<p>${none}</p>${again}${contactLine(o)}`);
 }
 /** 3. Link: whom the link signs in, and one button. Opening the page uses nothing, so a mail scanner that follows the link
  *  does no harm; the press does. */

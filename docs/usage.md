@@ -301,6 +301,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   | `status` of the page, on every answer | The same page, status, headers, cookies and time for a known and an unknown address. A limit counts before the lookup, and tries are counted for an address without a mail too |
   | the script that reads the secret after `#` | It puts the secret in a hidden field of page 3's form, or posts it and gets page 3 back. The kit has no script on these pages |
   | `consentHeaders()` on every answer | Nothing is stored and no other page can frame these |
+  | `mailsPerHour` on page 2, always or never | The number is the limit for every address, and it stands on every page 2 from the first, never only after many tries: that would tell that somebody asked for this address. "Too many" is answered with page 2, the same as every other answer |
   | the 10 minutes and the one use in the words | The link and the code live that long and work once; the words change here if that changes |
 - **A sign-in link that knows you are signed in (D-114):** `signInButton({ product, lang, signInHref, sessionUrl })` (from `@forspring/ui/suite`) is a static
   "Log ind" / "Sign in" link carrying `data-session` and its signed-in label; `signInAware(nonce?)` writes the one script that, on a clear

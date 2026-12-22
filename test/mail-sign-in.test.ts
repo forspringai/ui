@@ -185,6 +185,57 @@ describe('sent', () => {
   })
 })
 
+describe('the mail limit in words', () => {
+  const LIMIT = {
+    da: ['Du kan højst få 1 mail i timen.', 'Du kan højst få 5 mails i timen.'],
+    en: ['You can get at most 1 email an hour.', 'You can get at most 5 emails an hour.'],
+    es: [
+      'Puedes recibir como máximo 1 correo por hora.',
+      'Puedes recibir como máximo 5 correos por hora.',
+    ],
+  } as const
+  const sent = (lang: Opts['lang'], mailsPerHour?: number, more = {}) =>
+    mailSentPage({ lang, ...WHO, ...FORM, askHref: '/a', mailsPerHour, ...more })
+  /** The paragraph right before "ask for a new email". */
+  const none = (p: MailSignInPage) =>
+    dom(p).querySelector('.actions')!.previousElementSibling!.textContent!
+
+  test('given, it ends the text on a mail that does not come, on the first visit and after a wrong code', () => {
+    for (const lang of LANGS)
+      for (const wrongCode of [false, true])
+        for (const [i, n] of [1, 5].entries())
+          expect(none(sent(lang, n, { wrongCode }))).toBe(
+            `${none(sent(lang, undefined, { wrongCode }))} ${LIMIT[lang][i]}`,
+          )
+  })
+
+  test('a value that is not a whole number from 1 is left out, and the page is as without one', () => {
+    for (const lang of LANGS)
+      for (const bad of [
+        0,
+        -1,
+        2.5,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        '5' as never,
+        null as never,
+      ])
+        expect(String(sent(lang, bad).body), String(bad)).toBe(String(sent(lang).body))
+  })
+
+  test('with the limit too, the page is the same for a known and an unknown address', () => {
+    for (const lang of LANGS)
+      for (const wrongCode of [false, true]) {
+        const known = sent(lang, 5, { email: 'karin@globex.example', wrongCode })
+        const unknown = sent(lang, 5, { email: 'nobody@nowhere.example', wrongCode })
+        expect(
+          String(known.body).replaceAll('karin@globex.example', 'nobody@nowhere.example'),
+        ).toBe(String(unknown.body))
+        expect({ ...known, body: '' }).toEqual({ ...unknown, body: '' })
+      }
+  })
+})
+
 describe('link', () => {
   test('whom it signs in, masked, and one button; nothing is used before the press', () => {
     const p = every({ lang: 'da' }).link
