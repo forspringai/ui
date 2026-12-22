@@ -1,5 +1,6 @@
-// The Worker behind design.forspring.ai. NO route: the custom domain is attached to the Worker in Cloudflare once (by cos), so a
-// deploy leaves it alone and nothing here asks the zone.
+// The Worker behind design.forspring.ai. Its deploy attaches that one address (custom_domain: Cloudflare makes the DNS record and
+// the certificate), as forspringai/account does on the same zone (D-291). Taking the line out again does NOT take the address
+// away: the way back is the off switch in worker.ts.
 {
   "name": "forspring-design",
   "compatibility_date": "2026-10-01",
@@ -10,6 +11,7 @@
     "not_found_handling": "404-page",
     "run_worker_first": true
   },
+  "routes": [{ "pattern": "design.forspring.ai", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false
 }

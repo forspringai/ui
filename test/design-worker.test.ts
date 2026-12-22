@@ -61,3 +61,22 @@ test('the Worker answers as its switch says, and it runs before every file', asy
   const config = join(import.meta.dirname, '../infra/design-worker/wrangler.jsonc')
   expect(readFileSync(config, 'utf8')).toContain('"run_worker_first": true')
 })
+
+// The deploy attaches every address in this list (D-291), so it is held whole: one address, and no route that would catch another host.
+test('the config attaches design.forspring.ai and nothing else', () => {
+  const config = readFileSync(
+    join(import.meta.dirname, '../infra/design-worker/wrangler.jsonc'),
+    'utf8',
+  )
+  const { name, routes, route, env, workers_dev, preview_urls } = JSON.parse(
+    config.replace(/^\s*\/\/.*$/gm, ''),
+  )
+  expect({ name, routes, route, env, workers_dev, preview_urls }).toEqual({
+    name: 'forspring-design',
+    routes: [{ pattern: 'design.forspring.ai', custom_domain: true }],
+    route: undefined,
+    env: undefined,
+    workers_dev: false,
+    preview_urls: false,
+  })
+})
