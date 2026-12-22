@@ -1723,9 +1723,11 @@
     border-top: 1px solid var(--border);
   }
 
+  /* A row's text breaks a long address or URL inside its own box instead of running over the action beside it (D-275). */
   .grow {
     flex: 1;
     min-width: 12rem;
+    overflow-wrap: anywhere;
   }
 
   /* A history (revisions(), D-148): the row's restore form is the row's action, with no margin of its own. */

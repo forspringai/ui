@@ -84,6 +84,7 @@ export const BASICS_RULES: readonly BasicsRule[] = [
   'cell-two-facts',
   'table-header-cells',
   'short-value-wraps',
+  'row-overlap',
   'em-dash',
   'exclamation-mark',
   'emoji',

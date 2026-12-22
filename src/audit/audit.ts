@@ -90,6 +90,7 @@ import {
   rowActionCentre,
   rowActionSize,
   rowControlBaseline,
+  rowOverlap,
   sectionGrounds,
   sectionRhythm,
   shortValueWraps,
@@ -2421,6 +2422,8 @@ async function auditPage(
       tableHeaderCells,
       // short-value-wraps (D-274): always an error
       shortValueWraps,
+      // row-overlap (D-275): always an error
+      rowOverlap,
       // doll-min-size, one-lockup (D-175): always errors
       dollMinSize,
       oneLockup,

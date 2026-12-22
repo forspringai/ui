@@ -80,6 +80,7 @@ export type BasicsRule =
   | 'cell-two-facts'
   | 'table-header-cells'
   | 'short-value-wraps'
+  | 'row-overlap'
   | 'em-dash'
   | 'exclamation-mark'
   | 'emoji'
@@ -101,7 +102,7 @@ export type BasicsFinding = {
   rect: { x: number; y: number; width: number; height: number }
   /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
   advisory?: boolean
-  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-273). */
+  /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-273; row-overlap, D-275). */
   error?: boolean
   /**
    * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -4290,6 +4291,141 @@ export function shortValueWraps(root: ParentNode = document): BasicsFinding[] {
         'a date, a time or a number with a unit on one line: white-space: nowrap on the <time>, and a column that fits it (or a table frame that scrolls)',
       note: 'a reader takes a date or an amount in at a glance; broken over lines it reads as several facts and makes the row tall (D-274)',
       rect: { x: r1(r.left), y: r1(r.top), width: r1(r.width), height: r1(r.height) },
+      error: true,
+    })
+  }
+  return out
+}
+
+/**
+ * row-overlap (D-275): in a row (a flex or grid container, a list row, a table cell) the drawn text of one child covers the box of a
+ * sibling by more than 1 px in both directions. Always an error. The drawn text is the Range rects of the child's text
+ * nodes, line by line, outside clipping boxes (so a long address that runs out of its own box is measured where it is drawn); the sibling is its border box when it is a
+ * control (button, link, field, select), else its own drawn text. Left out: a child placed absolutely or fixed (a badge on an avatar),
+ * visually hidden text (a box of 1 px or less), dialogs, menus, popovers and everything inside them. Reported on the container, naming
+ * both children. Runs in one document, in the page and in each frame, like cell-two-facts.
+ */
+export function rowOverlap(root: ParentNode = document): BasicsFinding[] {
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const path = (el: Element): string => {
+    const parts: string[] = []
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement && parts.length < 3;
+      n = n.parentElement
+    ) {
+      let seg = n.tagName.toLowerCase()
+      if (n.id) {
+        parts.unshift(`${seg}#${n.id}`)
+        break
+      }
+      const classes = [...n.classList].slice(0, 2)
+      if (classes.length) seg += '.' + classes.join('.')
+      parts.unshift(seg)
+    }
+    return parts.join(' > ')
+  }
+  const SKIP =
+    'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover]'
+  const CONTROL = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/
+  type Box = { l: number; t: number; r: number; b: number }
+  const asBox = (q: DOMRect): Box => ({ l: q.left, t: q.top, r: q.right, b: q.bottom })
+  // where the child's own words are drawn, one box per line (nested clipping boxes and skipped parts excluded). Lines, not their
+  // bounding box: a tall block's bounding box covers a sibling that none of its lines touches.
+  const textBoxes = (el: Element): Box[] => {
+    const rects: DOMRect[] = []
+    const visit = (n: Node) => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === Node.TEXT_NODE) {
+          if (!(c.textContent ?? '').trim()) continue
+          const range = document.createRange()
+          range.selectNodeContents(c)
+          rects.push(...range.getClientRects())
+        } else if (c.nodeType === Node.ELEMENT_NODE) {
+          const e = c as Element
+          if (e.matches(SKIP)) continue
+          const cs = getComputedStyle(e)
+          if (cs.display === 'none' || cs.visibility === 'hidden') continue
+          if (cs.position === 'absolute' || cs.position === 'fixed') continue
+          if (/^(SCRIPT|STYLE|SVG)$/i.test(e.tagName)) continue
+          // text under a closed details is not drawn, though its Range still has rects
+          if (!e.checkVisibility({ visibilityProperty: true })) continue
+          // a box that clips or scrolls its text keeps it inside itself
+          if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') continue
+          visit(e)
+        }
+      }
+    }
+    visit(el)
+    const boxes = rects.filter((q) => q.width > 1 && q.height > 1).map(asBox)
+    // a child that clips its own text (an ellipsis line) draws nothing outside its box
+    const cs = getComputedStyle(el)
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') return boxes
+    const own = asBox(el.getBoundingClientRect())
+    return boxes
+      .map((b) => ({
+        l: Math.max(b.l, own.l),
+        t: Math.max(b.t, own.t),
+        r: Math.min(b.r, own.r),
+        b: Math.min(b.b, own.b),
+      }))
+      .filter((b) => b.r - b.l > 1 && b.b - b.t > 1)
+  }
+  const out: BasicsFinding[] = []
+  const rows = root.querySelectorAll('*')
+  for (const row of rows) {
+    if (out.length >= 20) break
+    if (row.closest(SKIP) || !row.checkVisibility({ visibilityProperty: true })) continue
+    const cs = getComputedStyle(row)
+    const isRow = /flex|grid/.test(cs.display) || row.matches('li, td, th')
+    if (!isRow) continue
+    const kids: { el: Element; text: Box[]; box: Box[] }[] = []
+    for (const el of row.children) {
+      if (el.matches(SKIP)) continue
+      const ks = getComputedStyle(el)
+      if (ks.display === 'none' || ks.visibility === 'hidden') continue
+      if (ks.position === 'absolute' || ks.position === 'fixed') continue
+      const q = el.getBoundingClientRect()
+      if (q.width <= 1 || q.height <= 1) continue
+      const text = textBoxes(el)
+      kids.push({ el, text, box: CONTROL.test(el.tagName) ? [asBox(q)] : text })
+    }
+    let hit: { a: Element; b: Element; w: number; h: number } | null = null
+    for (const a of kids) {
+      if (hit) break
+      const own = a.el.getBoundingClientRect()
+      for (const b of kids) {
+        if (hit) break
+        if (a === b) continue
+        for (const t of a.text) {
+          // only a line that leaves its own child's box counts: a control's label against the control itself is not an overlap
+          const leaves =
+            t.r > own.right + 1 || t.b > own.bottom + 1 || t.l < own.left - 1 || t.t < own.top - 1
+          if (!leaves) continue
+          for (const x of b.box) {
+            const w = Math.min(t.r, x.r) - Math.max(t.l, x.l)
+            const h = Math.min(t.b, x.b) - Math.max(t.t, x.t)
+            // two text lines: their boxes (the font's ascent and descent) touch a little when the lines are tight; the glyphs overlap only past a third of the shorter line
+            const need = CONTROL.test(b.el.tagName) ? 1 : Math.min(t.b - t.t, x.b - x.t) / 3
+            if (w > 1 && h > need) {
+              hit = { a: a.el, b: b.el, w, h }
+              break
+            }
+          }
+          if (hit) break
+        }
+      }
+    }
+    if (!hit) continue
+    const q = row.getBoundingClientRect()
+    out.push({
+      rule: 'row-overlap',
+      selector: path(row),
+      message: `the text of ${path(hit.a)} is drawn over ${path(hit.b)} by ${r1(hit.w)} x ${r1(hit.h)} px in ${path(row)}`,
+      expected:
+        'in a row the text of one child stays inside its own box: the text child shrinks (min-width: 0) and breaks a long address or URL (overflow-wrap: anywhere), and the action goes to its own line when both do not fit',
+      note: 'use the kit row, ul.list li with a .grow text and the action beside it; do not give the text a fixed width (D-275)',
+      rect: { x: r1(q.left), y: r1(q.top), width: r1(q.width), height: r1(q.height) },
       error: true,
     })
   }
