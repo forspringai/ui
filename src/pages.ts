@@ -10,9 +10,11 @@
 
 import {
   ACCESS_LEVEL_NAMES,
+  actions,
   button,
   type Content,
   errorRef,
+  field,
   type Html,
   html,
   type Lang,
@@ -63,6 +65,30 @@ const T = {
     retry: 'Prøv igen',
     signInAgain: 'Log ind igen',
     agent: 'Fra en agent:',
+    mailAsk: (org: string) =>
+      `Skriv den e-mailadresse, ${org} kender dig på. Så får du en mail med et link og en kode.`,
+    mailLabel: 'E-mailadresse',
+    mailInvalid: 'Skriv hele adressen, for eksempel navn@eksempel.dk.',
+    mailSend: 'Send mig en mail',
+    sentTitle: 'Tjek din mail',
+    sentText: (org: string, email?: Html) =>
+      html`Kender ${org} ${email ? html`adressen ${email}` : 'din adresse'}, er der en mail på vej. Tryk på linket i den, eller skriv koden her. Begge dele virker i 10 minutter.`,
+    codeLabel: 'Koden fra mailen',
+    codeHint: 'Seks tal',
+    codeWrong: 'Koden virker ikke. Tjek de seks tal, eller tryk på linket i mailen i stedet.',
+    sentNone: 'Kom der ingen mail? Vent et minut, kig i spam, og tjek, at adressen er rigtig.',
+    sentLimit: (n: number) => `Du kan højst få ${n} ${n === 1 ? 'mail' : 'mails'} i timen.`,
+    askAgain: 'Bed om en ny mail',
+    linkText: (email?: Html) =>
+      email ? html`Du logger ind som ${email}.` : html`Tryk på knappen for at logge ind.`,
+    linkNote: 'Er det ikke dig, så luk siden. Linket bliver først brugt, når du trykker.',
+    refusedTitle: 'Du blev ikke logget ind',
+    refusedText:
+      'Et link og en kode virker i 10 minutter og kun én gang. Bed om en ny mail, og brug den nyeste.',
+    refusedWait: 'Har du prøvet mange gange, så vent lidt først.',
+    contactMail: (a: Html) => html`Kan du ikke logge ind? Skriv til ${a}`,
+    contactPhone: (a: Html) => html`Kan du ikke logge ind? Ring til ${a}`,
+    contactOrg: (org: string) => html`Kan du ikke logge ind? Spørg din kontakt hos ${org}.`,
   },
   en: {
     chooseTitle: 'Choose an organisation',
@@ -95,6 +121,31 @@ const T = {
     retry: 'Try again',
     signInAgain: 'Sign in again',
     agent: 'From an agent:',
+    mailAsk: (org: string) =>
+      `Enter the email address ${org} knows you by. You then get an email with a link and a code.`,
+    mailLabel: 'Email address',
+    mailInvalid: 'Enter the whole address, for example name@example.com.',
+    mailSend: 'Send me an email',
+    sentTitle: 'Check your email',
+    sentText: (org: string, email?: Html) =>
+      html`If ${org} knows ${email ? html`the address ${email}` : 'your address'}, an email is on its way. Press the link in it, or enter the code here. Both work for 10 minutes.`,
+    codeLabel: 'The code from the email',
+    codeHint: 'Six digits',
+    codeWrong:
+      'The code does not work. Check the six digits, or press the link in the email instead.',
+    sentNone: 'No email? Wait a minute, look in spam, and check that the address is right.',
+    sentLimit: (n: number) => `You can get at most ${n} ${n === 1 ? 'email' : 'emails'} an hour.`,
+    askAgain: 'Ask for a new email',
+    linkText: (email?: Html) =>
+      email ? html`You are signing in as ${email}.` : html`Press the button to sign in.`,
+    linkNote: 'If this is not you, close the page. The link is only used when you press.',
+    refusedTitle: 'You were not signed in',
+    refusedText:
+      'A link and a code work for 10 minutes and only once. Ask for a new email, and use the newest one.',
+    refusedWait: 'If you have tried many times, wait a little first.',
+    contactMail: (a: Html) => html`Can't sign in? Write to ${a}`,
+    contactPhone: (a: Html) => html`Can't sign in? Call ${a}`,
+    contactOrg: (org: string) => html`Can't sign in? Ask your contact at ${org}.`,
   },
   es: {
     chooseTitle: 'Elige una organización',
@@ -127,6 +178,34 @@ const T = {
     retry: 'Intentar de nuevo',
     signInAgain: 'Iniciar sesión de nuevo',
     agent: 'De un agente:',
+    mailAsk: (org: string) =>
+      `Escribe el correo con el que ${org} te conoce. Después recibirás un correo con un enlace y un código.`,
+    mailLabel: 'Correo electrónico',
+    mailInvalid: 'Escribe la dirección completa, por ejemplo nombre@ejemplo.com.',
+    mailSend: 'Envíame un correo',
+    sentTitle: 'Revisa tu correo',
+    sentText: (org: string, email?: Html) =>
+      html`Si ${org} conoce ${email ? html`la dirección ${email}` : 'tu dirección'}, hay un correo en camino. Presiona el enlace o escribe aquí el código. Los dos sirven durante 10 minutos.`,
+    codeLabel: 'El código del correo',
+    codeHint: 'Seis números',
+    codeWrong: 'El código no funciona. Revisa los seis números, o presiona el enlace del correo.',
+    sentNone:
+      '¿No llegó ningún correo? Espera un minuto, busca en spam y revisa que la dirección sea correcta.',
+    sentLimit: (n: number) =>
+      `Puedes recibir como máximo ${n} ${n === 1 ? 'correo' : 'correos'} por hora.`,
+    askAgain: 'Pedir otro correo',
+    linkText: (email?: Html) =>
+      email
+        ? html`Vas a iniciar sesión como ${email}.`
+        : html`Presiona el botón para iniciar sesión.`,
+    linkNote: 'Si no eres tú, cierra la página. El enlace solo se usa cuando presionas.',
+    refusedTitle: 'No se inició tu sesión',
+    refusedText:
+      'Un enlace y un código sirven durante 10 minutos y una sola vez. Pide otro correo y usa el más reciente.',
+    refusedWait: 'Si ya lo intentaste muchas veces, espera un poco primero.',
+    contactMail: (a: Html) => html`¿No puedes iniciar sesión? Escribe a ${a}`,
+    contactPhone: (a: Html) => html`¿No puedes iniciar sesión? Llama al ${a}`,
+    contactOrg: (org: string) => html`¿No puedes iniciar sesión? Pregunta a tu contacto en ${org}.`,
   },
 }
 
@@ -415,6 +494,196 @@ export function accountUnavailablePage(o: {
   ref?: string
 }): StandardPage {
   return refusedPage({ ...o, reason: 'account_unavailable' })
+}
+
+// --- Signing in by mail (D-293) ----------------------------------------------------------------------
+// For a person who has no Forspring account: a partner of a customer, in the customer's portal. Four pages: ask for the
+// address, enter the code (or press the link in the mail), press once after the link, and one refusal for every reason. A
+// person must see who asks, so the portal's name is the page's title and the organisation stands under it. No page says
+// whether an address exists, and none takes an option that could: the caller cannot get it wrong here, only in when and how
+// fast it answers (docs/usage.md has the list).
+
+/** What the four pages return: a standard page that names its owner itself, so shell() draws no bar over it. */
+export type MailSignInPage = StandardPage & { bar: false }
+
+/** Who asks, on every one of the four pages. */
+export type MailSignInOptions = {
+  lang: Lang
+  /** What the person signs in to, by the name its owner gave it: "Partnerportal". */
+  name: string
+  /** Whose it is: "Acme A/S". */
+  organisation: string
+  /** Whom to ask when it does not work: one mail address or one phone number, as plain text. Anything else (contactHref()
+   *  is the check) is not drawn, and the page says to ask your contact at the organisation, as it does with none. */
+  contact?: string | undefined
+}
+
+/** The form of a page: where it posts, and the caller's own hidden values (its CSRF token, the request's handle). */
+export type MailSignInForm = { action: string; fields?: Record<string, string> | undefined }
+
+/**
+ * The link of a contact line: `mailto:` for one mail address, `tel:` for one phone number of 6 to 15 digits, undefined for
+ * anything else (a URL, markup, two addresses, a mail address with a `?subject=`). Check a contact with it where it is
+ * declared, so the person who writes it hears about a mistake; the pages themselves only leave a wrong one out.
+ */
+export function contactHref(contact: string): string | undefined {
+  const c = contact.trim()
+  if (/^[\p{L}\p{N}.!$*+=^_`{|}~'-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+$/u.test(c))
+    return `mailto:${c}`
+  if (!/^\+?[\d ().-]+$/.test(c)) return undefined
+  const digits = c.replace(/\D/g, '')
+  if (digits.length < 6 || digits.length > 15) return undefined
+  return `tel:${c.startsWith('+') ? '+' : ''}${digits}`
+}
+
+/** "k***@globex.example": enough to know your own address by, for a page anybody with the link can open. */
+function masked(email = ''): Html | undefined {
+  const at = email.lastIndexOf('@')
+  return at > 0 ? html`<b>${Array.from(email)[0]!}***${email.slice(at)}</b>` : undefined
+}
+
+function mailPage(
+  o: MailSignInOptions,
+  status: number,
+  title: string,
+  step: Content,
+): MailSignInPage {
+  const who = html`<hgroup class="sign-in-who"><h1>${o.name}</h1><p class="lede">${o.organisation}</p></hgroup>`
+  return {
+    ...page(status, title, 'mail-sign-in', html`${who}<h2>${title}</h2>${step}`),
+    bar: false,
+  }
+}
+
+function mailForm(f: MailSignInForm, controls: Content): Html {
+  const hidden = Object.entries(f.fields ?? {}).map(
+    ([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`,
+  )
+  return html`<form class="form" method="post" action="${safeHref(f.action)}">${hidden}${controls}</form>`
+}
+
+/** The last line of a page. It ends with the contact and no full stop: after a long address the stop stood alone on a line. */
+function contactLine(o: MailSignInOptions): Html {
+  const t = T[o.lang]
+  const href = contactHref(o.contact ?? '')
+  const a = html`<a href="${href}">${o.contact?.trim()}</a>`
+  const words = !href
+    ? t.contactOrg(o.organisation)
+    : href.startsWith('tel:')
+      ? t.contactPhone(a)
+      : t.contactMail(a)
+  return html`<p class="fine sign-in-contact">${words}</p>`
+}
+
+export type MailSignInPageOptions = MailSignInOptions &
+  MailSignInForm & {
+    /** The page drawn again: what the person typed. */
+    email?: string | undefined
+    /** What was typed is not a mail address by its form. Never "we do not know it". */
+    invalid?: boolean | undefined
+  }
+
+/** 1. Ask: who asks, one field for the mail address (`email`), one button. */
+export function mailSignInPage(o: MailSignInPageOptions): MailSignInPage {
+  const t = T[o.lang]
+  const input = field({
+    name: 'email',
+    label: t.mailLabel,
+    type: 'email',
+    autocomplete: 'email',
+    autocapitalize: 'off',
+    spellcheck: false,
+    required: true,
+    requiredWord: false,
+    lang: o.lang,
+    ...(o.email ? { value: o.email } : {}),
+    ...(o.invalid ? { error: t.mailInvalid, autofocus: true } : {}),
+  })
+  const form = mailForm(o, html`${input}${button({ label: t.mailSend, wide: true })}`)
+  const text = html`<p>${t.mailAsk(o.organisation)}</p>`
+  return mailPage(o, o.invalid ? 422 : 200, t.signIn, html`${text}${form}${contactLine(o)}`)
+}
+
+export type MailSentPageOptions = MailSignInOptions &
+  MailSignInForm & {
+    /** The address as the person typed it, never one that was looked up. */
+    email?: string | undefined
+    /** Where a new mail is asked for: page 1. */
+    askHref: string
+    /** The code did not work, for whatever reason: wrong, too old, tried too often, or there never was a mail. */
+    wrongCode?: boolean | undefined
+    /** How many mails one address can get in an hour, a whole number from 1; anything else is left out. The page then always ends
+     *  "no mail?" with it, so a person who asked too often knows why none comes. Give it on every answer or on none: it is the
+     *  rule for everybody, and a page that shows it only sometimes tells that somebody asked for this address. */
+    mailsPerHour?: number | undefined
+  }
+
+/** 2. Sent: the field for the code from the mail (`code`), what to do when no mail comes, and a way to ask again. The same page
+ *  for every address, known or not. */
+export function mailSentPage(o: MailSentPageOptions): MailSignInPage {
+  const t = T[o.lang]
+  const code = field({
+    name: 'code',
+    label: t.codeLabel,
+    hint: t.codeHint,
+    autocomplete: 'one-time-code',
+    inputmode: 'numeric',
+    autocapitalize: 'off',
+    spellcheck: false,
+    required: true,
+    requiredWord: false,
+    lang: o.lang,
+    ...(o.wrongCode ? { error: t.codeWrong, autofocus: true } : {}),
+  })
+  const form = mailForm(o, html`${code}${button({ label: t.signIn, wide: true })}`)
+  const email = o.email ? html`<b>${o.email}</b>` : undefined
+  const limit = o.mailsPerHour
+  const none =
+    limit !== undefined && Number.isInteger(limit) && limit >= 1
+      ? `${t.sentNone} ${t.sentLimit(limit)}`
+      : t.sentNone
+  const again = actions({
+    secondary: button({ label: t.askAgain, href: o.askHref, variant: 'ghost', wide: true }),
+  })
+  return mailPage(
+    o,
+    o.wrongCode ? 422 : 200,
+    t.sentTitle,
+    html`<p>${t.sentText(o.organisation, email)}</p>${form}<p>${none}</p>${again}${contactLine(o)}`,
+  )
+}
+
+export type MailLinkPageOptions = Omit<MailSignInOptions, 'contact'> &
+  MailSignInForm & {
+    /** The address the link signs in, when the caller knows it. The page masks it: "k***@globex.example". */
+    email?: string | undefined
+  }
+
+/** 3. Link: whom the link signs in, and one button. Opening the page uses nothing, so a mail scanner that follows the link
+ *  does no harm; the press does. */
+export function mailLinkPage(o: MailLinkPageOptions): MailSignInPage {
+  const t = T[o.lang]
+  const form = mailForm(o, button({ label: t.signIn, wide: true }))
+  const text = html`<p>${t.linkText(masked(o.email))}</p>`
+  return mailPage(o, 200, t.signIn, html`${text}${form}<p class="fine">${t.linkNote}</p>`)
+}
+
+export type MailRefusedPageOptions = MailSignInOptions & {
+  /** Where a new mail is asked for: page 1. */
+  askHref: string
+}
+
+/** 4. Refused: the one page for every refusal (too many tries, too old, used, no access). It takes no reason, and its status is
+ *  one, so that neither tells more than the words do. */
+export function mailRefusedPage(o: MailRefusedPageOptions): MailSignInPage {
+  const t = T[o.lang]
+  const again = actions({ primary: button({ label: t.askAgain, href: o.askHref, wide: true }) })
+  return mailPage(
+    o,
+    403,
+    t.refusedTitle,
+    html`<p>${t.refusedText} ${t.refusedWait}</p>${again}${contactLine(o)}`,
+  )
 }
 
 /** The standard pages' words, for test/lang-es.test.ts. Not for products. */

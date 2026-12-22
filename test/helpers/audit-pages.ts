@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { type Browser, chromium } from 'playwright'
 import { afterAll, beforeAll } from 'vitest'
+import { type PortalStep, portalPage } from '../../demo/portal.ts'
 import * as tokens from '../../dist/tokens.js'
 import { DEFAULT_THEMES, DEFAULT_WIDTHS, withoutAnchorPositioning } from '../../src/audit/audit.ts'
 import type { AuditOptions, AuditResult } from '../../src/audit/types.ts'
@@ -103,6 +104,14 @@ export function serveAuditPages(): void {
               : own,
         )
         return void res.end(page)
+      } else if (path.startsWith('/portal/')) {
+        // D-293: a page of demo/portal.ts with the names of the query (?names=<JSON>), so long ones can be measured.
+        const [page, lang] = path.slice('/portal/'.length).split('.')
+        const names = JSON.parse(new URL(req.url ?? '/', 'http://x').searchParams.get('names')!)
+        res.writeHead(200, { 'content-type': TYPES['.html']! })
+        return void res.end(
+          portalPage(page as PortalStep, lang === 'en' ? 'en' : 'da', { css: '/dist/', names }),
+        )
       } else if (path.startsWith('/slow/')) {
         slow.now++
         slow.max = Math.max(slow.max, slow.now)

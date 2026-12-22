@@ -42,7 +42,7 @@ src/icons/         lucide.ts, the vendored Lucide subset icon() draws, and Lucid
 src/brand.ts       the brand SVGs from the tokens and brand/wordmarks.json (D-18, hub D-101)
 src/ink-bounds.ts  the box a brand SVG's paths fill; the clear space and the favicon's crop come from it (D-284)
 src/refusals.ts    the refusal vocabulary, Danish and English, no markup (D-17)
-src/pages.ts       the standard pages: choose an org, no org, refused, account unavailable (D-17)
+src/pages.ts       the standard pages: choose an org, no org, refused, account unavailable (D-17); the four for signing in by mail (D-293)
 src/connect.ts     "Connect an agent": tabs per client, folded keys, the copy script (D-19, hub D-102)
 src/react.ts       React wrappers drawing the helpers' own markup (D-17)
 src/blocks/       @forspring/ui/blocks (D-238): AppShell and PageHeader on shadcn's Button and Badge (src/blocks/ui/, vendored as source); the chat parts Message, Bubble, Marker under SpringChatPanel (D-272)

@@ -142,6 +142,69 @@ export declare function accountUnavailablePage(o: {
     command?: string;
     ref?: string;
 }): StandardPage;
+/** What the four pages return: a standard page that names its owner itself, so shell() draws no bar over it. */
+export type MailSignInPage = StandardPage & {
+    bar: false;
+};
+/** Who asks, on every one of the four pages. */
+export type MailSignInOptions = {
+    lang: Lang;
+    /** What the person signs in to, by the name its owner gave it: "Partnerportal". */
+    name: string;
+    /** Whose it is: "Acme A/S". */
+    organisation: string;
+    /** Whom to ask when it does not work: one mail address or one phone number, as plain text. Anything else (contactHref()
+     *  is the check) is not drawn, and the page says to ask your contact at the organisation, as it does with none. */
+    contact?: string | undefined;
+};
+/** The form of a page: where it posts, and the caller's own hidden values (its CSRF token, the request's handle). */
+export type MailSignInForm = {
+    action: string;
+    fields?: Record<string, string> | undefined;
+};
+/**
+ * The link of a contact line: `mailto:` for one mail address, `tel:` for one phone number of 6 to 15 digits, undefined for
+ * anything else (a URL, markup, two addresses, a mail address with a `?subject=`). Check a contact with it where it is
+ * declared, so the person who writes it hears about a mistake; the pages themselves only leave a wrong one out.
+ */
+export declare function contactHref(contact: string): string | undefined;
+export type MailSignInPageOptions = MailSignInOptions & MailSignInForm & {
+    /** The page drawn again: what the person typed. */
+    email?: string | undefined;
+    /** What was typed is not a mail address by its form. Never "we do not know it". */
+    invalid?: boolean | undefined;
+};
+/** 1. Ask: who asks, one field for the mail address (`email`), one button. */
+export declare function mailSignInPage(o: MailSignInPageOptions): MailSignInPage;
+export type MailSentPageOptions = MailSignInOptions & MailSignInForm & {
+    /** The address as the person typed it, never one that was looked up. */
+    email?: string | undefined;
+    /** Where a new mail is asked for: page 1. */
+    askHref: string;
+    /** The code did not work, for whatever reason: wrong, too old, tried too often, or there never was a mail. */
+    wrongCode?: boolean | undefined;
+    /** How many mails one address can get in an hour, a whole number from 1; anything else is left out. The page then always ends
+     *  "no mail?" with it, so a person who asked too often knows why none comes. Give it on every answer or on none: it is the
+     *  rule for everybody, and a page that shows it only sometimes tells that somebody asked for this address. */
+    mailsPerHour?: number | undefined;
+};
+/** 2. Sent: the field for the code from the mail (`code`), what to do when no mail comes, and a way to ask again. The same page
+ *  for every address, known or not. */
+export declare function mailSentPage(o: MailSentPageOptions): MailSignInPage;
+export type MailLinkPageOptions = Omit<MailSignInOptions, 'contact'> & MailSignInForm & {
+    /** The address the link signs in, when the caller knows it. The page masks it: "k***@globex.example". */
+    email?: string | undefined;
+};
+/** 3. Link: whom the link signs in, and one button. Opening the page uses nothing, so a mail scanner that follows the link
+ *  does no harm; the press does. */
+export declare function mailLinkPage(o: MailLinkPageOptions): MailSignInPage;
+export type MailRefusedPageOptions = MailSignInOptions & {
+    /** Where a new mail is asked for: page 1. */
+    askHref: string;
+};
+/** 4. Refused: the one page for every refusal (too many tries, too old, used, no access). It takes no reason, and its status is
+ *  one, so that neither tells more than the words do. */
+export declare function mailRefusedPage(o: MailRefusedPageOptions): MailSignInPage;
 /** The standard pages' words, for test/lang-es.test.ts. Not for products. */
 export declare const PAGES_WORDS_FOR_TEST: {
     readonly T: {
@@ -171,6 +234,26 @@ export declare const PAGES_WORDS_FOR_TEST: {
             retry: string;
             signInAgain: string;
             agent: string;
+            mailAsk: (org: string) => string;
+            mailLabel: string;
+            mailInvalid: string;
+            mailSend: string;
+            sentTitle: string;
+            sentText: (org: string, email?: Html) => Html;
+            codeLabel: string;
+            codeHint: string;
+            codeWrong: string;
+            sentNone: string;
+            sentLimit: (n: number) => string;
+            askAgain: string;
+            linkText: (email?: Html) => Html;
+            linkNote: string;
+            refusedTitle: string;
+            refusedText: string;
+            refusedWait: string;
+            contactMail: (a: Html) => Html;
+            contactPhone: (a: Html) => Html;
+            contactOrg: (org: string) => Html;
         };
         en: {
             chooseTitle: string;
@@ -198,6 +281,26 @@ export declare const PAGES_WORDS_FOR_TEST: {
             retry: string;
             signInAgain: string;
             agent: string;
+            mailAsk: (org: string) => string;
+            mailLabel: string;
+            mailInvalid: string;
+            mailSend: string;
+            sentTitle: string;
+            sentText: (org: string, email?: Html) => Html;
+            codeLabel: string;
+            codeHint: string;
+            codeWrong: string;
+            sentNone: string;
+            sentLimit: (n: number) => string;
+            askAgain: string;
+            linkText: (email?: Html) => Html;
+            linkNote: string;
+            refusedTitle: string;
+            refusedText: string;
+            refusedWait: string;
+            contactMail: (a: Html) => Html;
+            contactPhone: (a: Html) => Html;
+            contactOrg: (org: string) => Html;
         };
         es: {
             chooseTitle: string;
@@ -225,6 +328,26 @@ export declare const PAGES_WORDS_FOR_TEST: {
             retry: string;
             signInAgain: string;
             agent: string;
+            mailAsk: (org: string) => string;
+            mailLabel: string;
+            mailInvalid: string;
+            mailSend: string;
+            sentTitle: string;
+            sentText: (org: string, email?: Html) => Html;
+            codeLabel: string;
+            codeHint: string;
+            codeWrong: string;
+            sentNone: string;
+            sentLimit: (n: number) => string;
+            askAgain: string;
+            linkText: (email?: Html) => Html;
+            linkNote: string;
+            refusedTitle: string;
+            refusedText: string;
+            refusedWait: string;
+            contactMail: (a: Html) => Html;
+            contactPhone: (a: Html) => Html;
+            contactOrg: (org: string) => Html;
         };
     };
     readonly LOCALE: Record<Lang, string>;

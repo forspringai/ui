@@ -56,6 +56,11 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   catalog `icon` (a ui icon name the app's author chose) in ink (D-49). An app's bar never shows
   the product's doll or Forspring's mark; the platform's things go in the bar's end.
 - **A bar item** (D-142): every control in the bar has one look, borderless, a wash on hover, 44 px square on a phone. In `controls` use `button({ bar: true, icon: "menu", label: "", ariaLabel: "Menu" })` (or `.bar-item` on your own element); a ghost, icon-only or bare button in the bar gets the same look. Draw no box, no org chip with a border and no divider of your own. In a one-row bar the app name is cut with an ellipsis and never sits under an item; `ui-audit` fails `bar-overlap` and `bar-one-look` (always errors). A page header's "..." is `button({ pageMenu: true, icon: "more-horizontal", label: "", ariaLabel })`, borderless at every width.
+- **`portal`** (on `bar()`, `shell()` and the React `Bar`; D-293) is the bar's small form, for a portal that people from outside the
+  organisation sign in to: `portal: { person, signOut, pages }` with `productLabel` as the portal's name. The name has no mark and is
+  always drawn whole, on two lines on a phone if it must; then the pages (a phone folds them under "Menu", as `nav`'s), the person's name
+  and "Log ud", a POST button. Everything for people with an account (the switchers, help, tasks, the user menu, `controls`) is left out, also when it is given.
+  `shell()` then writes no Forspring name or icon; an app that draws its own frame folds the pages with `menuFrame()`.
 - **`tasks`** (on `bar()`, `shell()` and the React `Bar`; D-143) is "Mine opgaver": `tasks: { count, href }` draws the checklist icon right before the help button with the count on it (to 99, "99+" above, nothing at 0), named "Mine opgaver, 6". `count` is what waits on this person, the number the list page shows as "Alle"; `href` is that page (`current: true` on it). Turn it on in every product that has the list; draw no icon or count of your own.
 - **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132). It is the default since D-141 (unless `controls` is given; `oneRow: false` opts out), and the product switcher and the help are their icon alone there, the word their accessible name. The
   brand and the person's avatar keep their width, and the org switcher gives way, its name cut short with an
@@ -275,6 +280,29 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   check a reason from another service with `isRefusal()` before you trust it. `fix` is the person's
   words and never names a command; where an agent has its own way out (`auth login`, `--org`), it is
   in `agent`, and **`agentFix()`** joins the two for an API, CLI or MCP answer. A page shows `fix` alone.
+- **Signing in by mail, for people from outside (D-293):** a partner of a customer has no Forspring account and signs in to one
+  portal with a link or a code from a mail. Four pages, spread into `shell({ lang, productLabel: name, head, ...page })`, which
+  then draws no bar and no Forspring name or icon. All four take `lang`, `name` (the portal's) and `organisation` (whose it is).
+  - **`mailSignInPage()`** asks for the address. `invalid: true` with the typed `email` draws it again for something that is not
+    an address by its form.
+  - **`mailSentPage()`** is the answer to every address, known or not: the code field, what to do when no mail comes, and
+    `askHref` to ask again. `wrongCode: true` draws it again for a code that does not work, for whatever reason.
+  - **`mailLinkPage()`** is what the link in the mail opens: "k***@globex.example" and one button. Opening it must use nothing.
+  - **`mailRefusedPage()`** is the one page for every refusal. It takes no reason, on purpose.
+  - `contact` is one mail address or one phone number, as text. **`contactHref()`** is the check: call it where the contact is
+    declared and refuse what gives `undefined`. A page only leaves a wrong one out and says "ask your contact at <organisation>".
+
+  | The caller gives | The caller makes sure of itself |
+  |---|---|
+  | `name`, `organisation`, `contact` | They are plain text with a length limit; the kit escapes them and wraps a long one |
+  | `action` and `fields` of each form | The addresses, and the CSRF or request value in the hidden fields; the page posts to its own origin |
+  | reads `email` from page 1, `code` from page 2 | The address is checked by its form only, before any lookup. All spaces are taken out of the code; one that is not six digits is answered as a wrong code and costs no try |
+  | `email` on page 2: what was typed, or nothing | Never an address that was looked up: a corrected spelling would tell that it exists |
+  | `status` of the page, on every answer | The same page, status, headers, cookies and time for a known and an unknown address. A limit counts before the lookup, and tries are counted for an address without a mail too |
+  | the script that reads the secret after `#` | It puts the secret in a hidden field of page 3's form, or posts it and gets page 3 back. The kit has no script on these pages |
+  | `consentHeaders()` on every answer | Nothing is stored and no other page can frame these |
+  | `mailsPerHour` on page 2, always or never | The number is the limit for every address, and it stands on every page 2 from the first, never only after many tries: that would tell that somebody asked for this address. "Too many" is answered with page 2, the same as every other answer |
+  | the 10 minutes and the one use in the words | The link and the code live that long and work once; the words change here if that changes |
 - **A sign-in link that knows you are signed in (D-114):** `signInButton({ product, lang, signInHref, sessionUrl })` (from `@forspring/ui/suite`) is a static
   "Log ind" / "Sign in" link carrying `data-session` and its signed-in label; `signInAware(nonce?)` writes the one script that, on a clear
   `signed_in: true` with a same-origin https `href` from the session address, turns it into "Gå til <Product>". Any doubt leaves "Log ind".
