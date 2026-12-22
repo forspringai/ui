@@ -75,6 +75,8 @@ cat >"$site/_redirects" <<'EOF'
 /components /dist/demo/ 302
 /buttons /dist/demo/buttons 302
 EOF
+# The guide's pages and its PDF lead to the front page, its zip to the zip. The stylesheets and fonts it used are the demo's own and
+# stay where they are. A browser does not keep a 302 that names no lifetime.
 if [ -z "$no_redirect" ]; then
   for path in /brand /brand/ /dist/demo/brand /dist/demo/brand/ /dist/demo/brand/index /dist/demo/brand/index.html \
     /dist/demo/brand/one-page /dist/demo/brand/one-page.html /dist/demo/brand/forspring-brand.pdf; do

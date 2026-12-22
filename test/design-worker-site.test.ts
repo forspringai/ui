@@ -99,8 +99,10 @@ test('page 01 links the zip of the brand files, which is in the site and holds t
 test.each(oldAddresses())('the old address %s leads to something the site has', (path) => {
   const url = new URL(target(path))
   expect(url.origin).toBe('https://design.forspring.ai')
-  expect(served(url.pathname), url.pathname).toBeDefined()
-  if (path.startsWith('/brand/') || path.endsWith('.zip')) expect(url.pathname).toBe(path)
+  // A page and the PDF: the front page. A file: that very file, so with the same ending, and with it the same content type.
+  const page = /^\/(?:(?:index|one-page)(?:\.html)?|forspring-brand\.pdf)?$/.test(path)
+  expect(url.pathname).toBe(page ? '/' : path)
+  expect(served(url.pathname)).toBe(page ? '/index.html' : path)
 })
 
 // Last: it makes the site again, without the step that makes the zip.

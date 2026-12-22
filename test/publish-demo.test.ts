@@ -123,6 +123,14 @@ describe('the demo', () => {
     expect(demo.redirects).toContain(`/dist/demo/brand/forspring-brand.zip ${ZIP} 302`)
     expect(demo.redirects).toContain('/theme-preview /dist/demo/theme-preview 302')
   })
+
+  test('keeps the stylesheets and fonts the guide used here, with no redirect on them', () => {
+    expect(demo.files).toContain('./dist/tokens.css')
+    expect(demo.files).toContain('./fonts/archivo.woff2')
+    expect(demo.redirects.filter((r) => /^\S+\.(?:css|woff2) /.test(r))).toEqual([])
+    // a 302, which no browser keeps for good
+    expect(demo.redirects.filter((r) => !r.endsWith(' 302'))).toEqual([])
+  })
 })
 
 test.each([
