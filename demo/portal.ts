@@ -38,6 +38,8 @@ export const PORTAL_STEPS = [
   'portal-wrong-code',
   'portal-link',
   'portal-refused',
+  'portal-signed-out',
+  'portal-session-ended',
 ] as const
 export type PortalStep = (typeof PORTAL_STEPS)[number]
 
@@ -48,6 +50,8 @@ const STEP_NAMES: Record<PortalStep, Record<PortalLang, string>> = {
   'portal-wrong-code': { da: 'Koden virker ikke', en: 'The code does not work' },
   'portal-link': { da: 'Linket i mailen', en: 'The link in the email' },
   'portal-refused': { da: 'Afvist', en: 'Refused' },
+  'portal-signed-out': { da: 'Logget ud', en: 'Signed out' },
+  'portal-session-ended': { da: 'Log ind igen', en: 'Sign in again' },
 }
 
 function step(name: PortalStep, lang: PortalLang, n: PortalNames, href: Href): MailSignInPage {
@@ -68,6 +72,10 @@ function step(name: PortalStep, lang: PortalLang, n: PortalNames, href: Href): M
       return mailLinkPage({ ...who, ...form, email: n.email })
     case 'portal-refused':
       return mailRefusedPage({ ...who, askHref })
+    case 'portal-signed-out':
+      return mailSignInPage({ ...who, ...form, after: 'sign-out' })
+    case 'portal-session-ended':
+      return mailSignInPage({ ...who, ...form, after: 'session-end' })
   }
 }
 
