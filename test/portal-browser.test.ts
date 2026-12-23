@@ -254,7 +254,12 @@ test('a finger hits every control: 44 px from top to bottom, and from side to si
       })
   // the links of the demo's own list inside the portal are the page's text, not the kit's controls
   expect(
-    short.filter((s) => !/^portal (short|long|word): (Skriv|Adressen|Koden|Linket|Afvist)/.test(s)),
+    short.filter(
+      (s) =>
+        !/^portal (short|long|word): (Skriv|Adressen|Koden|Linket|Afvist|Logget ud|Log ind igen)/.test(
+          s,
+        ),
+    ),
   ).toEqual([])
 }, 120_000)
 
