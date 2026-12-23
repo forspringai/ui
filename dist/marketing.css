@@ -112,6 +112,18 @@
     margin-block-start: var(--rhythm-stack);
   }
 
+  /* A grid stretches its items. What is as large as its words in any other card is so here too: a button went over the whole card,
+     and beside a longer text in the next card it grew tall, in a row of actions too. Two of them stand under each other, so the
+     second needs no space beside the first. Text still fills its row. */
+  .three-cards > .card > :is(a, button, .button, .btn, .tag, .badge) {
+    place-self: start;
+    margin-inline: 0;
+  }
+
+  .three-cards > .card > .actions {
+    align-self: start;
+  }
+
   .three-cards > .card > h3 + * {
     margin-block-start: var(--rhythm-field);
   }
