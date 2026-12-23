@@ -173,6 +173,10 @@ export type MailSignInPageOptions = MailSignInOptions & MailSignInForm & {
     email?: string | undefined;
     /** What was typed is not a mail address by its form. Never "we do not know it". */
     invalid?: boolean | undefined;
+    /** What the person comes from, said in one line above the rest: they pressed "sign out", or the session they had is over.
+     *  Every end of a session is the one `session-end` (too old, the person removed, the portal closed): the page has no words
+     *  for a reason. Anything else draws no line, and neither does a page drawn again with `invalid`. */
+    after?: 'sign-out' | 'session-end' | undefined;
 };
 /** 1. Ask: who asks, one field for the mail address (`email`), one button. */
 export declare function mailSignInPage(o: MailSignInPageOptions): MailSignInPage;
@@ -235,6 +239,10 @@ export declare const PAGES_WORDS_FOR_TEST: {
             signInAgain: string;
             agent: string;
             mailAsk: (org: string) => string;
+            askAfter: {
+                'sign-out': string;
+                'session-end': string;
+            };
             mailLabel: string;
             mailInvalid: string;
             mailSend: string;
@@ -282,6 +290,10 @@ export declare const PAGES_WORDS_FOR_TEST: {
             signInAgain: string;
             agent: string;
             mailAsk: (org: string) => string;
+            askAfter: {
+                'sign-out': string;
+                'session-end': string;
+            };
             mailLabel: string;
             mailInvalid: string;
             mailSend: string;
@@ -329,6 +341,10 @@ export declare const PAGES_WORDS_FOR_TEST: {
             signInAgain: string;
             agent: string;
             mailAsk: (org: string) => string;
+            askAfter: {
+                'sign-out': string;
+                'session-end': string;
+            };
             mailLabel: string;
             mailInvalid: string;
             mailSend: string;

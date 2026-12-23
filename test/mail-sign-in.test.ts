@@ -24,6 +24,8 @@ const every = ({ lang, contact }: Opts) => {
   return {
     ask: mailSignInPage({ ...o, ...FORM }),
     askAgain: mailSignInPage({ ...o, ...FORM, email: 'karin@', invalid: true }),
+    signedOut: mailSignInPage({ ...o, ...FORM, after: 'sign-out' }),
+    sessionEnded: mailSignInPage({ ...o, ...FORM, after: 'session-end' }),
     sent: mailSentPage({ ...o, ...FORM, email: 'karin@globex.example', askHref: '/sign-in' }),
     wrongCode: mailSentPage({ ...o, ...FORM, wrongCode: true, askHref: '/sign-in' }),
     link: mailLinkPage({ ...o, ...FORM, email: 'karin@globex.example' }),
@@ -124,6 +126,39 @@ describe('ask', () => {
     expect(d.querySelector(`label[for="${f.id}"]`)!.textContent).toBe('E-mailadresse')
     expect(f.hasAttribute('autofocus'), 'a phone would open its keyboard over who asks').toBe(false)
     expect(d.querySelectorAll('button, a.button').length).toBe(1)
+  })
+
+  test.each([
+    ['da', 'Du er logget ud.', 'Log ind igen for at fortsætte.'],
+    ['en', 'You are signed out.', 'Sign in again to go on.'],
+    ['es', 'Has cerrado la sesión.', 'Inicia sesión de nuevo para continuar.'],
+  ] as const)(
+    'after a sign-out, and after a session that is over, it is the same page with one line more (%s)',
+    (lang, out, over) => {
+      const { ask, signedOut, sessionEnded } = every({ lang })
+      for (const [p, line] of [
+        [signedOut, out],
+        [sessionEnded, over],
+      ] as const) {
+        expect(dom(p).querySelector('h2')!.nextElementSibling!.textContent).toBe(line)
+        expect({ ...p, body: String(p.body).replace(`<p>${line}</p>`, '') }).toEqual({
+          ...ask,
+          body: String(ask.body),
+        })
+      }
+    },
+  )
+
+  test('a reason has no words: any other value draws no line, and the page after a wrong address has none', () => {
+    const o = { lang: 'en' as const, ...WHO, ...FORM }
+    const { ask, askAgain } = every({ lang: 'en' })
+    for (const after of ['removed', 'expired', 'toString', '__proto__', ''])
+      expect(String(mailSignInPage({ ...o, after: after as 'sign-out' }).body)).toBe(
+        String(ask.body),
+      )
+    expect(
+      String(mailSignInPage({ ...o, email: 'karin@', invalid: true, after: 'sign-out' }).body),
+    ).toBe(String(askAgain.body))
   })
 
   test('something that is not an address: said at the field, the focus there, what was typed kept', () => {

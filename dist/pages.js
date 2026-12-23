@@ -39,6 +39,10 @@ const T = {
         signInAgain: 'Log ind igen',
         agent: 'Fra en agent:',
         mailAsk: (org) => `Skriv den e-mailadresse, ${org} kender dig på. Så får du en mail med et link og en kode.`,
+        askAfter: {
+            'sign-out': 'Du er logget ud.',
+            'session-end': 'Log ind igen for at fortsætte.',
+        },
         mailLabel: 'E-mailadresse',
         mailInvalid: 'Skriv hele adressen, for eksempel navn@eksempel.dk.',
         mailSend: 'Send mig en mail',
@@ -88,6 +92,10 @@ const T = {
         signInAgain: 'Sign in again',
         agent: 'From an agent:',
         mailAsk: (org) => `Enter the email address ${org} knows you by. You then get an email with a link and a code.`,
+        askAfter: {
+            'sign-out': 'You are signed out.',
+            'session-end': 'Sign in again to go on.',
+        },
         mailLabel: 'Email address',
         mailInvalid: 'Enter the whole address, for example name@example.com.',
         mailSend: 'Send me an email',
@@ -137,6 +145,10 @@ const T = {
         signInAgain: 'Iniciar sesión de nuevo',
         agent: 'De un agente:',
         mailAsk: (org) => `Escribe el correo con el que ${org} te conoce. Después recibirás un correo con un enlace y un código.`,
+        askAfter: {
+            'sign-out': 'Has cerrado la sesión.',
+            'session-end': 'Inicia sesión de nuevo para continuar.',
+        },
         mailLabel: 'Correo electrónico',
         mailInvalid: 'Escribe la dirección completa, por ejemplo nombre@ejemplo.com.',
         mailSend: 'Envíame un correo',
@@ -365,7 +377,8 @@ export function mailSignInPage(o) {
         ...(o.invalid ? { error: t.mailInvalid, autofocus: true } : {}),
     });
     const form = mailForm(o, html `${input}${button({ label: t.mailSend, wide: true })}`);
-    const text = html `<p>${t.mailAsk(o.organisation)}</p>`;
+    const after = o.after && !o.invalid && Object.hasOwn(t.askAfter, o.after) ? t.askAfter[o.after] : undefined;
+    const text = html `${after ? html `<p>${after}</p>` : ''}<p>${t.mailAsk(o.organisation)}</p>`;
     return mailPage(o, o.invalid ? 422 : 200, t.signIn, html `${text}${form}${contactLine(o)}`);
 }
 /** 2. Sent: the field for the code from the mail (`code`), what to do when no mail comes, and a way to ask again. The same page
