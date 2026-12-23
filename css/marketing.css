@@ -1,0 +1,255 @@
+/* @forspring/ui marketing (D-295): the classes of a marketing page and of slides on a web page. Load it last, after tokens.css,
+   fonts.css and components.css, and only on such a page: names like .price, .quote and .hero are words a product's own screens use
+   too, so they are in no file a console loads. The design book shows each class working and has two whole pages to copy, made with
+   this file and no CSS of their own: https://design.forspring.ai/12-agenter#markedssiden and
+   https://design.forspring.ai/09-slides#slides-på-en-side.
+
+   Marketing page   main.bands      the main of a page made of bands
+                    .band, .alt     one band across the page; with .alt it stands on the muted surface
+                    .hero           the first band: the large h1 and its .lede
+                    .three-cards    three cards side by side, one column on a phone: an ol for steps, a ul for a list with no order
+                    .price          the price in a price card
+                    .quote          a figure with a blockquote and its source in a figcaption
+                    .faq            a list of questions, each a details.explain
+   Slides           .slides         the list
+                    .slide          one slide, 16:9 or taller
+                    .slide-topic, .slide-number, .slide-cols, .slide-source, .slide-logo   its parts
+
+   Colours, sizes and spacing are the kit's roles and tokens. Two numbers are not: the phone breakpoint of a media query, where a
+   custom property does not work, and the width of a list of questions, which has no token. */
+
+/* The same statement as in components.css, so the order holds whichever file a page loads first. */
+@layer theme, base, components, utilities, forspring-shadcn, forspring.base, forspring.components;
+
+@layer forspring.components {
+  /* --- The page ------------------------------------------------------------------------------- */
+
+  /* The footer stands a section step under main. It is here and not in components.css because there it would move the footer of
+     every product's page. */
+  body > footer:where(:not([data-kit] *), [data-forspring-ui], [data-forspring-ui] *) {
+    margin-block-start: var(--rhythm-section);
+  }
+
+  /* A muted band that is the last one goes down to the footer's line: no strip of the page between the two. */
+  main.bands:has(> .band.alt:last-child) + footer {
+    margin-block-start: 0;
+  }
+
+  /* --- Marketing page ------------------------------------------------------------------------- */
+
+  main.bands {
+    padding-block-end: 0;
+  }
+
+  .band {
+    padding-block: var(--space-16);
+  }
+
+  /* The bar's own gap is over the first band (main's top padding). */
+  .band:first-child {
+    padding-block-start: 0;
+  }
+
+  .band.alt {
+    background: var(--muted);
+  }
+
+  .band > .wrap > * {
+    margin-block: 0;
+  }
+
+  .band > .wrap > * + * {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  .hero h1 {
+    font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display);
+  }
+
+  .hero .lede {
+    font-size: var(--text-marketing-lede);
+    line-height: var(--leading-marketing-lede);
+  }
+
+  .band h2 {
+    font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display);
+  }
+
+  .three-cards h3 {
+    font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display);
+  }
+
+  .three-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--rhythm-flow);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The cards share their rows (subgrid), so a price or a title on two lines in one card moves the text in all three and they stay
+     level. A card has room for twelve parts; a row nobody uses is 0 high, because the grid has no gap between rows and a card
+     carries the space over it itself. Margins do not collapse in a grid, so the space between the parts is said here, once. */
+  .three-cards > .card {
+    display: grid;
+    grid-row: span 12;
+    grid-template-rows: subgrid;
+    margin: 0;
+  }
+
+  .three-cards > .card:nth-child(n + 4) {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  .three-cards > .card > * {
+    margin-block: 0;
+  }
+
+  .three-cards > .card > * + * {
+    margin-block-start: var(--rhythm-stack);
+  }
+
+  /* A grid stretches its items. What is as large as its words in any other card is so here too: a button went over the whole card,
+     and beside a longer text in the next card it grew tall, in a row of actions too. Two of them stand under each other, so the
+     second needs no space beside the first. Text still fills its row. */
+  .three-cards > .card > :is(a, button, .button, .btn, .tag, .badge) {
+    place-self: start;
+    margin-inline: 0;
+  }
+
+  .three-cards > .card > .actions {
+    align-self: start;
+  }
+
+  .three-cards > .card > h3 + * {
+    margin-block-start: var(--rhythm-field);
+  }
+
+  .three-cards > .card > * + .actions {
+    margin-block-start: var(--rhythm-flow);
+  }
+
+  .price {
+    font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .faq {
+    display: grid;
+    gap: var(--rhythm-actions);
+    max-inline-size: 860px;
+  }
+
+  .quote,
+  .quote blockquote {
+    margin: 0;
+  }
+
+  .quote blockquote p {
+    font-size: var(--text-marketing-lede);
+    line-height: var(--leading-marketing-lede);
+    color: var(--foreground);
+  }
+
+  .quote figcaption {
+    margin-block-start: var(--rhythm-stack);
+    font-size: var(--text-content-small);
+    line-height: var(--leading-content-small);
+    color: var(--muted-foreground);
+  }
+
+  /* --- Slides on a web page ------------------------------------------------------------------- */
+
+  .slides {
+    display: grid;
+    gap: var(--rhythm-flow);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 16:9 of its width, and taller when the text needs it: a slide never cuts text and never scrolls. */
+  .slide {
+    aspect-ratio: 16 / 9;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--rhythm-stack);
+    padding: var(--space-10);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--background);
+  }
+
+  .slide > * {
+    margin: 0;
+  }
+
+  .slide h1,
+  .slide-number {
+    font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display);
+    color: var(--foreground);
+  }
+
+  .slide h2 {
+    font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display);
+  }
+
+  .slide h3 {
+    font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display);
+  }
+
+  .slide p {
+    font-size: var(--text-marketing-lede);
+    line-height: var(--leading-marketing-lede);
+  }
+
+  .slide .slide-topic,
+  .slide .slide-source {
+    font-size: var(--text-content-small);
+    line-height: var(--leading-content-small);
+    color: var(--muted-foreground);
+  }
+
+  .slide-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--rhythm-flow);
+    align-self: stretch;
+  }
+
+  /* The logo file has free space on its left, a sixth of its height. The transform moves it out, so the figure starts where the
+     title starts. */
+  .slide-logo {
+    block-size: var(--space-11);
+    inline-size: auto;
+    transform: translateX(calc(var(--space-11) / -6));
+  }
+
+  /* --- Phone ---------------------------------------------------------------------------------- */
+
+  @media (max-width: 560px) {
+    .band {
+      padding-block: var(--space-10);
+    }
+
+    .three-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .three-cards > .card + .card {
+      margin-block-start: var(--rhythm-flow);
+    }
+
+    .slide {
+      padding: var(--space-6);
+    }
+
+    .slide-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

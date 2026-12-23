@@ -90,58 +90,6 @@ export const MARKETING_NAV = [
 ]
 
 /**
- * The page's own CSS for a marketing page (hero, bands, three cards in a row, a price, a quote), as page 12's marketing page
- * carries it in its <style> and the book draws its samples with it. The kit has no class for these yet (book fix 3): a reader
- * copies this block as it is. Every value is a kit token but two px numbers: the phone breakpoint of a media query (page 05) and the width of a list of
- * questions (page 11), which has no token.
- * test/fixtures/book-marketing.html holds it and test/audit-pages-browser.test.ts audits that page with --marketing: 0 errors at four widths.
- */
-export const MARKETING_CSS = `main.bands { padding-block-end: 0; }
-.band { padding-block: var(--space-16); }
-.band:first-child { padding-block-start: 0; }
-.band.alt { background: var(--muted); }
-.band > .wrap > * { margin-block: 0; }
-.band > .wrap > * + * { margin-block-start: var(--rhythm-flow); }
-.hero h1 { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); }
-.hero .lede { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.band h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.three h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.three > .card { margin: 0; }
-.price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
-.quote, .quote blockquote { margin: 0; }
-.quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
-.quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-@media (max-width: 560px) {
-  .band { padding-block: var(--space-10); }
-  .three { grid-template-columns: minmax(0, 1fr); }
-}`
-
-/** The one line of own CSS every page from the book has (page 12): the footer a section step under main. */
-export const FOOTER_CSS = 'body > footer { margin-block-start: var(--rhythm-section); }'
-
-/**
- * The slides on a web page (page 09): the five slide types, 16:9 or taller, on the marketing ladder. As MARKETING_CSS: the
- * kit has no slide class yet, page 09 shows this block and test/fixtures/book-slides.html carries it.
- */
-export const SLIDE_CSS = `.slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
-.slide > * { margin: 0; }
-.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
-.slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-.slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
-.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
-@media (max-width: 560px) {
-  .slide { padding: var(--space-6); }
-  .slide-cols { grid-template-columns: minmax(0, 1fr); }
-}`
-
-/**
  * The five slide types of page 09: the type's name, which is the book's word and never stands on a slide, and the slide. The small
  * label on a slide is its topic: an agent that had only the book wrote "Titel" and "Tal" on the slides of a real page.
  */
@@ -193,9 +141,9 @@ export const SAMPLES: Record<string, () => Html> = {
   hero: () =>
     html`<div class="hero" data-ui-audit-specimen><h1>Hjemmesider der svarer jeres kunder</h1><p class="lede">I får en side der er hurtig og let at læse.</p><a class="button" href="/kontakt">Book et møde</a></div>`,
   steps: () =>
-    html`<ol class="three"><li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li><li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li><li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li></ol>`,
+    html`<ol class="three-cards"><li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li><li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li><li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li></ol>`,
   pricing: () =>
-    html`<div class="three"><div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div><div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div><div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div></div>`,
+    html`<div class="three-cards"><div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div><div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div><div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div></div>`,
   quote: () =>
     html`<figure class="quote"><blockquote><p>„Nu svarer vi kunderne samme dag.“</p></blockquote><figcaption>Acme A/S. Et eksempel på et citat.</figcaption></figure>`,
   faq: () =>
@@ -1176,7 +1124,6 @@ function pairUp(out: string[]): string[] {
 
 const BOOK_CSS = `
 .book-pair-art .book-stack { max-inline-size: none; }
-.book-pair-art .book-sample { max-inline-size: none; }
 /* Two notices side by side, one when two do not fit: under 17rem a notice's words wrap below its icon. */
 .book-sample[data-sample="notice"] .book-stack { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - var(--space-3)) / 2)), 1fr)); }
 .book-rolegrid.book-chartgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1200,7 +1147,7 @@ const BOOK_CSS = `
 .book-padbox small { color: var(--muted-foreground); }
 .book-row.book-tight { gap: 0; }
 .book-tiny { padding: 0 var(--space-1); font-size: 11px; border: 1px solid var(--border); }
-/* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are SLIDE_CSS, what a reader copies). */
+/* The hero art of page 09: one title slide drawn at 16:9 in the title slide's own order (the slides themselves are the kit's .slide). */
 .book-slide { position: relative; overflow: hidden; }
 .book-slide-lead { justify-items: start; }
 /* As .slide-logo: the file's free space on the left, a sixth of its height, stands outside the line the title starts on. */
@@ -1396,7 +1343,7 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 .book-typerow { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-block-end: 1px solid var(--border); }
 .book-typesample { overflow-wrap: anywhere; }
 .book-prose-wide { max-inline-size: 100%; }
-.book-sample { max-inline-size: 75rem; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); display: grid; gap: var(--space-4); }
+.book-sample { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); display: grid; gap: var(--space-4); }
 /* On a phone a sample gives its example the room a page's own gutter would: the table sample's row button fits its frame at 390. */
 @media (max-width: 560px) { .book-sample { padding: var(--space-4); } .book-bar { margin: calc(-1 * var(--space-4)); } }
 .book-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
@@ -1412,8 +1359,8 @@ main small { font-size: var(--text-content-small); line-height: var(--leading-co
 @media (max-width: 560px) { .book-slide-lead strong { font-size: var(--text-marketing-h3); } }
 .book-logo { margin: 0; }
 .book-logo img { display: block; block-size: 44px; inline-size: auto; max-inline-size: none; }
-.book-table { overflow-x: auto; max-inline-size: 75rem; }
-.book-pager { max-inline-size: 75rem; display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
+.book-table { overflow-x: auto; }
+.book-pager { display: flex; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--rhythm-section); flex-wrap: wrap; }
 main .prose code { white-space: nowrap; }
 main .prose code.book-command { white-space: normal; }
 .book-code code { font-family: var(--font-mono); font-size: var(--text-content-body); }
@@ -1421,8 +1368,12 @@ main .prose code.book-command { white-space: normal; }
 .book-contents li { display: grid; gap: var(--space-1); }
 `
 
-/** How the book places the marketing and slide samples (not part of what a reader copies). */
-const SAMPLE_CSS = `.book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
+/**
+ * How the book places the marketing and slide samples, which css/marketing.css draws. The book's own footer stays where every
+ * other page of the kit has it: marketing.css moves it a section step down on a page a reader makes.
+ */
+const SAMPLE_CSS = `body > footer { margin-block-start: 0; }
+.book-sample .slides { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
 .book-sample .slides { align-items: stretch; justify-items: stretch; }
 .book-slide-type { display: grid; grid-template-rows: auto 1fr; gap: var(--space-2); align-items: stretch; justify-items: stretch; }
 .book-slide-type > small { color: var(--muted-foreground); }
@@ -1474,7 +1425,7 @@ export function renderBook(o: { root?: string; allowed?: Allowed } = {}): Record
   const SITE_ROOT = { up: '/', home: '/', page: (slug: string) => `/${slug}` }
   const styles = (up: string) =>
     raw(
-      `<link rel="stylesheet" href="${up}tokens.css"><link rel="stylesheet" href="${up}fonts.css"><link rel="stylesheet" href="${up}components.css"><style>${BOOK_CSS}\n${MARKETING_CSS}\n${SLIDE_CSS}\n${SAMPLE_CSS}</style>`,
+      `<link rel="stylesheet" href="${up}tokens.css"><link rel="stylesheet" href="${up}fonts.css"><link rel="stylesheet" href="${up}components.css"><link rel="stylesheet" href="${up}marketing.css"><style>${BOOK_CSS}\n${SAMPLE_CSS}</style>`,
     )
   const about = (p: Shared & { lede: string }) => {
     const url = `${SITE}/${p.slug === CONTENTS.slug ? '' : p.slug}`

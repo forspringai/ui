@@ -300,8 +300,17 @@ describe('alignment red-lines (D-66)', () => {
         .every((f) => f.severity === 'error'),
     ).toBe(true)
   }, 60_000)
+  test("a chart's axis labels that end on one line are not a missed edge; labels that start 3 px apart are (D-292)", () => {
+    const named = all(r)
+      .filter((f) => f.rule === 'alignment-shared-edge')
+      .map((f) => f.selector)
+    expect(named.filter((s) => s.includes('svg-end'))).toEqual([])
+    expect(named.filter((s) => s.includes('svg-start'))).toHaveLength(1)
+  })
+
   const of = (sev: string) =>
     all(r)
+      .filter((f) => !f.selector.includes('svg-start'))
       .filter((f) => f.rule.startsWith('alignment-') && f.severity === sev)
       .map((f) => `${f.rule} ${f.selector}`)
       .sort()
@@ -923,6 +932,93 @@ describe('edge-align and row-align (D-249)', () => {
   }, 60_000)
 })
 
+// width-mismatch (D-294): the blocks of one page column end at one edge, and the column ends where the bar ends. Always an error.
+describe('width-mismatch (D-294)', () => {
+  const fx = (name: string) => `${base}/test/fixtures/${name}.html`
+  const of = (r: AuditResult) => all(r).filter((f) => f.rule === 'width-mismatch')
+
+  test('a line, a form card and a lone card that end before the table, cards as wide as their words, and a column that ends before the bar are errors with the px', async () => {
+    const r = await audit(
+      options([fx('width-mismatch-red')], { widths: [1280], themes: ['light' as const] }),
+      browser,
+    )
+    expect(r.ok).toBe(false)
+    const f = of(r)
+    expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
+    expect(f.map((x) => x.selector)).toEqual([
+      'p#step',
+      'form#invite',
+      'div#products > div.card',
+      'div#shops > div.card',
+      'main#main',
+    ])
+    expect(f[0]?.value).toBe(
+      '<p> p#step ends 272 px before <div> div#people, in one column (448 and 720 px wide)',
+    )
+    expect(f[3]?.value).toMatch(/^the 3 cards of div#shops are \d+(\.\d)? to \d+(\.\d)? px wide$/)
+    expect(f[4]?.value).toBe(
+      "the page's column (main#main) ends 160 px before the bar above it (920 and 1080 px)",
+    )
+  }, 60_000)
+
+  test("the kit's own menu page has one edge: a card alone, three cards, a list, a divider, two form cards, a notice and the bar", async () => {
+    const r = await audit(
+      options([fx('width-mismatch-green')], {
+        widths: [380, 1280, 1920, 2560],
+        themes: ['light' as const],
+      }),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('reading text, chips, an open form, a figure, two columns, a centred card, an inset answer, lanes, bands and a narrow page are not findings', async () => {
+    const r = await audit(
+      options(
+        [fx('width-mismatch-negatives'), fx('width-mismatch-narrow'), fx('width-mismatch-bands')],
+        {
+          widths: [380, 1280, 1920],
+          themes: ['light' as const],
+        },
+      ),
+      browser,
+    )
+    expect(of(r).map((f) => `${f.width} ${f.value}`)).toEqual([])
+  }, 60_000)
+
+  test('the edges of the kit page, measured: every block and the bar end at one x, and the fields of a form card keep 480', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    try {
+      await page.goto(fx('width-mismatch-green'))
+      const ends = await page.evaluate(() => {
+        const end = (s: string) =>
+          Math.round(document.querySelector(s)?.getBoundingClientRect().right ?? -1)
+        return {
+          blocks: [
+            'main',
+            '#one > .card',
+            '#three > .card:nth-child(2)',
+            '#people',
+            '#line',
+            '#invite',
+            '#language',
+            '#hours',
+            '.bar-inner > :last-child',
+          ].map(end),
+          fields: ['#a', '#b'].map((s) =>
+            Math.round(document.querySelector(s)?.getBoundingClientRect().width ?? -1),
+          ),
+          text: Math.round(document.querySelector('.lede')?.getBoundingClientRect().width ?? -1),
+        }
+      })
+      expect(ends).toEqual({ blocks: Array(9).fill(1260), fields: [480, 480], text: 448 })
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+})
+
 // empty-width and page-overflow-x (D-259): rows use the window at 1920 and above, and a page never scrolls sideways at a phone width. Always errors.
 describe('empty-width and page-overflow-x (D-259)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
@@ -1015,6 +1111,61 @@ describe('empty-width and page-overflow-x (D-259)', () => {
     expect(over(r).map((f) => f.selector.split(' > ').pop())).toEqual(['span#label'])
   }, 60_000)
 
+  test('page-overflow-x: a pseudo-element that makes the page wider is named, at a phone width and at 1280, light and dark (D-292)', async () => {
+    const r = await audit(
+      options([fx('page-overflow-x-pseudo-red')], { widths: [390, 1280] }),
+      browser,
+    )
+    const f = over(r)
+    expect(f.map((x) => `${x.width} ${x.theme} ${x.severity} ${x.selector}`).sort()).toEqual([
+      '1280 dark error p#ribbon::after',
+      '1280 light error p#ribbon::after',
+      '390 dark error p#ribbon::after',
+      '390 light error p#ribbon::after',
+    ])
+    expect(f[0]!.value).toMatch(
+      /^the page is \d+(\.\d)? px wide in a \d+ px window \(it scrolls sideways by 2\d\d(\.\d)? px\); what ends there is the ::after of p#ribbon, at /,
+    )
+    const green = await audit(
+      options([fx('page-overflow-x-pseudo-green')], { widths: [390, 1280] }),
+      browser,
+    )
+    expect(over(green).map((x) => `${x.width} ${x.value}`)).toEqual([])
+  }, 60_000)
+
+  test('page-overflow-x: a pseudo-element in the flow and a turned one are findings too; when nothing explains the width the page is (D-292)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } })
+    const page = await ctx.newPage()
+    const run = async (css: string) => {
+      await page.goto(fx('page-overflow-x-green'))
+      await page.addStyleTag({ content: `/* the case */ ${css}` })
+      const f = await page.evaluate(pageOverflowX as () => BasicsFinding[])
+      return f.map((x) => x.selector)
+    }
+    try {
+      expect(await run('')).toEqual([])
+      expect(
+        await run(
+          '#who::before { content: ""; display: block; inline-size: 700px; block-size: 2px }',
+        ),
+      ).toEqual(['h1#who::before'])
+      // turned, its edge cannot be read from its used width
+      expect(
+        await run(
+          '#who { position: relative } #who::after { content: ""; position: absolute; inset: 0; inline-size: 300px; rotate: 20deg; scale: 3 }',
+        ),
+      ).toEqual(['html'])
+      // a page that hides what is past its side does not scroll
+      expect(
+        await run(
+          'html { overflow-x: clip } #who { position: relative } #who::after { content: ""; position: absolute; inline-size: 900px; block-size: 2px }',
+        ),
+      ).toEqual([])
+    } finally {
+      await ctx.close()
+    }
+  }, 60_000)
+
   test('empty-width: three columns side by side in a 900 px frame are read as one row of blocks, named once', async () => {
     const r = await audit(
       options([fx('empty-width-row-red')], { widths: [1920], themes: ['light' as const] }),
@@ -1026,7 +1177,7 @@ describe('empty-width and page-overflow-x (D-259)', () => {
     expect(f[0]!.value).toMatch(/^list of rows div#board is \d+(\.\d)? px wide in a 1920 px window/)
   }, 60_000)
 
-  test('page-overflow-x: wide content inside a box that scrolls or clips by itself, and a heading that wraps, are whole at 390 and 380, light and dark; and wide windows are not read', async () => {
+  test('page-overflow-x: wide content inside a box that scrolls or clips by itself, and a heading that wraps, are whole at 390 and 380, light and dark; and the same red page fits a window of 1280', async () => {
     const r = await audit(
       options([fx('page-overflow-x-green')], { widths: [390, 380], themes: ['light', 'dark'] }),
       browser,
@@ -1147,19 +1298,20 @@ describe('card-padding-even (D-276)', () => {
   const fx = (name: string) => `${base}/test/fixtures/${name}.html`
   const even = (r: AuditResult) => all(r).filter((f) => f.rule === 'card-padding-even')
 
-  test('a last paragraph with a bottom margin inside a card is an error', async () => {
+  test('a last paragraph with a bottom margin inside a card is an error, also in a card that shares its rows with its neighbours', async () => {
     const r = await audit(
       options([fx('card-padding-even-red')], { widths: [1280, 380], themes: ['light', 'dark'] }),
       browser,
     )
     expect(r.ok).toBe(false)
     const f = even(r)
-    expect(f).toHaveLength(4)
+    expect(f.map((x) => x.selector)).toEqual(
+      Array.from({ length: 4 }, () => ['div#empty-state', 'div#shared-rows']).flat(),
+    )
     expect(new Set(f.map((x) => x.severity))).toEqual(new Set(['error']))
-    expect(f[0]!.selector).toMatch(/div#empty-state$/)
   }, 60_000)
 
-  test('an even card, a stretched card, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
+  test('an even card, a stretched card, one stretched through shared rows, a card with a minimum height, an image on top and a footer band have no finding, light and dark', async () => {
     const r = await audit(
       options([fx('card-padding-even-green')], { widths: [1280, 380], themes: ['light', 'dark'] }),
       browser,

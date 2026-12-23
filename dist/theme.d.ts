@@ -132,7 +132,7 @@ export declare class ThemeRefused extends Error {
 export declare const STATE_KEY: RegExp;
 export declare const MAX_STATES = 24;
 export declare const SOFT_SHARE: Record<Mode, number>;
-export declare const COMPONENT_MIXES: readonly ['--_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));', '--_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));', '--_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);'];
+export declare const COMPONENT_MIXES: readonly ['--_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));', '--_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));', '--_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));', '--_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);'];
 /** Check a theme file (parsed, or its JSON text). ok when there are no errors; warnings never refuse. */
 export declare function validateTheme(file: unknown, options?: ValidateOptions): Validation;
 /** A valid theme's values on the package's roles, and its CSS under options.selector. Throws ThemeRefused on an invalid file. */

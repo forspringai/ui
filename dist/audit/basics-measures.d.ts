@@ -1,4 +1,4 @@
-export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'empty-width' | 'page-overflow-x' | 'cell-two-facts' | 'table-header-cells' | 'short-value-wraps' | 'row-overlap' | 'card-padding-even' | 'one-current' | 'bar-word-cut' | 'ghost-filled' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
+export type BasicsRule = 'check-shape' | 'row-action-centre' | 'control-padding' | 'line-clip' | 'kit-leak' | 'kit-class' | 'control-wrap' | 'bar-gap' | 'viewport-spacing' | 'radius-consistency' | 'measure' | 'row-action-size' | 'orphan-glyph' | 'button-gap' | 'hit-area' | 'looks-like-control' | 'bar-overlap' | 'bar-one-look' | 'one-sided-border' | 'control-radius' | 'control-height' | 'oversized-h1' | 'gradient-text' | 'bounce-easing' | 'tight-leading' | 'skipped-heading' | 'icon-tile-stack' | 'kicker-above-heading' | 'marketing-type' | 'marketing-motion' | 'canvas-motion' | 'reduced-motion' | 'one-cta' | 'suite-row' | 'signin-link' | 'heading-colour' | 'card-flat' | 'text-wrap' | 'product-name' | 'chrome-tone' | 'ladder-role' | 'block-gap' | 'face-by-role' | 'row-control-baseline' | 'status-needs-word' | 'doll-min-size' | 'one-lockup' | 'vague-link-text' | 'focus-ring' | 'accent-heading' | 'alt-says-nothing' | 'page-head' | 'asset-format' | 'stretched-image' | 'skip-link' | 'content-width' | 'one-h1' | 'dialog-fit' | 'one-language' | 'section-rhythm' | 'section-grounds' | 'one-dark-surface' | 'notice-touch' | 'stacked-touch' | 'edge-align' | 'row-align' | 'table-scroll-needless' | 'cell-baselines' | 'table-last-control-visible' | 'empty-width' | 'page-overflow-x' | 'width-mismatch' | 'cell-two-facts' | 'table-header-cells' | 'short-value-wraps' | 'row-overlap' | 'card-padding-even' | 'one-current' | 'bar-word-cut' | 'ghost-filled' | 'em-dash' | 'exclamation-mark' | 'emoji' | 'heading-number' | 'heading-comma' | 'many-commas' | 'alt-text' | 'text-opt-out';
 export type BasicsFinding = {
     rule: BasicsRule;
     /** A short CSS path to the element (tag#id, or up to three tag.class steps). */
@@ -17,7 +17,7 @@ export type BasicsFinding = {
     };
     /** A review finding, not an error (kit-class: ui cannot tell intent by a class name). Every other basics finding is an error in ui-audit (D-157). */
     advisory?: boolean;
-    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-273; short-value-wraps, D-274; row-overlap, D-275; card-padding-even, D-276; one-current, D-277; bar-word-cut, D-279; ghost-filled, D-280). */
+    /** Always an error, whatever --basics-error says (bar-overlap, bar-one-look: a bar that overlaps itself is a broken page, not a style note, D-142; control-radius and control-height, D-155; text-wrap, D-162; product-name and chrome-tone, D-173; skip-link, D-200; content-width and one-h1, D-168; notice-touch, D-233; dialog-fit, D-235; stacked-touch, D-240; table-scroll-needless and cell-baselines, D-250; table-last-control-visible, D-257; empty-width and page-overflow-x, D-259; cell-two-facts, D-260; table-header-cells, D-273; short-value-wraps, D-274; row-overlap, D-275; card-padding-even, D-276; one-current, D-277; bar-word-cut, D-279; ghost-filled, D-280; width-mismatch, D-294). */
     error?: boolean;
     /**
      * The platform drew this element (D-144): it is inside the kit's bar, panel, sheet, dialog or notice, carries a `data-platform-*`
@@ -300,6 +300,18 @@ export declare function cellBaselines(root?: ParentNode): BasicsFinding[];
  */
 export declare function tableLastControlVisible(root?: ParentNode): BasicsFinding[];
 /**
+ * width-mismatch (D-294, ticks lys, ghi and tbo): the blocks of one page column end at one edge, and the column ends where the bar ends.
+ * Always an error. Read in `main`, down through wrappers that draw nothing; a wrapper narrower than its parent is a column of its own.
+ * Only a block that DRAWS its edge is read (a card, a list, a table, a notice, a divider): the end of a paragraph, a button, a heading
+ * or an open form is no edge an eye sees, so the reading measure (D-134) and `.form`'s fields never count. Three cases: (1) a drawn
+ * block starts on the column's edge and ends 4 px or more before another drawn block that starts there too; a group of cards is read
+ * as the row it makes; (2) the cards of one wrapping row have different widths; (3) in a window of 1280 px or wider, under ui's bar,
+ * the column's drawn blocks end 4 px or more from the bar's content edge. Left out: a block that does not start on the column's edge
+ * (centred, inset, or a band to the window's sides), columns side by side, a box no taller than a control (a tag, a button), media, dialogs, menus and controls, a
+ * box that scrolls sideways, and a narrow column centred under the bar (a sign-in card).
+ */
+export declare function widthMismatch(root?: ParentNode): BasicsFinding[];
+/**
  * empty-width (D-259, tick nal): at a wide window the page's main column is not left to a narrow strip. Always an error. Read only when the
  * window is 1920 px or wider (run with `--widths 1920,2560`; the default audit widths never reach it). In `main` (or `[role=main]`; a
  * document with none is a fragment and is not read), each block that is not reading text is measured: a table (3 or more body rows, in its
@@ -313,12 +325,13 @@ export declare function tableLastControlVisible(root?: ParentNode): BasicsFindin
  */
 export declare function emptyWidth(root?: ParentNode): BasicsFinding[];
 /**
- * page-overflow-x (D-259, tick 58a): at a phone width the page is never wider than the window. Always an error. Read when the window is 560
- * px or narrower (the kit's phone width; the audit's is 380): `document.scrollingElement.scrollWidth` more than 1 px over the window's
- * client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
+ * page-overflow-x (D-259, tick 58a; D-292): the page is never wider than the window. Always an error. Read at every width (at a phone's
+ * alone until D-292): `document.scrollingElement.scrollWidth` more than 1 px over the window's client width. The finding names the element that sticks out furthest to the right (a text's own line counts, so a long address in a
  * heading that overflows its box is found), the outermost of those that tie, with how far the page scrolls and where the element ends.
  * An element inside a box that scrolls or clips by itself (overflow-x auto, scroll, hidden or clip on an ancestor below the body, such as a
- * `.table-wrap`) is not read, and neither is anything in a fixed box. Page only, like one-h1: a frame has its own window.
+ * `.table-wrap`) is not read, and neither is anything in a fixed box. A ::before or ::after has no box a script can ask for, so its right
+ * edge is worked out from its used width and place; it is named when that edge is where the page ends. When nothing explains the width, the
+ * page itself is the finding (D-292): a page that scrolls sideways never passes. Page only, like one-h1: a frame has its own window.
  */
 export declare function pageOverflowX(root?: ParentNode): BasicsFinding[];
 /**
@@ -362,7 +375,8 @@ export declare function rowOverlap(root?: ParentNode): BasicsFinding[];
  * card-padding-even (D-276, tick f12): in a card or panel whose height comes from its content, the space from the top edge to the first
  * drawn line of text and from the last line to the bottom edge differ by 8 px or less. Always an error. The usual cause is the last
  * child's bottom margin added to the padding. Skipped: a card whose height is not its content's (a fixed or minimum height, a grid or flex
- * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back), a card with media or a
+ * item stretched to its neighbour; read by setting the height to max-content for a moment and putting it back, on rows of its own when it
+ * shares its neighbours' through a subgrid), a card with media or a
  * child that has its own background at its top or bottom edge (an image, a footer band), and a card with no text. Runs in one document.
  */
 export declare function cardPaddingEven(root?: ParentNode): BasicsFinding[];

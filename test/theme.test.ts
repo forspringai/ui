@@ -21,6 +21,7 @@ import {
   ThemeRefused,
   validateTheme,
 } from '../src/theme.ts'
+import { primaryHover } from './helpers/primary-hover.ts'
 
 const root = join(import.meta.dirname, '..')
 const MODES: Mode[] = ['light', 'dark']
@@ -56,6 +57,11 @@ function obeysTheRules(roles: Record<Mode, Record<string, string>>) {
     expect(contrast(c['primary-foreground']!, c.primary!), `${mode} label`).toBeGreaterThanOrEqual(
       4.5,
     )
+    const under = primaryHover((role) => c[role]!, mode)
+    expect(
+      contrast(c['primary-foreground']!, under),
+      `${mode} label under the pointer`,
+    ).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c.ring!, c.background!), `${mode} ring`).toBeGreaterThanOrEqual(3)
     // Distance from the status colours is taste since ui D-45: a warning (theme.accent.status_clash), not a rule.
   }
@@ -445,9 +451,10 @@ describe('the CSS', () => {
     const roles = new Set(Object.keys(ROLES.light))
     const props = [...t.css.matchAll(/(--[\w-]+):/g)].map((m) => m[1]!)
     for (const p of props)
-      expect(roles.has(p.slice(2)) || ['--_link', '--_hover', '--_shadow'].includes(p), p).toBe(
-        true,
-      )
+      expect(
+        roles.has(p.slice(2)) || COMPONENT_MIXES.some((line) => line.startsWith(`${p}:`)),
+        p,
+      ).toBe(true)
     expect(t.css).not.toMatch(
       /--(radius|space|control|text|leading|font|motion|shadow|breakpoint)-/,
     )
@@ -459,13 +466,15 @@ describe('the CSS', () => {
   test("redeclares the component layer's mixes exactly as css/components.css has them", () => {
     const components = readFileSync(join(root, 'css/components.css'), 'utf8')
     for (const line of COMPONENT_MIXES) expect(components).toContain(line)
-    const declared = [...components.matchAll(/^\s+(--_(?:link|hover|shadow)):/gm)].map((m) => m[1])
-    expect(declared.sort()).toEqual(['--_hover', '--_link', '--_shadow'])
+    // the first rule of the base layer: every shade it mixes from the roles
+    const base = components.slice(0, components.indexOf('--_control-line'))
+    const declared = [...base.matchAll(/^\s+(--_[\w-]+): color-mix\(/gm)].map((m) => m[1])
+    expect(declared).toEqual(COMPONENT_MIXES.map((line) => line.split(':')[0]))
   })
 
   test('the tinted roles are one surface in the family', () => {
     for (const mode of MODES)
-      for (const r of ['secondary', 'accent'] as const)
+      for (const r of ['secondary', 'accent', 'table-head', 'table-hover'] as const)
         expect(ROLES[mode][r]).toBe(ROLES[mode].muted)
   })
 
@@ -480,11 +489,14 @@ describe('the CSS', () => {
         --mark: light-dark(#0f5132, #5f9c78);
         --background: light-dark(#f1f9f3, #1a201c);
         --muted: light-dark(#e7efe9, #131915);
+        --table-head: light-dark(#e7efe9, #131915);
+        --table-hover: light-dark(#e7efe9, #131915);
         --secondary: light-dark(#e7efe9, #131915);
         --accent: light-dark(#e7efe9, #131915);
         --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
-        --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-        --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
+        --_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+        --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
+        --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
       }
       "
     `)

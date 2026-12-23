@@ -1,6 +1,6 @@
 ---
 title: Slides
-lede: Fem typer på en side og otte i et oplæg. Én pointe på hver slide og højst 30 ord.
+lede: Fem typer på en side og otte i et oplæg. Én pointe på hver slide og højst 30 ord. Overskriften og de små etiketter tæller ikke med.
 hero: slide
 ---
 ## Fem typer på en side
@@ -19,10 +19,22 @@ Den lille etiket øverst på en slide er emnet, for eksempel Kundeservice eller 
 - En slide på en side har ingen fast størrelse. Den er mindst 16:9 af sin bredde. Har den mere tekst bliver den højere. Den skærer aldrig tekst af og ruller aldrig sidelæns.
 - Titlen og det store tal står på `marketing-h1`. Slidens h2 står på `marketing-h2`. Kolonnernes h3 står på `marketing-h3`. Teksten står på `marketing-lede`. Emne og kilde står på `content-small`.
 - Det store tal er `strong class="slide-number"` i Condensed 900. Et tal i et `p` står i Archivo (se [Tal og priser](04-skrift.md#tal-og-priser)).
-- Logoet er filen `logo.svg` på titelsliden. Figuren starter hvor titlen starter. De andre slides har hverken logo eller figur.
-- Kittet har ikke slide-klasserne endnu. Kopiér siden herunder og byg videre. CSS-blokken i `style` er sidens egen.
-- Tallet i `@media` er brudpunktet for en telefon (se [Brudpunkter](05-form.md#brudpunkter)). Dér virker en CSS-variabel ikke.
+- Logoet er filen `logo.svg` på titelsliden. Figuren starter hvor titlen starter. De andre slides har hverken logo eller figur. Er siden for et andet firma står firmaets navn der hvor logoet ellers står (se [En side for et andet firma](12-agenter.md#en-side-for-et-andet-firma)).
+- Siden har ingen bar. Titelsliden siger hvem der taler.
+- Klasserne ligger i kittets fil `marketing.css`. Hent den sidst af de fire filer. Siden skal ikke have sin egen CSS. Stierne med `/kit/dist/` passer når du har kopieret kittet til siden (se [Hent kittet](12-agenter.md#hent-kittet)).
 - Tjek siden med `ui-audit --marketing --widths 390,1440 <adresse>`. Den giver 0 fejl ved 390 og 1440 px i lys og mørk visning.
+
+| Klasse | Brug den til |
+| --- | --- |
+| `slides` | Listen med alle slides |
+| `slide` | Én slide |
+| `slide-topic` | Emnet øverst på en slide |
+| `slide-number` | Det store tal |
+| `slide-source` | Kilden under et tal |
+| `slide-cols` | To kolonner. På en telefon står de under hinanden. |
+| `slide-logo` | Logoet på titelsliden |
+
+Kopiér siden herunder og byg videre.
 
 ```html
 <!doctype html>
@@ -34,24 +46,7 @@ Den lille etiket øverst på en slide er emnet, for eksempel Kundeservice eller 
 <link rel="stylesheet" href="/kit/dist/tokens.css">
 <link rel="stylesheet" href="/kit/dist/fonts.css">
 <link rel="stylesheet" href="/kit/dist/components.css">
-<style>
-body > footer { margin-block-start: var(--rhythm-section); }
-.slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
-.slide > * { margin: 0; }
-.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
-.slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-.slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
-.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
-@media (max-width: 560px) {
-  .slide { padding: var(--space-6); }
-  .slide-cols { grid-template-columns: minmax(0, 1fr); }
-}
-</style>
+<link rel="stylesheet" href="/kit/dist/marketing.css">
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>
@@ -101,6 +96,6 @@ Et oplæg har otte slags slides i 1920 × 1080 px. Hver slide har én klasse på
 - Noter til den der taler står i `aside` sidst i sliden. Hver linje starter med `Sig:` eller `Spørgsmål:` eller `Kilde:` eller `Tid:`. Alle der kan åbne oplægget kan læse dem.
 
 ## Side eller oplæg
-- Skal det læses på en side på nettet? Brug CSS'en i [Slides på en side](#slides-på-en-side). En slide følger skærmens bredde og bliver højere når teksten fylder mere.
+- Skal det læses på en side på nettet? Brug klasserne i [Slides på en side](#slides-på-en-side). En slide følger skærmens bredde og bliver højere når teksten fylder mere.
 - Skal det vises på en skærm mens nogen taler? Brug skabelonen. En slide har en fast størrelse og teksten skal passe.
 - Bland dem ikke. `slide` og `slide-cols` hører til siden. Klasserne der starter med `deck-` hører til oplægget.

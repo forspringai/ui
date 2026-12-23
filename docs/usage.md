@@ -56,6 +56,11 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   catalog `icon` (a ui icon name the app's author chose) in ink (D-49). An app's bar never shows
   the product's doll or Forspring's mark; the platform's things go in the bar's end.
 - **A bar item** (D-142): every control in the bar has one look, borderless, a wash on hover, 44 px square on a phone. In `controls` use `button({ bar: true, icon: "menu", label: "", ariaLabel: "Menu" })` (or `.bar-item` on your own element); a ghost, icon-only or bare button in the bar gets the same look. Draw no box, no org chip with a border and no divider of your own. In a one-row bar the app name is cut with an ellipsis and never sits under an item; `ui-audit` fails `bar-overlap` and `bar-one-look` (always errors). A page header's "..." is `button({ pageMenu: true, icon: "more-horizontal", label: "", ariaLabel })`, borderless at every width.
+- **`portal`** (on `bar()`, `shell()` and the React `Bar`; D-293) is the bar's small form, for a portal that people from outside the
+  organisation sign in to: `portal: { person, signOut, pages }` with `productLabel` as the portal's name. The name has no mark and is
+  always drawn whole, on two lines on a phone if it must; then the pages (a phone folds them under "Menu", as `nav`'s), the person's name
+  and "Log ud", a POST button. Everything for people with an account (the switchers, help, tasks, the user menu, `controls`) is left out, also when it is given.
+  `shell()` then writes no Forspring name or icon; an app that draws its own frame folds the pages with `menuFrame()`.
 - **`tasks`** (on `bar()`, `shell()` and the React `Bar`; D-143) is "Mine opgaver": `tasks: { count, href }` draws the checklist icon right before the help button with the count on it (to 99, "99+" above, nothing at 0), named "Mine opgaver, 6". `count` is what waits on this person, the number the list page shows as "Alle"; `href` is that page (`current: true` on it). Turn it on in every product that has the list; draw no icon or count of your own.
 - **`oneRow`** (on `bar()` and `shell()`) keeps the bar on one row on a phone (560 px and under; D-132). It is the default since D-141 (unless `controls` is given; `oneRow: false` opts out), and the product switcher and the help are their icon alone there, the word their accessible name. The
   brand and the person's avatar keep their width, and the org switcher gives way, its name cut short with an
@@ -275,6 +280,31 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   check a reason from another service with `isRefusal()` before you trust it. `fix` is the person's
   words and never names a command; where an agent has its own way out (`auth login`, `--org`), it is
   in `agent`, and **`agentFix()`** joins the two for an API, CLI or MCP answer. A page shows `fix` alone.
+- **Signing in by mail, for people from outside (D-293):** a partner of a customer has no Forspring account and signs in to one
+  portal with a link or a code from a mail. Four pages, spread into `shell({ lang, productLabel: name, head, ...page })`, which
+  then draws no bar and no Forspring name or icon. All four take `lang`, `name` (the portal's) and `organisation` (whose it is).
+  - **`mailSignInPage()`** asks for the address. `invalid: true` with the typed `email` draws it again for something that is not
+    an address by its form. `after: 'sign-out'` and `after: 'session-end'` put one line above the text: "Du er logget ud." and
+    "Log ind igen for at fortsætte."
+  - **`mailSentPage()`** is the answer to every address, known or not: the code field, what to do when no mail comes, and
+    `askHref` to ask again. `wrongCode: true` draws it again for a code that does not work, for whatever reason.
+  - **`mailLinkPage()`** is what the link in the mail opens: "k***@globex.example" and one button. Opening it must use nothing.
+  - **`mailRefusedPage()`** is the one page for every refusal. It takes no reason, on purpose.
+  - `contact` is one mail address or one phone number, as text. **`contactHref()`** is the check: call it where the contact is
+    declared and refuse what gives `undefined`. A page only leaves a wrong one out and says "ask your contact at <organisation>".
+
+  | The caller gives | The caller makes sure of itself |
+  |---|---|
+  | `name`, `organisation`, `contact` | They are plain text with a length limit; the kit escapes them and wraps a long one |
+  | `action` and `fields` of each form | The addresses, and the CSRF or request value in the hidden fields; the page posts to its own origin |
+  | reads `email` from page 1, `code` from page 2 | The address is checked by its form only, before any lookup. All spaces are taken out of the code; one that is not six digits is answered as a wrong code and costs no try |
+  | `email` on page 2: what was typed, or nothing | Never an address that was looked up: a corrected spelling would tell that it exists |
+  | `status` of the page, on every answer | The same page, status, headers, cookies and time for a known and an unknown address. A limit counts before the lookup, and tries are counted for an address without a mail too |
+  | the script that reads the secret after `#` | It puts the secret in a hidden field of page 3's form, or posts it and gets page 3 back. The kit has no script on these pages |
+  | `after` on page 1 | `session-end` for every session that is over, whatever ended it (too old, the person removed, the portal closed), with the same status, headers and cookies. A removed person who asks for a mail gets page 2, like everybody |
+  | `consentHeaders()` on every answer | Nothing is stored and no other page can frame these |
+  | `mailsPerHour` on page 2, always or never | The number is the limit for every address, and it stands on every page 2 from the first, never only after many tries: that would tell that somebody asked for this address. "Too many" is answered with page 2, the same as every other answer |
+  | the 10 minutes and the one use in the words | The link and the code live that long and work once; the words change here if that changes |
 - **A sign-in link that knows you are signed in (D-114):** `signInButton({ product, lang, signInHref, sessionUrl })` (from `@forspring/ui/suite`) is a static
   "Log ind" / "Sign in" link carrying `data-session` and its signed-in label; `signInAware(nonce?)` writes the one script that, on a clear
   `signed_in: true` with a same-origin https `href` from the session address, turns it into "Gå til <Product>". Any doubt leaves "Log ind".
@@ -300,7 +330,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   dates, states. Past about one screen of rows, or when a person looks for one row, give it `controls`
   (search, filter chips, the stated order, paging; D-25). Sorting is the server's, never the browser's
   on one page of many. **A page with a table uses the window** (D-250): the frame and `main` grow to
-  2560 px (D-254; 1600 in D-250) when the page holds a `.table-wrap` (a page without one keeps its 760 and 1120), so a table
+  2560 px (D-254; 1600 in D-250) when the page holds a `.table-wrap` (a page without one keeps its frame, 920 or 1120 with a menu), so a table
   scrolls sideways only when the window cannot hold it; the first column, the row's name, stays at the
   start while the rest scrolls and wraps instead of being cut. Its minimum is 12rem, and `min(12rem, 33vw)` in a table of three columns or
   fewer (D-262): on a phone such a table of short values fits its frame and does not scroll; a table of four or more scrolls anyway and keeps 12rem. A column hidden on a phone with `.phone-hide` (`Column.phoneHide`) does not count (D-264): four columns with one of them `.phone-hide` are three on a phone. **One fact per column:** put the status
@@ -311,17 +341,18 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
   included, D-262), a table that scrolls although its columns at their full width, no cell wrapped, fit the frame: a cell's
   `min-width` or `min-inline-size` of your own forces the scroll; cap it as the kit does.
   **The last column's control is never cut (D-257):** the scroll area ends with room (`scroll-padding-inline-end`, and the last cell has a little more inline-end padding), and a `<details><summary>` in a cell draws the kit's own chevron inside the summary, so a `display` of your own on the summary (a flex box for a touch target) no longer takes the marker away. `table-last-control-visible` (error) scrolls every `.table-wrap` and `[data-slot="table-container"]` to its far right end and names a control in the last column that the frame or a clipping ancestor (overflow other than visible on a cell or a box in it) cuts, with the px.
-  **Rows use the window, and a page never scrolls sideways (D-259):** `empty-width` (error) is read only in a window of 1920 px or wider, so it runs with `ui-audit --widths 1920,2560`. In `main` it measures each block that is not reading text: a table with 3 or more rows, a list of rows (3 or more items that are flex or grid items or hold a control, tag or signal), 3 or more cards in one box, a form of 4 or more fields. One narrower than half the window, with nothing else beside it, is named with its width in px and percent. A paragraph keeps its reading measure of about 65ch and is never read. `page-overflow-x` (error) is read in a window of 560 px or narrower (the default 380): when the page is wider than the window it names the element that ends furthest right, a long address in a heading included. What scrolls or clips by itself (`.table-wrap`, any box with `overflow-x` auto, scroll, hidden or clip) is not read inside.
+  **Rows use the window, and a page never scrolls sideways (D-259):** `empty-width` (error) is read only in a window of 1920 px or wider, so it runs with `ui-audit --widths 1920,2560`. In `main` it measures each block that is not reading text: a table with 3 or more rows, a list of rows (3 or more items that are flex or grid items or hold a control, tag or signal), 3 or more cards in one box, a form of 4 or more fields. One narrower than half the window, with nothing else beside it, is named with its width in px and percent. A paragraph keeps its reading measure of about 65ch and is never read. `page-overflow-x` (error) is read at every width (D-292; at 560 px or narrower before): when the page is wider than the window it names the element that ends furthest right, a long address in a heading included, or the `::before` or `::after` the page ends at; when neither explains the width the page itself is the finding. What scrolls or clips by itself (`.table-wrap`, any box with `overflow-x` auto, scroll, hidden or clip) is not read inside.
   **A card under the bar (D-278):** `stacked-touch` (error) also names the first drawn box in `main` (a card, notice, table frame or control) that sits 0 to 3 px under the bar; a full-bleed band under the bar is allowed and a page in fit mode is not read. A `.card.std-page` first in `main` in a `[data-kit]` frame gets `--rhythm-flow` above it from the kit.
   **One fact per text block in a cell (D-260):** `cell-two-facts` (error) reads each `td`, `th` and `li` in runs of inline text; a block, a `br`, an inline-block or a flex item starts a new run. A run that packs an e-mail address with a name or a date (`Acme Ltd anna@acme.example`, `anna@acme.example, 12 Dec 2026`), or a link followed in the same run by a date or an amount, is named. Put the second fact in a block of its own, the two-line cell: `<div>name</div><div class="muted">anna@acme.example</div>` (a `.muted` line in a cell or list row wraps a long address). A single address, date, link or count is not read.
   **A heading over every column (D-273):** `table-header-cells` (error) counts the columns of a table's header row (colspan summed, rowspan carried down) against each body row, and reads each header cell for a name; 3 headings over 4 cells, or an empty `th` with no text, visually hidden text (`.visually-hidden`) or `aria-label`, is named once for the table. A `role="presentation"` table and one with no `th` are skipped. `table()` and `DataTable` never throw on a gap: a short row is filled with empty cells, a row that is too long keeps its cells and an empty label or `header` is drawn as it is, for this rule to name.
   **A date or a number with a unit stays on one line (D-274):** `short-value-wraps` (error) names a `<time>` in a cell or a list row, or a cell or list row whose whole text is a date, a time or a number with a unit (`12 Dec 2026`, `09:30`, `1,200 DKK`), drawn on two lines or more. The kit sets `white-space: nowrap` on a `<time>` in a table cell, a `ul.list` row and a `.std-people` row (in running text a long one wraps), so write dates as `<time datetime="2026-12-12">12 Dec 2026</time>`; a column that then does not fit scrolls in its `.table-wrap`. Prose, names, addresses and codes are not read.
 
   **A row's text stays in its box (D-275):** `row-overlap` (error) reads each flex or grid container, `li`, `td` and `th`: the drawn text of a child must not cover a sibling control or text by more than 1 px in both directions. Absolutely placed badges, visually hidden text, dialogs, menus and popovers are left out. Use the kit row, `ul.list li` with a `.grow` text and the action beside it: the text breaks a long address or URL (`overflow-wrap: anywhere`) and never takes a fixed width.
-  **A card's text sits evenly (D-276):** `card-padding-even` (error) reads each `.card`, `.panel` and `[data-slot="card"]` whose height comes from its content: the space above its first line of text and below its last differ by more than 8 px. The last child of a `.card` or a `[data-slot="card"]` has no bottom margin, so a heading and one paragraph sit even; a card with a fixed or minimum height, one stretched in a grid, one with an image or a footer band at an edge is not read.
+  **A card's text sits evenly (D-276):** `card-padding-even` (error) reads each `.card`, `.panel` and `[data-slot="card"]` whose height comes from its content: the space above its first line of text and below its last differ by more than 8 px. The last child of a `.card` or a `[data-slot="card"]` has no bottom margin, so a heading and one paragraph sit even; a card with a fixed or minimum height, one stretched in a grid or through shared rows (a subgrid, as `.three-cards`), one with an image or a footer band at an edge is not read.
   **One current item per menu (D-277):** `one-current` (error) reads each `nav`, `role=navigation` or `.menu-group`: at most one item per level has `aria-current` `page` or `true` (a parent and its open child are two levels), and no unmarked item has the current item's background while others differ, unless the pointer or focus is on it. The language switch and the switchers are groups of their own. `aria-current="false"` is not current and gets no current look.
   **A name in the bar is whole or not there, and a tab strip shows there is more (D-279):** `bar-word-cut` (error) names the text of a brand, a bar link or a tab that is drawn narrower than its content (an ellipsis: "Forsp...") and a `.tab-list` wider than its box with no fade. On a phone the one-row bar shows the brand's word whole, or the mark alone with the link's `aria-label` holding the full name; do not give `.brand .word` an ellipsis of your own. A `.tab-list` already fades at the edge that has more tabs (a `mask-image`); a strip you draw yourself needs a fade or a gradient too. A brand with no mark wraps its word to a second line instead of dropping it.
   **A ghost button is not filled (D-280):** `ghost-filled` (error) names a button or a link drawn as one that says ghost (`data-variant="ghost"`, or the kit's `ghost` class) and has the primary colour as its background at rest. In barecn mode load `shadcn-theme.css`: it gives a ghost the kit's look, and the kit's own fill for a bare button leaves out a `.btn` that names a variant. The usual cause is a product rule for `button` in a later layer, or in none.
+  **One edge for a page column (D-294):** the bar, the page and the footer share one frame, and in the column every block that draws its edge (a card, a list, a table, a notice, an `hr`, a card that is a form) ends at the same place. Text keeps its measure and fields their 30rem inside such a block, so put a limit on what is inside and never on the box: `card form` is a full card whose fields stop at 30rem. A line between two things is an `hr` or the edge of a box, never the border of a paragraph, which ends at the measure. `width-mismatch` (error) names a drawn block that ends 4 px or more before another in its column, cards of different widths in one wrapping row, and, at 1280 px and wider, a column that does not end where the bar ends. Text, buttons, tags, open forms, media, two columns side by side, a centred card and a narrow page are not read.
 - **`pagination()`** and **`pageOf()`**: `pageOf()` is the arithmetic both your query and your links
   use; `pagination()` draws "1–25 af 248" with Previous and Next, under a table or under a `list()`.
   No numbered page links: a person looking for one row searches.
@@ -334,7 +365,7 @@ A thin console page (sign-in, settings, keys, members, approvals, status) is nev
 - **`card()`** for one self-contained thing: a form, a summary, a narrow page's content. A grid of cards
   only for a handful of things that each lead somewhere (a product picker); for many things of one
   kind, a list or a table. Cards have no shadow (brand §6).
-  `.cards` lays out a handful of cards that each lead somewhere (a product picker): auto-fill columns of at least 18rem, one column on a phone.
+  `.cards` lays out a handful of cards that each lead somewhere (a product picker): equal columns of at least 18rem that fill the row (a card alone takes it all), one column on a phone.
   **`productMark()`** puts a product's doll on a tile of its colour above the product's name in such a card; `small` for a row, `off` for a product the org has not switched on (D-123).
 - **Charts** are not in the package yet; draw them by [brand/charts.md](../brand/charts.md): the
   chart by the question, slots in order, a table or summary beside every chart.
@@ -606,6 +637,29 @@ markup React draws later works too.
   don't use `shell()` (a React app's `index.html`). **`DEFAULT_BRAND_BASE`** is where `shell()` expects
   the brand files, under the package's version.
 
+### Marketing pages and slides on a page (`marketing.css`, D-295)
+
+A public page, never a console: load `@forspring/ui/marketing.css` last, after `components.css`. The page needs no CSS of its own.
+A console does not load it, because `.price`, `.quote` and `.hero` are words a product uses for its own things. The design book shows
+each class working and has a whole page to start from: [the marketing page](https://design.forspring.ai/12-agenter#markedssiden)
+and [the slides page](https://design.forspring.ai/09-slides). Audit both with `--marketing` (section 9).
+
+- **The page:** `.bands` on `main`, and one `section` with `.band` per part, its content in a `.wrap`. Every second band takes
+  `.alt` as well, the muted surface. The page's footer stands a section step under `main` with no class, and right under a last
+  band that has `.alt`.
+- **The top:** `.hero` on the first band: the page's h1 on the marketing ladder, a `.lede` and the one coloured button. The same
+  button may stand again in the last band, with the same words and address (`one-cta`).
+- **Cards:** `.three-cards` on an `ol` (steps), a `ul` (a list with no order) or a `div` (prices) with three `.card`s, one column on a
+  phone. The cards share their rows, so a price on two lines moves the text in all three. A price is a `p` with `.price`:
+  Archivo, never the condensed face.
+- **A quote:** `.quote` on a `figure` with a `blockquote` and its source in a `figcaption`.
+- **Questions:** `.faq` on a `div` of `details.explain`, at most 860 px wide.
+- **Slides on a page:** `.slides` on a `ul`, `.slide` on each `li`, 16:9 or taller. Inside: `.slide-topic` (the topic, never the type's
+  name), `.slide-number` on a `strong` with `.slide-source` under it, `.slide-cols` for two columns and `.slide-logo` on the title
+  slide's logo. A deck for a screen is something else: `pnpm slides new` (D-271).
+
+`forspring-ui-check overrides` counts these classes as the kit's only in a product whose files load `marketing.css`.
+
 ### React components (D-206)
 
 The names `@forspring/ui/react` exports are a recorded list (`REACT_EXPORTS` in test/react-exports.test.ts): add, never
@@ -709,6 +763,12 @@ your own between blocks; if a screen needs a different gap, it is a token and a 
   every `th` reaches the sticky first cell too, from Tailwind's utilities layer, so the row is one surface; with no class the header
   is the card. A colour on `thead` or `tr` shows behind the other cells only, and the first cell paints the card. A header that
   sticks at the top (`sticky top-0 z-10`) takes the kit's stack in the table: its cells over the body (2), its first cell over them (3).
+- **A divider is `<hr>`, with no class (D-296):** one line in the border role, the flow step on both sides, as wide as its column.
+- **A table's own surfaces (D-292):** the header cells stand on `--table-head`, the row under the pointer and the row a link pointed at on
+  `--table-hover`. Both are the soft surface (`--muted`) unless you set them. A product that uses `--muted` as a text tone sets these two.
+- **Links and buttons on a filled surface (D-292):** inside `.notice`, `.strip` and barecn's `.alert` a link and every button variant take
+  their colours from the surface, so its text can hold them with no CSS of yours. On the amber (a warning) they take its one ink. A card, a
+  table or a dialog inside the surface keeps the page's colours. Take your own stand-in rules for this out when you pin this version.
 - **Colours** are the tokens of the theme the page is in (D-99): `ui-audit`'s `palette` rule holds every background, border and text colour to that theme's token colours (a light-only colour on a dark page is a finding); `palettes()` in `@forspring/ui/audit` returns them per theme. Use the roles (`var(--primary)`, `light-dark()` of two tokens), never a hex.
 - **Menus and popovers** open next to their trigger, below it or above when there is no room, inside
   the window, with no script: use the bar's menus and `tooltip()`, never a panel positioned by hand. A

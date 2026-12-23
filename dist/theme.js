@@ -96,7 +96,10 @@ const MARK_ROLES = ['signal-ok', 'signal-warn', 'signal-down', 'signal-off'];
 const CLASH_ROLES = ['success', 'warning', 'danger', ...MARK_ROLES];
 // The surface the tint replaces, under every name it has: shadcn's secondary and accent are the soft
 // grey too (tokens/role.*.json), and a shadcn hover left grey on a tinted page would show the seam.
-const TINT_ROLES = { background: ['background'], muted: ['muted', 'secondary', 'accent'] };
+const TINT_ROLES = {
+    background: ['background'],
+    muted: ['muted', 'table-head', 'table-hover', 'secondary', 'accent'],
+};
 // A dark surface derived from a light tint keeps its hue at the family's dark lightness, its chroma
 // capped so it stays a surface (AppSpring's derive-org-tokens.ts, MAX_SURFACE_CHROMA).
 const MAX_DARK_TINT_CHROMA = 0.05;
@@ -120,8 +123,9 @@ const STATE_CLASH_ROLES = ['success', 'warning', 'danger'];
 // selector; test/theme.test.ts holds them equal to components.css.
 export const COMPONENT_MIXES = [
     '--_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));',
-    '--_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));',
-    '--_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);',
+    '--_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));',
+    '--_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));',
+    '--_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);',
 ];
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const join = (path, key) => (path ? `${path}.${key}` : key);

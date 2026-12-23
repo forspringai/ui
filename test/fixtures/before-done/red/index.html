@@ -9,14 +9,14 @@
 <link rel="stylesheet" href="/components.css">
 <!-- card-flat (D-158): one card in flow with a drop shadow. The CSS links are root paths: the test copies the kit's tokens.css, fonts.css, components.css and fonts/ next to this file. Invented names. -->
 <style>
-  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); max-width: 24rem; }
+  .acme-card { padding: var(--space-4); margin-block: var(--space-4); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-card); }
   .acme-raised { box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Spring til indhold</a>
 <header class="bar bar-one-row"><div class="wrap bar-inner"><a class="brand" href="/"><span class="word">Acme</span><span class="sub">Support</span></a></div></header>
-<main id="main">
+<main id="main" class="wrap">
   <h1>Acme prices</h1>
   <section class="acme-card acme-raised" id="shadow"><h2>Pris</h2><p>Per month, billed yearly.</p></section>
 </main>

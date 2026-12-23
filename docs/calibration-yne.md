@@ -208,3 +208,19 @@ Audited on `lead-ui/audit-cell-two-facts` (base `lead-ui/audit-rules-width`, ui 
 | kit fault fixed (one line, `css/components.css`): `.std-people .name { display: block }`, the name is a block over the address | 0 |
 
 The `std-people` hits are real: the same line carried a name and an address, and the address wrapped under the name only by chance. The markup is unchanged, so `test/bar.test.ts` still reads the same string. Fixture numbers: `test/fixtures/cell-two-facts-red.html` (6 cells and list rows, one finding each, at 1280 and 380) and `cell-two-facts-green.html` (0, light and dark, 1280 and 380).
+
+## width-mismatch (D-294): calibration over our own pages
+
+Run on `lead-ui/one-edge` (main c7e9d067, ui v0.127.0) on worker-trial-3: every `dist/demo/**/*.html` (47 files) and the design book (15 pages), at 390, 1280, 1440, 1920 and 2560 px, light (the rule reads boxes, no colours): 310 page runs. A fault is counted once per page and block, whatever the number of widths. Each one was looked at in the page.
+
+| Run | faults named | right | wrong |
+|---|---|---|---|
+| main's CSS, the rule as first written | 14 | 9 | 5 |
+| main's CSS, the rule as it ships | 9 | 9 | 0 |
+| the fixed CSS, the rule as it ships | 0 | | |
+
+- **What was wrong, and what changed.** The list of what is not read was written before the first run and has not grown. The code missed two entries of it. (1) A tag or a button is as wide as its words: on demo/index.html two links drawn as buttons, a row of removable tags and a row of cut-off tags (named for its end and for its widths) were read as cards. The first correction read the lines of text and still missed a tag with an icon; the second reads the height, and a box no taller than a control (44 px) is no block. (2) A band painted to the window's sides has no edge in the page: the browser tests found the book's marketing page (test/fixtures/book-marketing.html) named at 1280 and 1440 px, because its `main` is as wide as the window. What stands in a band is now a column of its own.
+- **The 9 right ones, at 1920 and 2560 px:** in the book, tables 96 px short of the bar on pages 01, 02, 03 and 04, and samples 96 px short of the code blocks on 06 and 09; in the old brand guide, two card grids 326 and 272 px short of the panel above them; on demo/index.html at 2560 px, `.cards` 326 px short. None at 390, 1280 and 1440 px.
+- **The faults of the consoles' walk, built again from the kit's classes with made-up data** (10 pages): the column 56 px short of the bar beside a menu and 320 px with the pages in the bar, a form's card 280 to 1776 px short, a card alone 392 px short of the row below it, a line on a paragraph 432 px short. All right. After the fix only the paragraph's line is left, which a product draws itself.
+- **Fixtures of the other rules** (295 files, 380 and 1280 px): 14 files are named, all with a planted or bare layout (a 384 px card in a bare `main`, a bar in a frame over a `main` without one). They are no page anyone reads, and nothing was tuned for them.
+- **Pages the rule had not seen** (11 pages that other people made with the kit: prototypes, a dashboard, an experiment; 390, 1280, 1440 and 1920 px, 44 page runs, the final rule, nothing changed after it): one box named, on 2 pages at 390 px. It is a dashed box around one switch, "view as administrator", 299 px wide above cards of 358. By the standard it is right, a drawn box that ends before the others; a person can also call it a control with a frame. Three of the 11 pages draw little without their server.

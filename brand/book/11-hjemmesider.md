@@ -16,7 +16,7 @@ hero: speed
 - En engelsk side følger de samme regler (se [Engelske sider](08-sprog.md#engelske-sider)).
 
 ## Én handling
-- Én handling pr. side. Knappen har samme ord overalt.
+- Én handling pr. side. Knappen har samme ord og samme adresse overalt.
 - Vis budskabet og pynt ikke. En animation fortæller en del af historien eller udgår.
 - Hver sammenligning og hvert tal kan efterprøves og har kilde.
 

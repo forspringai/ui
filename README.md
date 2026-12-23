@@ -38,6 +38,7 @@ Load three stylesheets, in this order, and set the product on `<html>`:
 <link rel="stylesheet" href="…/fonts.css">
 <link rel="stylesheet" href="…/components.css">
 <link rel="stylesheet" href="…/google-button.css">  <!-- only on a page with Google's button -->
+<link rel="stylesheet" href="…/marketing.css">      <!-- only on a marketing page or a page with slides, never in a console -->
 <link rel="stylesheet" href="…/lang-switch.css">    <!-- only on a site that does not load components.css -->
 ```
 
@@ -49,6 +50,8 @@ Load three stylesheets, in this order, and set the product on `<html>`:
   path with `fontFaces("/assets/fonts/")` from `@forspring/ui/html`. Inline `tokens.css` and
   `components.css` as they are. Add `font-src 'self'` to the CSP. Nothing loads from a third party.
 - Dark mode follows the system; `data-theme="light"` or `"dark"` on any element wins.
+- `marketing.css` (`@forspring/ui/marketing.css`, D-295) has the classes of a marketing page (`.band`, `.hero`, `.three-cards`,
+  `.price`, `.quote`, `.faq`) and of slides on a page (`.slides`, `.slide` and its parts). docs/usage.md says when to use each.
 
 The helpers draw the markup, escaping everything they are given:
 
@@ -220,6 +223,7 @@ The pages (`@forspring/ui/pages`) each return `{ status, title, narrow, body }`:
 | `noOrgPage({ lang, product, email, ask, accountHref })` | Signed in, in no org with this product | 200 |
 | `refusedPage({ lang, reason, ... })` | Any refusal, with what fixes it | per reason |
 | `accountUnavailablePage({ lang })` | The account did not answer | 503 |
+| `mailSignInPage`, `mailSentPage`, `mailLinkPage`, `mailRefusedPage` (`{ lang, name, organisation, ... }`) | A person from outside signs in to a portal by mail (D-293; docs/usage.md says what the caller must give) | 200, 422 after an error, 403 refused |
 
 The refusal vocabulary (`@forspring/ui/refusals`, no markup, for CLIs and MCP servers too):
 
@@ -767,7 +771,8 @@ themeFor("forspring", "light").mark;    // "#14151a", the doll's colour (marks h
 A product's own CSS that styles the inside of a ui component (`.bar-panel ul a { padding }`) or restyles one
 (`.corner-menu .bar-panel { padding: 0 }`) moves with the package, not with the product: the next release changes the
 component and the product breaks without a line of it changing. `forspring-ui-check overrides` reads the product's
-`.css` files and finds them. No browser; ui's class list is read from the package's own `components.css`.
+`.css` files and finds them. No browser; ui's class list is read from the package's own `components.css`, and from
+`marketing.css` when one of the files read loads it (D-295).
 
 ```
 pnpm exec forspring-ui-check overrides --report src/            # counts per rule and per file; exit 0
@@ -889,16 +894,19 @@ t.states;              // { <key>: { light: { hue, foreground, soft }, dark: {�
   --mark: light-dark(#0f5132, #5f9c78);
   --background: light-dark(#f1f9f3, #0e1410);
   --muted: light-dark(#e7efe9, #1e2420);
+  --table-head: light-dark(#e7efe9, #1e2420);
+  --table-hover: light-dark(#e7efe9, #1e2420);
   --secondary: light-dark(#e7efe9, #1e2420);
   --accent: light-dark(#e7efe9, #1e2420);
   --_link: color-mix(in srgb, var(--primary) 70%, var(--foreground));
-  --_hover: color-mix(in srgb, var(--primary) 80%, light-dark(var(--background), var(--foreground)));
-  --_shadow: color-mix(in srgb, light-dark(var(--foreground), var(--background)) 25%, transparent);
+  --_hover: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+  --_strip-wash: color-mix(in srgb, var(--card) 20%, var(--strip-warn));
+  --_shadow: color-mix(in srgb, var(--foreground) 25%, transparent);
 }
 ```
 
 Put it after `tokens.css`, on the element that holds the customer's surface, not on the one with
-`data-product`. The last three lines are the component layer's own shades, declared again because
+`data-product`. The last four lines are the component layer's own shades, declared again because
 a custom property resolves its `var()`s where it is declared.
 
 Refusals are accessibility and safety; taste only warns (D-45: the platform owns what must be true,

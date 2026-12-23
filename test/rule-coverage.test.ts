@@ -175,9 +175,22 @@ const RULE_FIXTURES: Record<BasicsRule, { red: string[]; green: string[] }> = {
     red: ['empty-width-red.html', 'empty-width-row-red.html'],
     green: ['empty-width-green.html'],
   },
+  'width-mismatch': {
+    red: ['width-mismatch-red.html'],
+    green: [
+      'width-mismatch-green.html',
+      'width-mismatch-negatives.html',
+      'width-mismatch-narrow.html',
+      'width-mismatch-bands.html',
+    ],
+  },
   'page-overflow-x': {
-    red: ['page-overflow-x-red.html', 'page-overflow-x-label-red.html'],
-    green: ['page-overflow-x-green.html'],
+    red: [
+      'page-overflow-x-red.html',
+      'page-overflow-x-label-red.html',
+      'page-overflow-x-pseudo-red.html',
+    ],
+    green: ['page-overflow-x-green.html', 'page-overflow-x-pseudo-green.html'],
   },
   'cell-two-facts': {
     red: ['cell-two-facts-red.html'],
