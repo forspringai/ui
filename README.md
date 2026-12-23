@@ -38,6 +38,7 @@ Load three stylesheets, in this order, and set the product on `<html>`:
 <link rel="stylesheet" href="…/fonts.css">
 <link rel="stylesheet" href="…/components.css">
 <link rel="stylesheet" href="…/google-button.css">  <!-- only on a page with Google's button -->
+<link rel="stylesheet" href="…/marketing.css">      <!-- only on a marketing page or a page with slides, never in a console -->
 <link rel="stylesheet" href="…/lang-switch.css">    <!-- only on a site that does not load components.css -->
 ```
 
@@ -49,6 +50,8 @@ Load three stylesheets, in this order, and set the product on `<html>`:
   path with `fontFaces("/assets/fonts/")` from `@forspring/ui/html`. Inline `tokens.css` and
   `components.css` as they are. Add `font-src 'self'` to the CSP. Nothing loads from a third party.
 - Dark mode follows the system; `data-theme="light"` or `"dark"` on any element wins.
+- `marketing.css` (`@forspring/ui/marketing.css`, D-295) has the classes of a marketing page (`.band`, `.hero`, `.three-cards`,
+  `.price`, `.quote`, `.faq`) and of slides on a page (`.slides`, `.slide` and its parts). docs/usage.md says when to use each.
 
 The helpers draw the markup, escaping everything they are given:
 
@@ -768,7 +771,8 @@ themeFor("forspring", "light").mark;    // "#14151a", the doll's colour (marks h
 A product's own CSS that styles the inside of a ui component (`.bar-panel ul a { padding }`) or restyles one
 (`.corner-menu .bar-panel { padding: 0 }`) moves with the package, not with the product: the next release changes the
 component and the product breaks without a line of it changing. `forspring-ui-check overrides` reads the product's
-`.css` files and finds them. No browser; ui's class list is read from the package's own `components.css`.
+`.css` files and finds them. No browser; ui's class list is read from the package's own `components.css`, and from
+`marketing.css` when one of the files read loads it (D-295).
 
 ```
 pnpm exec forspring-ui-check overrides --report src/            # counts per rule and per file; exit 0

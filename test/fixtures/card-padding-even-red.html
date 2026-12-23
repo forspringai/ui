@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/marketing.css">
 <link rel="stylesheet" href="/dist/shadcn.css">
 <title>card-padding-even, red: the last paragraph's bottom margin pushes the text of a card to its top</title>
 </head>
@@ -16,6 +17,11 @@
   <div class="card" id="empty-state">
     <h2>Nothing is waiting</h2>
     <p style="margin-block-end: var(--space-7)">Acme has no orders to review right now.</p>
+  </div>
+  <div class="three-cards">
+    <div class="card"><h3>Start</h3><p>One line.</p></div>
+    <div class="card" id="shared-rows"><h3>Middle</h3><p style="margin-block-end: var(--space-7)">A longer text that wraps over several lines, in the card that gives the row its height.</p></div>
+    <div class="card"><h3>Large</h3><p>One line.</p></div>
   </div>
 </main>
 </div>

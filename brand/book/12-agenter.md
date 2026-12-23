@@ -10,7 +10,7 @@ hero: audit
 4. Skriv teksten efter reglerne i denne bog.
 5. Kør tjekket og ret alt: `ui-audit --widths 390,1440 <adresse>`. En markedsside og en side med slides: `ui-audit --marketing --widths 390,1440 <adresse>`. Har du ingen shell så læs [Uden en shell](#uden-en-shell).
 6. Se siden ved 390 og 1440 px i lys og mørk visning.
-7. Gå reglerne igennem som tjekket ikke kan se: én pointe pr. slide, pointen først, ingen hype, figuren aldrig tegnet om og én farvet knap pr. side.
+7. Gå reglerne igennem som tjekket ikke kan se: én pointe pr. slide, pointen først, ingen hype, figuren aldrig tegnet om og én farvet handling pr. side.
 
 :::sample agentsteps
 :::
@@ -20,9 +20,9 @@ Spørg et menneske om ny farve, nyt logo, nyt produktnavn, priser og kundenavne.
 ## Hent kittet
 - Installér det nyeste tag, for eksempel `pnpm add github:forspringai/ui#v{{version}}`. Alle tags står på [kittets side med tags](https://github.com/forspringai/ui/tags).
 - Bogen følger main. Er noget her ikke i dit tag endnu, kommer det med i det næste.
-- Kittet ligger nu i `node_modules/@forspring/ui/`. Mappen `dist/` findes altid. Den har de tre CSS-filer og logoerne i `dist/brand/`. Skrifterne ligger ved siden af i `fonts/`.
+- Kittet ligger nu i `node_modules/@forspring/ui/`. Mappen `dist/` findes altid. Den har CSS-filerne og logoerne i `dist/brand/`. Skrifterne ligger ved siden af i `fonts/`.
 - Kopiér `dist/` og `fonts/` side om side til samme mappe på siden, for eksempel `/kit/dist/` og `/kit/fonts/`.
-- Link filerne i denne rækkefølge: `/kit/dist/tokens.css`, `/kit/dist/fonts.css` og `/kit/dist/components.css`. Alle stier i bogens kode passer til den kopi. Logoerne ligger i `/kit/dist/brand/<produkt>/`.
+- Link filerne i denne rækkefølge: `/kit/dist/tokens.css`, `/kit/dist/fonts.css` og `/kit/dist/components.css`. En markedsside og en side med slides henter også `/kit/dist/marketing.css` til sidst. En app gør det aldrig. Alle stier i bogens kode passer til den kopi. Logoerne ligger i `/kit/dist/brand/<produkt>/`.
 - `fonts.css` henter skrifterne i `../fonts/` set fra sin egen mappe. Står `fonts/` ikke ved siden af `dist/` får siden ingen skrift.
 - Bogens egne sider ligger i `dist/book/` og linker `../tokens.css`. Det er bogens sti inde i kittet og ikke din side.
 - Tjekket følger med kittet. Første gang skal projektet have Playwright og maskinen Chromium: `pnpm add -D playwright` og så `pnpm exec playwright install chromium`.
@@ -78,12 +78,12 @@ Kopiér den og byg videre. Tjekket giver den 0 fejl ved 390 og 1440 px i lys og 
 - Baren er kittets bar (se [Baren](06-komponenter.md#baren)). Det første link springer den over og går til `main`.
 - Siden har én h1. Kortets titel er en h2.
 - Kortets knap er sidens ene farvede knap fordi siden ikke har andet. Får siden en formular er formularens knap den farvede og kortets knap bliver `ghost`.
-- Footeren står {{rhythm:section}} under `main`. Tjekket `stacked-touch` måler fra kanten af `main` og uden linjen rører de hinanden. På en app er det sidens eneste egne CSS.
+- Footeren står {{rhythm:section}} under `main`. Tjekket `stacked-touch` måler fra kanten af `main` og uden linjen i `style` rører de hinanden. På en app er det sidens eneste egne CSS. På en markedsside gør `marketing.css` det.
 - Skriv hverken farvekoder, tal med px eller egne tokens på siden. Brug kittets roller som `var(--primary)`, afstande som `var(--space-4)` og rytmetrin som `var(--rhythm-flow)`.
 - Eksempeldata følger [reglerne for eksempler](08-sprog.md#reglerne): Acme og Globex og tal mærket som eksempel.
 
 ## Markedssiden
-En side med bar og menu, en hero, tre trin, tre priskort, et citat, spørgsmål og en footer. Kopiér den og byg videre. Tjekket med `--marketing` giver den 0 fejl ved 390 og 1440 px i lys og mørk visning.
+En side med bar og menu, en hero, tre trin, tre priskort, et citat, spørgsmål, en afslutning og en footer. Kopiér den og byg videre. Tjekket med `--marketing` giver den 0 fejl ved 390 og 1440 px i lys og mørk visning.
 
 ```html
 <!doctype html>
@@ -96,30 +96,7 @@ En side med bar og menu, en hero, tre trin, tre priskort, et citat, spørgsmål 
 <link rel="stylesheet" href="/kit/dist/tokens.css">
 <link rel="stylesheet" href="/kit/dist/fonts.css">
 <link rel="stylesheet" href="/kit/dist/components.css">
-<style>
-body > footer { margin-block-start: var(--rhythm-section); }
-main.bands { padding-block-end: 0; }
-.band { padding-block: var(--space-16); }
-.band:first-child { padding-block-start: 0; }
-.band.alt { background: var(--muted); }
-.band > .wrap > * { margin-block: 0; }
-.band > .wrap > * + * { margin-block-start: var(--rhythm-flow); }
-.hero h1 { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); }
-.hero .lede { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.band h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.three h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.three > .card { margin: 0; }
-.price { font: 600 var(--text-marketing-h3)/var(--leading-content-lede) var(--font-sans); color: var(--foreground); }
-.faq { display: grid; gap: var(--rhythm-actions); max-inline-size: 860px; }
-.quote, .quote blockquote { margin: 0; }
-.quote blockquote p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); color: var(--foreground); }
-.quote figcaption { margin-block-start: var(--rhythm-stack); font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-@media (max-width: 560px) {
-  .band { padding-block: var(--space-10); }
-  .three { grid-template-columns: minmax(0, 1fr); }
-}
-</style>
+<link rel="stylesheet" href="/kit/dist/marketing.css">
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>
@@ -147,7 +124,7 @@ main.bands { padding-block-end: 0; }
 <section class="band alt" aria-labelledby="trin">
 <div class="wrap">
 <h2 id="trin">Tre trin</h2>
-<ol class="three">
+<ol class="three-cards">
 <li class="card"><h3>Vi lytter</h3><p>Vi hører hvad der tager tid hos jer.</p></li>
 <li class="card"><h3>Vi bygger</h3><p>I ser siden før den går i luften.</p></li>
 <li class="card"><h3>Vi følger op</h3><p>Vi ser sammen på hvordan det går.</p></li>
@@ -157,7 +134,7 @@ main.bands { padding-block-end: 0; }
 <section class="band" aria-labelledby="priser">
 <div class="wrap">
 <h2 id="priser">Priser</h2>
-<div class="three">
+<div class="three-cards">
 <div class="card"><h3>Start</h3><p class="price">4.500 kr.</p><p>Én side. Pris uden moms. Eksempeltal.</p></div>
 <div class="card"><h3>Hjemmeside</h3><p class="price">Fra 12.400 kr.</p><p>Op til ti sider. Pris uden moms. Eksempeltal.</p></div>
 <div class="card"><h3>Drift</h3><p class="price">900 kr. om måneden</p><p>Vi holder siden opdateret. Eksempeltal.</p></div>
@@ -182,20 +159,53 @@ main.bands { padding-block-end: 0; }
 </div>
 </div>
 </section>
+<section class="band alt" aria-labelledby="start">
+<div class="wrap">
+<h2 id="start">Skal vi bygge jeres side?</h2>
+<p>Vi begynder med et møde. Dér hører vi hvad siden skal kunne.</p>
+<a class="button" href="/kontakt">Book et møde</a>
+</div>
+</section>
 </main>
 <footer><div class="wrap foot"><a href="https://forspring.ai">forspring.ai</a><a href="/produkter">Produkter</a><a href="/saadan-arbejder-vi">Sådan arbejder vi</a><a href="/kontakt">Kontakt</a></div></footer>
 </body>
 </html>
 ```
 
-- CSS-blokken i `style` er sidens egen. Kittet har ikke klasserne endnu. Kopiér blokken som den er og skriv ikke dine egne størrelser.
+- Klasserne ligger i kittets fil `marketing.css`. Den står sidst af de fire filer. Siden skal ikke have sin egen CSS. Skriv heller ikke dine egne størrelser. Hver klasse står i [Klasser til en markedsside](06-komponenter.md#klasser-til-en-markedsside).
 - Baren er kittets bar med sidens sider i `bar-nav`. Til og med {{breakpoint:tablet}} skjuler kittet menuen. Derfor står de samme links i footeren.
-- `main` har klassen `bands`. Hvert afsnit er en `section class="band"`. Hvert andet afsnit har også `alt` og får fladen `muted`.
+- `main` har klassen `bands`. Hvert afsnit er en `section class="band"`. Hvert andet afsnit har også `alt` og får fladen `muted`. Er det sidste afsnit et af dem går fladen helt ned til footeren.
 - Den første flade står lige under baren. Tjekket `bar-gap` tillader højst `--page-top-gap` ({{space:6}}) tom side mellem baren og den første tekst. Kittets `main` giver netop den luft. Derfor har den første flade ingen luft foroven (`.band:first-child`). Luft på {{rhythm:section}} over den første overskrift er fejlen `bar-gap`.
 - En flade har {{space:16}} luft foroven og forneden og {{space:10}} på en telefon. Inde i en flade står blokkene `--rhythm-flow` fra hinanden. Det er de tal tjekket `block-gap` venter med `--marketing`.
 - Den store h1 står kun i `hero`. En pris har klassen `price` og et citat klassen `quote` (se [Skrift](04-skrift.md#den-store-overskrift)). Mønstrene står på [Komponenter](06-komponenter.md#tre-kort-på-en-række).
-- Siden har én farvet knap. Den står i toppen. Priskortene har ingen knap.
+- Siden har én handling. Dens knap er farvet og står i toppen. Den samme knap står igen i den sidste flade med de samme ord og den samme adresse. Priskortene har ingen knap.
 - Skal siden i luften på et SiteSpring-site? Så tjek den med `ui-audit --profile site --marketing --widths 390,1440 <adresse>`. Det kræver også `canonical`, `og:url` og et delingsbillede (se [Markedssider](11-hjemmesider.md)) og rækken fra `suiteRow()` i `@forspring/ui/suite` i footeren.
+
+## En side for et andet firma
+Er siden for et andet firma end Forspring så bruger den aldrig vores figur eller vores logo. Det gælder også ikonet i fanen. Skriv heller ikke `data-product` på `html`. Den giver siden et af vores produkters farve.
+
+I baren står firmaets navn alene som i den første kodeblok. På en titelslide står navnet i et `p` der hvor logoet ellers står.
+
+```html
+<a class="brand" href="/" aria-label="Acme A/S"><span class="word">Acme A/S</span></a>
+```
+
+```json
+{ "level": "brand", "brand": { "accent": { "light": "#0f5132" } } }
+```
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs'
+import { customerTheme } from '@forspring/ui/theme'
+const theme = JSON.parse(readFileSync('acme.json', 'utf8'))
+writeFileSync('acme.css', customerTheme(theme, { selector: ':root' }).css)
+```
+
+Siden er i Forsprings blå til den får firmaets egen farve:
+1. Gem den anden kodeblok som acme.json og skriv firmaets farve i den.
+2. Gem den tredje som acme.mjs i projektet og kør `node acme.mjs`. Den skriver filen acme.css og finder selv farven til mørk visning. Kan farven ikke læses stopper den og foreslår en der kan.
+3. Kopiér acme.css til siden og link den sidst efter kittets filer.
+4. Tjek siden med `ui-audit --marketing --theme acme.json --widths 390,1440 <adresse>`. Så kender tjekket firmaets farve.
 
 ## Uden en shell
 En agent uden shell kan ikke køre `ui-audit`. Den kan ikke selv se siden heller.

@@ -6,14 +6,12 @@
 //   (c) a custom property named in code ("--name", also inside var(--name)) is defined in the kit (dist/tokens.css or css/*.css),
 //   (d) a file or folder path named in code exists in the kit.
 // dist/book is committed and checked against a fresh render by book.test.ts, so this reads the committed pages.
-// Book fix 3: the marketing page and the slides page carry CSS of their own that the book gives the reader to copy (MARKETING_CSS,
-// SLIDE_CSS in scripts/book.ts): a class defined there counts as named, as a ui-audit flag (`--marketing`) is not a custom property,
-// `--leading-*` names a family of properties, and a bare brand file name (`logo.svg`) is one of dist/brand/<product>/.
+// Book fix 3: a ui-audit flag (`--marketing`) is not a custom property, `--leading-*` names a family of properties, and a bare brand
+// file name (`logo.svg`) is one of dist/brand/<product>/.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { MARKETING_CSS, SLIDE_CSS } from '../scripts/book.ts'
 
 const root = join(import.meta.dirname, '..')
 const bookOut = join(root, 'dist', 'book')
@@ -27,7 +25,6 @@ const kitCss = readdirSync(join(root, 'css'))
   .map((f) => read(`css/${f}`))
   .join('\n')
 const tokensCss = read('dist/tokens.css')
-const pageCss = `${MARKETING_CSS}\n${SLIDE_CSS}`
 // ui-audit's flags, as its --help lists them (src/audit/args.ts): a flag in code is not a custom property.
 const auditFlags = new Set(
   [...read('src/audit/args.ts').matchAll(/^\s+--([a-z][\w-]*)/gm)].map((m) => m[1]!),
@@ -69,7 +66,7 @@ describe('the book names only what the kit has', () => {
       for (const m of text.matchAll(/(?<![\w/-])\.([a-z][\w-]*)\b(?!\.\w)/g)) {
         // a file extension such as "components.css" or "SKILL.md" is not a class: only a leading dot counts
         if (!text.startsWith('.') && !/\s\./.test(text)) continue
-        if (!new RegExp(`\\.${m[1]!.replace(/-/g, '\\-')}(?![\\w-])`).test(`${kitCss}\n${pageCss}`))
+        if (!new RegExp(`\\.${m[1]!.replace(/-/g, '\\-')}(?![\\w-])`).test(kitCss))
           missing.push(`${page}: .${m[1]}`)
       }
     }

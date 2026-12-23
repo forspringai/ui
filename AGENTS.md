@@ -27,6 +27,7 @@ css/
   components.css   the component layer, on the roles only (D-5)
   shadcn.css       a shadcn app's geometry on its data-slot attributes, above Tailwind's utilities (D-33)
   google-button.css  Google's button, with Google's colours (optional)
+  marketing.css    the classes of a marketing page and of slides on a page, in a file of their own (D-295); no console loads it
 src/dtcg.ts        reads and validates DTCG: groups, inherited $type, aliases, 2025.10 value shapes
 src/emit.ts        writes the token outputs
 src/assets.ts      writes fonts.css, the component CSS and the demo page
@@ -70,7 +71,7 @@ dist/              committed build output (D-2)
   theme.css        Tailwind v4 @theme over the same roles, and a dark: variant
   tokens.js/.d.ts  typed values for code, charts and MCP Apps
   fonts.css        @font-face rules pointing at ../fonts/
-  components.css, shadcn.css, google-button.css
+  components.css, shadcn.css, google-button.css, marketing.css
   html, refusals, pages, connect, react (.js/.d.ts)  the helpers, compiled, so a product needs no TypeScript loader
   theme, family, color (.js/.d.ts)  @forspring/ui/theme, compiled the same way
   icons/           lucide.js/.d.ts, imported by html.js, and the icons' LICENSE
@@ -147,7 +148,7 @@ The trigger, the stub and the repo connection were made through the Workers Buil
 ```
 
 - Server-rendered pages: `tokens.css`, `fonts.css`, `components.css` in that order (plus
-  `google-button.css` on a sign-in page), markup from `@forspring/ui/html`. A product that inlines
+  `google-button.css` on a sign-in page and `marketing.css` on a marketing page or a page with slides), markup from `@forspring/ui/html`. A product that inlines
   its CSS serves the package's `fonts/` itself and uses `fontFaces("/its/path/")` (README).
 - Plain CSS: link or inline `@forspring/ui/tokens.css`, set `data-product="<key>"` on `<html>`
   (unset means Forspring), and write `var(--primary)`, `var(--radius-control)` and so on.

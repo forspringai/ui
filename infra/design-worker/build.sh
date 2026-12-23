@@ -24,7 +24,7 @@ site=infra/design-worker/site
 rm -rf "$site"
 mkdir -p "$site/fonts" "$site/share"
 cp -R dist/book/. "$site/"
-cp dist/tokens.css dist/fonts.css dist/components.css "$site/"
+cp dist/tokens.css dist/fonts.css dist/components.css dist/marketing.css "$site/"
 cp -R dist/brand "$site/brand"
 cp fonts/*.woff2 "$site/fonts/"
 # The pages' share images (og:image, D-289), drawn beforehand and committed: the builder has no browser.

@@ -7,24 +7,7 @@
 <link rel="stylesheet" href="/kit/dist/tokens.css">
 <link rel="stylesheet" href="/kit/dist/fonts.css">
 <link rel="stylesheet" href="/kit/dist/components.css">
-<style>
-body > footer { margin-block-start: var(--rhythm-section); }
-.slides { display: grid; gap: var(--rhythm-flow); margin: 0; padding: 0; list-style: none; }
-.slide { aspect-ratio: 16 / 9; min-inline-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--rhythm-stack); padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
-.slide > * { margin: 0; }
-.slide h1, .slide-number { font: 900 clamp(var(--text-marketing-h1-min), 7vw, var(--text-marketing-h1))/var(--leading-marketing-h1) var(--font-display); color: var(--foreground); }
-.slide h2 { font: 800 clamp(var(--text-marketing-h2-min), 4vw, var(--text-marketing-h2))/var(--leading-marketing-h2) var(--font-display); }
-.slide h3 { font: 700 var(--text-marketing-h3)/var(--leading-marketing-h3) var(--font-display); }
-.slide p { font-size: var(--text-marketing-lede); line-height: var(--leading-marketing-lede); }
-.slide .slide-topic, .slide .slide-source { font-size: var(--text-content-small); line-height: var(--leading-content-small); color: var(--muted-foreground); }
-.slide-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rhythm-flow); align-self: stretch; }
-/* Logoets fil har fri plads til venstre: en sjettedel af sin højde. Uden linjen med transform starter figuren til højre for titlen. */
-.slide-logo { block-size: var(--space-11); inline-size: auto; transform: translateX(calc(var(--space-11) / -6)); }
-@media (max-width: 560px) {
-  .slide { padding: var(--space-6); }
-  .slide-cols { grid-template-columns: minmax(0, 1fr); }
-}
-</style>
+<link rel="stylesheet" href="/kit/dist/marketing.css">
 </head>
 <body>
 <a class="skip" href="#main">Gå til indhold</a>

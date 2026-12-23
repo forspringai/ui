@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="/dist/tokens.css">
 <link rel="stylesheet" href="/dist/fonts.css">
 <link rel="stylesheet" href="/dist/components.css">
+<link rel="stylesheet" href="/dist/marketing.css">
 <link rel="stylesheet" href="/dist/shadcn.css">
 <title>card-padding-even, green: an even card, a stretched card, a card with an image on top, a card with a footer band</title>
 </head>
@@ -40,6 +41,11 @@
   <div class="card" id="footer" style="padding: 0; overflow: hidden">
     <div style="padding: var(--space-5)"><h2>Acme</h2><p>A card with a footer band.</p></div>
     <div style="background: var(--muted); padding: var(--space-5)">Footer</div>
+  </div>
+  <div class="three-cards" id="shared-rows">
+    <div class="card" id="shared-short"><h3>Start</h3><p class="price">495</p><p>One line.</p></div>
+    <div class="card" id="shared-price"><h3>Middle</h3><p class="price">1,495 a month for all of Acme</p><p>One line.</p></div>
+    <div class="card" id="shared-text"><h3>Large</h3><p class="price">895</p><p>A longer text that wraps over several lines so that the cards beside it are stretched to the same height.</p></div>
   </div>
 </main>
 </div>
